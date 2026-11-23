@@ -106,9 +106,12 @@
  *
  * How a void is then accepted is two options of its own, on any candidates.
  * Under SIF_FINDER_EXTEND_REACH a crossing past the rung's reach is measured
- * with the reach extended rather than refused. Under SIF_FINDER_DISPLACE a void
- * displaces the smaller ones it overlaps instead of being refused by them; see
- * find_conflicts().
+ * with the reach extended rather than refused. The SIF_FINDER_OVERLAP_* say
+ * what a collision decides: under _DISPLACE a void displaces the smaller ones
+ * it overlaps instead of being refused by them, see find_conflicts(); under
+ * _MAX_VOLUME the rung measures every candidate the rungs above leave room for,
+ * accepting none, and then keeps the colliding ones that hold the most volume,
+ * see sif__exodus_volume_select().
  *
  *
  * Which radius two voids collide at
@@ -295,15 +298,28 @@ typedef struct {
   sif_option refine;
   int climb; /* SIF_FINDER_REFINE_HILL */
 
-  /* SIF_FINDER_EXTEND_REACH and SIF_FINDER_DISPLACE. Without them a crossing
-   * past the reach and a void that overlaps any accepted one are refused, as
-   * in 0.4. */
+  /* SIF_FINDER_EXTEND_REACH and SIF_FINDER_OVERLAP_DISPLACE. Without them
+   * a crossing past the reach and a void that overlaps any accepted one are
+   * refused, as in 0.4. */
   int extend_reach;
   int displace;
 
-  /* Under SIF_FINDER_DISPLACE, the accepted voids a new one collides with,
-   * and how many voids the rung has taken back out of the catalogue: their
-   * radii are negated until the rung ends and the catalogue is compacted. */
+  /*
+   * SIF_FINDER_OVERLAP_MAX_VOLUME: the rung accepts nothing while it measures.
+   * Each candidate that fits beside the rungs above, at the radius it
+   * measures, goes into the pool, in the order it was taken; when the rung has
+   * gone through them all, sif__exodus_volume_select() says which stay.
+   */
+  int volume;
+  sif_real *pool_cx, *pool_cy, *pool_cz, *pool_r;
+  uint64_t* pool_k; /* the candidate each came from */
+  uint8_t* pool_keep;
+  uint64_t n_pool, pool_capacity;
+
+  /* Under SIF_FINDER_OVERLAP_DISPLACE, the accepted voids a new one
+   * collides with, and how many voids the rung has taken back out of the
+   * catalogue: their radii are negated until the rung ends and the catalogue
+   * is compacted. */
   uint64_t* conflicts;
   uint64_t n_conflicts, conflicts_capacity;
   uint64_t n_removed;
@@ -488,6 +504,12 @@ static void ctx_release(exodus_ctx_t* ctx, sif_grid_t* grid) {
   free(ctx->results);
   sif_free_aligned(ctx->batch_indices);
   free(ctx->conflicts);
+  free(ctx->pool_cx);
+  free(ctx->pool_cy);
+  free(ctx->pool_cz);
+  free(ctx->pool_r);
+  free(ctx->pool_k);
+  free(ctx->pool_keep);
   sif__candidate_buffer_free(&ctx->candidates);
   sif__offset_buffer_free(&ctx->offsets);
   sif_bitmask_free(ctx->below);
@@ -564,6 +586,9 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   ctx->overlap_scale = (opt & SIF_FINDER_LAGRANGIAN_OVERLAP)
                          ? (sif_real)cbrt(1.0 + (double)threshold)
                          : 1.0f;
+  ctx->candidates.order = (opt & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_FAST
+                            ? SIF_CANDIDATE_ORDER_FAST
+                            : SIF_CANDIDATE_ORDER_LEGACY;
   ctx->random_grid = random_grid;
   ctx->random_mesh = random_mesh;
   const int survey = (random_mesh != NULL);
@@ -591,7 +616,10 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   ctx->refine = opt & SIF__FINDER_REFINE_MASK;
   ctx->climb = ctx->refine == SIF_FINDER_REFINE_HILL;
   ctx->extend_reach = (opt & SIF_FINDER_EXTEND_REACH) != 0;
-  ctx->displace = (opt & SIF_FINDER_DISPLACE) != 0;
+  ctx->displace = (opt & SIF__FINDER_OVERLAP_MASK) ==
+                  SIF_FINDER_OVERLAP_DISPLACE;
+  ctx->volume = (opt & SIF__FINDER_OVERLAP_MASK) ==
+                SIF_FINDER_OVERLAP_MAX_VOLUME;
   if (ctx->seed_minima || ctx->refine == SIF_FINDER_REFINE_GAUSSIAN ||
       ctx->climb) {
     ctx->below = sif_bitmask_alloc(grid->total_cells);
@@ -679,6 +707,47 @@ static int accept_void(exodus_ctx_t* ctx, const sif_grid_t* grid, sif_real cx,
   if (r > ctx->max_accepted_r)
     ctx->max_accepted_r = r;
 
+  return SIF_OK;
+}
+
+/* Under SIF_FINDER_OVERLAP_MAX_VOLUME: candidate k, measured, kept for the
+ * selection at the end of the rung. */
+static int pool_push(exodus_ctx_t* ctx, uint64_t k, sif_real cx, sif_real cy,
+  sif_real cz, sif_real r) {
+
+  if (ctx->n_pool == ctx->pool_capacity) {
+    const uint64_t cap = ctx->pool_capacity ? 2 * ctx->pool_capacity : 1024;
+    sif_real* gx = realloc(ctx->pool_cx, cap * sizeof(*gx));
+    if (gx)
+      ctx->pool_cx = gx;
+    sif_real* gy = realloc(ctx->pool_cy, cap * sizeof(*gy));
+    if (gy)
+      ctx->pool_cy = gy;
+    sif_real* gz = realloc(ctx->pool_cz, cap * sizeof(*gz));
+    if (gz)
+      ctx->pool_cz = gz;
+    sif_real* gr = realloc(ctx->pool_r, cap * sizeof(*gr));
+    if (gr)
+      ctx->pool_r = gr;
+    uint64_t* gk = realloc(ctx->pool_k, cap * sizeof(*gk));
+    if (gk)
+      ctx->pool_k = gk;
+    uint8_t* gs = realloc(ctx->pool_keep, cap * sizeof(*gs));
+    if (gs)
+      ctx->pool_keep = gs;
+    if (!gx || !gy || !gz || !gr || !gk || !gs) {
+      SIF_LOG_ERROR(TAG, "out of memory: volume pool of %" PRIu64
+                         " candidates", cap);
+      return SIF_ERR_ALLOC;
+    }
+    ctx->pool_capacity = cap;
+  }
+  const uint64_t i = ctx->n_pool++;
+  ctx->pool_cx[i] = cx;
+  ctx->pool_cy[i] = cy;
+  ctx->pool_cz[i] = cz;
+  ctx->pool_r[i] = r;
+  ctx->pool_k[i] = k;
   return SIF_OK;
 }
 
@@ -1111,8 +1180,32 @@ int sif__exodus_check_weights(const sif_chain_mesh_t* mesh) {
  * all in a box, but for the climb on weighted tracers; only
  * SIF_FINDER_SEEDS_CELLS on their nodes and the rules of 0.4 in a survey, for
  * now. */
-int sif__exodus_check_seeds(sif_option options, int survey, int weighted) {
+int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
+  sif_real overlap_fraction) {
   const sif_option refine = options & SIF__FINDER_REFINE_MASK;
+
+  /* The overlap rules, and what the max-volume one needs: candidates that are
+   * one to a basin, and voids that do not share any of it. */
+  const sif_option rule = options & SIF__FINDER_OVERLAP_MASK;
+  if (rule > SIF_FINDER_OVERLAP_MAX_VOLUME) {
+    SIF_LOG_ERROR(TAG, "options: collision bits 0x%x (expected "
+                       "SIF_FINDER_OVERLAP_REFUSE, _DISPLACE or _MAX_VOLUME)",
+      (unsigned)rule);
+    return SIF_ERR_INVALID;
+  }
+  if (rule == SIF_FINDER_OVERLAP_MAX_VOLUME &&
+      !(options & SIF_FINDER_SEEDS_MINIMA)) {
+    SIF_LOG_ERROR(TAG, "options: SIF_FINDER_OVERLAP_MAX_VOLUME: "
+                       "SIF_FINDER_SEEDS_CELLS (expected "
+                       "SIF_FINDER_SEEDS_MINIMA)");
+    return SIF_ERR_INVALID;
+  }
+  if (rule == SIF_FINDER_OVERLAP_MAX_VOLUME && overlap_fraction != 0.0f) {
+    SIF_LOG_ERROR(TAG, "options: SIF_FINDER_OVERLAP_MAX_VOLUME: overlap "
+                       "fraction %g (expected 0)",
+      (double)overlap_fraction);
+    return SIF_ERR_INVALID;
+  }
 
   if (refine == SIF_FINDER_REFINE_HILL && weighted && !survey) {
     SIF_LOG_ERROR(TAG, "options: SIF_FINDER_REFINE_HILL: weighted tracers "
@@ -1126,8 +1219,10 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted) {
     : refine == SIF_FINDER_REFINE_TRACERS  ? "SIF_FINDER_REFINE_TRACERS"
     : refine                               ? "SIF_FINDER_REFINE_HILL"
     : (options & SIF_FINDER_EXTEND_REACH)  ? "SIF_FINDER_EXTEND_REACH"
-    : (options & SIF_FINDER_DISPLACE)      ? "SIF_FINDER_DISPLACE"
-                                           : NULL;
+    : rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
+    : rule == SIF_FINDER_OVERLAP_MAX_VOLUME
+      ? "SIF_FINDER_OVERLAP_MAX_VOLUME"
+      : NULL;
   if (survey && box_only) {
     SIF_LOG_ERROR(TAG, "options: %s: a survey (expected "
                        "SIF_FINDER_SEEDS_CELLS on their nodes, for now)",
@@ -1208,7 +1303,8 @@ static const struct {
 } VARIANTS[SIF__EXODUS_N_VARIANTS] = {
   [SIF_EXODUS_EXCURSION_SET] = {"excursion-set", 0.0f, SIF_FINDER_SEEDS_CELLS},
   [SIF_EXODUS_EXCURSION_PEAK] = {"excursion-peak", 1.0f,
-    SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_DISPLACE},
+    SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH |
+      SIF_FINDER_OVERLAP_DISPLACE},
   [SIF_EXODUS_LAGRANGIAN_OVERLAP] = {"lagrangian-overlap", 0.0f,
     SIF_FINDER_SEEDS_CELLS | SIF_FINDER_LAGRANGIAN_OVERLAP},
 };
@@ -1318,7 +1414,8 @@ sif_catalogue_t* sif_finder_exodus_raw(sif_grid_t* grid,
     return NULL;
   }
 
-  const int seeds_status = sif__exodus_check_seeds(options, 0, mesh->weights != NULL);
+  const int seeds_status = sif__exodus_check_seeds(
+    options, 0, mesh->weights != NULL, overlap_fraction);
   if (seeds_status != SIF_OK) {
     sif__error_status_set(seeds_status);
     return NULL;
@@ -1463,9 +1560,10 @@ static int run_start(checkpoint_t* ck, run_start_t* start,
   h->is_weighted = mesh->weights != NULL;
   h->options = options & (SIF__FINDER_SEARCH_MASK | SIF_FINDER_KEEP_CIC_WINDOW |
                            SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK |
-                           SIF_FINDER_EXTEND_REACH | SIF_FINDER_DISPLACE |
+                           SIF_FINDER_EXTEND_REACH | SIF__FINDER_OVERLAP_MASK |
                            SIF_FINDER_ALIASING_WINDOW |
-                           SIF_FINDER_LAGRANGIAN_OVERLAP);
+                           SIF_FINDER_LAGRANGIAN_OVERLAP |
+                           SIF__FINDER_ORDER_MASK);
   h->n_radii = n_radii;
   h->grid_n_cells = grid->n_cells;
   h->assignment = ((uint32_t)sif__fft_grid_window_order(grid) & 0xffu) |
@@ -1624,6 +1722,8 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   if (options & SIF_FINDER_LAGRANGIAN_OVERLAP)
     SIF_LOG_TRACE(TAG, "overlap: on Lagrangian radii, %.4f of the measured",
       (double)ctx.overlap_scale);
+  if (ctx.candidates.order == SIF_CANDIDATE_ORDER_FAST)
+    SIF_LOG_TRACE(TAG, "ordering: fast, equal depths by position");
 
   /* Loop invariants: the mean tracer density never changes between radii. */
   const sif_real box_volume =
@@ -1927,6 +2027,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 
     uint64_t k = 0;
     uint64_t frontier = 0;
+    ctx.n_pool = 0;
     while (k < n_candidates && status == SIF_OK) {
       uint64_t batch_count = 0;
       uint64_t batch_new = 0;
@@ -2310,6 +2411,16 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
           continue;
         }
 
+        /* It fits beside the rungs above, and nothing of this rung has been
+         * accepted yet: whether it stays is the selection's to say. */
+        if (ctx.volume) {
+          status = pool_push(&ctx, ctx.batch_indices[b], res->cx, res->cy,
+            res->cz, res->r_scaled);
+          if (status != SIF_OK)
+            break;
+          continue;
+        }
+
       accept:
         status =
           accept_void(&ctx, grid, res->cx, res->cy, res->cz, res->r_scaled);
@@ -2382,6 +2493,43 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     sif__exodus_template_free(&tpl);
     sif__exodus_template_free(&rtpl);
     sif__exodus_template_free(&otpl);
+
+    /* The rung's voids, all at once: the measured candidates that hold the
+     * most volume together, accepted in the order they were taken. */
+    if (ctx.volume && status == SIF_OK && ctx.n_pool > 0) {
+      const double t_select = wall_s();
+      sif__exodus_volume_stats_t vs;
+      status = sif__exodus_volume_select(ctx.pool_cx, ctx.pool_cy, ctx.pool_cz,
+        ctx.pool_r, ctx.n_pool, grid->box_length, ctx.overlap_scale,
+        ctx.pool_keep, &vs);
+      for (uint64_t p = 0; p < ctx.n_pool && status == SIF_OK; p++) {
+        if (!ctx.pool_keep[p]) {
+          stats.rejected_exact++;
+          continue;
+        }
+        status = accept_void(&ctx, grid, ctx.pool_cx[p], ctx.pool_cy[p],
+          ctx.pool_cz[p], ctx.pool_r[p]);
+        stats.accepted++;
+        n_refined += ctx.candidates.items[ctx.pool_k[p]].refined != 0;
+        const sif_real ratio = ctx.pool_r[p] / radius;
+        ratio_sum += (double)ratio;
+        if (stats.accepted == 1 || ratio < ratio_min)
+          ratio_min = ratio;
+        if (ratio > ratio_max)
+          ratio_max = ratio;
+        if (ratio > MISMATCH_RATIO)
+          n_mismatched++;
+      }
+      t_commit += wall_s() - t_select;
+      if (status == SIF_OK)
+        SIF_LOG_TRACE(TAG,
+          "volume: %" PRIu64 " measured, %" PRIu64 " clusters (largest %" PRIu64
+          ", %" PRIu64 " past %u, %" PRIu64 " swaps); R^3 kept %.6g, "
+          "depth order %.6g",
+          ctx.n_pool, vs.n_clusters, vs.largest, vs.n_over_cap,
+          SIF__EXODUS_VOLUME_EXACT_MAX, vs.n_swaps, vs.volume_kept,
+          vs.volume_greedy);
+    }
 
     sif_timer_stop(&timer);
 

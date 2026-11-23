@@ -22,9 +22,13 @@
 #include "sif/structures/grid.h"
 
 #include "finder/exodus_checkpoint.h"
+#include "finder/exodus_internal.h"
 #include "finder/utils.h"
 
 #include <dirent.h>
+#ifdef _OPENMP
+#include <omp.h>
+#endif
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -45,7 +49,7 @@ static int failures = 0;
 
 /* What excursion-peak sets, the overlap apart. */
 #define PEAK_OPTIONS                                                           \
-  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_DISPLACE)
+  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define BOX    200.0f
 #define N_GRID 32
@@ -1876,6 +1880,435 @@ static void run_lagrangian_overlap(void) {
   printf("  ok\n");
 }
 
+/* The candidate orders. */
+
+static int by_depth_then_position(const void* pa, const void* pb) {
+  const sif_candidate_t* a = pa;
+  const sif_candidate_t* b = pb;
+  if (a->delta != b->delta)
+    return a->delta < b->delta ? -1 : 1;
+  if (a->flat_idx != b->flat_idx)
+    return a->flat_idx < b->flat_idx ? -1 : 1;
+  return (a->refined > b->refined) - (a->refined < b->refined);
+}
+
+static int same_candidates(
+  const sif_candidate_t* a, const sif_candidate_t* b, uint64_t n) {
+  for (uint64_t i = 0; i < n; i++)
+    if (a[i].delta != b[i].delta || a[i].flat_idx != b[i].flat_idx ||
+        a[i].refined != b[i].refined)
+      return 0;
+  return 1;
+}
+
+/*
+ * SIF_CANDIDATE_ORDER_FAST is the total order of depth, then flat index, then
+ * refined slot, from any input and at any thread count; the legacy order is
+ * the same candidates in some deepest-first order. The depths are coarse, so
+ * that most have a twin, with both zeros among them, and the lists run from
+ * none to well past the size at which the sorts open their tasks.
+ *
+ * SIF_FINDER_ORDER_FAST: finds the voids the legacy order finds on the
+ * field, whichever seeds and centres; a checkpoint is not resumed across the
+ * orders, and is across a halt; the chain order is refused.
+ */
+static void run_candidate_orders(void) {
+  printf("candidate orders\n");
+
+  /* The second half of the runs has half its depths in one narrow cluster,
+   * which one bucket of the first level takes whole: the next level is where
+   * the sort splits it into tasks. */
+  const uint64_t sizes[] = {0, 1, 2, 50, 65, 4000, 300000, 2500000};
+  const size_t n_sizes = sizeof sizes / sizeof sizes[0];
+  for (size_t k = 0; k < 2 * n_sizes; k++) {
+    const uint64_t n = sizes[k % n_sizes];
+    const int clustered = k >= n_sizes;
+    sif_candidate_t* base = malloc((n + 1) * sizeof(*base));
+    for (uint64_t i = 0; i < n; i++) {
+      double u = floor(next_uniform() * 4096.0) / 4096.0;
+      if (clustered && i % 2 == 0)
+        u = 0.2 / 0.7 + 1e-4 * next_uniform();
+      base[i].delta = (sif_real)(-(0.3 + 0.7 * u));
+      if (i % 97 == 0)
+        base[i].delta = 0.0f;
+      if (i % 101 == 0)
+        base[i].delta = -0.0f;
+      base[i].flat_idx = (uint64_t)i * 2654435761ULL;
+      base[i].refined = (uint32_t)(i % 3);
+    }
+
+    sif_candidate_t* ref = malloc((n + 1) * sizeof(*ref));
+    sif_candidate_t* got = malloc((n + 1) * sizeof(*got));
+    memcpy(ref, base, n * sizeof(*ref));
+    qsort(ref, n, sizeof(*ref), by_depth_then_position);
+
+    memcpy(got, base, n * sizeof(*got));
+    sif__finder_sort_candidates(got, n, SIF_CANDIDATE_ORDER_FAST);
+    CHECK(same_candidates(got, ref, n),
+      "fast order of %llu candidates is not depth, then position",
+      (unsigned long long)n);
+
+#ifdef _OPENMP
+    const int threads = omp_get_max_threads();
+    for (int t = 1; t <= 3; t += 2) {
+      omp_set_num_threads(t);
+      memcpy(got, base, n * sizeof(*got));
+      sif__finder_sort_candidates(got, n, SIF_CANDIDATE_ORDER_FAST);
+      CHECK(same_candidates(got, ref, n),
+        "fast order of %llu candidates on %d threads differs",
+        (unsigned long long)n, t);
+    }
+    omp_set_num_threads(threads);
+#endif
+
+    memcpy(got, base, n * sizeof(*got));
+    sif__finder_sort_candidates(got, n, SIF_CANDIDATE_ORDER_LEGACY);
+    int deepest_first = 1;
+    for (uint64_t i = 1; i < n; i++)
+      deepest_first &= got[i - 1].delta <= got[i].delta;
+    CHECK(deepest_first, "legacy order of %llu candidates is not deepest first",
+      (unsigned long long)n);
+    qsort(got, n, sizeof(*got), by_depth_then_position);
+    CHECK(same_candidates(got, ref, n),
+      "legacy order of %llu candidates lost or changed some",
+      (unsigned long long)n);
+
+    /* A list of one depth is ordered by position alone. */
+    for (uint64_t i = 0; i < n; i++)
+      base[i].delta = -0.5f;
+    memcpy(ref, base, n * sizeof(*ref));
+    qsort(ref, n, sizeof(*ref), by_depth_then_position);
+    sif__finder_sort_candidates(base, n, SIF_CANDIDATE_ORDER_FAST);
+    CHECK(same_candidates(base, ref, n),
+      "fast order of %llu candidates of one depth is not by position",
+      (unsigned long long)n);
+
+    free(base);
+    free(ref);
+    free(got);
+  }
+
+  sif_real* x = malloc(N_P * sizeof(sif_real));
+  sif_real* y = malloc(N_P * sizeof(sif_real));
+  sif_real* z = malloc(N_P * sizeof(sif_real));
+  make_field(x, y, z);
+  sif_field_t* f = sif_field_alloc(N_P);
+  CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
+    "sif_field_assign_positions failed");
+  setup_t s = {sif_grid_alloc(N_GRID, BOX), NULL, f};
+  s.mesh = sif_chain_mesh_alloc(MESH_CELLS, BOX, f, SIF_MESH_DROP_INDICES);
+
+  const sif_real threshold = -0.7f;
+  const sif_option none = SIF_FINDER_NO_CHECKPOINT;
+  const sif_option fast = SIF_FINDER_ORDER_FAST;
+
+  const sif_option settings[] = {
+    0, SIF_FINDER_REFINE_GAUSSIAN, PEAK_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN};
+  sif_catalogue_t* legacy_cells = NULL;
+  for (size_t k = 0; k < sizeof settings / sizeof settings[0]; k++) {
+    sif_catalogue_t* legacy =
+      exodus_x(&s, radii, n_radii, threshold, none | settings[k], NULL, NULL);
+    sif_catalogue_t* quick = exodus_x(
+      &s, radii, n_radii, threshold, none | fast | settings[k], NULL, NULL);
+    CHECK(legacy && legacy->n_voids > 0, "settings %zu: legacy found nothing",
+      k);
+    CHECK(quick && legacy && quick->n_voids == legacy->n_voids,
+      "settings %zu: %" PRIu64 " voids in the fast order, legacy has %" PRIu64,
+      k, quick ? quick->n_voids : 0, legacy ? legacy->n_voids : 0);
+    if (k == 0)
+      legacy_cells = legacy;
+    else
+      sif_catalogue_free(legacy);
+    sif_catalogue_free(quick);
+  }
+  sif_catalogue_free(legacy_cells);
+
+  sif_catalogue_t* quick =
+    exodus_x(&s, radii, n_radii, threshold, none | fast, NULL, NULL);
+
+  /* Halted part-way and resumed: the order is the run's own. */
+  const char* path = "test_finders_order.ckpt";
+  unlink(path);
+  sif__exodus_halt_after_set(3);
+  sif_catalogue_t* halted =
+    exodus_x(&s, radii, n_radii, threshold, fast, path, NULL);
+  sif__exodus_halt_after_set(0);
+  CHECK(!halted && file_exists(path), "the halted run left no checkpoint");
+  sif_catalogue_free(halted);
+
+  sif_error_clear();
+  sif_catalogue_t* other = exodus_x(&s, radii, n_radii, threshold, 0, path, NULL);
+  CHECK(!other && error_has("candidates ordered"),
+    "a legacy run resumed a fast checkpoint: '%s'", sif_error_message());
+  sif_catalogue_free(other);
+
+  sif_catalogue_t* resumed =
+    exodus_x(&s, radii, n_radii, threshold, fast, path, NULL);
+  check_same_catalogue("resumed", resumed, quick);
+  sif_catalogue_free(resumed);
+  unlink(path);
+  sif_catalogue_free(quick);
+
+  sif_chain_mesh_free(s.mesh);
+  sif_grid_free(s.grid);
+  sif_field_free(f);
+  free(x);
+  free(y);
+  free(z);
+  printf("  ok\n");
+}
+
+/* --- SIF_FINDER_OVERLAP_MAX_VOLUME --- */
+
+typedef struct {
+  sif_real x[64], y[64], z[64], r[64];
+  uint8_t keep[64];
+  uint64_t n;
+} spheres_t;
+
+static void sphere_add(spheres_t* s, double x, double y, double z, double r) {
+  s->x[s->n] = (sif_real)x;
+  s->y[s->n] = (sif_real)y;
+  s->z[s->n] = (sif_real)z;
+  s->r[s->n] = (sif_real)r;
+  s->n++;
+}
+
+static int spheres_collide(const spheres_t* s, uint64_t i, uint64_t j,
+  double box) {
+  double d2 = 0.0;
+  const double d[3] = {fabs((double)s->x[i] - (double)s->x[j]),
+    fabs((double)s->y[i] - (double)s->y[j]),
+    fabs((double)s->z[i] - (double)s->z[j])};
+  for (int a = 0; a < 3; a++) {
+    const double w = d[a] > 0.5 * box ? box - d[a] : d[a];
+    d2 += w * w;
+  }
+  const double t = (double)s->r[i] + (double)s->r[j];
+  return d2 < t * t;
+}
+
+static int select_spheres(spheres_t* s, double box,
+  sif__exodus_volume_stats_t* st) {
+  return sif__exodus_volume_select(s->x, s->y, s->z, s->r, s->n,
+    (sif_real)box, 1.0f, s->keep, st);
+}
+
+static double kept_volume(const spheres_t* s) {
+  double v = 0.0;
+  for (uint64_t i = 0; i < s->n; i++)
+    if (s->keep[i])
+      v += (double)s->r[i] * s->r[i] * s->r[i];
+  return v;
+}
+
+static int kept_apart(const spheres_t* s, double box) {
+  for (uint64_t i = 0; i < s->n; i++)
+    for (uint64_t j = i + 1; j < s->n; j++)
+      if (s->keep[i] && s->keep[j] && spheres_collide(s, i, j, box))
+        return 0;
+  return 1;
+}
+
+/*
+ * The selection: of a chain, the ends when they outweigh the middle and the
+ * middle when it outweighs them, whichever comes first in the depth order; of
+ * two of the same volume, the first; collisions across the periodic face; the
+ * best of every subset, against brute force, on random clusters; and past the
+ * exact cap, a centre swapped for the ring it alone blocks.
+ *
+ * Then the finder: it refuses the rule on cells and at an overlap fraction
+ * above 0, keeps the voids of every rung apart on minima, and does not resume
+ * a checkpoint across rules.
+ */
+static void run_max_volume_rule(void) {
+  printf("max-volume overlap rule\n");
+  const double box = 100.0;
+  sif__exodus_volume_stats_t st;
+
+  /* A chain, the middle first in the depth order. */
+  spheres_t c = {.n = 0};
+  sphere_add(&c, 35, 50, 50, 10);
+  sphere_add(&c, 20, 50, 50, 10);
+  sphere_add(&c, 50, 50, 50, 10);
+  CHECK(select_spheres(&c, box, &st) == SIF_OK && !c.keep[0] && c.keep[1] &&
+          c.keep[2] && st.n_clusters == 1 && st.largest == 3,
+    "chain of equals: kept %d %d %d", c.keep[0], c.keep[1], c.keep[2]);
+  CHECK(st.volume_kept > st.volume_greedy,
+    "chain of equals: %g kept, the depth order %g", st.volume_kept,
+    st.volume_greedy);
+
+  /* The middle outweighs the ends together. */
+  spheres_t m = {.n = 0};
+  sphere_add(&m, 20, 50, 50, 8);
+  sphere_add(&m, 35, 50, 50, 14);
+  sphere_add(&m, 50, 50, 50, 8);
+  CHECK(select_spheres(&m, box, &st) == SIF_OK && !m.keep[0] && m.keep[1] &&
+          !m.keep[2],
+    "heavy middle: kept %d %d %d", m.keep[0], m.keep[1], m.keep[2]);
+
+  /* Two of the same volume: the first. A sphere apart is kept. */
+  spheres_t t = {.n = 0};
+  sphere_add(&t, 60, 50, 50, 10);
+  sphere_add(&t, 45, 50, 50, 10);
+  sphere_add(&t, 10, 10, 10, 5);
+  CHECK(select_spheres(&t, box, &st) == SIF_OK && t.keep[0] && !t.keep[1] &&
+          t.keep[2] && st.n_clusters == 1,
+    "tie: kept %d %d %d", t.keep[0], t.keep[1], t.keep[2]);
+
+  /* Across the face. */
+  spheres_t w = {.n = 0};
+  sphere_add(&w, 99, 50, 50, 5);
+  sphere_add(&w, 3, 50, 50, 5);
+  CHECK(select_spheres(&w, box, &st) == SIF_OK && w.keep[0] && !w.keep[1],
+    "across the face: kept %d %d", w.keep[0], w.keep[1]);
+
+  /* Random clusters against every subset. */
+  rng_state = 12345;
+  for (int trial = 0; trial < 200; trial++) {
+    spheres_t q = {.n = 0};
+    const uint64_t n = 2 + (uint64_t)(next_uniform() * 11.0);
+    for (uint64_t i = 0; i < n; i++)
+      sphere_add(&q, 30.0 + 40.0 * next_uniform(), 30.0 + 40.0 * next_uniform(),
+        30.0 + 40.0 * next_uniform(), 4.0 + 10.0 * next_uniform());
+    double best = 0.0;
+    for (uint32_t set = 0; set < (1u << n); set++) {
+      int ok = 1;
+      double v = 0.0;
+      for (uint64_t i = 0; i < n && ok; i++) {
+        if (!((set >> i) & 1u))
+          continue;
+        v += (double)q.r[i] * q.r[i] * q.r[i];
+        for (uint64_t j = 0; j < i && ok; j++)
+          if (((set >> j) & 1u) && spheres_collide(&q, i, j, box))
+            ok = 0;
+      }
+      if (ok && v > best)
+        best = v;
+    }
+    CHECK(select_spheres(&q, box, &st) == SIF_OK && kept_apart(&q, box) &&
+            fabs(kept_volume(&q) - best) <= 1e-9 * best,
+      "random cluster %d of %llu: kept %g, best %g", trial,
+      (unsigned long long)n, kept_volume(&q), best);
+  }
+
+  /* Past the cap: a centre first in the depth order, and a ring of 24 that
+   * each meet it and not each other, holding more than it together. */
+  spheres_t star = {.n = 0};
+  sphere_add(&star, 50, 50, 50, 10);
+  const double ring = 13.5;
+  for (int i = 0; i < 24; i++) {
+    const double zz = 1.0 - (2.0 * i + 1.0) / 24.0;
+    const double rho = sqrt(1.0 - zz * zz);
+    const double phi = 2.399963229728653 * i;
+    sphere_add(&star, 50 + ring * rho * cos(phi), 50 + ring * rho * sin(phi),
+      50 + ring * zz, 4.0);
+  }
+  int ring_apart = 1;
+  for (uint64_t i = 1; i < star.n; i++)
+    for (uint64_t j = i + 1; j < star.n; j++)
+      ring_apart &= !spheres_collide(&star, i, j, box);
+  CHECK(ring_apart, "star: the ring spheres meet each other");
+  CHECK(select_spheres(&star, box, &st) == SIF_OK && !star.keep[0] &&
+          st.n_over_cap == 1 && st.n_swaps == 1 && st.largest == 25,
+    "star: centre kept %d, %llu past the cap, %llu swaps", star.keep[0],
+    (unsigned long long)st.n_over_cap, (unsigned long long)st.n_swaps);
+  for (uint64_t i = 1; i < star.n; i++)
+    CHECK(star.keep[i], "star: ring sphere %llu dropped",
+      (unsigned long long)i);
+
+  CHECK(sif__exodus_volume_select(NULL, NULL, NULL, NULL, 0, 100.0f, 1.0f,
+          NULL, &st) == SIF_OK && st.n_clusters == 0,
+    "no spheres");
+
+  /* The finder. */
+  sif_real* x = malloc(N_P * sizeof(sif_real));
+  sif_real* y = malloc(N_P * sizeof(sif_real));
+  sif_real* z = malloc(N_P * sizeof(sif_real));
+  make_field(x, y, z);
+  sif_field_t* f = sif_field_alloc(N_P);
+  CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
+    "sif_field_assign_positions failed");
+  setup_t s = {sif_grid_alloc(N_GRID, BOX), NULL, f};
+  s.mesh = sif_chain_mesh_alloc(MESH_CELLS, BOX, f, SIF_MESH_DROP_INDICES);
+
+  const sif_real threshold = -0.7f;
+  const sif_option none = SIF_FINDER_NO_CHECKPOINT;
+  const sif_option max_volume = SIF_FINDER_OVERLAP_MAX_VOLUME;
+  const sif_option minima = SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_GAUSSIAN;
+
+  sif_error_clear();
+  sif_catalogue_t* cells =
+    exodus_x(&s, radii, n_radii, threshold, none | max_volume, NULL, NULL);
+  CHECK(!cells && error_has("SIF_FINDER_SEEDS_CELLS"),
+    "max-volume on cells was not refused: '%s'", sif_error_message());
+  sif_catalogue_free(cells);
+
+  sif_error_clear();
+  regrid(&s);
+  sif_catalogue_t* overlapping = sif_finder_exodus_raw(s.grid, s.mesh, radii,
+    n_radii, threshold, 0.5f, none | max_volume | minima, NULL);
+  CHECK(!overlapping && error_has("overlap fraction 0.5"),
+    "volume at an overlap of 0.5 was not refused: '%s'", sif_error_message());
+  sif_catalogue_free(overlapping);
+
+  const sif_option settings[] = {minima, SIF_FINDER_SEEDS_MINIMA,
+    minima | SIF_FINDER_EXTEND_REACH, minima | SIF_FINDER_LAGRANGIAN_OVERLAP};
+  sif_catalogue_t* first = NULL;
+  for (size_t k = 0; k < sizeof settings / sizeof settings[0]; k++) {
+    const double scale = (settings[k] & SIF_FINDER_LAGRANGIAN_OVERLAP)
+                           ? cbrt(1.0 + (double)threshold)
+                           : 1.0;
+    sif_catalogue_t* cat = exodus_x(
+      &s, radii, n_radii, threshold, none | max_volume | settings[k], NULL, NULL);
+    CHECK(cat && cat->n_voids >= 3, "settings %zu: %" PRIu64 " voids", k,
+      cat ? cat->n_voids : 0);
+    for (uint64_t i = 0; cat && i < cat->n_voids; i++)
+      for (uint64_t j = i + 1; j < cat->n_voids; j++) {
+        const double sum = (double)cat->radii[i] + (double)cat->radii[j];
+        CHECK(void_separation(cat, i, j) >= scale * sum * (1.0 - 1e-5),
+          "settings %zu: voids %llu and %llu overlap", k,
+          (unsigned long long)i, (unsigned long long)j);
+      }
+    if (k == 0)
+      first = cat;
+    else
+      sif_catalogue_free(cat);
+  }
+
+  /* Halted part-way and resumed: the rule is the run's own. */
+  const char* path = "test_finders_volume.ckpt";
+  unlink(path);
+  sif__exodus_halt_after_set(3);
+  sif_catalogue_t* halted =
+    exodus_x(&s, radii, n_radii, threshold, max_volume | minima, path, NULL);
+  sif__exodus_halt_after_set(0);
+  CHECK(!halted && file_exists(path), "the halted run left no checkpoint");
+  sif_catalogue_free(halted);
+
+  sif_error_clear();
+  sif_catalogue_t* other =
+    exodus_x(&s, radii, n_radii, threshold, minima, path, NULL);
+  CHECK(!other && error_has("overlap rule max-volume (this run's: refuse)"),
+    "a refusing run resumed a volume checkpoint: '%s'", sif_error_message());
+  sif_catalogue_free(other);
+
+  sif_catalogue_t* resumed =
+    exodus_x(&s, radii, n_radii, threshold, max_volume | minima, path, NULL);
+  check_same_catalogue("resumed", resumed, first);
+  sif_catalogue_free(resumed);
+  unlink(path);
+  sif_catalogue_free(first);
+
+  sif_chain_mesh_free(s.mesh);
+  sif_grid_free(s.grid);
+  sif_field_free(f);
+  free(x);
+  free(y);
+  free(z);
+  printf("  ok\n");
+}
+
 int main(void) {
   sif_fft_config_t fftcfg = {.skip_tuning = true};
   sif_config_t cfg = {.fft_config = &fftcfg,
@@ -1916,6 +2349,8 @@ int main(void) {
   run_variants();
   run_refined_cells();
   run_lagrangian_overlap();
+  run_candidate_orders();
+  run_max_volume_rule();
 #endif
   run_save_memory();
 

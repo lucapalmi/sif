@@ -181,6 +181,24 @@ static const char* centres_label(uint32_t options) {
            : "every cell, on its node";
 }
 
+/* The candidate ordering a header records, as the ordering keyword names it. */
+static const char* order_label(uint32_t options) {
+  return (options & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_FAST ? "fast"
+                                                                    : "legacy";
+}
+
+/* The collision rule a header records, as the overlap_rule keyword names it. */
+static const char* overlap_rule_label(uint32_t options) {
+  switch (options & SIF__FINDER_OVERLAP_MASK) {
+  case SIF_FINDER_OVERLAP_DISPLACE:
+    return "displace";
+  case SIF_FINDER_OVERLAP_MAX_VOLUME:
+    return "max-volume";
+  default:
+    return "refuse";
+  }
+}
+
 /* The assignment scheme a header records, for messages. */
 static const char* scheme_label(uint32_t assignment) {
   static const char* names[] = {"unknown", "NGP", "CIC", "TSC", "PCS"};
@@ -380,16 +398,18 @@ int sif__exodus_checkpoint_match(const char* path,
     MISMATCH("reach %s (this run's: %s)",
       (got->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed",
       (want->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed");
-  if ((got->options ^ want->options) & SIF_FINDER_DISPLACE)
-    MISMATCH("displacement %s (this run's: %s)",
-      (got->options & SIF_FINDER_DISPLACE) ? "on" : "off",
-      (want->options & SIF_FINDER_DISPLACE) ? "on" : "off");
+  if ((got->options ^ want->options) & SIF__FINDER_OVERLAP_MASK)
+    MISMATCH("overlap rule %s (this run's: %s)", overlap_rule_label(got->options),
+      overlap_rule_label(want->options));
   if ((got->options ^ want->options) & SIF_FINDER_LAGRANGIAN_OVERLAP)
     MISMATCH("overlap on %s radii (this run's: %s)",
       (got->options & SIF_FINDER_LAGRANGIAN_OVERLAP) ? "Lagrangian"
                                                      : "Eulerian",
       (want->options & SIF_FINDER_LAGRANGIAN_OVERLAP) ? "Lagrangian"
                                                       : "Eulerian");
+  if ((got->options ^ want->options) & SIF__FINDER_ORDER_MASK)
+    MISMATCH("candidates ordered %s (this run's: %s)",
+      order_label(got->options), order_label(want->options));
 
   if (got->grid_n_cells != want->grid_n_cells ||
       got->box_length != want->box_length)
@@ -559,10 +579,11 @@ int sif__file_info_checkpoint(sif_file_info_t* info) {
   sif__file_info_meta_string(info, f, 0, "centres", centres_label(h.options));
   sif__file_info_meta_int(
     info, f, 0, "extend_reach", (h.options & SIF_FINDER_EXTEND_REACH) != 0);
-  sif__file_info_meta_int(
-    info, f, 0, "displace", (h.options & SIF_FINDER_DISPLACE) != 0);
-  sif__file_info_meta_string(info, f, 0, "overlap_type",
+  sif__file_info_meta_string(
+    info, f, 0, "overlap_rule", overlap_rule_label(h.options));
+  sif__file_info_meta_string(info, f, 0, "overlap_radius",
     (h.options & SIF_FINDER_LAGRANGIAN_OVERLAP) ? "lagrangian" : "eulerian");
+  sif__file_info_meta_string(info, f, 0, "ordering", order_label(h.options));
   sif__file_info_meta_string(info, f, 0, "deconvolution",
     (h.options & SIF_FINDER_KEEP_CIC_WINDOW)   ? "none"
     : (h.options & SIF_FINDER_ALIASING_WINDOW) ? "aliasing"

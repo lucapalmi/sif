@@ -11,6 +11,8 @@
 #include "sif/utils/logger.h"
 #include "sif/utils/sort.h"
 
+#include "core/system_internal.h"
+
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +24,279 @@
 /* Parallel, and still the serial sort's order: equal depths are common in
  * float32 and their order decides which of two touching voids is taken. */
 SIF_DEFINE_QUICKSORT_PARALLEL(sort_candidates, sif_candidate_t, a.delta < b.delta)
+
+/* --- Fast candidate order --- */
+
+/* Deepest first and, for equal depths, by position: a total order, so that the
+ * result is the same whichever way it was reached. The radix sort leaves runs
+ * of equal depth to this, and it is the whole sort for a short list. */
+SIF_DEFINE_QUICKSORT(sort_candidates_total, sif_candidate_t,
+  a.delta < b.delta ||
+    (a.delta == b.delta &&
+      (a.flat_idx < b.flat_idx ||
+        (a.flat_idx == b.flat_idx && a.refined < b.refined))))
+
+/*
+ * A depth as an unsigned integer that orders as the depth does: the bits of the
+ * float with the sign flipped, and all of them flipped for a negative one. Both
+ * zeros are the same key, as they are the same depth to the comparison.
+ */
+#ifdef SIF_USE_DOUBLE
+typedef uint64_t depth_key_t;
+#else
+typedef uint32_t depth_key_t;
+#endif
+#define DEPTH_KEY_BITS ((int)(8 * sizeof(depth_key_t)))
+
+static inline depth_key_t depth_key(sif_real depth) {
+  depth_key_t u;
+  memcpy(&u, &depth, sizeof u);
+  if ((u << 1) == 0)
+    return (depth_key_t)1 << (DEPTH_KEY_BITS - 1);
+  const depth_key_t sign = (depth_key_t)1 << (DEPTH_KEY_BITS - 1);
+  return (u & sign) ? ~u : (u | sign);
+}
+
+/*
+ * Most significant digit radix sort, in place: no second copy of a list that
+ * can hold hundreds of millions of candidates. Each level deals the list into
+ * RADIX_BUCKETS by the next RADIX_BITS of the key, then sorts every bucket on
+ * the bits below. The key is taken from the smallest depth of the list, so the
+ * digits start where the depths differ: deepest-first depths all lie within a
+ * few binades, and a plain top byte would put the lot in one bucket.
+ *
+ * A bucket is sorted by a task of its own when it is large enough to be worth
+ * one. Past the last digit its depths are equal, and position decides.
+ */
+#define RADIX_BITS    11
+#define RADIX_BUCKETS (1u << RADIX_BITS)
+#define RADIX_SMALL   64u
+
+/* A bucket is worth a task of its own from here: the top level deals a list of
+ * tens of millions into 2048 buckets of tens of thousands, far under the
+ * cutoff of the quicksort, and they are what has to run side by side. */
+#define RADIX_TASK_CUTOFF 4096u
+
+static inline uint32_t radix_digit(
+  sif_real depth, depth_key_t key_min, int shift) {
+  return (uint32_t)(((depth_key(depth) - key_min) >> shift) &
+                    (RADIX_BUCKETS - 1u));
+}
+
+static void radix_sort_level(
+  sif_candidate_t* a, uint64_t n, depth_key_t key_min, int shift) {
+  if (n <= RADIX_SMALL) {
+    sort_candidates_total(a, n);
+    return;
+  }
+
+  uint64_t count[RADIX_BUCKETS] = {0};
+  uint64_t start[RADIX_BUCKETS];
+  uint64_t next[RADIX_BUCKETS];
+  for (uint64_t i = 0; i < n; i++)
+    count[radix_digit(a[i].delta, key_min, shift)]++;
+
+  uint64_t at = 0;
+  for (uint32_t b = 0; b < RADIX_BUCKETS; b++) {
+    start[b] = next[b] = at;
+    at += count[b];
+  }
+
+  /* Every depth in one bucket: nothing to move at this level. */
+  const uint32_t first = radix_digit(a[0].delta, key_min, shift);
+  if (count[first] != n) {
+    /* Each bucket's next free slot is where the element it holds belongs:
+     * take what is there, put it in its own bucket, and carry on with what
+     * that displaced, until one comes home. */
+    for (uint32_t b = 0; b < RADIX_BUCKETS; b++) {
+      const uint64_t stop = start[b] + count[b];
+      while (next[b] < stop) {
+        sif_candidate_t e = a[next[b]];
+        uint32_t d = radix_digit(e.delta, key_min, shift);
+        while (d != b) {
+          const sif_candidate_t displaced = a[next[d]];
+          a[next[d]++] = e;
+          e = displaced;
+          d = radix_digit(e.delta, key_min, shift);
+        }
+        a[next[b]++] = e;
+      }
+    }
+  }
+
+  const int below = shift >= RADIX_BITS ? shift - RADIX_BITS : 0;
+  for (uint32_t b = 0; b < RADIX_BUCKETS; b++) {
+    sif_candidate_t* bucket = a + start[b];
+    const uint64_t m = count[b];
+    if (m < 2)
+      continue;
+    if (shift == 0) {
+      sort_candidates_total(bucket, m);
+    } else if (m >= RADIX_TASK_CUTOFF) {
+      SIF_PRAGMA_HELPER(omp task untied firstprivate(bucket, m, key_min, below))
+      radix_sort_level(bucket, m, key_min, below);
+    } else {
+      radix_sort_level(bucket, m, key_min, below);
+    }
+  }
+}
+
+/*
+ * The first level, and any bucket as large as it, on every thread: the deal
+ * into buckets is the one step of the sort that cannot be done in place side
+ * by side, so it goes through a second copy of the list.
+ *
+ * The list is cut into chunks, each counted by a task of its own. A bucket
+ * then has room for each chunk's share of it, one after the other, which
+ * fixes where every element goes before any of them moves, so the chunks
+ * scatter at once and never meet. Each bucket is copied back and sorted by a
+ * task of its own, and the largest of them deal themselves again the same
+ * way. Every task reads and writes only its own chunk or bucket, so the result
+ * is the one the serial level gives.
+ *
+ * `scratch` is as long as the list, and a bucket's range in it is the range it
+ * has in `a`: buckets of one level, and of the levels below, never share one.
+ * Called from inside a parallel region, from a task or the single thread
+ * that is spawning them.
+ */
+#define RADIX_PAR_MIN      (1u << 20)
+#define RADIX_CHUNK_MIN    (1u << 16)
+#define RADIX_CHUNKS_PER_T 8u
+
+static void radix_sort_parallel(sif_candidate_t* a, sif_candidate_t* scratch,
+  uint64_t n, depth_key_t key_min, int shift) {
+
+  uint64_t n_chunks = (uint64_t)RADIX_CHUNKS_PER_T *
+                      (uint64_t)sif__system_max_threads();
+  if (n_chunks > n / RADIX_CHUNK_MIN)
+    n_chunks = n / RADIX_CHUNK_MIN;
+  if (n_chunks < 1)
+    n_chunks = 1;
+
+  uint64_t* hist = calloc(n_chunks * RADIX_BUCKETS, sizeof(*hist));
+  if (!hist) {
+    radix_sort_level(a, n, key_min, shift);
+    return;
+  }
+
+  for (uint64_t c = 0; c < n_chunks; c++) {
+    const uint64_t lo = n * c / n_chunks;
+    const uint64_t hi = n * (c + 1) / n_chunks;
+    uint64_t* row = hist + c * RADIX_BUCKETS;
+    SIF_PRAGMA_HELPER(
+      omp task untied firstprivate(a, lo, hi, row, key_min, shift))
+    for (uint64_t i = lo; i < hi; i++)
+      row[radix_digit(a[i].delta, key_min, shift)]++;
+  }
+  SIF_PRAGMA_HELPER(omp taskwait)
+
+  /* Each row becomes where its chunk writes its share of each bucket. */
+  uint64_t start[RADIX_BUCKETS];
+  uint64_t count[RADIX_BUCKETS];
+  uint64_t at = 0;
+  for (uint32_t b = 0; b < RADIX_BUCKETS; b++) {
+    uint64_t at_b = at;
+    for (uint64_t c = 0; c < n_chunks; c++) {
+      const uint64_t share = hist[c * RADIX_BUCKETS + b];
+      hist[c * RADIX_BUCKETS + b] = at_b;
+      at_b += share;
+    }
+    start[b] = at;
+    count[b] = at_b - at;
+    at = at_b;
+  }
+
+  for (uint64_t c = 0; c < n_chunks; c++) {
+    const uint64_t lo = n * c / n_chunks;
+    const uint64_t hi = n * (c + 1) / n_chunks;
+    uint64_t* row = hist + c * RADIX_BUCKETS;
+    SIF_PRAGMA_HELPER(
+      omp task untied firstprivate(a, scratch, lo, hi, row, key_min, shift))
+    for (uint64_t i = lo; i < hi; i++)
+      scratch[row[radix_digit(a[i].delta, key_min, shift)]++] = a[i];
+  }
+  SIF_PRAGMA_HELPER(omp taskwait)
+  free(hist);
+
+  const int below = shift >= RADIX_BITS ? shift - RADIX_BITS : 0;
+  for (uint32_t b = 0; b < RADIX_BUCKETS; b++) {
+    const uint64_t m = count[b];
+    if (m == 0)
+      continue;
+    sif_candidate_t* bucket = a + start[b];
+    sif_candidate_t* spare = scratch + start[b];
+    SIF_PRAGMA_HELPER(
+      omp task untied firstprivate(bucket, spare, m, key_min, shift, below))
+    {
+      memcpy(bucket, spare, m * sizeof(*bucket));
+      if (m < 2) {
+        /* Nothing to order. */
+      } else if (shift == 0) {
+        sort_candidates_total(bucket, m);
+      } else if (m >= RADIX_PAR_MIN) {
+        radix_sort_parallel(bucket, spare, m, key_min, below);
+      } else {
+        radix_sort_level(bucket, m, key_min, below);
+      }
+    }
+  }
+}
+
+static void sort_candidates_fast(sif_candidate_t* a, uint64_t n) {
+  if (n < 2)
+    return;
+  if (n <= RADIX_SMALL) {
+    sort_candidates_total(a, n);
+    return;
+  }
+
+  depth_key_t key_min = ~(depth_key_t)0, key_max = 0;
+#pragma omp parallel for reduction(min : key_min) reduction(max : key_max) \
+  if (n > SIF_QUICKSORT_TASK_CUTOFF)
+  for (uint64_t i = 0; i < n; i++) {
+    const depth_key_t k = depth_key(a[i].delta);
+    key_min = k < key_min ? k : key_min;
+    key_max = k > key_max ? k : key_max;
+  }
+
+  /* Bits the keys differ in, and the digit that starts at the top of them. */
+  int span = 0;
+  for (depth_key_t d = key_max - key_min; d; d >>= 1)
+    span++;
+  const int shift = span > RADIX_BITS ? span - RADIX_BITS : 0;
+
+  if (n <= SIF_QUICKSORT_TASK_CUTOFF) {
+    radix_sort_level(a, n, key_min, shift);
+    return;
+  }
+
+  /* A second copy of the list for the parallel deal; without room for it the
+   * deal is done in place, on one thread, and the rest as before. */
+  sif_candidate_t* scratch =
+    n >= RADIX_PAR_MIN ? sif_malloc_aligned(n * sizeof(*scratch)) : NULL;
+  if (!scratch && n >= RADIX_PAR_MIN)
+    SIF_LOG_TRACE("finder.exodus",
+      "sort: no room for a second copy of %" PRIu64 " candidates; "
+      "the first deal is on one thread", n);
+
+  SIF_PRAGMA_HELPER(omp parallel)
+  SIF_PRAGMA_HELPER(omp single nowait)
+  {
+    if (scratch)
+      radix_sort_parallel(a, scratch, n, key_min, shift);
+    else
+      radix_sort_level(a, n, key_min, shift);
+  }
+  sif_free_aligned(scratch);
+}
+
+void sif__finder_sort_candidates(
+  sif_candidate_t* items, uint64_t count, sif_candidate_order_t order) {
+  if (order == SIF_CANDIDATE_ORDER_FAST)
+    sort_candidates_fast(items, count);
+  else
+    sort_candidates(items, count);
+}
 
 /* --- 1. Base Utilities --- */
 
@@ -206,7 +481,8 @@ int sif__finder_scan_candidates(const char* tag, const sif_grid_t* grid,
     }
   }
 
-  sort_candidates(candidates, n_candidates);
+  sif__finder_sort_candidates(
+    candidates, n_candidates, (sif_candidate_order_t)buf->order);
   buf->count = n_candidates;
 
   return SIF_OK;
@@ -542,7 +818,8 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     }
   }
 
-  sort_candidates(cand, n_below);
+  sif__finder_sort_candidates(
+    cand, n_below, (sif_candidate_order_t)candidates->order);
   candidates->count = n_below;
   offsets->count = refine ? n_minima : 0;
   stats->n_minima = n_minima;
@@ -664,7 +941,8 @@ int sif__finder_scan_tracers(const char* tag, const sif_grid_t* grid,
     }
   }
 
-  sort_candidates(cand, total);
+  sif__finder_sort_candidates(
+    cand, total, (sif_candidate_order_t)candidates->order);
   candidates->count = total;
   offsets->count = total;
 
@@ -766,7 +1044,8 @@ int sif__finder_snap_to_tracers(const char* tag, const sif_grid_t* grid,
     if (cand[k].refined)
       cand[kept++] = cand[k];
 
-  sort_candidates(cand, kept);
+  sif__finder_sort_candidates(
+    cand, kept, (sif_candidate_order_t)candidates->order);
   candidates->count = kept;
   offsets->count = count;
 

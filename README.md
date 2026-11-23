@@ -1,7 +1,13 @@
 # Sif void library
 
 [![tests](https://github.com/lucapalmi/sif/actions/workflows/tests.yml/badge.svg)](https://github.com/lucapalmi/sif/actions/workflows/tests.yml)
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](COPYING)
+[![PyPI](https://img.shields.io/pypi/v/pysif.svg)](https://pypi.org/project/pysif/)
+[![Python versions](https://img.shields.io/pypi/pyversions/pysif.svg)](https://pypi.org/project/pysif/)
+[![Documentation](https://img.shields.io/badge/docs-lucapalmi.github.io%2Fsif-blue.svg)](https://lucapalmi.github.io/sif/)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://github.com/lucapalmi/sif/blob/main/COPYING)
+
+![C99](https://img.shields.io/badge/C-C99-informational.svg)
+![Platforms](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS-informational.svg)
 
 **sif** is a high performance library to study cosmic voids, both in 
 simulations and surveys.
@@ -20,7 +26,7 @@ fast and reliable
 profiles for any void catalogue
 - **modelling:** functions to compute the [SvdW](https://arxiv.org/abs/astro-ph/0311260),
 [Vdn](https://arxiv.org/abs/1304.6087), [excursion-peak](https://arxiv.org/abs/2401.14451)
-and EVM models for void abundances
+models for void abundances
 
 ## Project status
 
@@ -85,5 +91,4 @@ under the MIT License.
 All the functions and algorithms in **sif** have been designed by humans. 
 Implementations, refactoring and bug-hunting are mostly done with coding agents. 
 The code comments and the Doxygen API documentation are mostly written by 
-agents; the documentation, except for the API reference, is completely 
-handwritten.
+agents; the documentation, except for the API reference, is always reviewed.

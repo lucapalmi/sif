@@ -231,11 +231,36 @@ static inline float sif__finder_search_factor(uint32_t opt) {
 #define SIF_FINDER_EXTEND_REACH (1u << 21)
 
 /**
- * Let a void displace the smaller accepted ones it overlaps, instead of being
- * refused by any of them, since a void can grow past its rung and be larger
- * than voids accepted before it. Periodic boxes only, for now.
+ * @name What a collision between voids decides
+ * Bits 22-23, one of three: what happens when a candidate's sphere overlaps
+ * accepted voids by more than the overlap fraction allows.
+ * @{
  */
-#define SIF_FINDER_DISPLACE (1u << 22)
+/** The candidate is refused, whatever the voids it meets: the finder of 0.4.
+ * The default. */
+#define SIF_FINDER_OVERLAP_REFUSE (0u << 22)
+/**
+ * The candidate is refused only by a larger void, and displaces the smaller
+ * accepted ones it overlaps, since a void can grow past its rung and be larger
+ * than voids accepted before it, at this rung or above. Periodic boxes only,
+ * for now.
+ */
+#define SIF_FINDER_OVERLAP_DISPLACE (1u << 22)
+/**
+ * Of the candidates of a rung that collide with each other, the set that holds
+ * the most volume, the sum of their R^3, is kept: of a chain of three voids
+ * each overlapping the next, the two ends if they outweigh the middle, the
+ * middle if it outweighs them. Voids of the rungs above stay as they are.
+ * Every candidate the rungs above leave room for is measured before any is
+ * accepted, and each cluster of colliding ones is solved exactly up to 24 of
+ * them; a larger one keeps the depth order's choice, then swaps a void for
+ * the set it alone blocks while that gains volume. Needs
+ * SIF_FINDER_SEEDS_MINIMA and an overlap fraction of 0; periodic boxes only,
+ * for now.
+ */
+#define SIF_FINDER_OVERLAP_MAX_VOLUME (2u << 22)
+#define SIF__FINDER_OVERLAP_MASK  (3u << 22)
+/** @} */
 
 /**
  * Test overlap between exodus voids on their Lagrangian radii, the radius
@@ -246,6 +271,31 @@ static inline float sif__finder_search_factor(uint32_t opt) {
  * by more than the overlap fraction says.
  */
 #define SIF_FINDER_LAGRANGIAN_OVERLAP (1u << 18)
+
+/**
+ * @name Candidate ordering
+ * Bit 24: how the candidates of a rung are ordered, and so which of two that
+ * cannot both be voids is the one taken. Both go deepest first; they differ in
+ * what happens to equal depths, which float32 has plenty of.
+ * @{
+ */
+/**
+ * Deepest first, equal depths in the order the quicksort leaves them: the
+ * finder of 0.5 and before, bit for bit. The default.
+ */
+#define SIF_FINDER_ORDER_LEGACY (0u << 24)
+/**
+ * Deepest first, equal depths by grid position: a radix sort on every
+ * thread, a good deal faster than the quicksort on millions of candidates. It
+ * deals the list through a second copy of it while it sorts, freed after,
+ * and without room for that it deals in place on one thread. The order
+ * is a total one, so it does not depend on the thread count or on how the
+ * candidates were scanned. Voids differ from the legacy order's only where
+ * two candidates of the same depth could both have been voids.
+ */
+#define SIF_FINDER_ORDER_FAST  (1u << 24)
+#define SIF__FINDER_ORDER_MASK (1u << 24)
+/** @} */
 /** @} */
 
 /**

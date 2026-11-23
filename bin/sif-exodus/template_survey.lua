@@ -92,7 +92,9 @@ finder = {
   -- given overrides the variant's.
   -- exodus_params = {
   --   overlap_fraction = 0,   -- of the smaller radius; 0: no overlap
-  --   overlap_type = "eulerian", -- eulerian | lagrangian: the radii it is on
+  --   overlap_radius = "eulerian", -- eulerian | lagrangian: the radii it is on
+  --   ordering = "legacy",    -- legacy | fast: equal depths by position, by
+  --                           -- a parallel radix sort, much quicker
   --   search_factor = 1.5,    -- 1.25 | 1.5 | 1.75 | 2
   --   seeds = "cells",        -- cells | minima: periodic boxes only, for now
   --   -- How the grid's assignment window is undone before smoothing: full

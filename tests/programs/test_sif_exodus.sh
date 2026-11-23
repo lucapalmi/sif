@@ -174,22 +174,63 @@ expect_status 0 "exodus_params.refine_centres"
 grep -q '^    refine_centres = "gaussian",$' out.txt ||
   fail "exodus_params.refine_centres: not in the resolved configuration"
 resolves_to_itself params_refine_resolved.lua "exodus_params.refine_centres"
-sed 's/  variant = "excursion-set",/  exodus_params = { overlap_type = "lagrangian" },/' template.lua >params_lagrangian.lua
+sed 's/  variant = "excursion-set",/  exodus_params = { overlap_radius = "lagrangian" },/' template.lua >params_lagrangian.lua
 run --check params_lagrangian.lua
-expect_status 0 "exodus_params.overlap_type"
-grep -q '^    overlap_type = "lagrangian",$' out.txt ||
-  fail "exodus_params.overlap_type: not in the resolved configuration"
-resolves_to_itself params_lagrangian_resolved.lua "exodus_params.overlap_type"
+expect_status 0 "exodus_params.overlap_radius"
+grep -q '^    overlap_radius = "lagrangian",$' out.txt ||
+  fail "exodus_params.overlap_radius: not in the resolved configuration"
+resolves_to_itself params_lagrangian_resolved.lua "exodus_params.overlap_radius"
 sed 's/variant = "excursion-set"/variant = "lagrangian-overlap"/' template.lua >variant_lagrangian.lua
 run --check variant_lagrangian.lua
 expect_status 0 "variant = lagrangian-overlap --check"
-grep -q 'overlap_type' out.txt &&
-  fail "variant = lagrangian-overlap: its overlap type written as an override"
+grep -q 'overlap_radius' out.txt &&
+  fail "variant = lagrangian-overlap: its overlap radius written as an override"
 resolves_to_itself variant_lagrangian_resolved.lua "variant = lagrangian-overlap"
-sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_type = "comoving" },/' template.lua >overlap_bad.lua
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_radius = "comoving" },/' template.lua >overlap_bad.lua
 run --check overlap_bad.lua
-expect_status 2 "overlap_type = comoving"
-expect_error "finder.exodus_params.overlap_type: must be one of" "overlap_type = comoving"
+expect_status 2 "overlap_radius = comoving"
+expect_error "finder.exodus_params.overlap_radius: must be one of" "overlap_radius = comoving"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_type = "lagrangian" },/' template.lua >overlap_old.lua
+run --check overlap_old.lua
+expect_status 2 "overlap_type, renamed"
+expect_error "finder.exodus_params.overlap_type: renamed: finder.exodus_params.overlap_radius" "overlap_type, renamed"
+sed 's/  variant = "excursion-set",/  exodus_params = { ordering = "fast" },/' template.lua >params_fast.lua
+run --check params_fast.lua
+expect_status 0 "exodus_params.ordering"
+grep -q '^    ordering = "fast",$' out.txt ||
+  fail "exodus_params.ordering: not in the resolved configuration"
+resolves_to_itself params_fast_resolved.lua "exodus_params.ordering"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { ordering = "legacy" },/' template.lua >order_legacy.lua
+run --check order_legacy.lua
+expect_status 0 "ordering = legacy --check"
+grep -q 'ordering' out.txt &&
+  fail "ordering = legacy: the default written as an override"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { displace = true },/' template.lua >displace_old.lua
+run --check displace_old.lua
+expect_status 2 "displace, renamed"
+expect_error "finder.exodus_params.displace: renamed: finder.exodus_params.overlap_rule = \"displace\"" "displace, renamed"
+sed 's/  variant = "excursion-set",/  exodus_params = { seeds = "minima", overlap_rule = "max-volume" },/' template.lua >params_volume.lua
+run --check params_volume.lua
+expect_status 0 "overlap_rule = max-volume"
+grep -q '^    overlap_rule = "max-volume",$' out.txt ||
+  fail "overlap_rule = max-volume: not in the resolved configuration"
+resolves_to_itself params_volume_resolved.lua "overlap_rule = max-volume"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_rule = "max-volume" },/' template.lua >volume_cells.lua
+run --check volume_cells.lua
+expect_status 2 "overlap_rule = max-volume on cells"
+expect_error "finder.exodus_params.overlap_rule: \"max-volume\" needs seeds = \"minima\"" "overlap_rule = max-volume on cells"
+sed 's/variant = "excursion-set",/variant = "excursion-peak", exodus_params = { overlap_rule = "max-volume" },/' template.lua >volume_overlap.lua
+run --check volume_overlap.lua
+expect_status 2 "overlap_rule = max-volume at overlap 1"
+expect_error "finder.exodus_params.overlap_rule: \"max-volume\" needs overlap_fraction = 0 (got 1)" "overlap_rule = max-volume at overlap 1"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_rule = "merge" },/' template.lua >overlap_rule_bad.lua
+run --check overlap_rule_bad.lua
+expect_status 2 "overlap_rule = merge"
+expect_error "finder.exodus_params.overlap_rule: must be one of" "overlap_rule = merge"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { ordering = "quick" },/' template.lua >ordering_bad.lua
+run --check ordering_bad.lua
+expect_status 2 "ordering = quick"
+expect_error "finder.exodus_params.ordering: must be one of" "ordering = quick"
 sed 's/  variant = "excursion-set",//' template.lua >no_variant.lua
 run --check no_variant.lua
 expect_status 2 "neither variant nor exodus_params"
@@ -214,18 +255,18 @@ sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "hill" 
 run --check refine_climb.lua
 expect_status 0 "refine_centres = hill"
 
-sed 's/  variant = "excursion-set",/  exodus_params = { seeds = "minima", refine_centres = "tracers", extend_reach = true, displace = true },/' template.lua >params_all.lua
+sed 's/  variant = "excursion-set",/  exodus_params = { seeds = "minima", refine_centres = "tracers", extend_reach = true, overlap_rule = "displace" },/' template.lua >params_all.lua
 run --check params_all.lua
 expect_status 0 "any settings together"
-grep -q '^    extend_reach = true,$' out.txt && grep -q '^    displace = true,$' out.txt ||
-  fail "extend_reach, displace: not in the resolved configuration"
-resolves_to_itself params_all_resolved.lua "extend_reach, displace"
+grep -q '^    extend_reach = true,$' out.txt && grep -q '^    overlap_rule = "displace",$' out.txt ||
+  fail "extend_reach, overlap_rule: not in the resolved configuration"
+resolves_to_itself params_all_resolved.lua "extend_reach, overlap_rule"
 
-sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { displace = true },/' \
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_rule = "displace" },/' \
   survey_template.lua >displace_survey.lua
 run --check displace_survey.lua
 expect_status 2 "displace in a survey"
-expect_error "finder.exodus_params.displace: is for a periodic box" "displace in a survey"
+expect_error "finder.exodus_params.overlap_rule: is for a periodic box" "displace in a survey"
 
 sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = true },/' template.lua >refine_bool.lua
 run --check refine_bool.lua
@@ -889,10 +930,20 @@ grep -q '^#variant="excursion-peak"$' holes_peak.txt &&
 run -D out=holes_lag.txt -D variant=lagrangian-overlap holes.lua
 expect_status 0 "variant = lagrangian-overlap"
 grep -q '^#variant="lagrangian-overlap"$' holes_lag.txt &&
-  grep -q '^#overlap_type="lagrangian"$' holes_lag.txt ||
+  grep -q '^#overlap_radius="lagrangian"$' holes_lag.txt ||
   fail "variant = lagrangian-overlap: its settings are not recorded"
 [ "$(voids holes_lag.txt | wc -l)" -ge 3 ] ||
   fail "variant = lagrangian-overlap: too few voids"
+
+# The fast order: recorded, and the same voids on this field.
+sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { ordering = "fast" },/' \
+  holes.lua >holes_fast.lua
+run -D out=holes_fast.txt holes_fast.lua
+expect_status 0 "ordering = fast"
+grep -q '^#ordering="fast"$' holes_fast.txt ||
+  fail "ordering = fast: not recorded"
+[ "$(voids holes_fast.txt | wc -l)" -ge 3 ] ||
+  fail "ordering = fast: too few voids"
 
 run -D out=nock.txt --no-checkpoint --check holes.lua
 expect_status 0 "--no-checkpoint"

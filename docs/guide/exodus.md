@@ -78,10 +78,15 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,
 A variant is just a preset of the finder's settings: the candidates (`seeds`,
 `"cells"` or `"minima"`), where they are placed (`refine_centres`, `"none"`,
 `"gaussian"`, `"tracers"` or `"hill"`), whether a crossing past a rung's reach is measured
-(`extend_reach`), whether a void displaces smaller ones it overlaps (`displace`),
+(`extend_reach`), what a collision between voids decides (`overlap_rule`:
+`"refuse"`; `"displace"`, a void displacing the smaller ones it overlaps; or
+`"max-volume"`, the rung keeping the colliding voids that hold the most volume,
+which needs the minima and an overlap fraction of 0),
 the overlap fraction, the radii it is tested on
-(`overlap_type`, `"eulerian"` or `"lagrangian"`), the search factor (1.5) and the
-window deconvolution (`"full"`). Any other combination can be run with the raw
+(`overlap_radius`, `"eulerian"` or `"lagrangian"`), the order candidates are
+taken in (`ordering`, `"legacy"` or `"fast"`: equal depths by position, by a
+parallel radix sort that is much quicker on millions of candidates), the search factor
+(1.5) and the window deconvolution (`"full"`). Any other combination can be run with the raw
 finder, which takes each setting separately, each independent of the others. In **sif-exodus**,
 `finder.exodus_params` overrides the settings of the variant, or sets all of
 them on its own, starting from the default variant. One of the two is required.
@@ -103,7 +108,7 @@ finder = {
 ```python
 voids = pysif.finders.exodus_raw(grid, mesh, radii, -0.7, overlap_fraction=0.5,
                                  seeds="minima", refine_centres="gaussian",
-                                 extend_reach=True, displace=True)
+                                 extend_reach=True, overlap_rule="displace")
 ```
 ::::
 
@@ -112,7 +117,7 @@ voids = pysif.finders.exodus_raw(grid, mesh, radii, -0.7, overlap_fraction=0.5,
 sif_catalogue_t* voids = sif_finder_exodus_raw(grid, mesh, radii, n_radii,
   -0.7f, 0.5f,
   SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_GAUSSIAN |
-    SIF_FINDER_EXTEND_REACH | SIF_FINDER_DISPLACE,
+    SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE,
   NULL);
 ```
 ::::

@@ -130,6 +130,24 @@ typedef struct {
   uint64_t flat_idx;
 } sif_candidate_t;
 
+/** @brief The orders a candidate list can be left in, all deepest first. */
+typedef enum {
+  /** Equal depths as the parallel quicksort leaves them, which is its serial
+   * permutation, whatever the thread count. */
+  SIF_CANDIDATE_ORDER_LEGACY = 0,
+  /** Equal depths by flat index, then by refined slot: a total order, by an
+   * in-place radix sort. */
+  SIF_CANDIDATE_ORDER_FAST
+} sif_candidate_order_t;
+
+/**
+ * @brief Sort @p count candidates deepest first, in the @p order given.
+ *
+ * Call it outside any parallel region: both sorts open their own.
+ */
+void sif__finder_sort_candidates(
+  sif_candidate_t* items, uint64_t count, sif_candidate_order_t order);
+
 /**
  * @brief A reusable, self-growing list of candidate cells.
  *
@@ -140,6 +158,9 @@ typedef struct {
   sif_candidate_t* items;
   uint64_t count;
   uint64_t capacity;
+  /** How the scans order what they collect, one of sif_candidate_order_t;
+   * zero, the legacy order, for a buffer that was only zero-initialised. */
+  uint32_t order;
 } sif_candidate_buffer_t;
 
 /** @brief Release a candidate buffer's storage. */

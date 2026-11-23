@@ -38,7 +38,7 @@ Current version: v0.5 release 0
 
 - Exodus settings are now independent of each other (breaking): `seeds="minima"`
   is the minima alone, and the old behaviour is `refine_centres="gaussian"`,
-  `extend_reach=True` and `displace=True` on top of it
+  `extend_reach=True` and `overlap_rule="displace"` on top of it
 - Exodus `refine_centres` takes a mode, `"none"`, `"gaussian"`, `"tracers"` or
   `"hill"`, instead of a bool; `SIF_FINDER_REFINE_CENTRES` is now
   `SIF_FINDER_REFINE_*` (breaking; older checkpoints still resume)
@@ -71,8 +71,14 @@ Current version: v0.5 release 0
   `sif_log_sink_stream_set()` / `sif_log_sink_file_set()` (each line timed); `sif_log_level_set()`
   changes the level after init
 - Exodus Lagrangian overlap: voids kept apart on R (1 + threshold)^(1/3), the
-  catalogue keeping R. Variant `"lagrangian-overlap"`, `overlap_type=` in
+  catalogue keeping R. Variant `"lagrangian-overlap"`, `overlap_radius=` in
   `exodus_raw()`, `SIF_FINDER_LAGRANGIAN_OVERLAP`
+- Exodus `ordering="fast"`: candidates sorted by a parallel radix sort, equal
+  depths by position (`SIF_FINDER_ORDER_FAST`); `"legacy"` is the default
+  and unchanged
+- Exodus `overlap_rule` (`"refuse"`, `"displace"`, `"max-volume"`) replaces
+  `displace`; `"max-volume"` keeps, of a rung's colliding minima, the set with
+  the most volume (`SIF_FINDER_OVERLAP_MAX_VOLUME`)
 
 
 ### Fixed

@@ -100,11 +100,24 @@ typedef enum {
   EXODUS_REFINE_HILL
 } exodus_refine_t;
 
-/* finder.exodus_params.overlap_type: the radii overlap is tested on. */
+/* finder.exodus_params.overlap_radius: the radii overlap is tested on. */
 typedef enum {
   EXODUS_OVERLAP_EULERIAN,
   EXODUS_OVERLAP_LAGRANGIAN
 } exodus_overlap_t;
+
+/* finder.exodus_params.ordering: how the candidates of a rung are ordered. */
+typedef enum {
+  EXODUS_ORDER_LEGACY,
+  EXODUS_ORDER_FAST
+} exodus_ordering_t;
+
+/* finder.exodus_params.overlap_rule: what a collision between voids decides. */
+typedef enum {
+  EXODUS_RULE_REFUSE,
+  EXODUS_RULE_DISPLACE,
+  EXODUS_RULE_MAX_VOLUME
+} exodus_rule_t;
 
 /* finder.deconvolution: how the grid's assignment window is undone before
  * smoothing. */
@@ -261,7 +274,9 @@ typedef struct {
     /* Allowed overlap, as a fraction of the smaller void's radius. */
     double overlap_fraction;
     /* The radii that fraction, and every overlap test, are on. */
-    exodus_overlap_t overlap_type;
+    exodus_overlap_t overlap_radius;
+    /* The order candidates are taken in. */
+    exodus_ordering_t ordering;
     /* How far past a rung the rescaling looks, as a multiple of it: 1.25,
      * 1.5, 1.75 or 2.0 (the SIF_FINDER_SEARCH_* family). */
     double search_factor;
@@ -271,8 +286,9 @@ typedef struct {
     exodus_refine_t refine_centres;
     /* Whether a crossing past a rung's reach is measured rather than refused. */
     bool extend_reach;
-    /* Whether a void displaces the smaller ones it overlaps. */
-    bool displace;
+    /* What a collision decides: refused, the smaller displaced, or the most
+     * volume of the rung kept. */
+    exodus_rule_t overlap_rule;
     /* How the assignment window is undone. */
     exodus_deconvolution_t deconvolution;
   } finder;

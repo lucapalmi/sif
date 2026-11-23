@@ -29,7 +29,9 @@ from . import Catalogue, ChainMesh, Field, Grid, _RealArray, _Vec3
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
 _Variant = Literal["excursion-set", "excursion-peak", "lagrangian-overlap"]
 _SurveyVariant = Literal["excursion-set", "lagrangian-overlap"]
-_OverlapType = Literal["eulerian", "lagrangian"]
+_OverlapRadius = Literal["eulerian", "lagrangian"]
+_Ordering = Literal["legacy", "fast"]
+_OverlapRule = Literal["refuse", "displace", "max-volume"]
 _Deconvolution = Literal["full", "aliasing", "none"]
 _Seeds = Literal["cells", "minima"]
 _RefineCentres = Literal["none", "gaussian", "tracers", "hill"]
@@ -128,10 +130,12 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
 
 def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                threshold: float, overlap_fraction: float = 0.0, *,
-               overlap_type: _OverlapType = "eulerian",
+               overlap_radius: _OverlapRadius = "eulerian",
+               ordering: _Ordering = "legacy",
                seeds: _Seeds = "cells",
                refine_centres: _RefineCentres | None = "none",
-               extend_reach: bool = False, displace: bool = False,
+               extend_reach: bool = False,
+               overlap_rule: _OverlapRule = "refuse",
                search_factor: float = 1.5,
                deconvolution: _Deconvolution = "full",
                consume_grid: bool = False,
@@ -143,8 +147,8 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
     The variants are three points of this: excursion-set is every setting
     at its default, the finder of 0.4; excursion-peak is overlap_fraction=1,
     seeds='minima', refine_centres='none', extend_reach=True and
-    displace=True; and lagrangian-overlap is excursion-set with
-    overlap_type='lagrangian'. Each setting goes with any value of the others.
+    overlap_rule='displace'; and lagrangian-overlap is excursion-set with
+    overlap_radius='lagrangian'. Each setting goes with any value of the others.
 
     Args:
         grid, mesh, radii, threshold: As in exodus().
@@ -152,11 +156,17 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
             the smaller one's radius, in [0, 1]. 0 forbids overlap
             entirely; 1 refuses a void only when its centre is inside
             another.
-        overlap_type: Which radii overlap is tested on. 'eulerian': the ones
-            in the catalogue. 'lagrangian': each void's Lagrangian radius,
-            R (1 + threshold)^(1/3), the size of its mass at the mean
-            density; the overlap fraction, the masked cells and every
+        overlap_radius: Which radii overlap is tested on. 'eulerian': the
+            ones in the catalogue. 'lagrangian': each void's Lagrangian
+            radius, R (1 + threshold)^(1/3), the size of its mass at the
+            mean density; the overlap fraction, the masked cells and every
             overlap test use it, and the catalogue keeps R.
+        ordering: How the candidates of a rung are ordered, all deepest
+            first. 'legacy': equal depths as the quicksort leaves them, the
+            finder of 0.5 and before bit for bit. 'fast': equal depths by
+            grid position, by a parallel radix sort much quicker on
+            millions of candidates; voids differ from 'legacy' only where
+            two candidates of the same depth could both have been voids.
         seeds: Where candidates come from. 'cells': every cell below the
             threshold at a rung, deepest first. 'minima': the local minima
             of the rung's field among them; periodic boxes only, for now.
@@ -179,9 +189,14 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
         extend_reach: Measure a crossing past a rung's reach with the reach
             extended, instead of refusing the candidate; periodic boxes only,
             for now.
-        displace: Let a void displace the smaller accepted ones it overlaps,
-            instead of being refused by any of them; periodic boxes only, for
-            now.
+        overlap_rule: What a collision between voids decides; periodic boxes
+            only, for now. 'refuse': the candidate is refused. 'displace':
+            it is refused only by a larger void, and takes out the smaller
+            ones it overlaps. 'max-volume': of the rung's candidates that
+            collide, the set with the most volume, the sum of R^3, is kept,
+            voids of the rungs above staying as they are; every candidate
+            they leave room for is measured first. Needs seeds='minima'
+            and overlap_fraction=0.
         search_factor: How far past a rung the rescaling looks for the
             crossing, as a multiple of the rung. Default 1.5. This is the
             finder's dominant cost and it goes as factor**3 - 1, so 1.5
@@ -282,7 +297,8 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
                       data_mesh: ChainMesh, random_mesh: ChainMesh,
                       offset: _Vec3, radii: ArrayLike, threshold: float,
                       overlap_fraction: float = 0.0, *,
-                      overlap_type: _OverlapType = "eulerian",
+                      overlap_radius: _OverlapRadius = "eulerian",
+                      ordering: _Ordering = "legacy",
                       seeds: _Seeds = "cells", search_factor: float = 1.5,
                       deconvolution: _Deconvolution = "full",
                       consume_grid: bool = False,
@@ -297,8 +313,8 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
         data_grid, random_grid, data_mesh, random_mesh: As in
             exodus_survey().
         offset, radii, threshold: As in exodus_survey().
-        overlap_fraction, overlap_type, seeds, deconvolution: As in
-            exodus_raw().
+        overlap_fraction, overlap_radius, ordering, seeds, deconvolution:
+            As in exodus_raw().
         search_factor: As in exodus_raw(). Pass the same one to
             survey_box().
         consume_grid: Skip restoring both grids.
@@ -330,9 +346,10 @@ def read_checkpoint(path: _Path) -> tuple[Catalogue, dict[str, Any]]:
         survey's moved back out of its box. The dict holds mode ('box'
         or 'survey'), weighted, radii (the ladder, largest first),
         rungs_done, n_voids, n_prior, threshold, overlap_fraction,
-        overlap_type, search_factor, keep_cic_window, deconvolution, seeds
+        overlap_radius, ordering, search_factor, keep_cic_window,
+        deconvolution, seeds
         ('cells' or 'minima'), refine_centres (as exodus_raw() names it),
-        extend_reach, displace, grid_n_cells, box_length,
+        extend_reach, overlap_rule, grid_n_cells, box_length,
         assignment,
         interlaced, n_particles, total_weight, n_randoms,
         random_total_weight and offset.

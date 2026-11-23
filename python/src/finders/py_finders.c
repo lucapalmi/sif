@@ -319,7 +319,7 @@ static int refine_option(const char* name, sif_option* options) {
   return 0;
 }
 
-/* overlap_type='eulerian' (or None) or 'lagrangian'. */
+/* overlap_radius='eulerian' (or None) or 'lagrangian'. */
 static int overlap_option(const char* name, sif_option* options) {
   if (name == NULL || strcmp(name, "eulerian") == 0)
     return 0;
@@ -328,8 +328,57 @@ static int overlap_option(const char* name, sif_option* options) {
     return 0;
   }
   PyErr_Format(PyExc_ValueError,
-    "overlap_type must be 'eulerian' or 'lagrangian', not '%s'", name);
+    "overlap_radius must be 'eulerian' or 'lagrangian', not '%s'", name);
   return -1;
+}
+
+/* ordering='legacy' (or None) or 'fast'. */
+static int ordering_option(const char* name, sif_option* options) {
+  if (name == NULL || strcmp(name, "legacy") == 0)
+    return 0;
+  if (strcmp(name, "fast") == 0) {
+    *options |= SIF_FINDER_ORDER_FAST;
+    return 0;
+  }
+  PyErr_Format(PyExc_ValueError,
+    "ordering must be 'legacy' or 'fast', not '%s'", name);
+  return -1;
+}
+
+/* What a checkpoint's options say the ordering is, as ordering= names it. */
+static const char* checkpoint_ordering(uint32_t options) {
+  return (options & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_FAST ? "fast"
+                                                                    : "legacy";
+}
+
+/* overlap_rule='refuse' (or None), 'displace' or 'max-volume'. */
+static int overlap_rule_option(const char* name, sif_option* options) {
+  if (name == NULL || strcmp(name, "refuse") == 0)
+    return 0;
+  if (strcmp(name, "displace") == 0) {
+    *options |= SIF_FINDER_OVERLAP_DISPLACE;
+    return 0;
+  }
+  if (strcmp(name, "max-volume") == 0) {
+    *options |= SIF_FINDER_OVERLAP_MAX_VOLUME;
+    return 0;
+  }
+  PyErr_Format(PyExc_ValueError,
+    "overlap_rule must be 'refuse', 'displace' or 'max-volume', not '%s'", name);
+  return -1;
+}
+
+/* What a checkpoint's options say the collision rule is, as overlap_rule= names
+ * it. */
+static const char* checkpoint_overlap_rule(uint32_t options) {
+  switch (options & SIF__FINDER_OVERLAP_MASK) {
+  case SIF_FINDER_OVERLAP_DISPLACE:
+    return "displace";
+  case SIF_FINDER_OVERLAP_MAX_VOLUME:
+    return "max-volume";
+  default:
+    return "refuse";
+  }
 }
 
 /* What a checkpoint's options say the seeds are, as seeds= names them. */
@@ -427,11 +476,12 @@ PyObject* py_sif_finder_exodus_raw(
   PyObject *grid_obj = NULL, *mesh_obj = NULL, *radii_obj = NULL;
   double threshold;
   double overlap_fraction = 0.0;
-  const char* overlap_type = NULL;
+  const char* overlap_radius = NULL;
+  const char* ordering = NULL;
   const char* seeds = NULL;
   const char* refine_centres = NULL;
   int extend_reach = 0;
-  int displace = 0;
+  const char* overlap_rule = NULL;
   double search_factor = 1.5;
   const char* deconvolution = NULL;
   int consume_grid = 0;
@@ -441,27 +491,28 @@ PyObject* py_sif_finder_exodus_raw(
   int save_memory = 0;
 
   static char* kwlist[] = {"grid", "mesh", "radii", "threshold",
-    "overlap_fraction", "overlap_type", "seeds", "refine_centres",
-    "extend_reach", "displace", "search_factor", "deconvolution",
-    "consume_grid", "checkpoint", "prior", "keep_checkpoint", "save_memory",
-    NULL};
+    "overlap_fraction", "overlap_radius", "ordering", "seeds",
+    "refine_centres", "extend_reach", "overlap_rule", "search_factor",
+    "deconvolution", "consume_grid", "checkpoint", "prior", "keep_checkpoint",
+    "save_memory", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzppdzpOOpp", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzzpzdzpOOpp", kwlist,
         &sifGridType, &grid_obj, &sifChainMeshType, &mesh_obj, &radii_obj,
-        &threshold, &overlap_fraction, &overlap_type, &seeds, &refine_centres,
-        &extend_reach, &displace, &search_factor, &deconvolution, &consume_grid, &checkpoint, &prior,
-        &keep_checkpoint, &save_memory))
+        &threshold, &overlap_fraction, &overlap_radius, &ordering, &seeds,
+        &refine_centres,
+        &extend_reach, &overlap_rule, &search_factor, &deconvolution,
+        &consume_grid, &checkpoint, &prior, &keep_checkpoint, &save_memory))
     return NULL;
 
   sif_option options = consume_grid ? SIF_FINDER_CONSUME_GRID : 0;
   if (extend_reach)
     options |= SIF_FINDER_EXTEND_REACH;
-  if (displace)
-    options |= SIF_FINDER_DISPLACE;
   sif_option window = 0, reach = 0;
   if (seeds_option(seeds, &options) < 0 ||
       refine_option(refine_centres, &options) < 0 ||
-      overlap_option(overlap_type, &options) < 0 ||
+      overlap_rule_option(overlap_rule, &options) < 0 ||
+      overlap_option(overlap_radius, &options) < 0 ||
+      ordering_option(ordering, &options) < 0 ||
       py_sif_parse_deconvolution(deconvolution, SIF_FINDER_KEEP_CIC_WINDOW,
         SIF_FINDER_ALIASING_WINDOW, &window) < 0 ||
       search_factor_option(search_factor, &reach) < 0)
@@ -624,7 +675,8 @@ PyObject* py_sif_finder_exodus_survey_raw(
   double o[3];
   double threshold;
   double overlap_fraction = 0.0;
-  const char* overlap_type = NULL;
+  const char* overlap_radius = NULL;
+  const char* ordering = NULL;
   const char* seeds = NULL;
   double search_factor = 1.5;
   const char* deconvolution = NULL;
@@ -636,21 +688,23 @@ PyObject* py_sif_finder_exodus_survey_raw(
 
   static char* kwlist[] = {"data_grid", "random_grid", "data_mesh",
     "random_mesh", "offset", "radii", "threshold", "overlap_fraction",
-    "overlap_type", "seeds", "search_factor", "deconvolution", "consume_grid",
-    "checkpoint", "prior", "keep_checkpoint", "save_memory", NULL};
+    "overlap_radius", "ordering", "seeds", "search_factor", "deconvolution",
+    "consume_grid", "checkpoint", "prior", "keep_checkpoint", "save_memory",
+    NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|d$zzdzpOOpp",
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|d$zzzdzpOOpp",
         kwlist, &sifGridType, &data_grid_obj, &sifGridType, &random_grid_obj,
         &sifChainMeshType, &data_mesh_obj, &sifChainMeshType, &random_mesh_obj,
         &o[0], &o[1], &o[2], &radii_obj, &threshold, &overlap_fraction,
-        &overlap_type, &seeds, &search_factor, &deconvolution, &consume_grid,
-        &checkpoint, &prior, &keep_checkpoint, &save_memory))
+        &overlap_radius, &ordering, &seeds, &search_factor, &deconvolution,
+        &consume_grid, &checkpoint, &prior, &keep_checkpoint, &save_memory))
     return NULL;
 
   sif_option options = consume_grid ? SIF_FINDER_CONSUME_GRID : 0;
   sif_option window = 0, reach = 0;
   if (seeds_option(seeds, &options) < 0 ||
-      overlap_option(overlap_type, &options) < 0 ||
+      overlap_option(overlap_radius, &options) < 0 ||
+      ordering_option(ordering, &options) < 0 ||
       py_sif_parse_deconvolution(deconvolution, SIF_FINDER_KEEP_CIC_WINDOW,
         SIF_FINDER_ALIASING_WINDOW, &window) < 0 ||
       search_factor_option(search_factor, &reach) < 0)
@@ -770,15 +824,16 @@ PyObject* py_sif_finder_read_checkpoint(
   }
 
   PyObject* info = Py_BuildValue(
-    "{s:s,s:O,s:N,s:I,s:K,s:K,s:d,s:d,s:s,s:d,s:O,s:s,s:s,s:s,s:O,s:O,s:I,s:d,"
+    "{s:s,s:O,s:N,s:I,s:K,s:K,s:d,s:d,s:s,s:s,s:d,s:O,s:s,s:s,s:s,s:O,s:s,s:I,s:d,"
     "s:s,s:O,"
     "s:K,s:d,s:K,s:d,s:(ddd)}",
     "mode", h.is_survey ? "survey" : "box", "weighted",
     h.is_weighted ? Py_True : Py_False, "radii", radii, "rungs_done",
     (unsigned)h.next_rung, "n_voids", (unsigned long long)h.n_voids, "n_prior",
     (unsigned long long)h.n_prior, "threshold", h.threshold, "overlap_fraction",
-    h.overlap_fraction, "overlap_type",
+    h.overlap_fraction, "overlap_radius",
     (h.options & SIF_FINDER_LAGRANGIAN_OVERLAP) ? "lagrangian" : "eulerian",
+    "ordering", checkpoint_ordering(h.options),
     "search_factor", (double)sif__finder_search_factor(h.options),
     "keep_cic_window",
     (h.options & SIF_FINDER_KEEP_CIC_WINDOW) ? Py_True : Py_False,
@@ -788,8 +843,8 @@ PyObject* py_sif_finder_read_checkpoint(
                                                : "full",
     "seeds", checkpoint_seeds(h.options), "refine_centres",
     checkpoint_refine(h.options), "extend_reach",
-    (h.options & SIF_FINDER_EXTEND_REACH) ? Py_True : Py_False, "displace",
-    (h.options & SIF_FINDER_DISPLACE) ? Py_True : Py_False, "grid_n_cells",
+    (h.options & SIF_FINDER_EXTEND_REACH) ? Py_True : Py_False, "overlap_rule",
+    checkpoint_overlap_rule(h.options), "grid_n_cells",
     (unsigned)h.grid_n_cells, "box_length", h.box_length, "assignment",
     checkpoint_scheme(h.assignment), "interlaced",
     (h.assignment >> 8) ? Py_True : Py_False, "n_particles",

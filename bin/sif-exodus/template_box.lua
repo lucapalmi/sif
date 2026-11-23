@@ -95,7 +95,9 @@ finder = {
   -- given overrides the variant's.
   -- exodus_params = {
   --   overlap_fraction = 0,   -- of the smaller radius; 0: no overlap
-  --   overlap_type = "eulerian", -- eulerian | lagrangian: the radii it is on
+  --   overlap_radius = "eulerian", -- eulerian | lagrangian: the radii it is on
+  --   ordering = "legacy",    -- legacy | fast: equal depths by position, by
+  --                           -- a parallel radix sort, much quicker
   --   search_factor = 1.5,    -- 1.25 | 1.5 | 1.75 | 2
   --   seeds = "cells",        -- cells | minima
   --   -- Where candidates sit: none leaves them on their nodes; gaussian finds
@@ -105,7 +107,11 @@ finder = {
   --   -- by at most half of it.
   --   refine_centres = "none",
   --   extend_reach = false,   -- measure a crossing past a rung's reach
-  --   displace = false,       -- a void displaces smaller ones it overlaps
+  --   -- What an overlap decides: refuse refuses the candidate; displace
+  --   -- refuses it only for a larger void, and takes out the smaller ones it
+  --   -- overlaps; max-volume keeps, of the rung's colliding candidates, the
+  --   -- set with the most volume (needs seeds = "minima", overlap_fraction = 0).
+  --   overlap_rule = "refuse",
   --   -- How the grid's assignment window is undone before smoothing: full
   --   -- divides it out (boosting aliasing and shot noise near the grid
   --   -- scale); aliasing divides out the window with its aliases (least

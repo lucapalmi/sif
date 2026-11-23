@@ -79,7 +79,7 @@ static int failures = 0;
 
 /* What excursion-peak sets, the overlap apart. */
 #define PEAK_OPTIONS                                                           \
-  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_DISPLACE)
+  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define CHECK(cond, msg, ...)                                                  \
   do {                                                                         \
@@ -656,7 +656,7 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       for (int c = 0; c < 2 * 4 * 2 * 2; c++) {
         const sif_option opt = seeds[c % 2] | modes[(c / 2) % 4] |
                                ((c / 8) % 2 ? SIF_FINDER_EXTEND_REACH : 0) |
-                               ((c / 16) % 2 ? SIF_FINDER_DISPLACE : 0);
+                               ((c / 16) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
         sif_catalogue_t* combo = sif_finder_exodus_raw(g, m, radii, n_radii,
           THRESHOLD, 0.0f, no_ckpt | opt, NULL);
         CHECK(combo, "exodus failed on settings %d", c);
@@ -665,6 +665,25 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
         put_catalogue(p, name, combo);
         sif_catalogue_free(combo);
       }
+
+      /* The radix sort's order, whose ties are by position. */
+      sif_catalogue_t* ordered = sif_finder_exodus_raw(g, m, radii, n_radii,
+        THRESHOLD, 0.0f, no_ckpt | SIF_FINDER_ORDER_FAST, NULL);
+      CHECK(ordered && ordered->n_voids > 0,
+        "exodus found no voids in the fast order");
+      put_catalogue(p, "exodus, fast order", ordered);
+      sif_catalogue_free(ordered);
+
+      /* The rung's colliding minima, the most volume of them kept. */
+      sif_catalogue_t* by_volume = sif_finder_exodus_raw(g, m, radii, n_radii,
+        THRESHOLD, 0.0f,
+        no_ckpt | SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_GAUSSIAN |
+          SIF_FINDER_OVERLAP_MAX_VOLUME,
+        NULL);
+      CHECK(by_volume && by_volume->n_voids > 0,
+        "exodus found no voids by volume");
+      put_catalogue(p, "exodus, overlap rule max-volume", by_volume);
+      sif_catalogue_free(by_volume);
 
       /* Accepts and, on the minima, displacements, on the scaled radii. */
       sif_catalogue_t* lagrangian = sif_finder_exodus_raw(g, m, radii, n_radii,

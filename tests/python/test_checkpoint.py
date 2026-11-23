@@ -194,7 +194,7 @@ def test_variant_checkpoints(grid, mesh, tmp_path):
     # still the caller's.
     path = tmp_path / "run.ckpt"
     ref = run(grid, mesh, checkpoint=False, seeds="minima",
-              refine_centres="none", extend_reach=True, displace=True,
+              refine_centres="none", extend_reach=True, overlap_rule="displace",
               overlap_fraction=1)
     cat = pysif.finders.exodus(grid(), mesh, RADII, THRESHOLD,
                                variant="excursion-peak", checkpoint=path,
@@ -238,21 +238,21 @@ def test_version_2_refinement(grid, mesh, tmp_path, options, seeds):
     # resumes as one.
     minima = seeds == "minima"
     kw = {"seeds": seeds, "refine_centres": "gaussian", "extend_reach": minima,
-          "displace": minima}
+          "overlap_rule": "displace" if minima else "refuse"}
     ref = run(grid, mesh, checkpoint=False, **kw)
     head = run(grid, mesh, RADII[:2], checkpoint=False, **kw)
     path = tmp_path / "run.ckpt"
     write_checkpoint(path, head, rungs_done=2, version=2, options=options)
     _, info = pysif.finders.read_checkpoint(path)
     assert info["seeds"] == seeds and info["refine_centres"] == "gaussian"
-    assert info["extend_reach"] is minima and info["displace"] is minima
+    assert info["extend_reach"] is minima and info["overlap_rule"] == kw["overlap_rule"]
     resumed = run(grid, mesh, checkpoint=path, **kw)
     np.testing.assert_array_equal(columns(resumed), columns(ref))
 
 
 @pytest.mark.parametrize("kw, message", [
     ({"extend_reach": True}, "not this run: reach fixed"),
-    ({"displace": True}, "not this run: displacement off")])
+    ({"overlap_rule": "displace"}, "not this run: overlap rule refuse")])
 def test_acceptance_rules_are_part_of_a_run(grid, mesh, tmp_path, kw, message):
     path = tmp_path / "run.ckpt"
     run(grid, mesh, checkpoint=path, keep_checkpoint=True)
@@ -265,9 +265,9 @@ def test_lagrangian_checkpoints(grid, mesh, tmp_path):
     # variant is excursion-set with that one setting.
     path = tmp_path / "lagrangian.ckpt"
     cat = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
-              overlap_type="lagrangian")
+              overlap_radius="lagrangian")
     _, info = pysif.finders.read_checkpoint(path)
-    assert info["overlap_type"] == "lagrangian"
+    assert info["overlap_radius"] == "lagrangian"
     with pytest.raises(ValueError, match=r"overlap on Lagrangian radii"):
         run(grid, mesh, checkpoint=path)
     variant = pysif.finders.exodus(grid(), mesh, RADII, THRESHOLD,
@@ -275,8 +275,49 @@ def test_lagrangian_checkpoints(grid, mesh, tmp_path):
     np.testing.assert_array_equal(columns(variant), columns(cat))
     assert cat.n_voids >= run(grid, mesh, checkpoint=False).n_voids
 
-    with pytest.raises(ValueError, match="overlap_type must be"):
-        run(grid, mesh, overlap_type="comoving")
+    with pytest.raises(ValueError, match="overlap_radius must be"):
+        run(grid, mesh, overlap_radius="comoving")
+
+
+def test_ordering(grid, mesh, tmp_path):
+    # The fast order is a run of its own: recorded, resumed as one, and the
+    # same voids on this field. The chain order is reserved, and refused.
+    legacy = run(grid, mesh, checkpoint=False)
+    fast = run(grid, mesh, checkpoint=False, ordering="fast")
+    assert fast.n_voids == legacy.n_voids
+    np.testing.assert_array_equal(columns(run(grid, mesh, checkpoint=False,
+                                              ordering="legacy")),
+                                  columns(legacy))
+
+    path = tmp_path / "fast.ckpt"
+    run(grid, mesh, checkpoint=path, keep_checkpoint=True, ordering="fast")
+    _, info = pysif.finders.read_checkpoint(path)
+    assert info["ordering"] == "fast"
+    with pytest.raises(ValueError, match=r"candidates ordered fast"):
+        run(grid, mesh, checkpoint=path)
+
+    with pytest.raises(ValueError, match="ordering must be"):
+        run(grid, mesh, ordering="quick")
+
+
+def test_max_volume_rule(grid, mesh, tmp_path):
+    # The rule is a run of its own, recorded and resumed as one; it keeps the
+    # voids apart, and is refused where it does not apply.
+    path = tmp_path / "volume.ckpt"
+    cat = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
+              seeds="minima", overlap_rule="max-volume")
+    _, info = pysif.finders.read_checkpoint(path)
+    assert info["overlap_rule"] == "max-volume"
+    assert cat.n_voids > 0
+    with pytest.raises(ValueError, match=r"not this run: overlap rule max-volume"):
+        run(grid, mesh, checkpoint=path, seeds="minima")
+    with pytest.raises(ValueError, match="overlap_rule must be"):
+        run(grid, mesh, overlap_rule="merge")
+    with pytest.raises(ValueError, match="SIF_FINDER_SEEDS_CELLS"):
+        run(grid, mesh, checkpoint=False, overlap_rule="max-volume")
+    with pytest.raises(ValueError, match="overlap fraction"):
+        run(grid, mesh, checkpoint=False, seeds="minima", overlap_rule="max-volume",
+            overlap_fraction=0.5)
 
 
 def test_prior(grid, mesh):

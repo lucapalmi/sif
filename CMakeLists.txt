@@ -296,6 +296,7 @@ set(SOURCES
     src/finder/exodus_finder.c
     src/finder/exodus_rescale.c
     src/finder/exodus_survey.c
+    src/finder/exodus_volume.c
     src/finder/exodus_checkpoint.c
     src/finder/utils.c
 

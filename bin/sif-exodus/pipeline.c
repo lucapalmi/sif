@@ -296,23 +296,29 @@ static sif_option grid_option(const exodus_params_t* p) {
 }
 
 /* The SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_*, SIF_FINDER_EXTEND_REACH and
- * SIF_FINDER_DISPLACE the finder settings ask for. */
+ * SIF_FINDER_OVERLAP_DISPLACE the finder settings ask for. */
 static sif_option centres_option(const exodus_params_t* p) {
   static const sif_option refine[] = {SIF_FINDER_REFINE_NONE,
     SIF_FINDER_REFINE_GAUSSIAN, SIF_FINDER_REFINE_TRACERS,
     SIF_FINDER_REFINE_HILL};
+  static const sif_option rules[] = {SIF_FINDER_OVERLAP_REFUSE,
+    SIF_FINDER_OVERLAP_DISPLACE, SIF_FINDER_OVERLAP_MAX_VOLUME};
   return (p->finder.seeds == EXODUS_SEEDS_MINIMA ? SIF_FINDER_SEEDS_MINIMA
                                                  : SIF_FINDER_SEEDS_CELLS) |
          refine[p->finder.refine_centres] |
          (p->finder.extend_reach ? SIF_FINDER_EXTEND_REACH : 0) |
-         (p->finder.displace ? SIF_FINDER_DISPLACE : 0);
+         rules[p->finder.overlap_rule];
 }
 
-/* SIF_FINDER_LAGRANGIAN_OVERLAP, if the finder settings ask for it. */
-static sif_option overlap_option(const exodus_params_t* p) {
-  return p->finder.overlap_type == EXODUS_OVERLAP_LAGRANGIAN
+/* SIF_FINDER_LAGRANGIAN_OVERLAP, if the finder settings ask for it, and the
+ * SIF_FINDER_ORDER_* they name. */
+static sif_option overlap_order_option(const exodus_params_t* p) {
+  static const sif_option order[] = {
+    SIF_FINDER_ORDER_LEGACY, SIF_FINDER_ORDER_FAST};
+  return (p->finder.overlap_radius == EXODUS_OVERLAP_LAGRANGIAN
            ? SIF_FINDER_LAGRANGIAN_OVERLAP
-           : 0;
+           : 0) |
+         order[p->finder.ordering];
 }
 
 /* The finder options for finder.deconvolution. */
@@ -345,9 +351,12 @@ static void describe_catalogue(
   s |= sif_catalogue_meta_real_set(cat, "threshold", p->finder.threshold);
   s |= sif_catalogue_meta_real_set(
     cat, "overlap_fraction", p->finder.overlap_fraction);
-  s |= sif_catalogue_meta_string_set(cat, "overlap_type",
-    p->finder.overlap_type == EXODUS_OVERLAP_LAGRANGIAN ? "lagrangian"
-                                                        : "eulerian");
+  s |= sif_catalogue_meta_string_set(cat, "overlap_radius",
+    p->finder.overlap_radius == EXODUS_OVERLAP_LAGRANGIAN ? "lagrangian"
+                                                          : "eulerian");
+  static const char* const orderings[] = {"legacy", "fast"};
+  s |= sif_catalogue_meta_string_set(
+    cat, "ordering", orderings[p->finder.ordering]);
   s |= sif_catalogue_meta_real_set(cat, "search_factor", p->finder.search_factor);
   s |= sif_catalogue_meta_string_set(
     cat, "seeds", p->finder.seeds == EXODUS_SEEDS_MINIMA ? "minima" : "cells");
@@ -356,7 +365,9 @@ static void describe_catalogue(
   s |= sif_catalogue_meta_string_set(
     cat, "refine_centres", refine[p->finder.refine_centres]);
   s |= sif_catalogue_meta_int_set(cat, "extend_reach", p->finder.extend_reach);
-  s |= sif_catalogue_meta_int_set(cat, "displace", p->finder.displace);
+  static const char* const rules[] = {"refuse", "displace", "max-volume"};
+  s |= sif_catalogue_meta_string_set(
+    cat, "overlap_rule", rules[p->finder.overlap_rule]);
   static const char* const deconvolutions[] = {"full", "aliasing", "none"};
   s |= sif_catalogue_meta_string_set(
     cat, "deconvolution", deconvolutions[p->finder.deconvolution]);
@@ -669,7 +680,7 @@ int pipeline_box(const exodus_params_t* p) {
     .save_memory = p->save_memory};
   cat = sif_finder_exodus_raw(grid, mesh, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
-    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_option(p) |
+    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_order_option(p) |
       window_option(p) | (p->checkpoint ? 0 : SIF_FINDER_NO_CHECKPOINT),
     &extras);
   sif_chain_mesh_free(mesh);
@@ -1114,7 +1125,7 @@ int pipeline_survey(const exodus_params_t* p) {
   cat = sif_finder_exodus_survey_raw(data_grid, random_grid, data_mesh,
     random_mesh, offset, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
-    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_option(p) |
+    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_order_option(p) |
       window_option(p) | (p->checkpoint ? 0 : SIF_FINDER_NO_CHECKPOINT),
     &extras);
   sif_chain_mesh_free(random_mesh);

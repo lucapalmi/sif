@@ -310,7 +310,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 /** @brief The argument checks a box and a survey run share, each logging
  * what it refuses: SIF_OK, SIF_ERR_INVALID or SIF_ERR_UNSUPPORTED. */
 SIF_NODISCARD int sif__exodus_check_seeds(
-  sif_option options, int survey, int weighted);
+  sif_option options, int survey, int weighted, sif_real overlap_fraction);
 SIF_NODISCARD int sif__exodus_check_extras(
   const sif_finder_exodus_extras_t* extras, sif_option options,
   const sif_real offset[3], sif_real box_length);
@@ -319,5 +319,43 @@ SIF_NODISCARD int sif__exodus_check_weights(const sif_chain_mesh_t* mesh);
 /** @brief The largest search radius a run over this ladder can reach. */
 sif_real sif__exodus_max_search_radius(const sif_real* radii, uint32_t n_radii,
   sif_real cell_length, sif_option options);
+
+/* --- SIF_FINDER_OVERLAP_MAX_VOLUME (exodus_volume.c) --- */
+
+/* Clusters up to this many candidates are solved exactly. */
+#define SIF__EXODUS_VOLUME_EXACT_MAX 24u
+
+/** @brief What one selection saw, for the per-rung report. */
+typedef struct {
+  uint64_t n_clusters;  /**< Clusters of two or more colliding candidates. */
+  uint64_t largest;     /**< Candidates in the largest of them. */
+  uint64_t n_over_cap;  /**< Clusters past SIF__EXODUS_VOLUME_EXACT_MAX. */
+  uint64_t n_swaps;     /**< Swaps made in those. */
+  double volume_greedy; /**< Sum of R^3 the depth order alone keeps. */
+  double volume_kept;   /**< Sum of R^3 kept. */
+} sif__exodus_volume_stats_t;
+
+/**
+ * @brief Of @p n spheres that all fit beside the catalogue, the set with no
+ * two colliding that holds the most volume, the sum of R^3.
+ *
+ * Two collide when their centres, periodic in a box of @p box, are closer
+ * than @p scale times the sum of their radii: an overlap fraction of 0, on the
+ * radii overlap is tested on. The spheres come in the order the candidates
+ * were taken, deepest first, and of two sets of the same volume the one that
+ * order prefers is kept, so that where nothing is gained the depth order's
+ * choice stands. Clusters of colliding spheres are solved exactly up to
+ * SIF__EXODUS_VOLUME_EXACT_MAX of them; a larger one keeps the depth order's
+ * choice, then swaps a kept sphere for the set it alone blocks while that
+ * gains volume.
+ *
+ * @param keep Receives 1 for each sphere kept and 0 for the rest.
+ * @return SIF_OK, SIF_ERR_ALLOC, or SIF_ERR_INVALID for more spheres than
+ * INT32_MAX.
+ */
+SIF_NODISCARD int sif__exodus_volume_select(const sif_real* cx,
+  const sif_real* cy, const sif_real* cz, const sif_real* r, uint64_t n,
+  sif_real box, sif_real scale, uint8_t* keep,
+  sif__exodus_volume_stats_t* stats);
 
 #endif /* SIF__FINDER_EXODUS_INTERNAL_H */

@@ -138,7 +138,7 @@ typedef enum {
  * @param variant One of sif_exodus_variant_t.
  * @param overlap_fraction Receives the overlap fraction.
  * @param opt Receives the options: the SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_*,
- * SIF_FINDER_EXTEND_REACH, SIF_FINDER_DISPLACE and
+ * SIF_FINDER_EXTEND_REACH, SIF_FINDER_OVERLAP_* and
  * SIF_FINDER_LAGRANGIAN_OVERLAP, and nothing else, so the search factor and
  * the window deconvolution are at their defaults.
  * @return SIF_OK, or SIF_ERR_INVALID for a variant out of range, leaving the
@@ -215,8 +215,9 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus(sif_grid_t* grid,
  * rung's scale and places them between the nodes, SIF_FINDER_REFINE_TRACERS
  * centres them on tracers, SIF_FINDER_REFINE_HILL moves them to where the
  * void's radius is largest, by at most half of it. The threshold is always tested on the top-hat alone.
- * Each of these, SIF_FINDER_EXTEND_REACH and SIF_FINDER_DISPLACE can be set
- * whatever the others are.
+ * Each of these, SIF_FINDER_EXTEND_REACH and the SIF_FINDER_OVERLAP_* can
+ * be set whatever the others are, but for SIF_FINDER_OVERLAP_MAX_VOLUME, which
+ * needs SIF_FINDER_SEEDS_MINIMA and an overlap fraction of 0.
  *
  * A catalogue does not depend on the thread count, bit for bit. It does
  * depend on the grid's last bits: a grid this hands back is restored to float
@@ -239,9 +240,9 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus(sif_grid_t* grid,
  * @param opt Finder options. Honours SIF_FINDER_CONSUME_GRID,
  * SIF_FINDER_KEEP_CIC_WINDOW, SIF_FINDER_ALIASING_WINDOW,
  * SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_*, SIF_FINDER_EXTEND_REACH,
- * SIF_FINDER_DISPLACE, SIF_FINDER_LAGRANGIAN_OVERLAP, SIF_FINDER_NO_CHECKPOINT and
- * SIF_FINDER_SEARCH_*. The box is always periodic; a survey, with edges, is
- * sif_finder_exodus_survey_raw().
+ * SIF_FINDER_OVERLAP_*, SIF_FINDER_LAGRANGIAN_OVERLAP, SIF_FINDER_ORDER_*,
+ * SIF_FINDER_NO_CHECKPOINT and SIF_FINDER_SEARCH_*. The box is always
+ * periodic; a survey, with edges, is sif_finder_exodus_survey_raw().
  * @param extras Where to checkpoint and what to start from, or NULL for
  * neither: see sif_finder_exodus_extras_t.
  *
@@ -444,7 +445,8 @@ typedef struct {
    * The options that change the catalogue: the SIF_FINDER_SEARCH_* factor,
    * SIF_FINDER_KEEP_CIC_WINDOW, SIF_FINDER_ALIASING_WINDOW, the
    * SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_*, SIF_FINDER_EXTEND_REACH,
-   * SIF_FINDER_DISPLACE and SIF_FINDER_LAGRANGIAN_OVERLAP. Version 1 had no
+   * SIF_FINDER_OVERLAP_*, SIF_FINDER_LAGRANGIAN_OVERLAP and the
+   * SIF_FINDER_ORDER_*; older files read as the legacy order. Version 1 had no
    * seeds, and reads as SIF_FINDER_SEEDS_CELLS. Up to version 2 all refinement
    * was the Gaussian's, bit 10 on cells and always on minima, and minima
    * always extended the reach and displaced; they read so.
@@ -525,7 +527,7 @@ static inline void sif__finder_checkpoint_upgrade(
       h->options |= SIF_FINDER_REFINE_GAUSSIAN;
     if (h->options & SIF_FINDER_SEEDS_MINIMA)
       h->options |= SIF_FINDER_REFINE_GAUSSIAN | SIF_FINDER_EXTEND_REACH |
-                    SIF_FINDER_DISPLACE;
+                    SIF_FINDER_OVERLAP_DISPLACE;
     h->options &= ~old_refine;
   }
 }
