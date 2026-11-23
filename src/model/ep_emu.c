@@ -1078,21 +1078,44 @@ sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
   if (hi > (int64_t)n - 1)
     hi = (int64_t)n - 1;
 
-  for (; hi < (int64_t)n - 1; hi++) {
-    const double s = (double)walk->sigma[hi];
-    const int void_ok = (double)barrier[hi] / s >= EP_EMU_NU_START;
-    const int cloud_ok =
-      !collapse || (double)collapse[hi] / s >= EP_EMU_NU_START;
-    if (void_ok && cloud_ok)
+  /* The single-barrier slice, and with void-in-cloud a taller one that also
+   * puts the collapse barrier past the start. The answer is anchored on the
+   * single-barrier slice, so it is the one a call without collapse returns;
+   * the taller slice only supplies the factor K <= 1. Applying a K measured on
+   * one grid to a hazard computed on another is what would otherwise let
+   * f_vic exceed f_single by up to 0.25% for deep barriers. */
+  int64_t hi_one = hi;
+  for (; hi_one < (int64_t)n - 1; hi_one++) {
+    const double s = (double)walk->sigma[hi_one];
+    if ((double)barrier[hi_one] / s >= EP_EMU_NU_START)
       break;
   }
+  int64_t hi_vic = hi_one;
+  if (collapse) {
+    for (; hi_vic < (int64_t)n - 1; hi_vic++) {
+      const double s = (double)walk->sigma[hi_vic];
+      if ((double)collapse[hi_vic] / s >= EP_EMU_NU_START)
+        break;
+    }
+  }
 
-  while (hi - lo < 3) {
-    if (hi < (int64_t)n - 1)
-      hi++;
+  int64_t lo_one = lo;
+  while (hi_one - lo_one < 3) {
+    if (hi_one < (int64_t)n - 1)
+      hi_one++;
+    else
+      lo_one--;
+  }
+  while (hi_vic - lo < 3) {
+    if (hi_vic < (int64_t)n - 1)
+      hi_vic++;
     else
       lo--;
   }
+  lo = lo_one < lo ? lo_one : lo;
+  if (hi_vic < hi_one)
+    hi_vic = hi_one;
+  hi = hi_one;
 
   const double nu_top = (double)barrier[hi] / (double)walk->sigma[hi];
   if (nu_top < EP_EMU_NU_ENOUGH) {
@@ -1104,17 +1127,44 @@ sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
 
   const uint32_t n_slice = (uint32_t)(hi - lo + 1);
   const sif_real* slice_radii = walk->radii + lo;
+  const int taller = collapse && hi_vic > hi;
 
   double* cov = NULL;
   if (collapse) {
-    cov = slice_covariance(walk, (uint32_t)lo, n_slice);
+    const uint32_t n_vic = (uint32_t)(hi_vic - lo + 1);
+    cov = slice_covariance(walk, (uint32_t)lo, n_vic);
     if (!cov)
       return NULL;
   }
 
+  /* Same slice: one call does both. Taller: the single-barrier answer on its
+   * own slice, then K = f_vic / f_one on the taller one. */
   sif_real* f = sif__ep_multiplicity_function_emu_grid(slice_radii, n_slice,
     walk->sigma + lo, barrier + lo, walk->deriv_variance + lo,
-    collapse ? collapse + lo : NULL, cov, domain, SIF_EP_EMU_AT_RADII);
+    taller ? NULL : (collapse ? collapse + lo : NULL), taller ? NULL : cov,
+    taller ? NULL : domain, SIF_EP_EMU_AT_RADII);
+  if (f && taller) {
+    const uint32_t n_vic = (uint32_t)(hi_vic - lo + 1);
+    sif_real* fv = sif__ep_multiplicity_function_emu_grid(slice_radii, n_vic,
+      walk->sigma + lo, barrier + lo, walk->deriv_variance + lo, collapse + lo,
+      cov, domain, SIF_EP_EMU_AT_RADII);
+    sif_real* f1 = sif__ep_multiplicity_function_emu_grid(slice_radii, n_vic,
+      walk->sigma + lo, barrier + lo, walk->deriv_variance + lo, NULL, NULL,
+      NULL, SIF_EP_EMU_AT_RADII);
+    if (!fv || !f1) {
+      sif_free_aligned(f);
+      f = NULL;
+    } else {
+      for (uint32_t j = 0; j < n_slice; j++) {
+        double k = f1[j] > 0.0f ? (double)fv[j] / (double)f1[j] : 1.0;
+        if (k > 1.0)
+          k = 1.0;
+        f[j] = (sif_real)((double)f[j] * k);
+      }
+    }
+    sif_free_aligned(fv);
+    sif_free_aligned(f1);
+  }
   sif_free_aligned(cov);
   if (!f)
     return NULL;

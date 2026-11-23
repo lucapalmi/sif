@@ -988,6 +988,54 @@ static void test_walk_emulator(void) {
     free(collapse);
   }
 
+  /*
+   * Void-in-cloud on deep barriers: the walk starts past the trained origin,
+   * where K is 1 to within the emulator's accuracy. K must still never exceed
+   * one, which needs f_vic built on the single-barrier answer rather than on
+   * a taller slice's own hazard.
+   */
+  {
+    const double depths[] = {1.2, 2.0, 2.7, 3.2};
+    const double clouds[] = {1.4, 1.686, 2.2};
+    double k_max = 0.0;
+    int bad = 0;
+    for (size_t a = 0; a < 4; a++) {
+      for (size_t b = 0; b < 3; b++) {
+        sif_real* bar = malloc(n * sizeof(sif_real));
+        sif_real* col = malloc(n * sizeof(sif_real));
+        for (uint32_t j = 0; j < n; j++) {
+          bar[j] = (sif_real)depths[a];
+          col[j] = (sif_real)clouds[b];
+        }
+        const uint32_t n_at = 12;
+        sif_real at[12];
+        for (uint32_t j = 0; j < n_at; j++)
+          at[j] = walk->radii[30 + 3 * j];
+        sif_real* fv = sif_ep_multiplicity_function_emu(
+          walk, bar, col, at, n_at, NULL, SIF_DEFAULT);
+        sif_real* f1 = sif_ep_multiplicity_function_emu(
+          walk, bar, NULL, at, n_at, NULL, SIF_DEFAULT);
+        if (fv && f1) {
+          for (uint32_t j = 0; j < n_at; j++) {
+            if (!(f1[j] > 0.0f))
+              continue;
+            const double kk = (double)fv[j] / (double)f1[j];
+            k_max = kk > k_max ? kk : k_max;
+            if (kk > 1.0 + 1e-6)
+              bad++;
+          }
+        }
+        sif_free_aligned(fv);
+        sif_free_aligned(f1);
+        free(bar);
+        free(col);
+      }
+    }
+    CHECK(!bad, "void-in-cloud raised f on deep barriers: K up to %.6f",
+      k_max);
+    printf("  deep barriers: K at most %.6f\n", k_max);
+  }
+
   /* Guards. */
   {
     sif_real r;

@@ -83,6 +83,8 @@ Current version: v0.5 release 0
 
 ### Fixed
 
+- The void-in-cloud emulator no longer returns a multiplicity above the
+  single-barrier one (up to 0.25% for deep barriers)
 - The catalogue size function fails on log bins too narrow to separate,
   instead of returning zero counts
 - A grid cache file that cannot be read or written no longer leaves an error
