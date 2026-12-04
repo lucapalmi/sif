@@ -134,6 +134,61 @@ SIF_NODISCARD uint64_t* sif_ep_first_crossing_counts(const sif_real* radii,
   const sif_real* collapse, uint64_t n_paths, uint64_t seed,
   uint64_t* collapse_counts, sif_option opt);
 
+/** Rows of sif_ep_first_crossing_joint_counts' output. */
+typedef enum {
+  /** First void crossing, collapse ignored, on the full lattice. */
+  SIF_EP_JOINT_SINGLE = 0,
+  /** The same on the sub-lattice of every second radius (see below). */
+  SIF_EP_JOINT_SINGLE_2H,
+  /** First void crossing of a walk that has not reached collapse first. */
+  SIF_EP_JOINT_VIC,
+  /** The same on the sub-lattice. */
+  SIF_EP_JOINT_VIC_2H,
+  /** Walks that reached collapse first, at the radius they reached it. */
+  SIF_EP_JOINT_CLOUD,
+  /** The same on the sub-lattice. */
+  SIF_EP_JOINT_CLOUD_2H,
+  SIF_EP_JOINT_ROWS
+} sif_ep_joint_row;
+
+/**
+ * @brief Every first-crossing count of one walk ensemble: single barrier and
+ * void-in-cloud, each on the full radius lattice and on its sub-lattice of
+ * every second radius.
+ *
+ * Built for training and validating the emulator, where the four counts are
+ * wanted from the same walks: the single and void-in-cloud curves then share
+ * their noise, and the two lattices give a Richardson extrapolation to the
+ * continuum, f(h) + [f(h) - f(2h)] / 3 for an error in h^2.
+ *
+ * The sub-lattice is the walk's every second step starting at its first, i.e.
+ * ascending indices n_radii - 1, n_radii - 3, ...; it reaches radii[0] when
+ * n_radii is odd. A walk on it is exactly a walk on those radii alone, since a
+ * Gaussian process restricted to a subset of its points is the process on that
+ * subset. Its rows are zero off the sub-lattice.
+ *
+ * The full-lattice rows equal what sif_ep_first_crossing_counts returns for
+ * the same seed: SINGLE without a collapse barrier, VIC and CLOUD with it. A
+ * walk runs on until every count is settled, so the cost is that of the
+ * single-barrier walk plus a step or two.
+ *
+ * Without a collapse barrier VIC equals SINGLE and CLOUD is zero.
+ *
+ * @param out n_radii * SIF_EP_JOINT_ROWS counts, row-major: row r (a
+ * sif_ep_joint_row) at out + r * n_radii, each in the ascending order of
+ * radii. Required.
+ *
+ * Remaining parameters, and the barrier and reproducibility conventions, are
+ * as sif_ep_first_crossing_counts.
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE on a failed
+ * factorisation, SIF_ERR_ALLOC on a failed allocation.
+ */
+SIF_NODISCARD int sif_ep_first_crossing_joint_counts(const sif_real* radii,
+  uint32_t n_radii, const double* cov, const sif_real* barrier,
+  const sif_real* collapse, uint64_t n_paths, uint64_t seed, uint64_t* out,
+  sif_option opt);
+
 /**
  * @brief Lagrangian void multiplicity function from the first crossing of a
  * moving barrier by a correlated random walk.

@@ -562,6 +562,197 @@ uint64_t* sif_ep_first_crossing_counts(const sif_real* radii, uint32_t n_radii,
   return total;
 }
 
+/* --- Every count from one set of walks --- */
+
+/* Which of the six counts a walk has settled. Step 2h sees only the even walk
+ * steps; the void-in-cloud pair is settled by whichever barrier comes first,
+ * the single pair by the void barrier alone. */
+enum {
+  JOINT_SINGLE = 1u << 0,
+  JOINT_SINGLE_2H = 1u << 1,
+  JOINT_VIC = 1u << 2,
+  JOINT_VIC_2H = 1u << 3,
+  JOINT_ALL = (1u << 4) - 1
+};
+
+int sif_ep_first_crossing_joint_counts(const sif_real* radii, uint32_t n_radii,
+  const double* cov, const sif_real* barrier, const sif_real* collapse,
+  uint64_t n_paths, uint64_t seed, uint64_t* out, sif_option opt) {
+
+  (void)opt; /* reserved */
+
+  if (!out) {
+    SIF_LOG_ERROR(
+      TAG, "out is required (%d x n_radii counts)", SIF_EP_JOINT_ROWS);
+    return SIF_ERR_INVALID;
+  }
+
+  int rc = validate(radii, n_radii, cov, barrier, collapse, n_paths);
+  if (rc != SIF_OK)
+    return rc;
+
+  const uint32_t n = n_radii;
+  const size_t n_out = (size_t)SIF_EP_JOINT_ROWS * n;
+
+  sif_ep_factor_t f;
+  rc = sif__ep_factor_init(&f, n);
+  if (rc == SIF_OK)
+    rc = sif__ep_cholesky(&f, cov, radii, n);
+  if (rc != SIF_OK) {
+    sif__ep_factor_free(&f);
+    return rc;
+  }
+
+  double* barrier_walk = sif_malloc_aligned((size_t)n * sizeof(double));
+  double* collapse_walk = sif_malloc_aligned((size_t)n * sizeof(double));
+  uint64_t* total = sif_calloc_aligned(n_out, sizeof(uint64_t));
+
+  if (!barrier_walk || !collapse_walk || !total) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the walk buffers");
+    sif_free_aligned(barrier_walk);
+    sif_free_aligned(collapse_walk);
+    sif_free_aligned(total);
+    sif__ep_factor_free(&f);
+    return SIF_ERR_ALLOC;
+  }
+
+  for (uint32_t j = 0; j < n; j++) {
+    barrier_walk[j] = (double)barrier[n - 1 - j];
+    collapse_walk[j] = collapse ? -(double)collapse[n - 1 - j] : -DBL_MAX;
+  }
+
+  const uint64_t xi_len = roundup((uint64_t)n, SIF__EP_ROW_PAD);
+
+  int alloc_failed = 0;
+
+#pragma omp parallel
+  {
+    /* Rows in walk order: local[row * n + j]. */
+    uint64_t* local = calloc(n_out, sizeof(uint64_t));
+    double* xi = sif_calloc_aligned((size_t)xi_len, sizeof(double));
+
+    if (!local || !xi) {
+#pragma omp atomic write
+      alloc_failed = 1;
+    }
+
+    uint64_t* l_single = local;
+    uint64_t* l_single_2h =
+      local ? local + (size_t)SIF_EP_JOINT_SINGLE_2H * n : NULL;
+    uint64_t* l_vic = local ? local + (size_t)SIF_EP_JOINT_VIC * n : NULL;
+    uint64_t* l_vic_2h = local ? local + (size_t)SIF_EP_JOINT_VIC_2H * n : NULL;
+    uint64_t* l_cloud = local ? local + (size_t)SIF_EP_JOINT_CLOUD * n : NULL;
+    uint64_t* l_cloud_2h =
+      local ? local + (size_t)SIF_EP_JOINT_CLOUD_2H * n : NULL;
+
+    double spare = 0.0;
+    int has_spare = 0;
+
+#pragma omp for schedule(static)
+    for (uint64_t p = 0; p < n_paths; p++) {
+
+      if (!local || !xi)
+        continue;
+
+      sif_prng_state_t prng;
+      ep_seed_path(&prng, seed, p);
+      has_spare = 0;
+
+      /* The draws are those of sif_ep_first_crossing_counts step for step, so
+       * the full-lattice rows reproduce its counts exactly for the same seed;
+       * the walk only runs on for as long as a count is still open. */
+      unsigned done = 0;
+
+      for (uint32_t j = 0; j < n; j++) {
+
+        if (has_spare) {
+          xi[j] = spare;
+          has_spare = 0;
+        } else {
+          double z0, z1;
+          sif_prng_next_gaussian_pair(&prng, &z0, &z1);
+          xi[j] = z0;
+          spare = z1;
+          has_spare = 1;
+        }
+
+        const double* Lj = f.chol + f.row_offset[j];
+        const uint64_t len = f.row_offset[j + 1] - f.row_offset[j];
+
+        double d = 0.0;
+        for (uint64_t m = 0; m < len; m++)
+          d += Lj[m] * xi[m];
+
+        const int up = d >= barrier_walk[j];
+        const int down = d <= collapse_walk[j];
+
+        if (!(done & JOINT_SINGLE) && up) {
+          l_single[j]++;
+          done |= JOINT_SINGLE;
+        }
+        if (!(done & JOINT_VIC) && (up || down)) {
+          if (up)
+            l_vic[j]++;
+          else
+            l_cloud[j]++;
+          done |= JOINT_VIC;
+        }
+
+        /* The sub-lattice of every second step, starting at the first: what a
+         * walk on radii n-1, n-3, ... alone would see. */
+        if (!(j & 1u)) {
+          if (!(done & JOINT_SINGLE_2H) && up) {
+            l_single_2h[j]++;
+            done |= JOINT_SINGLE_2H;
+          }
+          if (!(done & JOINT_VIC_2H) && (up || down)) {
+            if (up)
+              l_vic_2h[j]++;
+            else
+              l_cloud_2h[j]++;
+            done |= JOINT_VIC_2H;
+          }
+        }
+
+        if (done == JOINT_ALL)
+          break;
+      }
+    }
+
+    if (local) {
+#pragma omp critical
+      {
+        for (size_t k = 0; k < n_out; k++)
+          total[k] += local[k];
+      }
+    }
+
+    free(local);
+    sif_free_aligned(xi);
+  }
+
+  sif_free_aligned(barrier_walk);
+  sif_free_aligned(collapse_walk);
+  sif__ep_factor_free(&f);
+
+  if (alloc_failed) {
+    SIF_LOG_ERROR(TAG, "a worker failed to allocate its walk buffers");
+    sif_free_aligned(total);
+    return SIF_ERR_ALLOC;
+  }
+
+  /* Back to the caller's ascending order, row by row. */
+  for (uint32_t r = 0; r < SIF_EP_JOINT_ROWS; r++) {
+    const uint64_t* src = total + (size_t)r * n;
+    uint64_t* dst = out + (size_t)r * n;
+    for (uint32_t j = 0; j < n; j++)
+      dst[j] = src[n - 1 - j];
+  }
+
+  sif_free_aligned(total);
+  return SIF_OK;
+}
+
 /* --- The multiplicity function --- */
 
 sif_real* sif_ep_multiplicity_function(const sif_real* radii, uint32_t n_radii,

@@ -173,6 +173,15 @@ def ep_first_crossing_counts(radii: ArrayLike, cov: ArrayLike,
                              return_collapse_counts: bool = False
                              ) -> _Counts | tuple[_Counts, _Counts]: ...
 
+def ep_first_crossing_joint_counts(radii: ArrayLike, cov: ArrayLike,
+                                   barrier: ArrayLike, n_paths: int,
+                                   seed: int = 0,
+                                   collapse: float | ArrayLike | None = None
+                                   ) -> dict[str, _Counts]:
+    """Every first-crossing count of one walk ensemble, as a dict of len(radii) arrays: 'single' and 'vic' (void-in-cloud) on the full lattice, 'single_2h' and 'vic_2h' on the sub-lattice of every second radius counted down from the largest, and 'cloud', 'cloud_2h' the walks that reached collapse first.
+    The full-lattice counts equal ep_first_crossing_counts for the same seed (without and with collapse); the two lattices give the Richardson continuum f(h) + [f(h) - f(2h)] / 3. Use an odd len(radii) so the sub-lattice reaches radii[0]. Without collapse, 'vic' equals 'single'.
+    """
+
 @overload
 def ep_multiplicity_function(radii: ArrayLike, cov: ArrayLike,
                              barrier: ArrayLike, n_paths: int, seed: int = 0,

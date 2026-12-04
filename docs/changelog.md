@@ -79,6 +79,9 @@ Current version: v0.5 release 0
 - Exodus `overlap_rule` (`"refuse"`, `"displace"`, `"max-volume"`) replaces
   `displace`; `"max-volume"` keeps, of a rung's colliding minima, the set with
   the most volume (`SIF_FINDER_OVERLAP_MAX_VOLUME`)
+- `sif_ep_first_crossing_joint_counts()` / pysif
+  `ep_first_crossing_joint_counts()`: single and void-in-cloud counts, on the
+  radius lattice and on every second radius, from one set of walks
 
 
 ### Fixed

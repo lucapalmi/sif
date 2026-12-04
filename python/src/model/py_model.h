@@ -76,6 +76,9 @@ PyObject* py_sif_ep_barrier_smt(PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* py_sif_ep_first_crossing_counts(
   PyObject* self, PyObject* args, PyObject* kwds);
 
+PyObject* py_sif_ep_first_crossing_joint_counts(
+  PyObject* self, PyObject* args, PyObject* kwds);
+
 PyObject* py_sif_ep_multiplicity_function(
   PyObject* self, PyObject* args, PyObject* kwds);
 

@@ -984,6 +984,146 @@ static void test_collapse_pairing(void) {
   free(radii);
 }
 
+/* Chi-square of two independent count histograms against each other, over the
+ * bins either of them populated. */
+static double chi2_counts(const uint64_t* a, uint64_t na, const uint64_t* b,
+  uint64_t nb, uint32_t n, uint32_t* dof) {
+  double chi2 = 0.0;
+  *dof = 0;
+  for (uint32_t i = 0; i < n; i++) {
+    const double pa = (double)a[i] / (double)na;
+    const double pb = (double)b[i] / (double)nb;
+    const double var = pa / (double)na + pb / (double)nb;
+    if (var > 0.0) {
+      chi2 += (pa - pb) * (pa - pb) / var;
+      (*dof)++;
+    }
+  }
+  return chi2;
+}
+
+/*
+ * The joint counts: the full-lattice rows are the existing walk's counts bit
+ * for bit (same seed, same draws), and the sub-lattice rows are statistically
+ * a walk on every second radius alone.
+ */
+static void test_joint_counts(void) {
+  printf("joint counts: single and void-in-cloud, h and 2h, one pass\n");
+
+  const uint32_t n = 49; /* odd, so the sub-lattice reaches radii[0] */
+  const uint64_t n_paths = (uint64_t)SIF_TEST_SCALE(400000);
+  sif_real* radii = log_radii(n, 1.0, 60.0);
+  double* cov = model_covariance(radii, n, -0.6, 0.5);
+  sif_real* barrier = model_barrier(cov, n, 0.3, 0.2, 0.8);
+  sif_real* collapse = malloc(n * sizeof(sif_real));
+  uint64_t* cc = calloc(n, sizeof(uint64_t));
+  uint64_t* joint = calloc((size_t)SIF_EP_JOINT_ROWS * n, sizeof(uint64_t));
+  for (uint32_t i = 0; i < n; i++)
+    collapse[i] = 0.6f;
+
+  const uint64_t seed = 2024u;
+  uint64_t* one = sif_ep_first_crossing_counts(
+    radii, n, cov, barrier, NULL, n_paths, seed, NULL, SIF_DEFAULT);
+  uint64_t* vic = sif_ep_first_crossing_counts(
+    radii, n, cov, barrier, collapse, n_paths, seed, cc, SIF_DEFAULT);
+  int rc = sif_ep_first_crossing_joint_counts(
+    radii, n, cov, barrier, collapse, n_paths, seed, joint, SIF_DEFAULT);
+  CHECK(one && vic && rc == SIF_OK, "the walks failed (joint rc %d)", rc);
+
+  const uint64_t* row[SIF_EP_JOINT_ROWS];
+  for (int r = 0; r < SIF_EP_JOINT_ROWS; r++)
+    row[r] = joint + (size_t)r * n;
+
+  if (one && vic && rc == SIF_OK) {
+    int same = 1, off_zero = 1;
+    for (uint32_t i = 0; i < n; i++) {
+      same &= row[SIF_EP_JOINT_SINGLE][i] == one[i];
+      same &= row[SIF_EP_JOINT_VIC][i] == vic[i];
+      same &= row[SIF_EP_JOINT_CLOUD][i] == cc[i];
+      if ((n - 1 - i) & 1u) {
+        off_zero &= row[SIF_EP_JOINT_SINGLE_2H][i] == 0;
+        off_zero &= row[SIF_EP_JOINT_VIC_2H][i] == 0;
+        off_zero &= row[SIF_EP_JOINT_CLOUD_2H][i] == 0;
+      }
+    }
+    CHECK(same, "the full-lattice rows differ from the separate walks");
+    CHECK(off_zero, "a sub-lattice row has counts off the sub-lattice");
+  }
+
+  /* Every second radius from the largest, run on its own with another seed. */
+  const uint32_t m = (n + 1) / 2;
+  sif_real* sub_r = malloc(m * sizeof(sif_real));
+  sif_real* sub_b = malloc(m * sizeof(sif_real));
+  double* sub_cov = sif_malloc_aligned(SIF_COV_SIZE(m) * sizeof(double));
+  for (uint32_t a = 0; a < m; a++) {
+    sub_r[a] = radii[2 * a];
+    sub_b[a] = barrier[2 * a];
+    for (uint32_t b = 0; b <= a; b++)
+      sub_cov[SIF_COV_INDEX(a, b)] = sif__ep_cov_get(cov, 2 * a, 2 * b);
+  }
+  const uint64_t n_sub = 2 * n_paths;
+  uint64_t* sub = calloc((size_t)SIF_EP_JOINT_ROWS * m, sizeof(uint64_t));
+  uint64_t* want = calloc((size_t)SIF_EP_JOINT_ROWS * m, sizeof(uint64_t));
+  rc = sif_ep_first_crossing_joint_counts(
+    sub_r, m, sub_cov, sub_b, collapse, n_sub, 77u, sub, SIF_DEFAULT);
+  CHECK(rc == SIF_OK, "the sub-lattice walk failed (rc %d)", rc);
+
+  if (rc == SIF_OK) {
+    const int rows[3] = {
+      SIF_EP_JOINT_SINGLE_2H, SIF_EP_JOINT_VIC_2H, SIF_EP_JOINT_CLOUD_2H};
+    const int full[3] = {
+      SIF_EP_JOINT_SINGLE, SIF_EP_JOINT_VIC, SIF_EP_JOINT_CLOUD};
+    for (int q = 0; q < 3; q++) {
+      for (uint32_t a = 0; a < m; a++)
+        want[a] = row[rows[q]][2 * a];
+      uint32_t dof;
+      const double chi2 =
+        chi2_counts(want, n_paths, sub + (size_t)full[q] * m, n_sub, m, &dof);
+      /* Five standard deviations of a chi-square above its mean. */
+      const double cut = dof + 5.0 * sqrt(2.0 * dof);
+      CHECK(dof > 5 && chi2 < cut,
+        "row %d: chi2 %.1f over %u bins against the walk on the sub-lattice "
+        "alone (cut %.1f)",
+        rows[q], chi2, dof, cut);
+      printf("  2h row %d against the sub-lattice alone: chi2 %.1f / %u\n",
+        rows[q], chi2, dof);
+    }
+  }
+
+  /* Without collapse, void-in-cloud is the single barrier. */
+  rc = sif_ep_first_crossing_joint_counts(
+    radii, n, cov, barrier, NULL, 20000, 5u, joint, SIF_DEFAULT);
+  CHECK(rc == SIF_OK, "the walk without collapse failed (rc %d)", rc);
+  if (rc == SIF_OK) {
+    int ok = 1;
+    for (uint32_t i = 0; i < n; i++) {
+      ok &= row[SIF_EP_JOINT_VIC][i] == row[SIF_EP_JOINT_SINGLE][i];
+      ok &= row[SIF_EP_JOINT_VIC_2H][i] == row[SIF_EP_JOINT_SINGLE_2H][i];
+      ok &=
+        row[SIF_EP_JOINT_CLOUD][i] == 0 && row[SIF_EP_JOINT_CLOUD_2H][i] == 0;
+    }
+    CHECK(ok, "without collapse the void-in-cloud rows differ from single");
+  }
+
+  rc = sif_ep_first_crossing_joint_counts(
+    radii, n, cov, barrier, NULL, 100, 1u, NULL, SIF_DEFAULT);
+  CHECK(rc == SIF_ERR_INVALID, "a NULL out was accepted (rc %d)", rc);
+
+  sif_free_aligned(one);
+  sif_free_aligned(vic);
+  free(want);
+  free(sub);
+  sif_free_aligned(sub_cov);
+  free(sub_b);
+  free(sub_r);
+  free(joint);
+  free(cc);
+  free(collapse);
+  free(barrier);
+  sif_free_aligned(cov);
+  free(radii);
+}
+
 /* Probability that a Brownian walk from 0 leaves the strip (-c, b) through b
  * by time S: the image series, Sheth & van de Weygaert (2004). */
 static double strip_exit_upper(double S, double b, double c) {
@@ -1975,6 +2115,7 @@ int main(void) {
   test_collapse_geometric();
   test_collapse_pairing();
   test_collapse_brownian();
+  test_joint_counts();
   test_pipeline();
   test_upcrossing_baseline();
 

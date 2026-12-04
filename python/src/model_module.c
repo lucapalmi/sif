@@ -186,6 +186,23 @@ static PyMethodDef model_methods[] = {
     "return_collapse_counts=True returns (counts, collapse_counts), the "
     "latter the walks discarded at each radius."},
 
+  {"ep_first_crossing_joint_counts",
+    (PyCFunction)py_sif_ep_first_crossing_joint_counts,
+    METH_VARARGS | METH_KEYWORDS,
+    "ep_first_crossing_joint_counts(radii, cov, barrier, n_paths, seed=0, "
+    "collapse=None)"
+    "\n"
+    "--\n\n"
+    "Every first-crossing count of one walk ensemble, as a dict of "
+    "len(radii) arrays: 'single' and 'vic' (void-in-cloud) on the full "
+    "lattice, 'single_2h' and 'vic_2h' on the sub-lattice of every second "
+    "radius counted down from the largest, and 'cloud', 'cloud_2h' the walks "
+    "that reached collapse first.\n"
+    "The full-lattice counts equal ep_first_crossing_counts for the same seed "
+    "(without and with collapse); the two lattices give the Richardson "
+    "continuum f(h) + [f(h) - f(2h)] / 3. Use an odd len(radii) so the "
+    "sub-lattice reaches radii[0]. Without collapse, 'vic' equals 'single'."},
+
   {"ep_multiplicity_function", (PyCFunction)py_sif_ep_multiplicity_function,
     METH_VARARGS | METH_KEYWORDS,
     "ep_multiplicity_function(radii, cov, barrier, n_paths, seed=0, retur"

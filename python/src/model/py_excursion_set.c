@@ -257,9 +257,10 @@ static int collapse_positive(PyArrayObject* c) {
   return 0;
 }
 
-/* Shared argument handling for the two first-crossing entry points. Each has
- * its own keywords: the counts entry point returns the counts either way and
- * can add the collapse counts; the multiplicity can add the counts. */
+/* Shared argument handling for the first-crossing entry points. Each has
+ * its own keywords: the counts entry point (counts_entry 1) returns the counts
+ * either way and can add the collapse counts; the multiplicity (0) can add the
+ * counts; the joint counts (2) take neither flag. */
 typedef struct {
   PyArrayObject* radii;
   PyArrayObject* cov;
@@ -293,14 +294,21 @@ static int parse_walk_args(
     "collapse", "return_collapse_counts", NULL};
   static char* kw_mult[] = {"radii", "cov", "barrier", "n_paths", "seed",
     "return_counts", "collapse", NULL};
+  static char* kw_joint[] = {
+    "radii", "cov", "barrier", "n_paths", "seed", "collapse", NULL};
 
-  int ok = counts_entry
-             ? PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKOp", kw_counts,
-                 &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed,
-                 &collapse_obj, &w->return_extra)
-             : PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKpO", kw_mult,
-                 &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed,
-                 &w->return_extra, &collapse_obj);
+  int ok;
+  if (counts_entry == 2)
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKO", kw_joint,
+      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed, &collapse_obj);
+  else if (counts_entry)
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKOp", kw_counts,
+      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed, &collapse_obj,
+      &w->return_extra);
+  else
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKpO", kw_mult,
+      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed,
+      &w->return_extra, &collapse_obj);
   if (!ok)
     return -1;
 
@@ -397,6 +405,59 @@ PyObject* py_sif_ep_first_crossing_counts(
     return counts_arr;
 
   return Py_BuildValue("(NN)", counts_arr, collapse_arr);
+}
+
+PyObject* py_sif_ep_first_crossing_joint_counts(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  walk_args_t w;
+  if (parse_walk_args(args, kwds, 2, &w) < 0)
+    return NULL;
+
+  npy_intp dims[2] = {SIF_EP_JOINT_ROWS, PyArray_SIZE(w.radii)};
+  PyObject* table = PyArray_ZEROS(2, dims, NPY_UINT64, 0);
+  if (!table) {
+    walk_args_release(&w);
+    return NULL;
+  }
+
+  int rc;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS rc =
+    sif_ep_first_crossing_joint_counts((const sif_real*)PyArray_DATA(w.radii),
+      (uint32_t)dims[1], (const double*)PyArray_DATA(w.cov),
+      (const sif_real*)PyArray_DATA(w.barrier), collapse_data(&w),
+      (uint64_t)w.n_paths, (uint64_t)w.seed,
+      (uint64_t*)PyArray_DATA((PyArrayObject*)table), SIF_DEFAULT);
+  PY_SIF_END_ALLOW_THREADS
+
+    walk_args_release(&w);
+
+  if (rc != SIF_OK) {
+    Py_DECREF(table);
+    py_sif_raise_failed(PyExc_RuntimeError, "ep_first_crossing_joint_counts");
+    return NULL;
+  }
+
+  /* Rows as named views of the one table, in sif_ep_joint_row order. */
+  static const char* names[SIF_EP_JOINT_ROWS] = {
+    "single", "single_2h", "vic", "vic_2h", "cloud", "cloud_2h"};
+  PyObject* dict = PyDict_New();
+  if (!dict) {
+    Py_DECREF(table);
+    return NULL;
+  }
+  for (int r = 0; r < SIF_EP_JOINT_ROWS; r++) {
+    PyObject* row = PySequence_GetItem(table, r);
+    if (!row || PyDict_SetItemString(dict, names[r], row) < 0) {
+      Py_XDECREF(row);
+      Py_DECREF(dict);
+      Py_DECREF(table);
+      return NULL;
+    }
+    Py_DECREF(row);
+  }
+  Py_DECREF(table);
+  return dict;
 }
 
 PyObject* py_sif_ep_multiplicity_function(
