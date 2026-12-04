@@ -270,3 +270,124 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,
 
 For a single job, `export SIF_SCRATCH_DIRECTORY=...` does the same without
 touching the configuration.
+
+## Long runs: checkpoints and extending a catalogue
+
+exodus saves its progress after every rung of the ladder: the voids found so
+far, and how many rungs they cover. A run that stops -- a job hitting its
+time limit, a node going down -- resumes from there, and returns exactly the
+catalogue it would have returned uninterrupted. The checkpoint is removed
+when the run completes. A checkpoint written by sif 0.4 still resumes, as
+`"excursion-set"` on a CIC grid.
+
+A run can also start from a catalogue of voids, and add to it. Running the
+large radii first and the small ones later from that catalogue gives the
+same voids as one run over the whole ladder, as long as consecutive radii
+are no further apart than the search factor. In a survey the search box
+depends on both ends of the ladder, so the two runs only match if both use
+the box sized for the whole ladder.
+
+:::::{tab-set}
+
+::::{tab-item} sif-exodus
+The checkpoint is the output's path plus `.ckpt`, so resubmitting the same
+job resumes it. `run.checkpoint` (or `--checkpoint PATH`) puts it elsewhere,
+and `false` (or `--no-checkpoint`) turns it off. A checkpoint from a
+different run is refused before anything is read.
+
+```lua
+-- the small radii, starting from the voids of a run over the large ones
+finder = { radii = ladder(10, 20, 0.05), threshold = -0.7,
+  variant = "excursion-peak" }
+prior = "voids_large.h5"
+output = "voids.h5"
+```
+
+```bash
+# how far a stopped run got: rungs_done, next_radius and the voids so far
+sif-inspect voids.h5.ckpt
+```
+::::
+
+::::{tab-item} Python
+```python
+# progress goes to run.ckpt; if it already exists, the run resumes from it
+voids = pysif.finders.exodus(grid, mesh, radii, -0.7, checkpoint="run.ckpt")
+
+# how far a stopped run got
+done, info = pysif.finders.read_checkpoint("run.ckpt")
+print(info["rungs_done"], "of", len(info["radii"]), "rungs,", done.n_voids, "voids")
+
+# the small radii, starting from the voids of the large ones
+voids = pysif.finders.exodus(grid, mesh, small_radii, -0.7, prior=large_voids)
+```
+`checkpoint=None` (the default) writes to `exodus-<hex>.ckpt` in the working
+directory. A variant always checkpoints; `exodus_raw(..., checkpoint=False)`
+writes nothing.
+::::
+
+::::{tab-item} C
+```c
+const sif_finder_exodus_extras_t extras = {
+  .checkpoint = "run.ckpt", /* NULL: exodus-<hex>.ckpt */
+  .prior = large_voids,     /* NULL: start from nothing */
+};
+sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii,
+  -0.7f, SIF_EXODUS_EXCURSION_PEAK, &extras);
+```
+With `extras` NULL the run checkpoints under a name of its own;
+`sif_finder_exodus_raw()` with `SIF_FINDER_NO_CHECKPOINT` writes nothing.
+::::
+
+:::::
+
+:::{note}
+The `prior` voids are returned first and unchanged, except under the
+`"displace"` overlap rule, which `"excursion-peak"` uses: there a void that
+grows into a smaller prior one displaces it.
+:::
+
+## Checking files before a run
+
+`sif-inspect FILE` says what a data file holds -- its format, metadata,
+tables and columns -- and `sif-inspect --check FILE` checks it, the way
+`sif-exodus --check` checks a configuration, reading all of it. It tells
+what the file is from its contents, and checks three things:
+
+1. the file is whole: sizes agree with the headers, record framing is
+   intact, checksums match where the format keeps them, every file of a
+   multi-file snapshot is there and the counts add up;
+2. every value reads: each column is read through and its range given, and
+   every field of an ASCII table is of its column's type;
+3. the contents make sense: a snapshot's positions inside its box and its
+   masses not negative, a catalogue's radii positive and its count what its
+   header says, a checkpoint one a run could resume from.
+
+Every problem is listed with where it is -- the line of an ASCII table, the
+record and byte offset of a GADGET file, the HDU of a FITS file -- as an
+error, or a warning for a file that is readable but not as it should be. It
+exits with 0 when there is no error and 2 otherwise.
+
+```bash
+# an ASCII table: every row has the fields of the first, every number parses
+sif-inspect --check galaxies.txt
+
+# a GADGET snapshot, by its base name: every file, every block
+sif-inspect --check snapdir_010/snap_010
+
+# a FITS or HDF5 file: every table and dataset
+sif-inspect --check randoms.fits
+```
+
+It reads the whole file, so it takes as long as reading it. `--format`
+overrides the guess: `--format hdf5` checks an HDF5 GADGET snapshot as a
+plain HDF5 file.
+
+On a configuration, `sif-exodus --check --deep` reads the inputs as the run
+would, before anything is computed. Every bad row of an ASCII input is
+listed, instead of the run stopping at the first. A simulation's input also gets its ranges
+reported, and positions that are not finite are flagged:
+
+```bash
+sif-exodus --check --deep exodus.lua
+```
