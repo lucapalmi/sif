@@ -544,12 +544,13 @@ sif_size_function_t* sif_size_function_vdn(const sif_real* k,
  *
  * and q = sigma12 / sigma12(z = 99): calibrated at z = 99, where q = 1, and
  * carried to any other epoch or cosmology by linear growth rescaling the
- * field. The values are the maximum a posteriori of the calibration chain.
+ * field. The values are the maximum a posteriori of the calibration chain,
+ * whose likelihood couples the bins with a Gaussian copula.
  */
-#define EVM_BARRIER_A      1.2842100392060727
-#define EVM_BARRIER_B      1.377811236063481
-#define EVM_BARRIER_BETA0  0.015392670655598361
-#define EVM_BARRIER_GAMMA0 0.4236497081815056
+#define EVM_BARRIER_A      1.3237737269865353
+#define EVM_BARRIER_B      1.3770824066206153
+#define EVM_BARRIER_BETA0  0.013356100838630959
+#define EVM_BARRIER_GAMMA0 0.43732816621083126
 
 /* sigma at R = 12 Mpc of the calibration cosmology, at z = 99 and z = 0. They
  * are part of the model: the same two numbers for every cosmology. */
@@ -558,11 +559,11 @@ sif_size_function_t* sif_size_function_vdn(const sif_real* k,
 
 /* The correction's constants, the maximum a posteriori of their chain, and
  * the ln(nu) its variable u is measured from. */
-#define EVM_MAPPING_A   0.19461446470444646
-#define EVM_MAPPING_C1  0.23252781852690818
-#define EVM_MAPPING_C2  0.7393559149238662
-#define EVM_MAPPING_C3  0.8171305888425725
-#define EVM_MAPPING_C4  1.6790895818555394
+#define EVM_MAPPING_A   0.19724296888525863
+#define EVM_MAPPING_C1  0.23298860436156577
+#define EVM_MAPPING_C2  0.7580520892356326
+#define EVM_MAPPING_C3  0.77438315490006
+#define EVM_MAPPING_C4  1.6591693864417552
 #define EVM_LN_NU_PIVOT 0.3483074
 
 /* What the model was fitted over. delta_L at z = 99 is the threshold the

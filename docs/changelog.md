@@ -39,7 +39,7 @@ Current version: v0.5 release 0
 - Spherical-evolution `method="exact"` is now `"eds"`; the C mapping and
   size-function calls take an `omega_m` argument (breaking)
 - EVM size function: barrier and mapping constants refitted; changes of under
-  1% over most radii, a few per cent in the large-radius tail
+  1% over most radii, lower by up to about 20% in the large-radius tail
 - `sif-exodus --check` takes configurations only; data files and checkpoints
   go to `sif-inspect --check` (breaking)
 - `sif_fits_check()`, `sif_hdf5_check()`, `sif_gadget_check()`,
