@@ -61,8 +61,11 @@ typedef struct {
    *
    * They go into the catalogue before the first rung, as though an earlier
    * rung had found them: what the finder adds has to respect the overlap
-   * fraction against them, and they are returned, first and unchanged, ahead
-   * of what it adds. Nothing ties them to this run. They can come from a run
+   * rule against them, and they are returned, first and unchanged, ahead
+   * of what it adds. The exception is SIF_FINDER_OVERLAP_DISPLACE
+   * (SIF_EXODUS_EXCURSION_PEAK included): a void that grows into a smaller
+   * prior one, clear of it at its rung's radius, displaces it, and the prior
+   * void is then missing from the result. Nothing ties them to this run. They can come from a run
    * over the larger radii of the same field, from another finder, or from
    * anywhere else, and whether they are consistent with this run is the
    * caller's call. For a run over the next radii down, see the note below.
@@ -271,7 +274,8 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus(sif_grid_t* grid,
  * the only window applied. Pass SIF_FINDER_KEEP_CIC_WINDOW for a grid that was
  * filled some other way.
  *
- * @return Newly allocated catalogue, the prior voids first, released with
+ * @return Newly allocated catalogue, the prior voids first (those not
+ * displaced; see sif_finder_exodus_extras_t::prior), released with
  * sif_catalogue_free(), or
  * NULL on invalid input -- a negative or non-finite weight included -- or
  * failure. A run that fails partway returns NULL rather than the voids found
@@ -476,8 +480,8 @@ typedef struct {
    */
   double offset[3];
   /**
-   * How many of the voids came from sif_finder_exodus_extras_t::prior,
-   * which are the first ones.
+   * How many voids sif_finder_exodus_extras_t::prior held. They are the
+   * first ones, unless SIF_FINDER_OVERLAP_DISPLACE took some of them out.
    */
   uint64_t n_prior;
   /**

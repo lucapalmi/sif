@@ -35,10 +35,9 @@ releases.
 
 ## Installation
 
-You can install the Python package with pip or conda (conda might not be available yet)
+You can install the Python package with pip
 ```
 pip install pysif
-conda install -c conda-forge pysif 
 ```
 To use the C library, clone and compile the repository. A complete guide to 
 the installation is available 

@@ -269,11 +269,10 @@ int sif__exodus_checkpoint_load(const char* path,
       h.is_double ? "FP64" : "FP32", is_double ? "FP64" : "FP32");
     goto done;
   }
-  if (h.n_radii == 0 || h.next_rung > h.n_radii || h.n_prior > h.n_voids) {
-    read_failed(path,
-      "header: %u rungs, %u done, %" PRIu64 " prior voids of %" PRIu64
-      " (inconsistent)",
-      h.n_radii, h.next_rung, h.n_prior, h.n_voids);
+  /* n_prior may exceed n_voids: displacement takes prior voids out too. */
+  if (h.n_radii == 0 || h.next_rung > h.n_radii) {
+    read_failed(path, "header: %u rungs, %u done (inconsistent)", h.n_radii,
+      h.next_rung);
     goto done;
   }
 

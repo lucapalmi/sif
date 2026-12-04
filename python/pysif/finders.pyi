@@ -99,7 +99,9 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
             exodus_raw() takes False for none.
         prior: A Catalogue of voids to start from, or None. They are
             returned first, unchanged, and what the run adds respects the
-            overlap rule against them. Nothing ties them to this run: to
+            overlap rule against them. The exception is the 'displace'
+            overlap rule, 'excursion-peak' included: a void that grows into
+            a smaller prior one displaces it. Nothing ties them to this run: to
             extend a catalogue to smaller radii, pass it with the rungs
             below the ones it was found with, which gives one run's
             catalogue while consecutive rungs are no further apart than

@@ -38,7 +38,10 @@ definition adopted by the finder of [Pylians3](https://pylians3.readthedocs.io/e
 
 `"excursion-peak"` follows a slightly different definition of void, where
 a cell below threshold is a candidate only if it's a strict minimum of the 
-field. Also, voids can overlap up to their centres.
+field. Also, voids can overlap up to their centres: a candidate is refused if
+its centre falls inside a larger void, and a void that grows past its rung
+displaces the smaller ones whose centres it then covers. It also follows a crossing past a rung's reach instead of
+refusing the candidate. It runs on periodic boxes only, for now.
 
 `"lagrangian-overlap"` is `"excursion-set"` with the overlap tested on each
 void's Lagrangian radius, $R_L = R\,(1+\delta)^{1/3}$ with $\delta$ the
@@ -73,23 +76,94 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,
 
 :::::
 
-### Beyond the variants
+## The settings
 
-A variant is just a preset of the finder's settings: the candidates (`seeds`,
-`"cells"` or `"minima"`), where they are placed (`refine_centres`, `"none"`,
-`"gaussian"`, `"tracers"` or `"hill"`), whether a crossing past a rung's reach is measured
-(`extend_reach`), what a collision between voids decides (`overlap_rule`:
-`"refuse"`; `"displace"`, a void displacing the smaller ones it overlaps; or
-`"max-volume"`, the rung keeping the colliding voids that hold the most volume,
-which needs the minima and an overlap fraction of 0),
-the overlap fraction, the radii it is tested on
-(`overlap_radius`, `"eulerian"` or `"lagrangian"`), the order candidates are
-taken in (`ordering`, `"legacy"` or `"fast"`: equal depths by position, by a
-parallel radix sort that is much quicker on millions of candidates), the search factor
-(1.5) and the window deconvolution (`"full"`). Any other combination can be run with the raw
-finder, which takes each setting separately, each independent of the others. In **sif-exodus**,
-`finder.exodus_params` overrides the settings of the variant, or sets all of
-them on its own, starting from the default variant. One of the two is required.
+A variant is just a preset of the finder's settings. Any other combination can
+be run with the raw finder, which takes each setting separately; apart from
+`"max-volume"` (see below), each one goes with any value of the others.
+
+| Setting | Values (default first) | What it decides |
+|---|---|---|
+| `seeds` | `"cells"`, `"minima"` | which points are candidates |
+| `refine_centres` | `"none"`, `"gaussian"`, `"tracers"`, `"hill"` | where a candidate is centred |
+| `extend_reach` | off, on | whether a crossing past a rung's reach is measured |
+| `overlap_rule` | `"refuse"`, `"displace"`, `"max-volume"` | what a collision between voids decides |
+| `overlap_fraction` | 0 to 1, default 0 | how much two voids may overlap |
+| `overlap_radius` | `"eulerian"`, `"lagrangian"` | the radii the overlap is tested on |
+| `ordering` | `"legacy"`, `"fast"` | the order of equally deep candidates |
+| `search_factor` | 1.5; 1.25, 1.75, 2 | how far past a rung the crossing is searched |
+| `deconvolution` | `"full"`, `"aliasing"`, `"none"` | how the assignment window is undone |
+
+### Candidates and centres
+
+`seeds` picks the candidates of a rung: every cell below the threshold
+(`"cells"`), or only the local minima of the smoothed field (`"minima"`).
+
+`refine_centres` then places them:
+
+- `"none"`: on their grid nodes.
+- `"gaussian"`: the minima are found on the rung's field smoothed by a further
+  Gaussian of 0.15 times the rung's radius, and placed between the nodes. It
+  costs one more FFT per rung. With `seeds="cells"`, the other cells stay on
+  their nodes.
+- `"tracers"`: centres sit on tracers. With `seeds="cells"` the candidates are
+  the tracers below the threshold; with `"minima"` each minimum moves to its
+  nearest tracer. Tracers avoid the centres of voids, so voids are lost.
+- `"hill"`: placed as with `"gaussian"`, then moved to where the void's radius
+  is largest nearby. A centre that would move by more than half its radius
+  stays where it was. It is much slower, above all with `seeds="cells"`, and
+  does not take weighted tracers, for now.
+
+The threshold is always tested on the top-hat smoothing alone.
+
+### Overlaps
+
+Two voids collide when their centres are closer than
+$R_1 + R_2 - f\,\min(R_1, R_2)$, with $f$ the `overlap_fraction`: 0 forbids any
+overlap, 1 lets the smaller void's centre reach the edge of the larger. With
+`overlap_radius="lagrangian"` the radii in this test are the Lagrangian ones.
+
+`overlap_rule` says what a collision does:
+
+- `"refuse"`: the candidate is refused.
+- `"displace"`: a candidate that collides at its rung's radius is refused.
+  Once grown, it is refused only by a void at least as large, and displaces the
+  smaller ones it collides with. A void can grow past its rung, so those may
+  come from the same rung or from an earlier one, or from the `prior` catalogue
+  a run was started from.
+- `"max-volume"`: of the candidates of a rung that collide with each other, the
+  set with the most volume (the sum of $R^3$) is kept. Voids of earlier rungs
+  stay. Each cluster of colliding candidates is solved exactly up to 24 of
+  them, and approximately beyond. It needs `seeds="minima"` and
+  `overlap_fraction=0`.
+
+### Search and ordering
+
+A candidate's radius is searched up to `search_factor` times the rung, and at
+least up to the rung above. A crossing further out refuses the candidate, unless
+`extend_reach` is on, which follows it up to the reach of the first rung.
+
+Candidates are taken deepest first. `ordering` only concerns those of equal
+depth: `"legacy"` reproduces the catalogues of earlier versions, while
+`"fast"` orders them by position with a parallel radix sort, which is much
+quicker on millions of candidates.
+
+`deconvolution` undoes the window the particles were assigned to the grid with,
+before smoothing: `"full"` divides it out, `"aliasing"` also allows for the
+power folded back from above the Nyquist frequency, and `"none"` keeps it.
+
+### Surveys
+
+On a survey, only `seeds="cells"` on their nodes with the `"refuse"` rule is
+available for now: `refine_centres`, `extend_reach` and the other overlap rules
+are for periodic boxes. `"excursion-set"` and `"lagrangian-overlap"` run on a
+survey, `"excursion-peak"` does not.
+
+### Changing the settings
+
+In **sif-exodus**, `finder.exodus_params` overrides the settings of the
+variant, or sets all of them on its own, starting from the default variant. At
+least one of `finder.variant` and `finder.exodus_params` is required.
 
 :::::{tab-set}
 
@@ -120,6 +194,9 @@ sif_catalogue_t* voids = sif_finder_exodus_raw(grid, mesh, radii, n_radii,
     SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE,
   NULL);
 ```
+
+The other settings are the `SIF_FINDER_*` options of
+`sif/core/macros.h`.
 ::::
 
 :::::

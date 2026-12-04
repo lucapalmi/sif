@@ -240,10 +240,11 @@ static inline float sif__finder_search_factor(uint32_t opt) {
  * The default. */
 #define SIF_FINDER_OVERLAP_REFUSE (0u << 22)
 /**
- * The candidate is refused only by a larger void, and displaces the smaller
- * accepted ones it overlaps, since a void can grow past its rung and be larger
- * than voids accepted before it, at this rung or above. Periodic boxes only,
- * for now.
+ * A candidate that collides at its rung's radius is refused. Once grown, it is
+ * refused only by a larger void, and displaces the smaller accepted ones it
+ * overlaps, since a void can grow past its rung and be larger than voids
+ * accepted before it, at this rung or above. The prior voids of a run can be
+ * displaced too. Periodic boxes only, for now.
  */
 #define SIF_FINDER_OVERLAP_DISPLACE (1u << 22)
 /**

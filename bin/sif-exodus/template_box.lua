@@ -121,6 +121,8 @@ finder = {
 }
 
 -- Voids to start from: the run adds its own and writes both, these first.
+-- Under overlap_rule = "displace" (excursion-peak), a new void that grows
+-- into a smaller one takes it out, these included.
 -- To extend a catalogue to smaller radii, run the rungs below the ones it
 -- was found with. Read like output, by its name; an ASCII catalogue from
 -- another finder names its columns: "* x y z * r".

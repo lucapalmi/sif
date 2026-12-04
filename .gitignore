@@ -15,7 +15,7 @@ tools/
 public/
 docs/_build/
 _err.txt
-ideas.txt
+ideas.md
 .cache/
 __cmake_systeminformation/
 .claude/settings.local.json

@@ -738,6 +738,12 @@ With `extras` NULL the run checkpoints under a name of its own;
 
 :::::
 
+:::{note}
+The `prior` voids are returned first and unchanged, except under the
+`"displace"` overlap rule, which `"excursion-peak"` uses: there a void that
+grows into a smaller prior one displaces it.
+:::
+
 ## Large grids: saving memory
 
 At every rung exodus smooths the grid from its Fourier transform, which it

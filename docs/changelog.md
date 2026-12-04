@@ -5,101 +5,70 @@ Current version: v0.5 release 0
 
 ## Unreleased
 
-### Changed
-
-- A log call below the runtime level costs a branch and no longer evaluates
-  its arguments; log lines from concurrent threads no longer interleave
-- Log tags are now `area.domain`, after the header at work (`io.hdf5`,
-  `finder.exodus`); the list is in `logger.h`
-- `pysif.system_init()` no longer takes `log_level`: configure
-  `logging.getLogger("pysif")` instead (breaking)
-- Diagnostics that fired once per radius (sigma moments, BBKS, the
-  covariance) or per bad settings line now warn once, with a count and range
-- `sif_bitmask_clear_all()` returns a status (breaking)
-- pysif's exceptions carry the library's own reason, never "see the sif log";
-  an error is raised, no longer also logged
-- `sif_timer_start()` and `sif_timer_stop()` return a status
-- "loaded" and "saved" messages lead with the file: `path: N voids loaded`
-- The size functions (`sif_size_function_svdw`, `_vdn`, `_evm`, `_evm_kernel`,
-  `_evm_walk`; pysif `size_function_*`) take the non-linear threshold, strictly
-  between -1 and 0, and convert it to the linear barrier inside; the argument
-  is `delta_nl`, no longer `delta_v` (breaking)
-- The `excursion-peak` variant finds its minima on the rung's field, no
-  longer smoothed by a further Gaussian (`refine_centres="none"`, not
-  `"gaussian"`); its centres sit on the nodes (breaking)
-- Spherical-evolution `method="exact"` is now `"eds"`, and
-  `SIF_SPHERICAL_EXACT` is `SIF_SPHERICAL_EDS`; the mapping and size-function C
-  functions take an `omega_m` argument before `opt` (breaking)
-- Data files and checkpoints are checked by the new `sif-inspect --check`
-  (breaking), which reads everything: `--deep`, `--columns`, `--delimiter`
-  and `--skip-header` are gone, and so are `sif_fits_check()`,
-  `sif_hdf5_check()`, `sif_gadget_check()`, `sif_field_check_xfield()` and
-  `sif_finder_exodus_checkpoint_check()`, for `sif_file_check()`
-
-- Exodus settings are now independent of each other (breaking): `seeds="minima"`
-  is the minima alone, and the old behaviour is `refine_centres="gaussian"`,
-  `extend_reach=True` and `overlap_rule="displace"` on top of it
-- Exodus `refine_centres` takes a mode, `"none"`, `"gaussian"`, `"tracers"` or
-  `"hill"`, instead of a bool; `SIF_FINDER_REFINE_CENTRES` is now
-  `SIF_FINDER_REFINE_*` (breaking; older checkpoints still resume)
-- Exodus `refine_centres="hill"` keeps a centre where it was when the climb
-  would move it more than half its radius, onto a neighbouring void; on dense
-  fields this restores most of the small voids hill used to lose
-- EVM size function: the barrier is the maximum a posteriori of the 100000-step
-  calibration chain (final cosmology: h = 0.67, no massive neutrinos, n_s =
-  0.96) and the five mapping constants are refitted with it, so
-  `size_function_evm` and its variants change by under 1% over most radii and
-  by a few per cent in the large-radius tail
-
 ### Added
 
-- Spherical-evolution mapping `method="lcdm"`: the top-hat integrated in flat
-  LambdaCDM, given `omega_m`, Omega_m at the epoch of the voids
-- `sif_file_info_read()`: any file sif reads, described as metadata, tables
-  of typed columns and arrays, the same for every format; `sif-inspect FILE`
-  prints it
-- `sif_file_check()`: a file read whole -- intact, every value read, its
-  contents sound for what it holds -- with each column's range and every
-  problem as data; `sif-inspect --check FILE` prints it
-- `pysif.io.describe()`, `check()` and `inspect()`: the description and the
-  check as dicts, or printed as sif-inspect prints them
-- pysif logs through the `logging` module, under `pysif.<tag>`, from any
-  thread; like any library's, its INFO is hidden until configured
-- `sif-exodus`: `run.log_file` (or `--log-file`) writes the log to a file,
-  each line timed; the terminal still says why a run failed
-- Swappable log backend: `sif_log_sink_set()` for a custom sink, or
-  `sif_log_sink_stream_set()` / `sif_log_sink_file_set()` (each line timed); `sif_log_level_set()`
-  changes the level after init
-- Exodus Lagrangian overlap: voids kept apart on R (1 + threshold)^(1/3), the
-  catalogue keeping R. Variant `"lagrangian-overlap"`, `overlap_radius=` in
-  `exodus_raw()`, `SIF_FINDER_LAGRANGIAN_OVERLAP`
-- Exodus `ordering="fast"`: candidates sorted by a parallel radix sort, equal
-  depths by position (`SIF_FINDER_ORDER_FAST`); `"legacy"` is the default
-  and unchanged
-- Exodus `overlap_rule` (`"refuse"`, `"displace"`, `"max-volume"`) replaces
-  `displace`; `"max-volume"` keeps, of a rung's colliding minima, the set with
-  the most volume (`SIF_FINDER_OVERLAP_MAX_VOLUME`)
-- `sif_ep_first_crossing_joint_counts()` / pysif
-  `ep_first_crossing_joint_counts()`: single and void-in-cloud counts, on the
-  radius lattice and on every second radius, from one set of walks
+- `sif-inspect FILE` describes any file sif reads; `--check` reads all of it
+  and lists the problems
+- `sif_file_info_read()` and `sif_file_check()`; pysif `io.describe()`,
+  `check()` and `inspect()`
+- Exodus variant `"lagrangian-overlap"` (`overlap_radius="lagrangian"`): voids
+  kept apart on their Lagrangian radii
+- Exodus `refine_centres` modes `"tracers"` and `"hill"`
+- Exodus `overlap_rule="max-volume"`: of a rung's colliding minima, the set
+  with the most volume is kept
+- Exodus `ordering="fast"`: candidates sorted by a parallel radix sort
+- Spherical-evolution mapping `method="lcdm"` (flat LambdaCDM, given `omega_m`)
+- pysif logs through the `logging` module, under `pysif.<tag>`
+- `sif-exodus`: `run.log_file` (or `--log-file`) writes the log to a file
+- Custom log sinks (`sif_log_sink_set()` and the `_stream` and `_file`
+  helpers) and `sif_log_level_set()`
+- `sif_ep_first_crossing_joint_counts()` / `ep_first_crossing_joint_counts()`:
+  single and void-in-cloud counts from one set of walks
 
+### Changed
+
+- Exodus settings are independent of each other: `seeds="minima"` is the minima
+  alone, and `refine_centres`, `extend_reach` and `overlap_rule` set the rest
+  (breaking)
+- Exodus `refine_centres` takes a mode instead of a bool;
+  `SIF_FINDER_REFINE_CENTRES` is now `SIF_FINDER_REFINE_*` (breaking)
+- The `excursion-peak` variant leaves its centres on the grid nodes, with no
+  further Gaussian smoothing (breaking)
+- The size functions take the non-linear threshold, `delta_nl`, instead of the
+  linear `delta_v` (breaking)
+- Spherical-evolution `method="exact"` is now `"eds"`; the C mapping and
+  size-function calls take an `omega_m` argument (breaking)
+- EVM size function: barrier and mapping constants refitted; changes of under
+  1% over most radii, a few per cent in the large-radius tail
+- `sif-exodus --check` takes configurations only; data files and checkpoints
+  go to `sif-inspect --check` (breaking)
+- `sif_fits_check()`, `sif_hdf5_check()`, `sif_gadget_check()`,
+  `sif_field_check_xfield()` and `sif_finder_exodus_checkpoint_check()` are
+  replaced by `sif_file_check()` (breaking)
+- `pysif.system_init()` no longer takes `log_level` (breaking)
+- `sif_bitmask_clear_all()`, `sif_timer_start()` and `sif_timer_stop()` return
+  a status (breaking)
+- Logging: tags are `area.domain` (`io.hdf5`), repeated warnings are given
+  once, and lines from concurrent threads no longer interleave
+- pysif's exceptions carry the library's own reason, and are no longer also
+  logged
 
 ### Fixed
 
-- The void-in-cloud emulator no longer returns a multiplicity above the
-  single-barrier one (up to 0.25% for deep barriers)
+- The void-in-cloud emulator no longer exceeds the single-barrier multiplicity
 - The catalogue size function fails on log bins too narrow to separate,
   instead of returning zero counts
 - A grid cache file that cannot be read or written no longer leaves an error
-  behind a call that succeeded
-- pysif on Python 3.10: `except FileNotFoundError`, and the other `OSError`
-  subclasses, now catch pysif's errors
+  behind a successful call
+- An exodus checkpoint in which displacement had removed more `prior` voids
+  than the run had added was refused as damaged
+- pysif on Python 3.10: `except FileNotFoundError` and the other `OSError`
+  subclasses now catch pysif's errors
 
 ## v0.5.0 -- 5/11/2026
 
 ### Added
 
-- conda-forge package: one OpenMP runtime shared with numpy and scipy
 - Settings can be given per process: `SIF_<KEY>` environment variables and
   `sif_setting_override()` (`set_setting(..., persist=False)`)
 - `SIF_HOME` moves the settings, wisdom and cache root off `$HOME/.sif`

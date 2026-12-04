@@ -880,8 +880,53 @@ static void run_checkpoints(void) {
       "void %llu overlaps the prior one", (unsigned long long)i);
   }
   sif_catalogue_free(cat);
+  sif_catalogue_free(prior);
+
+  /* Under displacement prior voids can leave the catalogue, until it holds
+   * fewer voids than the prior did. Six small ones 29 from the first hole's
+   * centre are clear of its candidate at the 25 rung and not of the void it
+   * grows into, about 29, which takes them all out. A run stopped after that
+   * resumes. */
+  prior = sif_catalogue_alloc(6);
+  for (int i = 0; i < 6; i++) {
+    sif_real c[3] = {50.0f, 50.0f, 50.0f};
+    c[i / 2] += (i % 2) ? 29.0f : -29.0f;
+    CHECK(sif_catalogue_append(prior, c[0], c[1], c[2], 3.0f) == SIF_OK,
+      "append failed");
+  }
+  sif_catalogue_t* whole =
+    exodus_x(&s, radii, n_radii, -0.7f, none | PEAK_OPTIONS, NULL, prior);
+  CHECK(whole && whole->n_voids < prior->n_voids,
+    "displaced priors: %llu voids from %llu priors",
+    whole ? (unsigned long long)whole->n_voids : 0ULL,
+    (unsigned long long)prior->n_voids);
+
+  sif__exodus_halt_after_set(n_radii - 1);
+  cat = exodus_x(&s, radii, n_radii, -0.7f, PEAK_OPTIONS, path, prior);
+  sif__exodus_halt_after_set(0);
+  sif_catalogue_free(cat);
+
+  sif_finder_exodus_checkpoint_t head;
+  sif_error_clear();
+  cat = sif_finder_exodus_checkpoint_read(path, &head);
+  CHECK(cat && head.n_prior == 6 && head.n_voids < head.n_prior,
+    "displaced priors: checkpoint not read (%s)", sif_error_message());
+  sif_catalogue_free(cat);
+
+  sif_error_clear();
+  cat = exodus_x(&s, radii, n_radii, -0.7f, PEAK_OPTIONS, path, prior);
+  CHECK(cat != NULL, "displaced priors: not resumed (%s)", sif_error_message());
+  if (cat)
+    check_same_catalogue("displaced priors, resumed", cat, whole);
+  sif_catalogue_free(cat);
+  sif_catalogue_free(whole);
+  unlink(path);
+  sif_catalogue_free(prior);
 
   /* Priors the finder cannot place. */
+  prior = sif_catalogue_alloc(1);
+  CHECK(sif_catalogue_append(prior, 100.0f, 100.0f, 100.0f, 35.0f) == SIF_OK,
+    "append failed");
   prior->radii[0] = 0.0f;
   sif_error_clear();
   cat = exodus_x(&s, radii, n_radii, -0.7f, none, NULL, prior);
