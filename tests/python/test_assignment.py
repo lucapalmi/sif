@@ -109,9 +109,7 @@ def test_deconvolution_refusals(field, mesh):
 
 VARIANTS = {
     "excursion-set": {},
-    "excursion-peak": {"overlap_fraction": 1, "seeds": "minima",
-                       "refine_centres": "none", "extend_reach": True,
-                       "overlap_rule": "displace"},
+    "lagrangian-excursion-set": {"overlap_radius": "lagrangian"},
 }
 
 

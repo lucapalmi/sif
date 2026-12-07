@@ -107,10 +107,8 @@ mesh = pysif.ChainMesh(
 # ---- exodus ----
 
 # the values below are the defaults: the "excursion-set" variant of
-# pysif.finders.exodus(). the other variants are
-#   "excursion-peak":     seeds="minima", extend_reach=True,
-#                         overlap_rule="displace", overlap_fraction=1.0
-#   "lagrangian-overlap": overlap_radius="lagrangian"
+# pysif.finders.exodus(). the other variant is
+#   "lagrangian-excursion-set": overlap_radius="lagrangian"
 #
 # threshold: density contrast of a void, in (-1, 0)
 #
@@ -297,10 +295,8 @@ int main(void) {
   // ---- exodus ----
 
   // the values below are the defaults: SIF_EXODUS_EXCURSION_SET of
-  // sif_finder_exodus(). the other variants are
-  //   excursion-peak:     SEEDS_MINIMA | EXTEND_REACH | OVERLAP_DISPLACE,
-  //                       with an overlap fraction of 1
-  //   lagrangian-overlap: LAGRANGIAN_OVERLAP
+  // sif_finder_exodus(). the other variant is
+  //   lagrangian-excursion-set: LAGRANGIAN_OVERLAP
   //
   // options are flags SIF_FINDER_*, joined with |
   //
@@ -443,12 +439,10 @@ finder = {
   threshold = -0.7,
 
   -- instead of exodus_params, or under it: variant = "excursion-set"
-  -- | "excursion-peak" | "lagrangian-overlap". exodus_params overrides it.
+  -- | "lagrangian-excursion-set". exodus_params overrides it.
   -- the values below are the defaults, which are "excursion-set"; the
-  -- other variants are
-  --   excursion-peak:     seeds = "minima", extend_reach = true,
-  --                       overlap_rule = "displace", overlap_fraction = 1
-  --   lagrangian-overlap: overlap_radius = "lagrangian"
+  -- other variant is
+  --   lagrangian-excursion-set: overlap_radius = "lagrangian"
   exodus_params = {
     -- seeds: "cells" (default): every cell below the threshold
     --        | "minima": only the local minima of the smoothed field
@@ -656,7 +650,7 @@ random_mesh = pysif.ChainMesh(
 
 # the values below are the defaults: the "excursion-set" variant of
 # pysif.finders.exodus_survey(). the other one on a survey is
-#   "lagrangian-overlap": overlap_radius="lagrangian"
+#   "lagrangian-excursion-set": overlap_radius="lagrangian"
 #
 # offset: from survey_box(); the voids come back in the catalogues' frame
 # threshold: density contrast of a void against the randoms, in (-1, 0)
@@ -858,7 +852,7 @@ int main(void) {
 
   // the values below are the defaults: SIF_EXODUS_EXCURSION_SET of
   // sif_finder_exodus_survey(). the other variant on a survey,
-  // lagrangian-overlap, adds SIF_FINDER_LAGRANGIAN_OVERLAP
+  // lagrangian-excursion-set, adds SIF_FINDER_LAGRANGIAN_OVERLAP
   //
   // options are flags SIF_FINDER_*, joined with |. on a survey:
   //   SEEDS_CELLS only, for now
@@ -991,8 +985,8 @@ finder = {
   threshold = -0.7,
 
   -- instead of exodus_params, or under it: variant = "excursion-set"
-  -- | "lagrangian-overlap". exodus_params overrides it. the values below
-  -- are the defaults, which are "excursion-set"; "lagrangian-overlap" is
+  -- | "lagrangian-excursion-set". exodus_params overrides it. the values below
+  -- are the defaults, which are "excursion-set"; "lagrangian-excursion-set" is
   -- overlap_radius = "lagrangian"
   exodus_params = {
     -- seeds: "cells" only, on a survey, for now

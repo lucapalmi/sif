@@ -279,8 +279,7 @@ static int variant_option(const char* name, sif_exodus_variant_t* variant) {
     }
   }
   PyErr_Format(PyExc_ValueError,
-    "variant must be 'excursion-set', 'excursion-peak' or "
-    "'lagrangian-overlap', not '%s'",
+    "variant must be 'excursion-set' or 'lagrangian-excursion-set', not '%s'",
     name ? name : "None");
   return -1;
 }

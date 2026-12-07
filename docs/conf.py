@@ -151,7 +151,12 @@ html_css_files = [
 # globaltoc_expand_depth = 1 opens every top-level section of the sidebar,
 # and the two API trees are long enough to push everything else off the
 # screen; this closes them again unless the page is inside one.
-html_js_files = [("sidebar.js", {"defer": "defer"})]
+# footnotes.js opens a footnote in a small box next to its marker, on hover or
+# click, so that reading it does not mean jumping to the foot of the page.
+html_js_files = [
+    ("sidebar.js", {"defer": "defer"}),
+    ("footnotes.js", {"defer": "defer"}),
+]
 html_title = "sif"
 
 # A struct member is not a place on the page worth navigating to, and with one

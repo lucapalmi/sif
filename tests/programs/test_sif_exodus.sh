@@ -147,13 +147,13 @@ resolves_to_itself() {
   tail -n +2 out.txt >b.txt
   cmp -s a.txt b.txt || fail "$2: resolving it again changed it"
 }
-sed 's/variant = "excursion-set"/variant = "excursion-peak"/' template.lua >variant.lua
+sed 's/variant = "excursion-set"/variant = "lagrangian-excursion-set"/' template.lua >variant.lua
 run --check variant.lua
 expect_status 0 "variant --check"
-grep -q '^  variant = "excursion-peak",$' out.txt ||
+grep -q '^  variant = "lagrangian-excursion-set",$' out.txt ||
   fail "variant: not in the resolved configuration"
 resolves_to_itself variant_resolved.lua "variant"
-sed 's/variant = "excursion-set",/variant = "excursion-peak", exodus_params = { overlap_fraction = 0.5, search_factor = 2 },/' \
+sed 's/variant = "excursion-set",/variant = "lagrangian-excursion-set", exodus_params = { overlap_fraction = 0.5, search_factor = 2 },/' \
   template.lua >params.lua
 run --check params.lua
 expect_status 0 "exodus_params --check"
@@ -180,12 +180,12 @@ expect_status 0 "exodus_params.overlap_radius"
 grep -q '^    overlap_radius = "lagrangian",$' out.txt ||
   fail "exodus_params.overlap_radius: not in the resolved configuration"
 resolves_to_itself params_lagrangian_resolved.lua "exodus_params.overlap_radius"
-sed 's/variant = "excursion-set"/variant = "lagrangian-overlap"/' template.lua >variant_lagrangian.lua
+sed 's/variant = "excursion-set"/variant = "lagrangian-excursion-set"/' template.lua >variant_lagrangian.lua
 run --check variant_lagrangian.lua
-expect_status 0 "variant = lagrangian-overlap --check"
+expect_status 0 "variant = lagrangian-excursion-set --check"
 grep -q 'overlap_radius' out.txt &&
-  fail "variant = lagrangian-overlap: its overlap radius written as an override"
-resolves_to_itself variant_lagrangian_resolved.lua "variant = lagrangian-overlap"
+  fail "variant = lagrangian-excursion-set: its overlap radius written as an override"
+resolves_to_itself variant_lagrangian_resolved.lua "variant = lagrangian-excursion-set"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_radius = "comoving" },/' template.lua >overlap_bad.lua
 run --check overlap_bad.lua
 expect_status 2 "overlap_radius = comoving"
@@ -219,7 +219,7 @@ sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { o
 run --check volume_cells.lua
 expect_status 2 "overlap_rule = max-volume on cells"
 expect_error "finder.exodus_params.overlap_rule: \"max-volume\" needs seeds = \"minima\"" "overlap_rule = max-volume on cells"
-sed 's/variant = "excursion-set",/variant = "excursion-peak", exodus_params = { overlap_rule = "max-volume" },/' template.lua >volume_overlap.lua
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { seeds = "minima", overlap_rule = "max-volume", overlap_fraction = 1 },/' template.lua >volume_overlap.lua
 run --check volume_overlap.lua
 expect_status 2 "overlap_rule = max-volume at overlap 1"
 expect_error "finder.exodus_params.overlap_rule: \"max-volume\" needs overlap_fraction = 0 (got 1)" "overlap_rule = max-volume at overlap 1"
@@ -271,11 +271,12 @@ expect_error "finder.exodus_params.overlap_rule: is for a periodic box" "displac
 sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = true },/' template.lua >refine_bool.lua
 run --check refine_bool.lua
 expect_status 2 "refine_centres = true"
-sed 's/variant = "excursion-set"/variant = "excursion-peak"/' survey_template.lua >variant_survey.lua
-run --check variant_survey.lua
-expect_status 2 "variant = excursion-peak in a survey"
-expect_error 'finder.variant: excursion-peak is for a periodic box' \
-  "variant = excursion-peak in a survey"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { seeds = "minima" },/' \
+  survey_template.lua >minima_survey.lua
+run --check minima_survey.lua
+expect_status 2 "seeds = minima in a survey"
+expect_error "finder.exodus_params.seeds: is for a periodic box" \
+  "seeds = minima in a survey"
 sed 's/variant = "excursion-set",/variant = "excursion-set", overlap_fraction = 0,/' \
   template.lua >overlap_old.lua
 run --check overlap_old.lua
@@ -916,24 +917,25 @@ grep -q '^#grid_assignment="tsc"$' holes_tsc.txt &&
   fail "a TSC grid: the assignment is not recorded"
 [ "$(voids holes_tsc.txt | wc -l)" -ge 3 ] || fail "a TSC grid: too few voids"
 
-# The other variant, end to end, recorded with the voids.
-run -D out=holes_peak.txt -D variant=excursion-peak holes.lua
-expect_status 0 "variant = excursion-peak"
-grep -q '^#variant="excursion-peak"$' holes_peak.txt &&
-  grep -q '^#seeds="minima"$' holes_peak.txt &&
-  grep -q '^#overlap_fraction=1$' holes_peak.txt ||
-  fail "variant = excursion-peak: its settings are not recorded"
-[ "$(voids holes_peak.txt | wc -l)" -ge 3 ] ||
-  fail "variant = excursion-peak: too few voids"
+# Minima with displacement, end to end, recorded with the voids.
+sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { seeds = "minima", extend_reach = true, overlap_rule = "displace", overlap_fraction = 1 },/' \
+  holes.lua >holes_minima.lua
+run -D out=holes_minima.txt holes_minima.lua
+expect_status 0 "minima with displacement"
+grep -q '^#seeds="minima"$' holes_minima.txt &&
+  grep -q '^#overlap_fraction=1$' holes_minima.txt ||
+  fail "minima with displacement: the settings are not recorded"
+[ "$(voids holes_minima.txt | wc -l)" -ge 3 ] ||
+  fail "minima with displacement: too few voids"
 
 # Lagrangian overlap: the variant, and the same thing asked of the settings.
-run -D out=holes_lag.txt -D variant=lagrangian-overlap holes.lua
-expect_status 0 "variant = lagrangian-overlap"
-grep -q '^#variant="lagrangian-overlap"$' holes_lag.txt &&
+run -D out=holes_lag.txt -D variant=lagrangian-excursion-set holes.lua
+expect_status 0 "variant = lagrangian-excursion-set"
+grep -q '^#variant="lagrangian-excursion-set"$' holes_lag.txt &&
   grep -q '^#overlap_radius="lagrangian"$' holes_lag.txt ||
-  fail "variant = lagrangian-overlap: its settings are not recorded"
+  fail "variant = lagrangian-excursion-set: its settings are not recorded"
 [ "$(voids holes_lag.txt | wc -l)" -ge 3 ] ||
-  fail "variant = lagrangian-overlap: too few voids"
+  fail "variant = lagrangian-excursion-set: too few voids"
 
 # The fast order: recorded, and the same voids on this field.
 sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { ordering = "fast" },/' \

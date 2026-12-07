@@ -117,7 +117,7 @@ static const char* const ASSIGNMENTS[] = {"ngp", "cic", "tsc", "pcs", NULL};
 static const char* const DECONVOLUTIONS[] = {"full", "aliasing", "none", NULL};
 /* In the order of sif_exodus_variant_t. */
 static const char* const VARIANTS[] = {
-  "excursion-set", "excursion-peak", "lagrangian-overlap", NULL};
+  "excursion-set", "lagrangian-excursion-set", NULL};
 static const char* const SEEDS[] = {"cells", "minima", NULL};
 /* In the order of exodus_refine_t. */
 static const char* const REFINE_MODES[] = {
@@ -1492,9 +1492,8 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
   const int e = lua_gettop(L);
   if (ptype == LUA_TNIL && !variant_given) {
     report(r, "finder.variant",
-      "missing: \"excursion-set\", \"excursion-peak\" or "
-      "\"lagrangian-overlap\", or the settings themselves in "
-      "finder.exodus_params");
+      "missing: \"excursion-set\" or \"lagrangian-excursion-set\", or the "
+      "settings themselves in finder.exodus_params");
   } else if (ptype != LUA_TNIL && ptype != LUA_TTABLE) {
     report(r, "finder.exodus_params", "must be a table, got a %s",
       lua_typename(L, ptype));
@@ -1555,10 +1554,8 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
   lua_settop(L, e - 1);
 
   if (p->mode == EXODUS_MODE_SURVEY && p->finder.seeds != EXODUS_SEEDS_CELLS)
-    report(r, variant_given ? "finder.variant" : "finder.exodus_params",
-      "%s is for a periodic box, for now (expected seeds = \"cells\" in a "
-      "survey: \"excursion-set\" or \"lagrangian-overlap\")",
-      variant_given ? VARIANTS[variant] : "seeds = \"minima\"");
+    report(r, "finder.exodus_params.seeds",
+      "is for a periodic box, for now (expected \"cells\" in a survey)");
   else if (p->mode == EXODUS_MODE_SURVEY &&
            p->finder.refine_centres != EXODUS_REFINE_NONE)
     report(r, "finder.exodus_params.refine_centres",

@@ -609,9 +609,8 @@ static void run_workflow(void) {
   sif_catalogue_free(extended);
   sif_catalogue_free(head);
 
-  /* The variant entry point: excursion-set is the run above, lagrangian-overlap
-   * lets more voids in, and excursion-peak, being for a periodic box, is
-   * refused. */
+  /* The variant entry point: excursion-set is the run above, and
+   * lagrangian-excursion-set lets more voids in. */
   REGRID();
   sif_catalogue_t* preset = sif_finder_exodus_survey(gd, gr, md, mr, offset,
     radii, n_radii, -0.7f, SIF_EXODUS_EXCURSION_SET, NULL);
@@ -619,16 +618,10 @@ static void run_workflow(void) {
   sif_catalogue_free(preset);
   REGRID();
   preset = sif_finder_exodus_survey(gd, gr, md, mr, offset, radii, n_radii,
-    -0.7f, SIF_EXODUS_LAGRANGIAN_OVERLAP, NULL);
+    -0.7f, SIF_EXODUS_LAGRANGIAN_EXCURSION_SET, NULL);
   CHECK(preset && preset->n_voids >= cat->n_voids,
-    "survey, lagrangian-overlap: %" PRIu64 " voids against %" PRIu64,
+    "survey, lagrangian-excursion-set: %" PRIu64 " voids against %" PRIu64,
     preset ? preset->n_voids : 0, cat->n_voids);
-  sif_catalogue_free(preset);
-  sif_error_clear();
-  preset = sif_finder_exodus_survey(gd, gr, md, mr, offset, radii, n_radii,
-    -0.7f, SIF_EXODUS_EXCURSION_PEAK, NULL);
-  CHECK(!preset && sif_error_status() == SIF_ERR_INVALID,
-    "excursion-peak in a survey was not refused");
   sif_catalogue_free(preset);
 
 #undef REGRID

@@ -118,7 +118,7 @@ static void test_ascii(void) {
   write_text("fi_cat.txt", "# voids\n"
                            "#n=3\n"
                            "#box_length=1000.5\n"
-                           "#variant=\"excursion-peak\"\n"
+                           "#variant=\"excursion-set\"\n"
                            "#cx cy cz r\n"
                            "1 2 3 4\n"
                            "5 6 7 8\n"
@@ -143,7 +143,7 @@ static void test_ascii(void) {
       "#box_length: not a real 1000.5");
     m = meta_find(info->meta, info->n_meta, "variant");
     CHECK(m && m->kind == SIF_FILE_META_STRING &&
-            strcmp(m->s, "excursion-peak") == 0,
+            strcmp(m->s, "excursion-set") == 0,
       "#variant: not the unquoted string");
     CHECK(info->size_bytes > 0, "a catalogue: no size");
     sif_file_info_free(info);

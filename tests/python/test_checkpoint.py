@@ -193,16 +193,15 @@ def test_variant_checkpoints(grid, mesh, tmp_path):
     # A variant always checkpoints; where to, and whether to keep it, are
     # still the caller's.
     path = tmp_path / "run.ckpt"
-    ref = run(grid, mesh, checkpoint=False, seeds="minima",
-              refine_centres="none", extend_reach=True, overlap_rule="displace",
-              overlap_fraction=1)
+    ref = run(grid, mesh, checkpoint=False, overlap_radius="lagrangian")
     cat = pysif.finders.exodus(grid(), mesh, RADII, THRESHOLD,
-                               variant="excursion-peak", checkpoint=path,
+                               variant="lagrangian-excursion-set", checkpoint=path,
                                keep_checkpoint=True)
     np.testing.assert_array_equal(columns(cat), columns(ref))
     assert path.exists()
     _, info = pysif.finders.read_checkpoint(path)
-    assert info["rungs_done"] == len(RADII) and info["overlap_fraction"] == 1
+    assert info["rungs_done"] == len(RADII)
+    assert info["overlap_radius"] == "lagrangian"
     with pytest.raises(ValueError, match="a variant always checkpoints"):
         pysif.finders.exodus(grid(), mesh, RADII, THRESHOLD, checkpoint=False)
 
@@ -271,7 +270,7 @@ def test_lagrangian_checkpoints(grid, mesh, tmp_path):
     with pytest.raises(ValueError, match=r"overlap on Lagrangian radii"):
         run(grid, mesh, checkpoint=path)
     variant = pysif.finders.exodus(grid(), mesh, RADII, THRESHOLD,
-                                   variant="lagrangian-overlap")
+                                   variant="lagrangian-excursion-set")
     np.testing.assert_array_equal(columns(variant), columns(cat))
     assert cat.n_voids >= run(grid, mesh, checkpoint=False).n_voids
 

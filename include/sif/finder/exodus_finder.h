@@ -62,13 +62,13 @@ typedef struct {
    * They go into the catalogue before the first rung, as though an earlier
    * rung had found them: what the finder adds has to respect the overlap
    * rule against them, and they are returned, first and unchanged, ahead
-   * of what it adds. The exception is SIF_FINDER_OVERLAP_DISPLACE
-   * (SIF_EXODUS_EXCURSION_PEAK included): a void that grows into a smaller
-   * prior one, clear of it at its rung's radius, displaces it, and the prior
-   * void is then missing from the result. Nothing ties them to this run. They can come from a run
-   * over the larger radii of the same field, from another finder, or from
-   * anywhere else, and whether they are consistent with this run is the
-   * caller's call. For a run over the next radii down, see the note below.
+   * of what it adds. The exception is SIF_FINDER_OVERLAP_DISPLACE: a void
+   * that grows into a smaller prior one, clear of it at its rung's radius,
+   * displaces it, and the prior void is then missing from the result. Nothing
+   * ties them to this run. They can come from a run over the larger radii of
+   * the same field, from another finder, or from anywhere else, and whether
+   * they are consistent with this run is the caller's call. For a run over the
+   * next radii down, see the note below.
    *
    * Centres in the caller's frame -- for a survey, the frame the offset is
    * taken back out of -- and inside the box once there; Cartesian
@@ -113,12 +113,9 @@ typedef struct {
  *
  * Excursion-set voids are spheres grown from every cell below the threshold,
  * with no overlap allowed: the voids the excursion-set models of the void
- * size function describe. Excursion-peak voids are spheres centred on the
- * minima of the density at their rung's scale, on their nodes, with full
- * overlap allowed, so that a void is refused only when its centre falls
- * inside a larger one. Lagrangian-overlap voids are excursion-set voids
- * kept apart on their Lagrangian radii (SIF_FINDER_LAGRANGIAN_OVERLAP) instead
- * of their measured ones, which stay the radii of the catalogue.
+ * size function describe. Lagrangian-excursion-set voids are excursion-set
+ * voids kept apart on their Lagrangian radii (SIF_FINDER_LAGRANGIAN_OVERLAP)
+ * instead of their measured ones, which stay the radii of the catalogue.
  *
  * All variants use the default search factor and window deconvolution, and
  * checkpoint. sif_finder_exodus_preset() gives what each one sets, and
@@ -128,10 +125,8 @@ typedef enum {
   /** Every cell below the threshold, on its node, no overlap: the finder of
    * 0.4 and before. The default, for now. */
   SIF_EXODUS_EXCURSION_SET = 0,
-  /** The minima of each rung's field, full overlap. */
-  SIF_EXODUS_EXCURSION_PEAK,
   /** SIF_EXODUS_EXCURSION_SET, with no overlap of the Lagrangian radii. */
-  SIF_EXODUS_LAGRANGIAN_OVERLAP,
+  SIF_EXODUS_LAGRANGIAN_EXCURSION_SET,
   SIF__EXODUS_N_VARIANTS
 } sif_exodus_variant_t;
 
@@ -152,8 +147,8 @@ SIF_NODISCARD int sif_finder_exodus_preset(
 
 /**
  * @brief A variant's name, as the bindings and sif-exodus take it:
- * "excursion-set", "excursion-peak" or "lagrangian-overlap". NULL for a
- * variant out of range.
+ * "excursion-set" or "lagrangian-excursion-set". NULL for a variant out of
+ * range.
  */
 const char* sif_finder_exodus_variant_name(sif_exodus_variant_t variant);
 
@@ -302,7 +297,6 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_raw(sif_grid_t* grid,
  *
  * sif_finder_exodus_survey_raw() with the settings of
  * sif_finder_exodus_preset(): see there for the inputs and what comes back.
- * SIF_EXODUS_EXCURSION_PEAK does not run on a survey, for now, and fails.
  *
  * @param variant Which finder; see sif_exodus_variant_t.
  * @param extras As in sif_finder_exodus().

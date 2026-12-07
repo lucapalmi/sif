@@ -77,13 +77,12 @@ finder = {
   -- span one: the box is padded for cells no larger.
   radii = ladder(10, 40, 0.05),
   threshold = -0.7,          -- the density contrast a void is grown to
-  -- The finder: one of two on a survey. excursion-set grows voids from
-  -- every cell below the threshold, with no overlap -- the voids of the
-  -- excursion-set models, and the finder of sif-exodus 0.4.
-  -- lagrangian-overlap is excursion-set with voids kept apart on their
-  -- Lagrangian radii, R (1 + threshold)^(1/3), not the measured ones, which
-  -- stay the radii of the catalogue. The third variant of a box,
-  -- excursion-peak, does not run on a survey, for now.
+  -- The finder: one of two. excursion-set grows voids from every cell
+  -- below the threshold, with no overlap -- the voids of the excursion-set
+  -- models, and the finder of sif-exodus 0.4. lagrangian-excursion-set is
+  -- excursion-set with voids kept apart on their Lagrangian radii,
+  -- R (1 + threshold)^(1/3), not the measured ones, which stay the radii of
+  -- the catalogue.
   variant = "excursion-set",
   -- The settings a variant fixes, to change one or to set them all
   -- without a variant (they then start from excursion-set's). Each one

@@ -183,10 +183,10 @@ static void test_vic_reference(void) {
         "void-in-cloud case %d departs from the Python model by %.3e", c,
         worst);
       CHECK(k_max <= 1.0 + 1e-6, "void-in-cloud raised f: K = %.8f", k_max);
-      /* These grids start at nu_origin well above the trained 5.77. That is
-       * the same walk started further out, not a gap in the training: the
-       * network holds nu_origin at its maximum and the guard does not flag it
-       * (it used to, and K moved by up to 2.7% unclamped). */
+      /* These grids start wherever the case puts them: a walk started
+       * further out is the same walk, not a gap in the training, and the
+       * guard must not flag it (v2 did, before it held nu_origin; v3 does
+       * not take nu_origin at all). */
       CHECK(dom.in_domain == 1,
         "void-in-cloud case %d (nu_origin %.1f) was flagged out of domain, "
         "%u bins",

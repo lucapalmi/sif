@@ -254,9 +254,8 @@ typedef struct {
   sif_real nu_origin;
   sif_real first_step_mass;
 
-  /* Expected relative error, from the trainer's held-out validation: the
-   * in-domain figure when in_domain is set, and the measured out-of-domain one
-   * otherwise. */
+  /* Expected relative error: the validation rms when in_domain is set, and
+   * the rms measured on barriers the report flags otherwise. */
   sif_real expected_error;
 } sif_emu_domain_t;
 
@@ -268,19 +267,34 @@ typedef struct {
  * trained network. The correction multiplies a hazard rather than the
  * multiplicity itself, and the result is rebuilt through the survival
  * recursion, so it is non-negative and integrates to at most one whatever the
- * network predicts. About 0.06% of the Monte Carlo it was fitted against
- * (median, radii below 80 Mpc/h).
+ * network predicts.
+ *
+ * Accuracy, against 1e10-path Monte Carlo on 128 cosmologies the network never
+ * saw, as the relative error of the probability in bins of d ln R = 0.1 below
+ * 120 Mpc/h (bins with p >= 1e-3), median / rms:
+ *
+ * ========================  ===============  ===============
+ * barrier                   single           void-in-cloud
+ * ========================  ===============  ===============
+ * constant                  0.03% / 0.08%    0.03% / 0.09%
+ * Sheth-Mo-Tormen           0.04% / 0.12%    0.05% / 0.14%
+ * other shapes (see below)  0.04% / 0.11%    0.04% / 0.16%
+ * ========================  ===============  ===============
+ *
+ * The largest errors are at nu < 0.5, where most walks have already crossed
+ * (0.13% rms single); above nu = 1 they are 0.05% or less.
  *
  * The walk comes from a variance kernel (sif_walk_pk), and the emulator picks
  * its own grid from the walk's lattice: from just inside the smallest of
  * `radii` out to where B / sigma -- and delta_c / sigma with `collapse` --
  * reaches 4.5, so the walk starts where nothing has crossed yet. The answer
- * is then interpolated to `radii`, as the cubic in ln R of ln(R f).
+ * is then interpolated to `radii`, as the cubic in ln R of ln(R f). Results
+ * span radii from 0.5 to 300 Mpc/h.
  *
  * @note Returns the answer the Monte Carlo CONVERGES to, not the answer it
  * gives on a coarse grid: a first-crossing walk sampled at 65 radii sits about
- * 0.1% below its converged value. The emulated result moves by under 2e-4
- * between lattice spacings of 0.02 and 0.01 in ln R.
+ * 0.1% below its converged value. The emulated result moves by 2e-5 rms
+ * (6e-4 at most) between lattice spacings of 0.02 and 0.01 in ln R.
  *
  * @note Void-in-cloud is a factor on top: without `collapse` the result is
  * the single-barrier one, and compares with the Monte Carlo run without one.
@@ -289,27 +303,33 @@ typedef struct {
  *
  * @note No cosmological parameter enters: the cosmology is seen only through
  * sigma and the derivative variance, i.e. through nu = B / sigma along the
- * walk and the shape of P(k). Trained over CDM-like spectra and
- * Sheth-Mo-Tormen barriers (constant barriers included), for walks starting
- * anywhere from ~2 to 250 Mpc/h. Other spectral families and barrier shapes
- * are outside the contract. The `domain` report catches the ones far off (a
- * strong warm-dark-matter cutoff, a barrier rising with sigma) but not every
- * mild one: a power-law spectrum or a weak cutoff can pass 0.25-0.3% wrong.
+ * walk and the shape of P(k). Trained over CDM-like spectra (Planck 2018
+ * +-5 sigma with massive neutrinos, N_eff, w0-wa and z = 0-2, some with a
+ * tilt, running or a bump added) and over barriers that grow towards large R:
+ * constant, Sheth-Mo-Tormen, and other monotone forms (Lorentzian,
+ * exponential, logistic, Sheth-Mo-Tormen with a ripple). Sheth-Mo-Tormen with
+ * a +-30% bump and random monotone barriers, never trained on, come out at
+ * 0.14% and 0.18% rms.
+ *
+ * @warning Outside the domain: barriers that rise towards small R (a drifting
+ * barrier B = a + b S, say), wrong by several per cent but reported by
+ * `domain`; and spectra cut off at small scales (warm dark matter at 1-2
+ * keV), wrong by up to 3.5% below 2 Mpc/h and NOT reported.
  *
  * @param walk From sif_walk_pk; not modified. Its lattice must reach out to
- * where B / sigma is ~3.5 or more (4.5 is used when it does), or a warning
- * says to build the kernel with a larger r_max.
+ * where B / sigma is 4 or more (4.5 is used when it does), or a warning says
+ * to build the kernel with a larger r_max.
  * @param barrier walk->n_radii barrier heights, one per lattice radius,
  * strictly positive over the slice used: a void threshold enters through its
  * magnitude, crossed from below, as sif_ep_barrier_smt(walk->sigma, ...)
  * produces it. The features are built from log(B / sigma), and the
- * correction was trained over nu from 0.21 upward.
+ * correction was trained over nu from 0.002 upward.
  * @param collapse Optional, walk->n_radii collapse thresholds delta_c
  * (constant or moving), strictly positive: with it the result is the
  * multiplicity of voids NOT inside a cloud, the single-barrier answer times
  * an emulated void-in-cloud factor K <= 1. NULL for the single void barrier.
  * @param radii Where the answer is wanted: strictly increasing, within the
- * walk's lattice. Keep nu above ~0.21 at the smallest; `domain` reports it.
+ * walk's lattice, from 0.5 Mpc/h.
  * @param n_radii Number of radii, at least 1 (2 with SIF_EP_EMU_BIN_CENTRES)
  * @param domain Optional report; pass NULL to skip
  * @param opt SIF_EP_EMU_AT_RADII (default): the first-crossing density per

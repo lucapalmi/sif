@@ -77,8 +77,8 @@
 
 static int failures = 0;
 
-/* What excursion-peak sets, the overlap apart. */
-#define PEAK_OPTIONS                                                           \
+/* Minima, an extended reach and displacement. */
+#define MINIMA_OPTIONS                                                           \
   (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define CHECK(cond, msg, ...)                                                  \
@@ -628,12 +628,12 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
     put_catalogue(p, what, cat);
 
     /* The minima take their own path: a re-smoothed field, the reach
-     * extended, and voids displaced in the sequential commit, at the full
-     * overlap of excursion-peak -- this is what proves they depend on nothing
-     * a thread decides. */
+     * extended, and voids displaced in the sequential commit, at full
+     * overlap -- this is what proves they depend on nothing a thread
+     * decides. */
     if (m && !weighted) {
       sif_catalogue_t* minima = sif_finder_exodus_raw(g, m, radii, n_radii,
-        THRESHOLD, 1.0f, no_ckpt | PEAK_OPTIONS, NULL);
+        THRESHOLD, 1.0f, no_ckpt | MINIMA_OPTIONS, NULL);
       CHECK(minima && minima->n_voids > 0, "exodus found no minima");
       put_catalogue(p, "exodus, minima centres", minima);
       sif_catalogue_free(minima);
@@ -695,7 +695,7 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
 
       sif_catalogue_t* lag_minima =
         sif_finder_exodus_raw(g, m, radii, n_radii, THRESHOLD, 1.0f,
-          no_ckpt | PEAK_OPTIONS | SIF_FINDER_LAGRANGIAN_OVERLAP,
+          no_ckpt | MINIMA_OPTIONS | SIF_FINDER_LAGRANGIAN_OVERLAP,
           NULL);
       CHECK(lag_minima && lag_minima->n_voids > 0,
         "exodus found no minima on Lagrangian overlap");

@@ -11,8 +11,8 @@ Current version: v0.5 release 0
   and lists the problems
 - `sif_file_info_read()` and `sif_file_check()`; pysif `io.describe()`,
   `check()` and `inspect()`
-- Exodus variant `"lagrangian-overlap"` (`overlap_radius="lagrangian"`): voids
-  kept apart on their Lagrangian radii
+- Exodus variant `"lagrangian-excursion-set"`
+  (`overlap_radius="lagrangian"`): voids kept apart on their Lagrangian radii
 - Exodus `refine_centres` modes `"tracers"` and `"hill"`
 - Exodus `overlap_rule="max-volume"`: of a rung's colliding minima, the set
   with the most volume is kept
@@ -32,12 +32,14 @@ Current version: v0.5 release 0
   (breaking)
 - Exodus `refine_centres` takes a mode instead of a bool;
   `SIF_FINDER_REFINE_CENTRES` is now `SIF_FINDER_REFINE_*` (breaking)
-- The `excursion-peak` variant leaves its centres on the grid nodes, with no
-  further Gaussian smoothing (breaking)
+- The Exodus `excursion-peak` variant is removed for now; its settings remain
+  available in `exodus_raw()` (breaking)
 - The size functions take the non-linear threshold, `delta_nl`, instead of the
   linear `delta_v` (breaking)
 - Spherical-evolution `method="exact"` is now `"eds"`; the C mapping and
   size-function calls take an `omega_m` argument (breaking)
+- Excursion-set emulator v3: retrained on Planck +-5 sigma cosmologies against
+  the converged Monte Carlo; 0.04% median, 0.10% rms (0.13% with void-in-cloud)
 - EVM size function: barrier and mapping constants refitted; changes of under
   1% over most radii, lower by up to about 20% in the large-radius tail
 - `sif-exodus --check` takes configurations only; data files and checkpoints

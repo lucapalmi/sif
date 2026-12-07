@@ -8,8 +8,9 @@
  * The emulated multiplicity function: the semi-analytic up-crossing baseline,
  * corrected per bin by a small trained network.
  *
- * The baseline and the nine features below are shared verbatim with the code
- * the network was fitted against (tools/ep_model.py). That is the whole
+ * The baseline and the nine candidate features below are shared verbatim
+ * with the code the network was fitted against (tools/ep_model.py), which
+ * picks its inputs from them (SIF_EP_EMU_INPUTS). That is the whole
  * correctness argument for this file: a feature computed a little differently
  * here is not an approximation of the trained model, it is a different model.
  * tests/test_ep_emu.c pins every one of them against stored values from the
@@ -35,8 +36,9 @@
 
 #define TAG "model.ep"
 
-/* Column order of the feature matrix. Must match ep_emu_weights.h, which
- * records the same list as the order the network was fitted in. */
+/* Column order of the feature matrix: the candidates, in the order of
+ * FEATURE_NAMES in tools/ep_model.py. The trained network takes the ones
+ * SIF_EP_EMU_INPUTS lists (v3: all but lag and nu_origin). */
 enum {
   F_NU = 0,
   F_GAMMA2,
@@ -50,9 +52,10 @@ enum {
   F_COUNT
 };
 
-_Static_assert(F_COUNT == SIF_EP_EMU_N_IN,
-  "ep_emu.c computes a different number of features than the generated "
-  "weights expect; regenerate ep_emu_weights.h with tools/ep_export_c.py");
+_Static_assert(F_COUNT == SIF_EP_EMU_N_CAND,
+  "ep_emu.c computes a different list of candidate features than the "
+  "generated weights index; regenerate ep_emu_weights.h with "
+  "tools/ep_export_c.py");
 
 /* The void-in-cloud candidates: the nine above, then the collapse side, in the
  * order of VIC_CANDIDATES in tools/ep_model.py. The trained network takes the
@@ -101,6 +104,23 @@ _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
  * overflowing a double, so this bounds a runaway without touching any answer
  * the model actually gives. */
 #define EP_EMU_CORR_MAX 40.0
+
+/* --- The network's inputs --- */
+
+/* Position of candidate `cand` among the network's inputs, or -1. */
+static int emu_input(uint32_t cand) {
+  for (uint32_t k = 0; k < SIF_EP_EMU_N_IN; k++)
+    if (SIF_EP_EMU_INPUTS[k] == cand)
+      return (int)k;
+  return -1;
+}
+
+/* The trained maximum of nu. Above it nothing crosses (under 1e-8 of the
+ * walks), so the domain checks skip those bins. */
+static double emu_nu_hi(void) {
+  const int k = emu_input(F_NU);
+  return k >= 0 ? SIF_EP_EMU_BOX_HI[k] : INFINITY;
+}
 
 /* --- Validation --- */
 
@@ -382,6 +402,7 @@ static void report_domain(const double* X, const sif_real* radii,
   const double* hi = SIF_EP_EMU_BOX_HI;
   static const char* const names[F_COUNT] = {"nu", "gamma2", "y", "dlnnu_dlnS",
     "nu_back", "lag", "cum_lam", "nu_origin", "gamma2_back"};
+  const double nu_hi = emu_nu_hi();
 
   const double first_step = sif__ep_upper_tail(nu_large);
 
@@ -398,10 +419,11 @@ static void report_domain(const double* X, const sif_real* radii,
      * was measured to stay within a few per cent of one out to nu = 50. Such
      * bins are where a grid started further out than training walks; they are
      * not a gap in what the model knows. */
-    if (row[F_NU] > hi[F_NU])
+    if (row[F_NU] > nu_hi)
       continue;
     int out = 0;
-    for (uint32_t j = 0; j < F_COUNT; j++) {
+    for (uint32_t k = 0; k < SIF_EP_EMU_N_IN; k++) {
+      const uint32_t j = SIF_EP_EMU_INPUTS[k];
       /* The upper edges of nu_back and nu_origin are where training walks
        * started, not a limit of the physics: nu_origin is held at it before
        * the network (see the caller), and nu_back passes it only in bins at
@@ -409,17 +431,22 @@ static void report_domain(const double* X, const sif_real* radii,
        * nu_origin is the origin check below, reported once, there. */
       if (j == F_NU_ORIGIN)
         continue; /* its own check below; held at the maximum above */
+      /* The low end of cum_lam is the walk's origin, where nothing has
+       * crossed yet: training kept no bin there (its noise cut drops bins
+       * with a hazard under ~1e-6), so a finer grid's first bins fall below
+       * it without being anything the network does not know. */
       const int no_upper = (j == F_NU_BACK);
-      const double span = (hi[j] - lo[j]) > 0.0 ? (hi[j] - lo[j]) : 1.0;
+      const int no_lower = (j == F_CUM_LAM);
+      const double span = (hi[k] - lo[k]) > 0.0 ? (hi[k] - lo[k]) : 1.0;
       const double excess =
-        (row[j] < lo[j])
-          ? (lo[j] - row[j]) / span
-          : ((row[j] > hi[j] && !no_upper) ? (row[j] - hi[j]) / span : 0.0);
+        (row[j] < lo[k] && !no_lower)
+          ? (lo[k] - row[j]) / span
+          : ((row[j] > hi[k] && !no_upper) ? (row[j] - hi[k]) / span : 0.0);
       if (excess > 0.0)
         out = 1;
       if (excess > worst_excess) {
         worst_excess = excess;
-        worst = j;
+        worst = k;
         worst_value = row[j];
       }
     }
@@ -446,7 +473,7 @@ static void report_domain(const double* X, const sif_real* radii,
       "%u of %u bins outside the trained range, R = %g to %g: %s = %.4g "
       "(trained %.4g to %.4g)",
       n_outside, n_bins, (double)radii[first_out], (double)radii[last_out + 1],
-      names[worst], worst_value, lo[worst], hi[worst]);
+      names[SIF_EP_EMU_INPUTS[worst]], worst_value, lo[worst], hi[worst]);
   }
 
   if (domain) {
@@ -678,15 +705,21 @@ static int vic_ln_k(const sif_real* radii, uint32_t n, const double* S,
     const double zz = z[i] < VIC_Z_MAX ? z[i] : VIC_Z_MAX;
     ln_k[i] = -lc * exp(zz);
     if (!(lc >= VIC_GUARD_LAMBDA) ||
-        X[(size_t)i * F_COUNT + F_NU] > SIF_EP_EMU_BOX_HI[F_NU])
+        X[(size_t)i * F_COUNT + F_NU] > emu_nu_hi())
       continue;
     int out = 0;
     for (uint32_t k = 0; k < SIF_EP_VIC_N_IN; k++) {
       const double v = Xv[(size_t)i * SIF_EP_VIC_N_IN + k];
       const double lo = SIF_EP_VIC_BOX_LO[k], hi = SIF_EP_VIC_BOX_HI[k];
       const double span = hi - lo > 0.0 ? hi - lo : 1.0;
-      const double ex =
-        v < lo ? (lo - v) / span : (v > hi ? (v - hi) / span : 0.0);
+      /* The same two edges as the single barrier's: nu_back's top is where
+       * training walks started, cum_lam's bottom is the walk's origin. */
+      const uint32_t cand = SIF_EP_VIC_INPUTS[k];
+      const int no_upper = (cand == F_NU_BACK);
+      const int no_lower = (cand == F_CUM_LAM);
+      const double ex = (v < lo && !no_lower)
+                          ? (lo - v) / span
+                          : ((v > hi && !no_upper) ? (v - hi) / span : 0.0);
       if (ex > VIC_GUARD_SLACK)
         out = 1;
       if (ex > VIC_GUARD_SLACK && ex > worst_excess) {
@@ -760,12 +793,13 @@ sif_real* sif__ep_multiplicity_function_emu_grid(const sif_real* radii,
   double* S = malloc((size_t)n * sizeof(double));
   double* lam = malloc((size_t)n_bins * sizeof(double));
   double* X = malloc((size_t)n_bins * F_COUNT * sizeof(double));
+  double* Xn = malloc((size_t)n_bins * SIF_EP_EMU_N_IN * sizeof(double));
   double* corr = malloc((size_t)n_bins * sizeof(double));
   double* ln_k = collapse ? malloc((size_t)n_bins * sizeof(double)) : NULL;
   sif_real* out =
     sif_calloc_aligned((size_t)(binned ? n_bins : n), sizeof(sif_real));
 
-  if (!S || !lam || !X || !corr || !out || (collapse && !ln_k)) {
+  if (!S || !lam || !X || !Xn || !corr || !out || (collapse && !ln_k)) {
     SIF_LOG_ERROR(TAG, "failed to allocate the emulator workspace");
     goto fail;
   }
@@ -799,15 +833,19 @@ sif_real* sif__ep_multiplicity_function_emu_grid(const sif_real* radii,
    * nu ~ 3.5 nothing has crossed, so the Monte Carlo does not depend on where
    * the grid starts. The network was only shown origins up to the trained
    * maximum, and extrapolated past it moves the answer by up to 0.4% at
-   * nu_origin = 8; held at the maximum, by under 0.1%. */
-  const double nu_origin_max = SIF_EP_EMU_BOX_HI[F_NU_ORIGIN];
+   * nu_origin = 8; held at the maximum, by under 0.1%. (v3 does not take
+   * nu_origin: its walks all started at nu ~ 8.) */
+  const int k_origin = emu_input(F_NU_ORIGIN);
   for (uint32_t i = 0; i < n_bins; i++) {
-    double* row = X + (size_t)i * F_COUNT;
-    if (row[F_NU_ORIGIN] > nu_origin_max)
-      row[F_NU_ORIGIN] = nu_origin_max;
+    const double* row = X + (size_t)i * F_COUNT;
+    double* in = Xn + (size_t)i * SIF_EP_EMU_N_IN;
+    for (uint32_t k = 0; k < SIF_EP_EMU_N_IN; k++)
+      in[k] = row[SIF_EP_EMU_INPUTS[k]];
+    if (k_origin >= 0 && in[k_origin] > SIF_EP_EMU_BOX_HI[k_origin])
+      in[k_origin] = SIF_EP_EMU_BOX_HI[k_origin];
   }
 
-  if (sif__nn_eval(&SIF_EP_EMU_NN, X, n_bins, corr) != SIF_OK)
+  if (sif__nn_eval(&SIF_EP_EMU_NN, Xn, n_bins, corr) != SIF_OK)
     goto fail;
 
   /* The correction multiplies the HAZARD. Everything downstream of this line
@@ -842,6 +880,7 @@ sif_real* sif__ep_multiplicity_function_emu_grid(const sif_real* radii,
   free(S);
   free(lam);
   free(X);
+  free(Xn);
   free(corr);
   free(ln_k);
   sif__ep_features_free(&f);
@@ -851,6 +890,7 @@ fail:
   free(S);
   free(lam);
   free(X);
+  free(Xn);
   free(corr);
   free(ln_k);
   sif_free_aligned(out);
@@ -871,7 +911,7 @@ fail:
 
 /* Below this at the end of the lattice, walks start above the barrier in
  * numbers the emulator was measured to mishandle: reported. */
-#define EP_EMU_NU_ENOUGH 3.5
+#define EP_EMU_NU_ENOUGH 4.0
 
 /* Spacing in ln k of the table the void-in-cloud covariance is quadratured
  * on: the covariance's integrand carries W^2 ~ (kR)^-4, which converges at

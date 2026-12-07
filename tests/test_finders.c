@@ -47,8 +47,8 @@ static int failures = 0;
     }                                                                          \
   } while (0)
 
-/* What excursion-peak sets, the overlap apart. */
-#define PEAK_OPTIONS                                                           \
+/* Minima, an extended reach and displacement. */
+#define MINIMA_OPTIONS                                                           \
   (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define BOX    200.0f
@@ -494,7 +494,7 @@ static void run_radius_oracle(void) {
     {13.0f, SIF_FINDER_SEARCH_1_25, 1.25},
     /* Centres off the nodes: the radius reported is still exactly the
      * tracers' at the centre reported. */
-    {16.0f, PEAK_OPTIONS, 1.5},
+    {16.0f, MINIMA_OPTIONS, 1.5},
     {16.0f, SIF_FINDER_REFINE_GAUSSIAN, 1.5},
     {16.0f, SIF_FINDER_REFINE_TRACERS, 1.5},
     {16.0f, SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL, 1.5},
@@ -895,14 +895,14 @@ static void run_checkpoints(void) {
       "append failed");
   }
   sif_catalogue_t* whole =
-    exodus_x(&s, radii, n_radii, -0.7f, none | PEAK_OPTIONS, NULL, prior);
+    exodus_x(&s, radii, n_radii, -0.7f, none | MINIMA_OPTIONS, NULL, prior);
   CHECK(whole && whole->n_voids < prior->n_voids,
     "displaced priors: %llu voids from %llu priors",
     whole ? (unsigned long long)whole->n_voids : 0ULL,
     (unsigned long long)prior->n_voids);
 
   sif__exodus_halt_after_set(n_radii - 1);
-  cat = exodus_x(&s, radii, n_radii, -0.7f, PEAK_OPTIONS, path, prior);
+  cat = exodus_x(&s, radii, n_radii, -0.7f, MINIMA_OPTIONS, path, prior);
   sif__exodus_halt_after_set(0);
   sif_catalogue_free(cat);
 
@@ -914,7 +914,7 @@ static void run_checkpoints(void) {
   sif_catalogue_free(cat);
 
   sif_error_clear();
-  cat = exodus_x(&s, radii, n_radii, -0.7f, PEAK_OPTIONS, path, prior);
+  cat = exodus_x(&s, radii, n_radii, -0.7f, MINIMA_OPTIONS, path, prior);
   CHECK(cat != NULL, "displaced priors: not resumed (%s)", sif_error_message());
   if (cat)
     check_same_catalogue("displaced priors, resumed", cat, whole);
@@ -1138,10 +1138,9 @@ static double shift_residual(const sif_catalogue_t* a, const sif_catalogue_t* b,
 
 /*
  * Moving every tracer by a fraction of a cell should move every centre by the
- * same. Centres on cells sit on nodes and cannot (nor can the minima of
- * excursion-peak); minima refined with the Gaussian are placed between the
- * nodes, to a tenth or two of a cell. On a Poisson field full of
- * marginal voids.
+ * same. Centres on cells sit on nodes and cannot (nor can unrefined minima);
+ * minima refined with the Gaussian are placed between the nodes, to a tenth
+ * or two of a cell. On a Poisson field full of marginal voids.
  */
 static void run_grid_shift(void) {
   printf("grid shift\n");
@@ -1170,7 +1169,7 @@ static void run_grid_shift(void) {
     sif_option opt;
   } modes[2] = {
     {"cells", SIF_FINDER_SEEDS_CELLS},
-    {"minima", PEAK_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN}};
+    {"minima", MINIMA_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN}};
   sif_catalogue_t* cat[2][2] = {{NULL, NULL}, {NULL, NULL}};
   for (int moved = 0; moved < 2; moved++) {
     const sif_real* p = x + 3 * np * moved;
@@ -1318,11 +1317,11 @@ static void run_refusals(void) {
     sif_catalogue_free(cat);
   }
 
-  /* Variants: no fourth one. */
+  /* Variants: no third one. */
   sif_error_clear();
   sif_catalogue_t* bad = sif_finder_exodus(
     g, mesh, radii, n_radii, -0.7f, SIF__EXODUS_N_VARIANTS, NULL);
-  CHECK(!bad && error_has("variant: 3 (expected 0 to 2)") &&
+  CHECK(!bad && error_has("variant: 2 (expected 0 to 1)") &&
           sif_error_status() == SIF_ERR_INVALID,
     "an unknown variant: '%s'", sif_error_message());
   sif_catalogue_free(bad);
@@ -1434,9 +1433,7 @@ static void run_variants(void) {
     sif_option opt;
   } want[] = {
     {SIF_EXODUS_EXCURSION_SET, "excursion-set", 0.0f, SIF_FINDER_SEEDS_CELLS},
-    {SIF_EXODUS_EXCURSION_PEAK, "excursion-peak", 1.0f,
-      PEAK_OPTIONS},
-    {SIF_EXODUS_LAGRANGIAN_OVERLAP, "lagrangian-overlap", 0.0f,
+    {SIF_EXODUS_LAGRANGIAN_EXCURSION_SET, "lagrangian-excursion-set", 0.0f,
       SIF_FINDER_SEEDS_CELLS | SIF_FINDER_LAGRANGIAN_OVERLAP},
   };
   const int n_want = (int)(sizeof(want) / sizeof(want[0]));
@@ -1456,10 +1453,10 @@ static void run_variants(void) {
             back == want[k].v,
       "%s: read back as %d", want[k].name, (int)back);
   }
-  sif_exodus_variant_t untouched = SIF_EXODUS_EXCURSION_PEAK;
-  CHECK(sif_finder_exodus_variant_from_name("excursion-peek", &untouched) ==
+  sif_exodus_variant_t untouched = SIF_EXODUS_LAGRANGIAN_EXCURSION_SET;
+  CHECK(sif_finder_exodus_variant_from_name("excursion-peak", &untouched) ==
             SIF_ERR_INVALID &&
-          untouched == SIF_EXODUS_EXCURSION_PEAK,
+          untouched == SIF_EXODUS_LAGRANGIAN_EXCURSION_SET,
     "an unknown name was taken");
   CHECK(sif_finder_exodus_variant_name(SIF__EXODUS_N_VARIANTS) == NULL,
     "a variant out of range has a name");
@@ -1698,7 +1695,7 @@ static void run_save_memory(void) {
     sif_real overlap;
   } cases[] = {
     {"cells", SIF_FINDER_SEEDS_CELLS, 0.0f},
-    {"minima", PEAK_OPTIONS, 1.0f},
+    {"minima", MINIMA_OPTIONS, 1.0f},
     {"refined cells", SIF_FINDER_REFINE_GAUSSIAN, 0.0f},
   };
   for (int k = 0; k < 3; k++) {
@@ -1820,7 +1817,7 @@ static void run_lagrangian_overlap(void) {
   regrid(&s);
   sif_catalogue_t* peak = sif_finder_exodus_raw(s.grid, s.mesh, radii, n_radii,
     threshold, 1.0f,
-    none | lagrangian | PEAK_OPTIONS,
+    none | lagrangian | MINIMA_OPTIONS,
     NULL);
   CHECK(peak && peak->n_voids > 0, "minima: found nothing");
   for (uint64_t i = 0; peak && i < peak->n_voids; i++) {
@@ -2048,7 +2045,7 @@ static void run_candidate_orders(void) {
   const sif_option fast = SIF_FINDER_ORDER_FAST;
 
   const sif_option settings[] = {
-    0, SIF_FINDER_REFINE_GAUSSIAN, PEAK_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN};
+    0, SIF_FINDER_REFINE_GAUSSIAN, MINIMA_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN};
   sif_catalogue_t* legacy_cells = NULL;
   for (size_t k = 0; k < sizeof settings / sizeof settings[0]; k++) {
     sif_catalogue_t* legacy =
@@ -2372,7 +2369,7 @@ int main(void) {
   run_case("overlap 0.2", 0, 0.2f);
   run_case("consume_grid", SIF_FINDER_CONSUME_GRID, 0.0f);
   run_case("minima centres",
-    PEAK_OPTIONS, 0.0f);
+    MINIMA_OPTIONS, 0.0f);
   run_case("refined cells", SIF_FINDER_REFINE_GAUSSIAN, 0.0f);
   run_case("lagrangian overlap", SIF_FINDER_LAGRANGIAN_OVERLAP, 0.0f);
 #endif

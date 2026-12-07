@@ -27,8 +27,7 @@ from numpy.typing import ArrayLike
 from . import Catalogue, ChainMesh, Field, Grid, _RealArray, _Vec3
 
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
-_Variant = Literal["excursion-set", "excursion-peak", "lagrangian-overlap"]
-_SurveyVariant = Literal["excursion-set", "lagrangian-overlap"]
+_Variant = Literal["excursion-set", "lagrangian-excursion-set"]
 _OverlapRadius = Literal["eulerian", "lagrangian"]
 _Ordering = Literal["legacy", "fast"]
 _OverlapRule = Literal["refuse", "displace", "max-volume"]
@@ -48,7 +47,7 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
     threshold. The radii therefore come from the data rather than from the
     ladder, which is why this needs the particles as well as the grid.
 
-    What a void is is the variant: one of three, which fix every setting of
+    What a void is is the variant: one of two, which fix every setting of
     the finder. exodus_raw() takes those settings one by one, for any
     other combination.
 
@@ -57,12 +56,7 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
       of 0.4, and the voids of the excursion-set models. The void size
       function depends on the grid below about 10-15 cells in radius. The
       default, for now.
-    - 'excursion-peak': the local minima of each rung's field, on their
-      nodes; a void is refused only when its centre falls inside a larger
-      one. Start the ladder about 1.5 times below the smallest radius you
-      report. refine_centres='gaussian' of exodus_raw() places the minima
-      between the nodes instead.
-    - 'lagrangian-overlap': 'excursion-set', with voids kept apart on their
+    - 'lagrangian-excursion-set': 'excursion-set', with voids kept apart on their
       Lagrangian radii, R (1 + threshold)^(1/3), instead of the radii they
       are measured to. The catalogue still holds the measured ones, so its
       spheres can overlap.
@@ -85,7 +79,7 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
         radii: Smoothing radii to try.
         threshold: Density contrast a cell must reach to seed a void, in
             (-1, 0).
-        variant: Which finder, from the three above.
+        variant: Which finder, from the two above.
         checkpoint: Where the run saves its progress after every rung: a
             path, or None (the default) for exodus-<hex>.ckpt in the
             working directory, logged as the run starts. A path that exists
@@ -100,12 +94,12 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
         prior: A Catalogue of voids to start from, or None. They are
             returned first, unchanged, and what the run adds respects the
             overlap rule against them. The exception is the 'displace'
-            overlap rule, 'excursion-peak' included: a void that grows into
-            a smaller prior one displaces it. Nothing ties them to this run: to
-            extend a catalogue to smaller radii, pass it with the rungs
-            below the ones it was found with, which gives one run's
-            catalogue while consecutive rungs are no further apart than
-            the search factor.
+            overlap rule: a void that grows into a smaller prior one
+            displaces it. Nothing ties them to this run: to extend a
+            catalogue to smaller radii, pass it with the rungs below the
+            ones it was found with, which gives one run's catalogue while
+            consecutive rungs are no further apart than the search
+            factor.
         keep_checkpoint: Leave the checkpoint in place when the run
             completes, for the caller to remove once the catalogue is
             safely written.
@@ -146,11 +140,10 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                save_memory: bool = False) -> Catalogue:
     """exodus(), with every setting a variant fixes taken one by one.
 
-    The variants are three points of this: excursion-set is every setting
-    at its default, the finder of 0.4; excursion-peak is overlap_fraction=1,
-    seeds='minima', refine_centres='none', extend_reach=True and
-    overlap_rule='displace'; and lagrangian-overlap is excursion-set with
-    overlap_radius='lagrangian'. Each setting goes with any value of the others.
+    The variants are two points of this: excursion-set is every setting
+    at its default, the finder of 0.4, and lagrangian-excursion-set is
+    excursion-set with overlap_radius='lagrangian'. Each setting goes with
+    any value of the others.
 
     Args:
         grid, mesh, radii, threshold: As in exodus().
@@ -227,7 +220,7 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
 def exodus_survey(data_grid: Grid, random_grid: Grid, data_mesh: ChainMesh,
                   random_mesh: ChainMesh, offset: _Vec3, radii: ArrayLike,
                   threshold: float,
-                  variant: _SurveyVariant = "excursion-set", *,
+                  variant: _Variant = "excursion-set", *,
                   checkpoint: _Path | None = None,
                   prior: Catalogue | None = None,
                   keep_checkpoint: bool = False,
@@ -235,7 +228,6 @@ def exodus_survey(data_grid: Grid, random_grid: Grid, data_mesh: ChainMesh,
     """Find voids in a survey: any geometry, described by a random catalogue.
 
     The same finder as exodus(), with the box mean replaced by the randoms.
-    The excursion-peak variant does not run on a survey, for now.
     A sphere's expected content is the random weight inside it times
     alpha = W_data / W_random, so its contrast is D(<r) / (alpha R(<r)) - 1:
     the footprint, its holes and the radial selection all come in through
@@ -273,7 +265,7 @@ def exodus_survey(data_grid: Grid, random_grid: Grid, data_mesh: ChainMesh,
         radii: Smoothing radii to try.
         threshold: Density contrast a void is grown to, against the
             randoms, in (-1, 0).
-        variant: As in exodus(); not 'excursion-peak', for now.
+        variant: As in exodus().
         checkpoint: As in exodus(); the offset is part of what a resume
             checks.
         prior: As in exodus(), in your own frame (Cartesian: to_cartesian()

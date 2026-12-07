@@ -82,13 +82,12 @@ finder = {
   -- numbers. The smallest should span two grid cells or more.
   radii = ladder(10, 40, 0.05),
   threshold = -0.7,          -- the density contrast a void is grown to
-  -- The finder: one of three. excursion-set grows voids from every cell
+  -- The finder: one of two. excursion-set grows voids from every cell
   -- below the threshold, with no overlap -- the voids of the excursion-set
-  -- models, and the finder of sif-exodus 0.4. excursion-peak centres them
-  -- on minima of the density at each rung's scale, a void refused only by
-  -- a larger one it sits inside. lagrangian-overlap is excursion-set with voids kept apart
-  -- on their Lagrangian radii, R (1 + threshold)^(1/3), not the measured
-  -- ones, which stay the radii of the catalogue.
+  -- models, and the finder of sif-exodus 0.4. lagrangian-excursion-set is
+  -- excursion-set with voids kept apart on their Lagrangian radii,
+  -- R (1 + threshold)^(1/3), not the measured ones, which stay the radii of
+  -- the catalogue.
   variant = "excursion-set",
   -- The settings a variant fixes, to change one or to set them all
   -- without a variant (they then start from excursion-set's). Each one
@@ -121,8 +120,8 @@ finder = {
 }
 
 -- Voids to start from: the run adds its own and writes both, these first.
--- Under overlap_rule = "displace" (excursion-peak), a new void that grows
--- into a smaller one takes it out, these included.
+-- Under overlap_rule = "displace", a new void that grows into a smaller
+-- one takes it out, these included.
 -- To extend a catalogue to smaller radii, run the rungs below the ones it
 -- was found with. Read like output, by its name; an ASCII catalogue from
 -- another finder names its columns: "* x y z * r".

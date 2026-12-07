@@ -63,7 +63,8 @@ html.dark {
 }
 
 /* 5. CODE
- * Blocks get a border and a little air; inline code a soft accent tint. */
+ * Blocks get a border and a little air; inline code has no box, only weight
+ * and the accent colour, so a paragraph naming several options reads evenly. */
 .yue div.highlight {
   border: 1px solid var(--sy-c-divider);
   border-radius: 8px;
@@ -77,16 +78,18 @@ html.dark {
 
 .yue :not(pre) > code.literal,
 .yue :not(pre) > code.docutils {
-  background: var(--accent-a3);
-  color: var(--accent-12);
+  background: none;
+  color: var(--accent-11);
   border: none;
-  border-radius: 4px;
-  padding: 0.1em 0.35em;
+  padding: 0;
   font-size: 0.88em;
+  font-weight: 600;
 }
 
-/* Inside a link, the code keeps the link colour. */
-.yue a code.literal {
+/* Inside a link or a title, the code keeps the colour around it. */
+.yue a code.literal,
+.yue :is(h1, h2, h3, h4) code.literal,
+.yue .sd-summary-title code.literal {
   color: inherit;
 }
 
@@ -264,4 +267,82 @@ body > .sy-page {
 
 .sy-foot-copyright p + p::before {
   content: " · ";
+}
+
+/* 10. FOOTNOTE POPOVER
+ * The box footnotes.js opens next to a marker. */
+.fn-popover.yue {
+  position: absolute;
+  z-index: 60;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 16px));
+  margin: 0;
+  padding: 0.7em 0.9em;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--sy-c-text);
+  background: var(--sy-c-background);
+  border: 1px solid var(--accent-a7);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.18);
+}
+
+.fn-popover.yue p {
+  margin: 0;
+}
+
+.fn-popover.yue p + p {
+  margin-top: 0.5em;
+}
+
+/* 11. ONE FIGURE PER THEME
+ * The theme's own .light-only and .dark-only lose to .align-center, which sets
+ * display: block, so a centred figure needs the rule again, more specific. */
+html.light .yue figure.dark-only,
+html.dark .yue figure.light-only {
+  display: none;
+}
+
+/* 12. VARIANTS AND SETTINGS
+ * `confval` entries: listed under their section in "on this page" without
+ * being headings. A name on its own line, its description indented under it. */
+.yue dl.std.confval {
+  margin: 1.4em 0;
+  scroll-margin-top: 5rem;
+}
+
+.yue dl.std.confval > dt {
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 0.3em;
+  text-indent: 0;
+}
+
+.yue dl.std.confval > dt .sig-name {
+  font-family: var(--sy-f-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--accent-11);
+}
+
+.yue dl.std.confval > dd {
+  margin-left: 0;
+  font-size: inherit;
+  padding-left: 1em;
+  border-left: 2px solid var(--accent-a5);
+}
+
+.yue dl.std.confval > dd > :first-child {
+  margin-top: 0;
+}
+
+.yue dl.std.confval > dd > :last-child {
+  margin-bottom: 0;
+}
+
+/* In "on this page" their monospace names are sized to match the headings. */
+a.reference[href^="#confval-"] code {
+  font-size: 0.86em;
 }

@@ -1302,10 +1302,7 @@ static const struct {
   sif_option options;
 } VARIANTS[SIF__EXODUS_N_VARIANTS] = {
   [SIF_EXODUS_EXCURSION_SET] = {"excursion-set", 0.0f, SIF_FINDER_SEEDS_CELLS},
-  [SIF_EXODUS_EXCURSION_PEAK] = {"excursion-peak", 1.0f,
-    SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH |
-      SIF_FINDER_OVERLAP_DISPLACE},
-  [SIF_EXODUS_LAGRANGIAN_OVERLAP] = {"lagrangian-overlap", 0.0f,
+  [SIF_EXODUS_LAGRANGIAN_EXCURSION_SET] = {"lagrangian-excursion-set", 0.0f,
     SIF_FINDER_SEEDS_CELLS | SIF_FINDER_LAGRANGIAN_OVERLAP},
 };
 
@@ -1343,8 +1340,7 @@ int sif_finder_exodus_variant_from_name(
     }
   }
   SIF_LOG_ERROR(TAG,
-    "variant: \"%s\" (expected excursion-set, excursion-peak or "
-    "lagrangian-overlap)",
+    "variant: \"%s\" (expected excursion-set or lagrangian-excursion-set)",
     name ? name : "(null)");
   return SIF_ERR_INVALID;
 }
