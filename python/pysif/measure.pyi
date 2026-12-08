@@ -39,6 +39,33 @@ def size_function_catalogue(catalogue: Catalogue, box_length: float,
         SizeFunction: The size function.
     """
 
+def size_function_survey(catalogue: Catalogue, random_mesh: ChainMesh,
+                         grid: Grid, n_bins: int, min_footprint: float,
+                         subcell: int = 2,
+                         bins: Literal["ln", "linear"] = "ln",
+                         r_min: float = 0.0,
+                         r_max: float = 0.0) -> SizeFunction:
+    """Void size function of a survey catalogue: voids with at least
+    min_footprint inside the footprint, each weighted by the effective
+    volume at its radius.
+
+    Args:
+        catalogue: Catalogue from the survey finder, with footprints.
+        random_mesh: ChainMesh of the randoms, as given to the survey finder.
+        grid: The Grid the survey finder ran on; only its geometry is read.
+        n_bins: Number of radius bins.
+        min_footprint: Smallest footprint a void is kept with, 0 to 1.
+        subcell: Void centres tried per cell along each axis for the
+            effective volume, 1 to 8; the cost grows as its cube.
+        bins: 'ln' (default) for bins uniform in ln R, 'linear' for
+            uniform in R.
+        r_min: Smallest radius; 0 or less for the kept voids' smallest.
+        r_max: Largest radius; 0 or less for the kept voids' largest.
+
+    Returns:
+        SizeFunction: The size function.
+    """
+
 def size_function_combine(
         vsfs: Sequence[SizeFunction], master_bins: int,
         domains: Sequence[tuple[float, float]] | None = None,
@@ -67,6 +94,26 @@ def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:
 
     Returns:
         float: Volume, in the cube of the position units.
+    """
+
+def survey_effective_volume(random_mesh: ChainMesh, grid: Grid,
+                            radii: ArrayLike,
+                            min_footprint: float,
+                            subcell: int = 2) -> _RealArray:
+    """Effective volume of a survey for voids of each radius: the observed
+    cells whose sphere has at least min_footprint of its volume inside the
+    footprint.
+
+    Args:
+        random_mesh: ChainMesh of the randoms, as given to the survey finder.
+        grid: The Grid the survey finder ran on; only its geometry is read.
+        radii: Void radii, positive, below the survey box's padding.
+        min_footprint: Smallest footprint a void is kept with, 0 to 1.
+        subcell: Void centres tried per cell along each axis, 1 to 8; the
+            cost grows as its cube.
+
+    Returns:
+        ndarray: One volume per radius, in the cube of the position units.
     """
 
 def profiles(catalogue: Catalogue, mesh: ChainMesh, n_bins: int,

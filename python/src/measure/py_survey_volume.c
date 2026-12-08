@@ -6,8 +6,12 @@
 
 #include "py_survey_volume.h"
 
+#include "py_delta_common.h"
 #include "sif/measure/survey_volume.h"
+#include "structures/py_chain_mesh.h"
 #include "structures/py_field.h"
+#include "structures/py_grid.h"
+#include <numpy/arrayobject.h>
 
 PyObject* py_sif_survey_volume(PyObject* self, PyObject* args, PyObject* kwds) {
   PyObject* field_obj;
@@ -54,4 +58,55 @@ PyObject* py_sif_survey_volume(PyObject* self, PyObject* args, PyObject* kwds) {
     if (status != SIF_OK) return py_sif_raise(status, "survey_volume");
 
   return PyFloat_FromDouble((double)volume);
+}
+
+PyObject* py_sif_survey_effective_volume(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  PyObject* mesh_obj;
+  PyObject* grid_obj;
+  PyObject* radii_obj;
+  double min_footprint;
+  unsigned int subcell = 2;
+
+  static char* kwlist[] = {
+    "random_mesh", "grid", "radii", "min_footprint", "subcell", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|I", kwlist,
+        &sifChainMeshType, &mesh_obj, &sifGridType, &grid_obj, &radii_obj,
+        &min_footprint, &subcell))
+    return NULL;
+
+  const sif_chain_mesh_t* mesh = ((sifChainMeshObject*)mesh_obj)->mesh;
+  const sif_grid_t* grid = ((sifGridObject*)grid_obj)->grid;
+  if (!mesh || !grid) {
+    PyErr_SetString(PyExc_RuntimeError,
+      !mesh ? "random_mesh: not initialised" : "grid: not initialised");
+    return NULL;
+  }
+
+  PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
+  if (!radii_arr)
+    return NULL;
+  const npy_intp n = PyArray_SIZE(radii_arr);
+
+  PyObject* out = PyArray_SimpleNew(1, (npy_intp[]){n}, NPY_REAL_T);
+  if (!out) {
+    Py_DECREF(radii_arr);
+    return NULL;
+  }
+
+  int status;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_survey_effective_volume(mesh, grid,
+    (const sif_real*)PyArray_DATA(radii_arr), (uint32_t)n,
+    (sif_real)min_footprint, (uint32_t)subcell,
+    (sif_real*)PyArray_DATA((PyArrayObject*)out));
+  PY_SIF_END_ALLOW_THREADS
+
+  Py_DECREF(radii_arr);
+  if (status != SIF_OK) {
+    Py_DECREF(out);
+    return py_sif_raise(status, "survey_effective_volume");
+  }
+  return out;
 }

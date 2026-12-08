@@ -787,6 +787,30 @@ int sif__fft_apply_filter_smoothed(sif_fft_workspace_t* ws,
   return SIF_OK;
 }
 
+int sif__fft_apply_kernel(
+  sif_fft_workspace_t* ws, const sif_fft_workspace_t* kernel) {
+
+  if (!ws || !ws->delta_k || !ws->delta_k_cpy || !kernel ||
+      !kernel->delta_k || kernel->n_cells != ws->n_cells) {
+    SIF_LOG_ERROR(TAG, "kernel: needs two held workspaces of the same size, "
+                       "the first with its backward stage initialised");
+    return SIF_ERR_INVALID;
+  }
+
+  const uint64_t complex_cells = fft_complex_count(ws->n_cells);
+  const sif_real_complex* a = ws->delta_k;
+  const sif_real_complex* b = kernel->delta_k;
+
+#pragma omp parallel for schedule(static)
+  for (uint64_t i = 0; i < complex_cells; i++) {
+    const sif_real re = a[i][0] * b[i][0] - a[i][1] * b[i][1];
+    const sif_real im = a[i][0] * b[i][1] + a[i][1] * b[i][0];
+    ws->delta_k_cpy[i][0] = re;
+    ws->delta_k_cpy[i][1] = im;
+  }
+  return SIF_OK;
+}
+
 int sif__fft_grid_forward(sif_fft_workspace_t* ws, const sif_grid_t* grid) {
   if (!ws || !ws->delta_k || !grid || !grid->values) {
     SIF_LOG_ERROR(TAG, "invalid workspace or grid");

@@ -11,4 +11,7 @@
 
 PyObject* py_sif_survey_volume(PyObject* self, PyObject* args, PyObject* kwds);
 
+PyObject* py_sif_survey_effective_volume(
+  PyObject* self, PyObject* args, PyObject* kwds);
+
 #endif /* SIF_PY_MEASURE_PY_SURVEY_VOLUME_H */

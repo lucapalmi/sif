@@ -319,6 +319,21 @@ int sif__fft_apply_filter(sif_fft_workspace_t* ws, sif_filter_type_t filter,
   sif_real r, sif_real box_length);
 
 /**
+ * @brief Multiply the held spectrum by another workspace's, for a convolution
+ * with an arbitrary real-space kernel.
+ *
+ * Writes delta_k times @p kernel's delta_k into the real-space buffer, which
+ * sif__fft_grid_backward() then transforms: the periodic convolution of the
+ * two grids. No window correction is applied.
+ *
+ * @param ws A held workspace with its backward stage initialised.
+ * @param kernel A held workspace of the same size, transformed forward.
+ * @return SIF_OK; SIF_ERR_INVALID on mismatched or uninitialised workspaces.
+ */
+int sif__fft_apply_kernel(
+  sif_fft_workspace_t* ws, const sif_fft_workspace_t* kernel);
+
+/**
  * @brief Execute the real-to-complex fft
  *
  * Creates the forward plan on the first call. The plan is then reused, so

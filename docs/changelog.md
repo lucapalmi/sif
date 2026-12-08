@@ -7,6 +7,10 @@ Current version: v0.5 release 0
 
 ### Added
 
+- `sif_survey_effective_volume()` / `measure.survey_effective_volume()`: the
+  volume a void of radius R can be centred in and keep a given footprint
+- `sif_size_function_survey()` / `measure.size_function_survey()`: a survey's
+  size function, each void weighted by that volume
 - `sif-inspect FILE` describes any file sif reads; `--check` reads all of it
   and lists the problems
 - `sif_file_info_read()` and `sif_file_check()`; pysif `io.describe()`,

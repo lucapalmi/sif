@@ -30,6 +30,29 @@ static PyMethodDef measure_methods[] = {
     "Returns:\n"
     "    SizeFunction: The size function."},
 
+  {"size_function_survey", (PyCFunction)py_sif_size_function_survey,
+    METH_VARARGS | METH_KEYWORDS,
+    "size_function_survey(catalogue, random_mesh, grid, n_bins, "
+    "min_footprint, subcell=2, bins='ln', r_min=0.0, r_max=0.0)\n"
+    "--\n\n"
+    "Void size function of a survey catalogue: voids with at least\n"
+    "min_footprint inside the footprint, each weighted by the effective\n"
+    "volume at its radius.\n\n"
+    "Args:\n"
+    "    catalogue: Catalogue from the survey finder, with footprints.\n"
+    "    random_mesh: ChainMesh of the randoms, as given to the survey finder.\n"
+    "    grid: The Grid the survey finder ran on; only its geometry is read.\n"
+    "    n_bins: Number of radius bins.\n"
+    "    min_footprint: Smallest footprint a void is kept with, 0 to 1.\n"
+    "    subcell: Void centres tried per cell along each axis for the\n"
+    "        effective volume, 1 to 8; the cost grows as its cube.\n"
+    "    bins: 'ln' (default) for bins uniform in ln R, 'linear' for\n"
+    "        uniform in R.\n"
+    "    r_min: Smallest radius; 0 or less for the kept voids' smallest.\n"
+    "    r_max: Largest radius; 0 or less for the kept voids' largest.\n\n"
+    "Returns:\n"
+    "    SizeFunction: The size function."},
+
   {"size_function_combine", (PyCFunction)py_sif_size_function_combine,
     METH_VARARGS | METH_KEYWORDS,
     "size_function_combine(vsfs, master_bins, domains=None, method='mean', "
@@ -57,6 +80,24 @@ static PyMethodDef measure_methods[] = {
     "    observer: Observer position; None for the origin.\n\n"
     "Returns:\n"
     "    float: Volume, in the cube of the position units."},
+
+  {"survey_effective_volume", (PyCFunction)py_sif_survey_effective_volume,
+    METH_VARARGS | METH_KEYWORDS,
+    "survey_effective_volume(random_mesh, grid, radii, min_footprint, "
+    "subcell=2)\n"
+    "--\n\n"
+    "Effective volume of a survey for voids of each radius: the observed\n"
+    "cells whose sphere has at least min_footprint of its volume inside the\n"
+    "footprint.\n\n"
+    "Args:\n"
+    "    random_mesh: ChainMesh of the randoms, as given to the survey finder.\n"
+    "    grid: The Grid the survey finder ran on; only its geometry is read.\n"
+    "    radii: Void radii, positive, below the survey box's padding.\n"
+    "    min_footprint: Smallest footprint a void is kept with, 0 to 1.\n"
+    "    subcell: Void centres tried per cell along each axis, 1 to 8; the\n"
+    "        cost grows as its cube.\n\n"
+    "Returns:\n"
+    "    ndarray: One volume per radius, in the cube of the position units."},
 
   {"profiles", (PyCFunction)py_sif_profiles, METH_VARARGS | METH_KEYWORDS,
     "profiles(catalogue, mesh, n_bins, ext=5.0, compute_velocity=False, "

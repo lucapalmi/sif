@@ -594,6 +594,25 @@ catalogue = pysif.finders.exodus_survey_raw(
 )
 
 
+# ---- size function ----
+
+# voids with at least min_footprint of their sphere observed, each weighted by
+# the volume such a void could be centred in, V_eff(R)
+# grid: the one exodus ran on; only its size is read, so a consumed grid works
+# subcell: void centres tried per cell along each axis (default 2): the
+#          footprint's edge to 1/(2 subcell) of a cell, at subcell^3 the cost
+# bins: "ln" (default) | "linear"
+# r_min, r_max: 0 (default): the kept voids' range
+vsf = pysif.measure.size_function_survey(
+    catalogue, random_mesh, data_grid, n_bins=12, min_footprint=0.9,
+    subcell=2, bins="ln", r_min=0.0, r_max=0.0,
+)
+# V_eff itself, at any radii
+v_eff = pysif.measure.survey_effective_volume(
+    random_mesh, data_grid, radii, min_footprint=0.9, subcell=2
+)
+
+
 # ---- output ----
 
 # optionally, the void centres back to ra, dec and redshift
@@ -615,6 +634,7 @@ pysif.system_finalise()
 #include "sif/core/system.h"
 #include "sif/finder/exodus_finder.h"
 #include "sif/io/fits_io.h"
+#include "sif/measure/size_function.h"
 #include "sif/measure/survey_volume.h"
 #include "sif/model/cosmology.h"
 #include "sif/structures/catalogue.h"
@@ -635,6 +655,7 @@ int main(void) {
   sif_chain_mesh_t* data_mesh = NULL;
   sif_chain_mesh_t* random_mesh = NULL;
   sif_catalogue_t* catalogue = NULL;
+  sif_size_function_t* vsf = NULL;
   int status = -1;
 
   // SIF_CONFIG_STANDARD (a line per rung) | SIF_CONFIG_VERBOSE (everything)
@@ -774,6 +795,20 @@ int main(void) {
   if (!catalogue)
     goto done;
 
+  // ---- size function ----
+
+  // voids with at least min_footprint of their sphere observed, each weighted
+  // by the volume such a void could be centred in, V_eff(R). the grid is the
+  // one exodus ran on: only its size is read, so a consumed grid works.
+  // subcell: void centres tried per cell along each axis: the footprint's
+  // edge to 1/(2 subcell) of a cell, at subcell^3 the cost.
+  // options: SIF_VSF_BIN_LN | SIF_VSF_BIN_LINEAR; 0, 0: the kept voids' range.
+  // sif_survey_effective_volume() gives V_eff itself, at any radii
+  vsf = sif_size_function_survey(catalogue, random_mesh, data_grid, 12, 0.9f,
+    2, SIF_VSF_BIN_LN, 0.0f, 0.0f);
+  if (!vsf)
+    goto done;
+
   // ---- output ----
 
   // optionally, the void centres back to ra, dec and redshift
@@ -789,6 +824,7 @@ int main(void) {
     status = sif_catalogue_write_fits("path/to/voids.fits", catalogue);
 
 done:
+  sif_size_function_free(vsf);
   sif_catalogue_free(catalogue);
   sif_chain_mesh_free(random_mesh);
   sif_chain_mesh_free(data_mesh);

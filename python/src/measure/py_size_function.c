@@ -8,6 +8,8 @@
 
 #include "sif/measure/size_function.h"
 #include "structures/py_catalogue.h"
+#include "structures/py_chain_mesh.h"
+#include "structures/py_grid.h"
 #include "structures/py_size_function.h"
 #include <numpy/arrayobject.h>
 
@@ -64,6 +66,58 @@ PyObject* py_sif_size_function_catalogue(
   obj->vsf = tmp;
 
   return (PyObject*)obj;
+}
+
+PyObject* py_sif_size_function_survey(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  PyObject* cat_obj;
+  PyObject* mesh_obj;
+  PyObject* grid_obj;
+  uint32_t n_bins;
+  double min_footprint;
+  unsigned int subcell = 2;
+  const char* bin_str = "ln";
+  double r_min = 0.0;
+  double r_max = 0.0;
+
+  static char* kwlist[] = {"catalogue", "random_mesh", "grid", "n_bins",
+    "min_footprint", "subcell", "bins", "r_min", "r_max", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!Id|Isdd", kwlist,
+        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj,
+        &sifGridType, &grid_obj, &n_bins, &min_footprint, &subcell, &bin_str,
+        &r_min, &r_max)) {
+    return NULL;
+  }
+
+  sif_option options = SIF_VSF_BIN_LN;
+  if (strcmp(bin_str, "linear") == 0) {
+    options = SIF_VSF_BIN_LINEAR;
+  } else if (strcmp(bin_str, "ln") != 0) {
+    PyErr_Format(
+      PyExc_ValueError, "bins: '%s' (expected 'ln' or 'linear')", bin_str);
+    return NULL;
+  }
+
+  const sif_catalogue_t* cat = ((sifCatalogueObject*)cat_obj)->catalogue;
+  const sif_chain_mesh_t* mesh = ((sifChainMeshObject*)mesh_obj)->mesh;
+  const sif_grid_t* grid = ((sifGridObject*)grid_obj)->grid;
+  if (!cat || !mesh || !grid) {
+    PyErr_SetString(PyExc_RuntimeError,
+      "catalogue, random_mesh or grid: not initialised");
+    return NULL;
+  }
+
+  sif_size_function_t* vsf = NULL;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS vsf = sif_size_function_survey(cat, mesh, grid,
+    n_bins, (sif_real)min_footprint, (uint32_t)subcell, options, (sif_real)r_min,
+    (sif_real)r_max);
+  PY_SIF_END_ALLOW_THREADS
+
+  if (!vsf)
+    return py_sif_raise(sif_error_status(), "size_function_survey");
+  return py_sif_wrap_size_function(vsf);
 }
 
 /* --- NEW: Combination API Implementation --- */

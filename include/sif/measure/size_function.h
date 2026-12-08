@@ -17,6 +17,8 @@
 
 #include "sif/core/macros.h"
 #include "sif/structures/catalogue.h"
+#include "sif/structures/chain_mesh.h"
+#include "sif/structures/grid.h"
 #include "sif/structures/size_function.h"
 
 /**
@@ -35,6 +37,32 @@
 SIF_NODISCARD sif_size_function_t* sif_size_function_catalogue(
   const sif_catalogue_t* cat, sif_real box_length, uint32_t n_bins,
   sif_option opt, sif_real r_min_in, sif_real r_max_in);
+
+/**
+ * @brief Void size function of a survey catalogue: voids with at least
+ * min_footprint inside the footprint, each weighted by the effective volume
+ * at its radius (sif_survey_effective_volume).
+ *
+ * Requires sif_system_init().
+ *
+ * @param cat Catalogue from the survey finder, with footprints
+ * @param random_mesh Chain mesh of the randoms, as given to the survey finder
+ * @param grid The grid the survey finder ran on; only its geometry is read
+ * @param n_bins Number of radius bins, at least 1
+ * @param min_footprint Smallest footprint a void is kept with, 0 to 1
+ * @param subcell Void centres tried per cell along each axis for the
+ * effective volume, 1 to 8; the cost grows as its cube
+ * @param opt SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR
+ * @param r_min_in Smallest radius; 0 or less for the kept voids' smallest
+ * @param r_max_in Largest radius; 0 or less for the kept voids' largest
+ *
+ * @return Size function, released with sif_size_function_free, or NULL on
+ * invalid input or failure.
+ */
+SIF_NODISCARD sif_size_function_t* sif_size_function_survey(
+  const sif_catalogue_t* cat, const sif_chain_mesh_t* random_mesh,
+  const sif_grid_t* grid, uint32_t n_bins, sif_real min_footprint,
+  uint32_t subcell, sif_option opt, sif_real r_min_in, sif_real r_max_in);
 
 /**
  * @brief Merges several size functions onto one radius grid.
