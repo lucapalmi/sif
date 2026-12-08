@@ -153,7 +153,7 @@
 <g fill='#1b2333' stroke='#1b2333'>
 <path d='M15.649-63.45V-6.544H72.555V-63.45ZM72.555-6.544' stroke='none'/>
 </g>
-<g fill='#884f31' stroke='#884f31'>
+<g fill='#884731' stroke='#884731'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M15.649-63.45V-55.318H23.781V-63.45ZM23.781-55.318' stroke='none'/>
@@ -167,21 +167,21 @@
 </g>
 </g>
 </g>
-<g fill='#cc7211' stroke='#cc7211'>
+<g fill='#cc5911' stroke='#cc5911'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M15.649-47.191V-39.06H23.781V-47.191ZM23.781-39.06' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M15.649-39.06V-30.928H23.781V-39.06ZM23.781-30.928' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M15.649-30.934V-22.802H23.781V-30.934ZM23.781-22.802' stroke='none'/>
@@ -209,21 +209,21 @@
 </g>
 </g>
 </g>
-<g fill='#cc7211' stroke='#cc7211'>
+<g fill='#cc5911' stroke='#cc5911'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M23.781-55.318V-47.186H31.912V-55.318ZM31.912-47.186' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#884f31' stroke='#884f31'>
+<g fill='#884731' stroke='#884731'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M23.781-47.191V-39.06H31.912V-47.191ZM31.912-39.06' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M23.781-39.06V-30.928H31.912V-39.06ZM31.912-30.928' stroke='none'/>
@@ -293,7 +293,7 @@
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M31.907-14.676V-6.544H40.039V-14.676ZM40.039-6.544' stroke='none'/>
@@ -307,7 +307,7 @@
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M40.039-55.318V-47.186H48.171V-55.318ZM48.171-47.186' stroke='none'/>
@@ -335,28 +335,28 @@
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M40.039-22.802V-14.671H48.171V-22.802ZM48.171-14.671' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M40.039-14.676V-6.544H48.171V-14.676ZM48.171-6.544' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#884f31' stroke='#884f31'>
+<g fill='#884731' stroke='#884731'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M48.165-63.45V-55.318H56.296V-63.45ZM56.296-55.318' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#884f31' stroke='#884f31'>
+<g fill='#884731' stroke='#884731'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M48.165-55.318V-47.186H56.296V-55.318ZM56.296-47.186' stroke='none'/>
@@ -398,7 +398,7 @@
 </g>
 </g>
 </g>
-<g fill='#ad5e1a' stroke='#ad5e1a'>
+<g fill='#ad4a1a' stroke='#ad4a1a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M56.296-63.45V-55.318H64.428V-63.45ZM64.428-55.318' stroke='none'/>
@@ -433,14 +433,14 @@
 </g>
 </g>
 </g>
-<g fill='#fbd98a' stroke='#fbd98a'>
+<g fill='#fbca8a' stroke='#fbca8a'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M56.296-22.802V-14.671H64.428V-22.802ZM64.428-14.671' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M56.296-14.676V-6.544H64.428V-14.676ZM64.428-6.544' stroke='none'/>
@@ -475,7 +475,7 @@
 </g>
 </g>
 </g>
-<g fill='#cc7211' stroke='#cc7211'>
+<g fill='#cc5911' stroke='#cc5911'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M64.423-30.934V-22.802H72.555V-30.934ZM72.555-22.802' stroke='none'/>
@@ -1206,8 +1206,8 @@
 </g>
 </g>
 </g>
-<g fill='#211e1e'>
-<g stroke='#c1780e'>
+<g fill='#211c1e'>
+<g stroke='#c1600e'>
 <g stroke-width='1.1'>
 <g stroke-dasharray='5.0,3.0' stroke-dashoffset='0.0'>
 <path d='M23.331-364.153V-234.776C23.331-229.254 27.809-224.776 33.331-224.776H421.912C427.435-224.776 431.912-229.254 431.912-234.776V-364.153C431.912-369.676 427.435-374.153 421.912-374.153H33.331C27.809-374.153 23.331-369.676 23.331-364.153ZM431.912-224.776'/>
@@ -1298,8 +1298,8 @@
 </g>
 </g>
 </g>
-<g fill='#ca7c09'>
-<g fill='#ca7c09'>
+<g fill='#ca6309'>
+<g fill='#ca6309'>
 <path d='M415.754-224.976H221.783C218.47-224.976 215.783-227.663 215.783-230.976V-235.976C215.783-239.29 218.47-241.976 221.783-241.976H415.754C419.068-241.976 421.754-239.29 421.754-235.976V-230.976C421.754-227.663 419.068-224.976 415.754-224.976ZM215.783-241.976' stroke='none'/>
 </g>
 <g transform='translate(224.78346,-234.77248)'>
@@ -1415,56 +1415,56 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-172.993V-170.102H46.992V-172.993ZM46.992-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-170.147V-167.257H46.992V-170.147ZM46.992-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-167.302V-164.411H46.992V-167.302ZM46.992-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-164.457V-161.567H46.992V-164.457ZM46.992-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-161.612V-158.721H46.992V-161.612ZM46.992-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-158.766V-155.876H46.992V-158.766ZM46.992-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-155.921V-153.03H46.992V-155.921ZM46.992-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M44.102-153.075V-150.185H46.992V-153.075ZM46.992-150.185' stroke='none'/>
@@ -1534,84 +1534,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-181.528V-178.638H49.838V-181.528ZM49.838-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-178.684V-175.793H49.838V-178.684ZM49.838-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-175.838V-172.948H49.838V-175.838ZM49.838-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-172.993V-170.102H49.838V-172.993ZM49.838-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-170.147V-167.257H49.838V-170.147ZM49.838-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-167.302V-164.411H49.838V-167.302ZM49.838-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-164.457V-161.567H49.838V-164.457ZM49.838-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-161.612V-158.721H49.838V-161.612ZM49.838-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-158.766V-155.876H49.838V-158.766ZM49.838-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-155.921V-153.03H49.838V-155.921ZM49.838-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-153.075V-150.185H49.838V-153.075ZM49.838-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M46.947-150.231V-147.34H49.838V-150.231ZM49.838-147.34' stroke='none'/>
@@ -1674,84 +1674,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-181.528V-178.638H52.683V-181.528ZM52.683-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-178.684V-175.793H52.683V-178.684ZM52.683-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-175.838V-172.948H52.683V-175.838ZM52.683-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-172.993V-170.102H52.683V-172.993ZM52.683-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-170.147V-167.257H52.683V-170.147ZM52.683-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-167.302V-164.411H52.683V-167.302ZM52.683-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-164.457V-161.567H52.683V-164.457ZM52.683-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-161.612V-158.721H52.683V-161.612ZM52.683-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-158.766V-155.876H52.683V-158.766ZM52.683-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-155.921V-153.03H52.683V-155.921ZM52.683-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-153.075V-150.185H52.683V-153.075ZM52.683-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M49.793-150.231V-147.34H52.683V-150.231ZM52.683-147.34' stroke='none'/>
@@ -1807,91 +1807,91 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-184.374V-181.483H55.528V-184.374ZM55.528-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-181.528V-178.638H55.528V-181.528ZM55.528-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-178.684V-175.793H55.528V-178.684ZM55.528-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-175.838V-172.948H55.528V-175.838ZM55.528-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-172.993V-170.102H55.528V-172.993ZM55.528-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f7b94c' stroke='#f7b94c'>
+<g fill='#f7a24c' stroke='#f7a24c'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-170.147V-167.257H55.528V-170.147ZM55.528-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-167.302V-164.411H55.528V-167.302ZM55.528-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f7b94c' stroke='#f7b94c'>
+<g fill='#f7a24c' stroke='#f7a24c'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-164.457V-161.567H55.528V-164.457ZM55.528-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-161.612V-158.721H55.528V-161.612ZM55.528-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-158.766V-155.876H55.528V-158.766ZM55.528-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-155.921V-153.03H55.528V-155.921ZM55.528-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-153.075V-150.185H55.528V-153.075ZM55.528-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M52.637-150.231V-147.34H55.528V-150.231ZM55.528-147.34' stroke='none'/>
@@ -1947,84 +1947,84 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-184.374V-181.483H58.373V-184.374ZM58.373-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-181.528V-178.638H58.373V-181.528ZM58.373-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-178.684V-175.793H58.373V-178.684ZM58.373-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-175.838V-172.948H58.373V-175.838ZM58.373-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-172.993V-170.102H58.373V-172.993ZM58.373-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-170.147V-167.257H58.373V-170.147ZM58.373-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-167.302V-164.411H58.373V-167.302ZM58.373-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-164.457V-161.567H58.373V-164.457ZM58.373-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-161.612V-158.721H58.373V-161.612ZM58.373-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-158.766V-155.876H58.373V-158.766ZM58.373-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-155.921V-153.03H58.373V-155.921ZM58.373-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M55.483-153.075V-150.185H58.373V-153.075ZM58.373-150.185' stroke='none'/>
@@ -2087,84 +2087,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-184.374V-181.483H61.219V-184.374ZM61.219-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-181.528V-178.638H61.219V-181.528ZM61.219-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-178.684V-175.793H61.219V-178.684ZM61.219-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-175.838V-172.948H61.219V-175.838ZM61.219-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-172.993V-170.102H61.219V-172.993ZM61.219-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-170.147V-167.257H61.219V-170.147ZM61.219-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-167.302V-164.411H61.219V-167.302ZM61.219-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-164.457V-161.567H61.219V-164.457ZM61.219-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-161.612V-158.721H61.219V-161.612ZM61.219-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-158.766V-155.876H61.219V-158.766ZM61.219-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-155.921V-153.03H61.219V-155.921ZM61.219-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M58.328-153.075V-150.185H61.219V-153.075ZM61.219-150.185' stroke='none'/>
@@ -2234,56 +2234,56 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-181.528V-178.638H64.064V-181.528ZM64.064-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-178.684V-175.793H64.064V-178.684ZM64.064-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-175.838V-172.948H64.064V-175.838ZM64.064-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-172.993V-170.102H64.064V-172.993ZM64.064-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-170.147V-167.257H64.064V-170.147ZM64.064-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-167.302V-164.411H64.064V-167.302ZM64.064-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-164.457V-161.567H64.064V-164.457ZM64.064-161.567' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-161.612V-158.721H64.064V-161.612ZM64.064-158.721' stroke='none'/>
@@ -2332,14 +2332,14 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-141.695V-138.804H64.064V-141.695ZM64.064-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M61.174-138.849V-135.959H64.064V-138.849ZM64.064-135.959' stroke='none'/>
@@ -2374,49 +2374,49 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-181.528V-178.638H66.91V-181.528ZM66.91-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-178.684V-175.793H66.91V-178.684ZM66.91-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-175.838V-172.948H66.91V-175.838ZM66.91-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-172.993V-170.102H66.91V-172.993ZM66.91-170.102' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-170.147V-167.257H66.91V-170.147ZM66.91-167.257' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-167.302V-164.411H66.91V-167.302ZM66.91-164.411' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-164.457V-161.567H66.91V-164.457ZM66.91-161.567' stroke='none'/>
@@ -2465,35 +2465,35 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-144.54V-141.649H66.91V-144.54ZM66.91-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-141.695V-138.804H66.91V-141.695ZM66.91-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-138.849V-135.959H66.91V-138.849ZM66.91-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-136.005V-133.114H66.91V-136.005ZM66.91-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M64.019-133.159V-130.268H66.91V-133.159ZM66.91-130.268' stroke='none'/>
@@ -2507,28 +2507,28 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-184.374V-181.483H69.754V-184.374ZM69.754-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-181.528V-178.638H69.754V-181.528ZM69.754-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-178.684V-175.793H69.754V-178.684ZM69.754-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-175.838V-172.948H69.754V-175.838ZM69.754-172.948' stroke='none'/>
@@ -2605,35 +2605,35 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-144.54V-141.649H69.754V-144.54ZM69.754-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-141.695V-138.804H69.754V-141.695ZM69.754-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-138.849V-135.959H69.754V-138.849ZM69.754-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-136.005V-133.114H69.754V-136.005ZM69.754-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M66.864-133.159V-130.268H69.754V-133.159ZM69.754-130.268' stroke='none'/>
@@ -2647,35 +2647,35 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-184.374V-181.483H72.6V-184.374ZM72.6-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-181.528V-178.638H72.6V-181.528ZM72.6-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-178.684V-175.793H72.6V-178.684ZM72.6-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-175.838V-172.948H72.6V-175.838ZM72.6-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-172.993V-170.102H72.6V-172.993ZM72.6-170.102' stroke='none'/>
@@ -2738,77 +2738,77 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-147.385V-144.495H72.6V-147.385ZM72.6-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-144.54V-141.649H72.6V-144.54ZM72.6-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-141.695V-138.804H72.6V-141.695ZM72.6-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-138.849V-135.959H72.6V-138.849ZM72.6-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-136.005V-133.114H72.6V-136.005ZM72.6-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M69.709-133.159V-130.268H72.6V-133.159ZM72.6-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-187.219V-184.329H75.445V-187.219ZM75.445-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-184.374V-181.483H75.445V-184.374ZM75.445-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-181.528V-178.638H75.445V-181.528ZM75.445-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-178.684V-175.793H75.445V-178.684ZM75.445-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-175.838V-172.948H75.445V-175.838ZM75.445-172.948' stroke='none'/>
@@ -2885,70 +2885,70 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-144.54V-141.649H75.445V-144.54ZM75.445-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-141.695V-138.804H75.445V-141.695ZM75.445-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-138.849V-135.959H75.445V-138.849ZM75.445-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-136.005V-133.114H75.445V-136.005ZM75.445-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M72.555-133.159V-130.268H75.445V-133.159ZM75.445-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-187.219V-184.329H78.291V-187.219ZM78.291-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-184.374V-181.483H78.291V-184.374ZM78.291-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-181.528V-178.638H78.291V-181.528ZM78.291-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-178.684V-175.793H78.291V-178.684ZM78.291-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-175.838V-172.948H78.291V-175.838ZM78.291-172.948' stroke='none'/>
@@ -3018,77 +3018,77 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-147.385V-144.495H78.291V-147.385ZM78.291-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-144.54V-141.649H78.291V-144.54ZM78.291-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-141.695V-138.804H78.291V-141.695ZM78.291-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-138.849V-135.959H78.291V-138.849ZM78.291-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-136.005V-133.114H78.291V-136.005ZM78.291-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M75.4-133.159V-130.268H78.291V-133.159ZM78.291-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-187.219V-184.329H81.136V-187.219ZM81.136-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-184.374V-181.483H81.136V-184.374ZM81.136-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-181.528V-178.638H81.136V-181.528ZM81.136-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-178.684V-175.793H81.136V-178.684ZM81.136-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-175.838V-172.948H81.136V-175.838ZM81.136-172.948' stroke='none'/>
@@ -3158,84 +3158,84 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-147.385V-144.495H81.136V-147.385ZM81.136-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-144.54V-141.649H81.136V-144.54ZM81.136-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-141.695V-138.804H81.136V-141.695ZM81.136-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-138.849V-135.959H81.136V-138.849ZM81.136-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-136.005V-133.114H81.136V-136.005ZM81.136-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M78.245-133.159V-130.268H81.136V-133.159ZM81.136-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-187.219V-184.329H83.981V-187.219ZM83.981-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-184.374V-181.483H83.981V-184.374ZM83.981-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-181.528V-178.638H83.981V-181.528ZM83.981-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-178.684V-175.793H83.981V-178.684ZM83.981-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-175.838V-172.948H83.981V-175.838ZM83.981-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-172.993V-170.102H83.981V-172.993ZM83.981-170.102' stroke='none'/>
@@ -3284,98 +3284,98 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-153.075V-150.185H83.981V-153.075ZM83.981-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-150.231V-147.34H83.981V-150.231ZM83.981-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-147.385V-144.495H83.981V-147.385ZM83.981-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-144.54V-141.649H83.981V-144.54ZM83.981-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#fce4a1' stroke='#fce4a1'>
+<g fill='#fcd8a1' stroke='#fcd8a1'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-141.695V-138.804H83.981V-141.695ZM83.981-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-138.849V-135.959H83.981V-138.849ZM83.981-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-136.005V-133.114H83.981V-136.005ZM83.981-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M81.09-133.159V-130.268H83.981V-133.159ZM83.981-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-187.219V-184.329H86.826V-187.219ZM86.826-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-184.374V-181.483H86.826V-184.374ZM86.826-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-181.528V-178.638H86.826V-181.528ZM86.826-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-178.684V-175.793H86.826V-178.684ZM86.826-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-175.838V-172.948H86.826V-175.838ZM86.826-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-172.993V-170.102H86.826V-172.993ZM86.826-170.102' stroke='none'/>
@@ -3424,98 +3424,98 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-153.075V-150.185H86.826V-153.075ZM86.826-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-150.231V-147.34H86.826V-150.231ZM86.826-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-147.385V-144.495H86.826V-147.385ZM86.826-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-144.54V-141.649H86.826V-144.54ZM86.826-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-141.695V-138.804H86.826V-141.695ZM86.826-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-138.849V-135.959H86.826V-138.849ZM86.826-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-136.005V-133.114H86.826V-136.005ZM86.826-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M83.935-133.159V-130.268H86.826V-133.159ZM86.826-130.268' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-187.219V-184.329H89.672V-187.219ZM89.672-184.329' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-184.374V-181.483H89.672V-184.374ZM89.672-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-181.528V-178.638H89.672V-181.528ZM89.672-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-178.684V-175.793H89.672V-178.684ZM89.672-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-175.838V-172.948H89.672V-175.838ZM89.672-172.948' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-172.993V-170.102H89.672V-172.993ZM89.672-170.102' stroke='none'/>
@@ -3550,70 +3550,70 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-158.766V-155.876H89.672V-158.766ZM89.672-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-155.921V-153.03H89.672V-155.921ZM89.672-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-153.075V-150.185H89.672V-153.075ZM89.672-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-150.231V-147.34H89.672V-150.231ZM89.672-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-147.385V-144.495H89.672V-147.385ZM89.672-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-144.54V-141.649H89.672V-144.54ZM89.672-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-141.695V-138.804H89.672V-141.695ZM89.672-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-138.849V-135.959H89.672V-138.849ZM89.672-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-136.005V-133.114H89.672V-136.005ZM89.672-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M86.781-133.159V-130.268H89.672V-133.159ZM89.672-130.268' stroke='none'/>
@@ -3627,28 +3627,28 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-184.374V-181.483H92.517V-184.374ZM92.517-181.483' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-181.528V-178.638H92.517V-181.528ZM92.517-178.638' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-178.684V-175.793H92.517V-178.684ZM92.517-175.793' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-175.838V-172.948H92.517V-175.838ZM92.517-172.948' stroke='none'/>
@@ -3690,70 +3690,70 @@
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-158.766V-155.876H92.517V-158.766ZM92.517-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-155.921V-153.03H92.517V-155.921ZM92.517-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-153.075V-150.185H92.517V-153.075ZM92.517-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-150.231V-147.34H92.517V-150.231ZM92.517-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-147.385V-144.495H92.517V-147.385ZM92.517-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-144.54V-141.649H92.517V-144.54ZM92.517-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-141.695V-138.804H92.517V-141.695ZM92.517-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-138.849V-135.959H92.517V-138.849ZM92.517-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-136.005V-133.114H92.517V-136.005ZM92.517-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M89.626-133.159V-130.268H92.517V-133.159ZM92.517-130.268' stroke='none'/>
@@ -3788,7 +3788,7 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-175.838V-172.948H95.362V-175.838ZM95.362-172.948' stroke='none'/>
@@ -3823,77 +3823,77 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-161.612V-158.721H95.362V-161.612ZM95.362-158.721' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-158.766V-155.876H95.362V-158.766ZM95.362-155.876' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-155.921V-153.03H95.362V-155.921ZM95.362-153.03' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-153.075V-150.185H95.362V-153.075ZM95.362-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-150.231V-147.34H95.362V-150.231ZM95.362-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-147.385V-144.495H95.362V-147.385ZM95.362-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-144.54V-141.649H95.362V-144.54ZM95.362-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-141.695V-138.804H95.362V-141.695ZM95.362-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-138.849V-135.959H95.362V-138.849ZM95.362-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-136.005V-133.114H95.362V-136.005ZM95.362-133.114' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M92.472-133.159V-130.268H95.362V-133.159ZM95.362-130.268' stroke='none'/>
@@ -3970,7 +3970,7 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-158.766V-155.876H98.207V-158.766ZM98.207-155.876' stroke='none'/>
@@ -3984,49 +3984,49 @@
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-153.075V-150.185H98.207V-153.075ZM98.207-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-150.231V-147.34H98.207V-150.231ZM98.207-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-147.385V-144.495H98.207V-147.385ZM98.207-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-144.54V-141.649H98.207V-144.54ZM98.207-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-141.695V-138.804H98.207V-141.695ZM98.207-138.804' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-138.849V-135.959H98.207V-138.849ZM98.207-135.959' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M95.316-136.005V-133.114H98.207V-136.005ZM98.207-133.114' stroke='none'/>
@@ -4110,7 +4110,7 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-158.766V-155.876H101.052V-158.766ZM101.052-155.876' stroke='none'/>
@@ -4124,35 +4124,35 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-153.075V-150.185H101.052V-153.075ZM101.052-150.185' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-150.231V-147.34H101.052V-150.231ZM101.052-147.34' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-147.385V-144.495H101.052V-147.385ZM101.052-144.495' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-144.54V-141.649H101.052V-144.54ZM101.052-141.649' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='1.00'>
 <g fill-opacity='1.00'>
 <path d='M98.162-141.695V-138.804H101.052V-141.695ZM101.052-138.804' stroke='none'/>
@@ -4450,56 +4450,56 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-172.993V-170.147H261.766V-172.993ZM261.766-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-170.147V-167.302H261.766V-170.147ZM261.766-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-167.302V-164.456H261.766V-167.302ZM261.766-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-164.457V-161.612H261.766V-164.457ZM261.766-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-161.612V-158.766H261.766V-161.612ZM261.766-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-158.766V-155.921H261.766V-158.766ZM261.766-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-155.921V-153.075H261.766V-155.921ZM261.766-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M258.92-153.075V-150.23H261.766V-153.075ZM261.766-150.23' stroke='none'/>
@@ -4569,84 +4569,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-181.528V-178.683H264.611V-181.528ZM264.611-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-178.684V-175.838H264.611V-178.684ZM264.611-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-175.838V-172.993H264.611V-175.838ZM264.611-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-172.993V-170.147H264.611V-172.993ZM264.611-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-170.147V-167.302H264.611V-170.147ZM264.611-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-167.302V-164.456H264.611V-167.302ZM264.611-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-164.457V-161.612H264.611V-164.457ZM264.611-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-161.612V-158.766H264.611V-161.612ZM264.611-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-158.766V-155.921H264.611V-158.766ZM264.611-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-155.921V-153.075H264.611V-155.921ZM264.611-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-153.075V-150.23H264.611V-153.075ZM264.611-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M261.766-150.231V-147.385H264.611V-150.231ZM264.611-147.385' stroke='none'/>
@@ -4709,84 +4709,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-181.528V-178.683H267.456V-181.528ZM267.456-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-178.684V-175.838H267.456V-178.684ZM267.456-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-175.838V-172.993H267.456V-175.838ZM267.456-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-172.993V-170.147H267.456V-172.993ZM267.456-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-170.147V-167.302H267.456V-170.147ZM267.456-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-167.302V-164.456H267.456V-167.302ZM267.456-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-164.457V-161.612H267.456V-164.457ZM267.456-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-161.612V-158.766H267.456V-161.612ZM267.456-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-158.766V-155.921H267.456V-158.766ZM267.456-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-155.921V-153.075H267.456V-155.921ZM267.456-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-153.075V-150.23H267.456V-153.075ZM267.456-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M264.611-150.231V-147.385H267.456V-150.231ZM267.456-147.385' stroke='none'/>
@@ -4842,91 +4842,91 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-184.374V-181.528H270.301V-184.374ZM270.301-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-181.528V-178.683H270.301V-181.528ZM270.301-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-178.684V-175.838H270.301V-178.684ZM270.301-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-175.838V-172.993H270.301V-175.838ZM270.301-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-172.993V-170.147H270.301V-172.993ZM270.301-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f7b94c' stroke='#f7b94c'>
+<g fill='#f7a24c' stroke='#f7a24c'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-170.147V-167.302H270.301V-170.147ZM270.301-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-167.302V-164.456H270.301V-167.302ZM270.301-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f7b94c' stroke='#f7b94c'>
+<g fill='#f7a24c' stroke='#f7a24c'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-164.457V-161.612H270.301V-164.457ZM270.301-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-161.612V-158.766H270.301V-161.612ZM270.301-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-158.766V-155.921H270.301V-158.766ZM270.301-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-155.921V-153.075H270.301V-155.921ZM270.301-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-153.075V-150.23H270.301V-153.075ZM270.301-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M267.456-150.231V-147.385H270.301V-150.231ZM270.301-147.385' stroke='none'/>
@@ -4982,84 +4982,84 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-184.374V-181.528H273.146V-184.374ZM273.146-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-181.528V-178.683H273.146V-181.528ZM273.146-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-178.684V-175.838H273.146V-178.684ZM273.146-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-175.838V-172.993H273.146V-175.838ZM273.146-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-172.993V-170.147H273.146V-172.993ZM273.146-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-170.147V-167.302H273.146V-170.147ZM273.146-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-167.302V-164.456H273.146V-167.302ZM273.146-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-164.457V-161.612H273.146V-164.457ZM273.146-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-161.612V-158.766H273.146V-161.612ZM273.146-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-158.766V-155.921H273.146V-158.766ZM273.146-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-155.921V-153.075H273.146V-155.921ZM273.146-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M270.301-153.075V-150.23H273.146V-153.075ZM273.146-150.23' stroke='none'/>
@@ -5122,84 +5122,84 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-184.374V-181.528H275.992V-184.374ZM275.992-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-181.528V-178.683H275.992V-181.528ZM275.992-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-178.684V-175.838H275.992V-178.684ZM275.992-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-175.838V-172.993H275.992V-175.838ZM275.992-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-172.993V-170.147H275.992V-172.993ZM275.992-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-170.147V-167.302H275.992V-170.147ZM275.992-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-167.302V-164.456H275.992V-167.302ZM275.992-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-164.457V-161.612H275.992V-164.457ZM275.992-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-161.612V-158.766H275.992V-161.612ZM275.992-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-158.766V-155.921H275.992V-158.766ZM275.992-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-155.921V-153.075H275.992V-155.921ZM275.992-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M273.146-153.075V-150.23H275.992V-153.075ZM275.992-150.23' stroke='none'/>
@@ -5269,56 +5269,56 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-181.528V-178.683H278.837V-181.528ZM278.837-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-178.684V-175.838H278.837V-178.684ZM278.837-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-175.838V-172.993H278.837V-175.838ZM278.837-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-172.993V-170.147H278.837V-172.993ZM278.837-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-170.147V-167.302H278.837V-170.147ZM278.837-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-167.302V-164.456H278.837V-167.302ZM278.837-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-164.457V-161.612H278.837V-164.457ZM278.837-161.612' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-161.612V-158.766H278.837V-161.612ZM278.837-158.766' stroke='none'/>
@@ -5367,14 +5367,14 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-141.695V-138.849H278.837V-141.695ZM278.837-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M275.992-138.849V-136.004H278.837V-138.849ZM278.837-136.004' stroke='none'/>
@@ -5409,49 +5409,49 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-181.528V-178.683H281.683V-181.528ZM281.683-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-178.684V-175.838H281.683V-178.684ZM281.683-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-175.838V-172.993H281.683V-175.838ZM281.683-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-172.993V-170.147H281.683V-172.993ZM281.683-170.147' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-170.147V-167.302H281.683V-170.147ZM281.683-167.302' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-167.302V-164.456H281.683V-167.302ZM281.683-164.456' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-164.457V-161.612H281.683V-164.457ZM281.683-161.612' stroke='none'/>
@@ -5500,35 +5500,35 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-144.54V-141.695H281.683V-144.54ZM281.683-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-141.695V-138.849H281.683V-141.695ZM281.683-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-138.849V-136.004H281.683V-138.849ZM281.683-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-136.005V-133.159H281.683V-136.005ZM281.683-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M278.837-133.159V-130.314H281.683V-133.159ZM281.683-130.314' stroke='none'/>
@@ -5542,28 +5542,28 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-184.374V-181.528H284.527V-184.374ZM284.527-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-181.528V-178.683H284.527V-181.528ZM284.527-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-178.684V-175.838H284.527V-178.684ZM284.527-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-175.838V-172.993H284.527V-175.838ZM284.527-172.993' stroke='none'/>
@@ -5640,35 +5640,35 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-144.54V-141.695H284.527V-144.54ZM284.527-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-141.695V-138.849H284.527V-141.695ZM284.527-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-138.849V-136.004H284.527V-138.849ZM284.527-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-136.005V-133.159H284.527V-136.005ZM284.527-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M281.682-133.159V-130.314H284.527V-133.159ZM284.527-130.314' stroke='none'/>
@@ -5682,35 +5682,35 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-184.374V-181.528H287.373V-184.374ZM287.373-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-181.528V-178.683H287.373V-181.528ZM287.373-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-178.684V-175.838H287.373V-178.684ZM287.373-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-175.838V-172.993H287.373V-175.838ZM287.373-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-172.993V-170.147H287.373V-172.993ZM287.373-170.147' stroke='none'/>
@@ -5773,77 +5773,77 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-147.385V-144.54H287.373V-147.385ZM287.373-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-144.54V-141.695H287.373V-144.54ZM287.373-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-141.695V-138.849H287.373V-141.695ZM287.373-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-138.849V-136.004H287.373V-138.849ZM287.373-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-136.005V-133.159H287.373V-136.005ZM287.373-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M284.527-133.159V-130.314H287.373V-133.159ZM287.373-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-187.219V-184.374H290.218V-187.219ZM290.218-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-184.374V-181.528H290.218V-184.374ZM290.218-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-181.528V-178.683H290.218V-181.528ZM290.218-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-178.684V-175.838H290.218V-178.684ZM290.218-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-175.838V-172.993H290.218V-175.838ZM290.218-172.993' stroke='none'/>
@@ -5920,70 +5920,70 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-144.54V-141.695H290.218V-144.54ZM290.218-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-141.695V-138.849H290.218V-141.695ZM290.218-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-138.849V-136.004H290.218V-138.849ZM290.218-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-136.005V-133.159H290.218V-136.005ZM290.218-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M287.373-133.159V-130.314H290.218V-133.159ZM290.218-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-187.219V-184.374H293.064V-187.219ZM293.064-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-184.374V-181.528H293.064V-184.374ZM293.064-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-181.528V-178.683H293.064V-181.528ZM293.064-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-178.684V-175.838H293.064V-178.684ZM293.064-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-175.838V-172.993H293.064V-175.838ZM293.064-172.993' stroke='none'/>
@@ -6053,77 +6053,77 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-147.385V-144.54H293.064V-147.385ZM293.064-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-144.54V-141.695H293.064V-144.54ZM293.064-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-141.695V-138.849H293.064V-141.695ZM293.064-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-138.849V-136.004H293.064V-138.849ZM293.064-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-136.005V-133.159H293.064V-136.005ZM293.064-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M290.218-133.159V-130.314H293.064V-133.159ZM293.064-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-187.219V-184.374H295.909V-187.219ZM295.909-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-184.374V-181.528H295.909V-184.374ZM295.909-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-181.528V-178.683H295.909V-181.528ZM295.909-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-178.684V-175.838H295.909V-178.684ZM295.909-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-175.838V-172.993H295.909V-175.838ZM295.909-172.993' stroke='none'/>
@@ -6193,84 +6193,84 @@
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-147.385V-144.54H295.909V-147.385ZM295.909-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-144.54V-141.695H295.909V-144.54ZM295.909-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-141.695V-138.849H295.909V-141.695ZM295.909-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-138.849V-136.004H295.909V-138.849ZM295.909-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-136.005V-133.159H295.909V-136.005ZM295.909-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M293.064-133.159V-130.314H295.909V-133.159ZM295.909-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-187.219V-184.374H298.754V-187.219ZM298.754-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-184.374V-181.528H298.754V-184.374ZM298.754-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-181.528V-178.683H298.754V-181.528ZM298.754-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-178.684V-175.838H298.754V-178.684ZM298.754-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-175.838V-172.993H298.754V-175.838ZM298.754-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-172.993V-170.147H298.754V-172.993ZM298.754-170.147' stroke='none'/>
@@ -6319,98 +6319,98 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-153.075V-150.23H298.754V-153.075ZM298.754-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-150.231V-147.385H298.754V-150.231ZM298.754-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-147.385V-144.54H298.754V-147.385ZM298.754-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-144.54V-141.695H298.754V-144.54ZM298.754-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#fce4a1' stroke='#fce4a1'>
+<g fill='#fcd8a1' stroke='#fcd8a1'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-141.695V-138.849H298.754V-141.695ZM298.754-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-138.849V-136.004H298.754V-138.849ZM298.754-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-136.005V-133.159H298.754V-136.005ZM298.754-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M295.908-133.159V-130.314H298.754V-133.159ZM298.754-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-187.219V-184.374H301.599V-187.219ZM301.599-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-184.374V-181.528H301.599V-184.374ZM301.599-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-181.528V-178.683H301.599V-181.528ZM301.599-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ab5d1a' stroke='#ab5d1a'>
+<g fill='#ab4a1a' stroke='#ab4a1a'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-178.684V-175.838H301.599V-178.684ZM301.599-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-175.838V-172.993H301.599V-175.838ZM301.599-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-172.993V-170.147H301.599V-172.993ZM301.599-170.147' stroke='none'/>
@@ -6459,98 +6459,98 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-153.075V-150.23H301.599V-153.075ZM301.599-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-150.231V-147.385H301.599V-150.231ZM301.599-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-147.385V-144.54H301.599V-147.385ZM301.599-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-144.54V-141.695H301.599V-144.54ZM301.599-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-141.695V-138.849H301.599V-141.695ZM301.599-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-138.849V-136.004H301.599V-138.849ZM301.599-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-136.005V-133.159H301.599V-136.005ZM301.599-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M298.754-133.159V-130.314H301.599V-133.159ZM301.599-130.314' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-187.219V-184.374H304.445V-187.219ZM304.445-184.374' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-184.374V-181.528H304.445V-184.374ZM304.445-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-181.528V-178.683H304.445V-181.528ZM304.445-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-178.684V-175.838H304.445V-178.684ZM304.445-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-175.838V-172.993H304.445V-175.838ZM304.445-172.993' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-172.993V-170.147H304.445V-172.993ZM304.445-170.147' stroke='none'/>
@@ -6585,70 +6585,70 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-158.766V-155.921H304.445V-158.766ZM304.445-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-155.921V-153.075H304.445V-155.921ZM304.445-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-153.075V-150.23H304.445V-153.075ZM304.445-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-150.231V-147.385H304.445V-150.231ZM304.445-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-147.385V-144.54H304.445V-147.385ZM304.445-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-144.54V-141.695H304.445V-144.54ZM304.445-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-141.695V-138.849H304.445V-141.695ZM304.445-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-138.849V-136.004H304.445V-138.849ZM304.445-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-136.005V-133.159H304.445V-136.005ZM304.445-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M301.599-133.159V-130.314H304.445V-133.159ZM304.445-130.314' stroke='none'/>
@@ -6662,28 +6662,28 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-184.374V-181.528H307.29V-184.374ZM307.29-181.528' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-181.528V-178.683H307.29V-181.528ZM307.29-178.683' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-178.684V-175.838H307.29V-178.684ZM307.29-175.838' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-175.838V-172.993H307.29V-175.838ZM307.29-172.993' stroke='none'/>
@@ -6725,70 +6725,70 @@
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-158.766V-155.921H307.29V-158.766ZM307.29-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-155.921V-153.075H307.29V-155.921ZM307.29-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-153.075V-150.23H307.29V-153.075ZM307.29-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#de8919' stroke='#de8919'>
+<g fill='#de6f19' stroke='#de6f19'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-150.231V-147.385H307.29V-150.231ZM307.29-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#ed9b20' stroke='#ed9b20'>
+<g fill='#ed8020' stroke='#ed8020'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-147.385V-144.54H307.29V-147.385ZM307.29-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-144.54V-141.695H307.29V-144.54ZM307.29-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#e6921d' stroke='#e6921d'>
+<g fill='#e6771d' stroke='#e6771d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-141.695V-138.849H307.29V-141.695ZM307.29-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-138.849V-136.004H307.29V-138.849ZM307.29-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-136.005V-133.159H307.29V-136.005ZM307.29-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M304.445-133.159V-130.314H307.29V-133.159ZM307.29-130.314' stroke='none'/>
@@ -6823,7 +6823,7 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-175.838V-172.993H310.136V-175.838ZM310.136-172.993' stroke='none'/>
@@ -6858,77 +6858,77 @@
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-161.612V-158.766H310.136V-161.612ZM310.136-158.766' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-158.766V-155.921H310.136V-158.766ZM310.136-155.921' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-155.921V-153.075H310.136V-155.921ZM310.136-153.075' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-153.075V-150.23H310.136V-153.075ZM310.136-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-150.231V-147.385H310.136V-150.231ZM310.136-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d78016' stroke='#d78016'>
+<g fill='#d76616' stroke='#d76616'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-147.385V-144.54H310.136V-147.385ZM310.136-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f6af38' stroke='#f6af38'>
+<g fill='#f69638' stroke='#f69638'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-144.54V-141.695H310.136V-144.54ZM310.136-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#f5a524' stroke='#f5a524'>
+<g fill='#f58924' stroke='#f58924'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-141.695V-138.849H310.136V-141.695ZM310.136-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-138.849V-136.004H310.136V-138.849ZM310.136-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#b76213' stroke='#b76213'>
+<g fill='#b74c13' stroke='#b74c13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-136.005V-133.159H310.136V-136.005ZM310.136-133.159' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M307.29-133.159V-130.314H310.136V-133.159ZM310.136-130.314' stroke='none'/>
@@ -7005,7 +7005,7 @@
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-158.766V-155.921H312.98V-158.766ZM312.98-155.921' stroke='none'/>
@@ -7019,49 +7019,49 @@
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-153.075V-150.23H312.98V-153.075ZM312.98-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-150.231V-147.385H312.98V-150.231ZM312.98-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c1650d' stroke='#c1650d'>
+<g fill='#c14d0d' stroke='#c14d0d'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-147.385V-144.54H312.98V-147.385ZM312.98-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d07713' stroke='#d07713'>
+<g fill='#d05e13' stroke='#d05e13'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-144.54V-141.695H312.98V-144.54ZM312.98-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#c86d0f' stroke='#c86d0f'>
+<g fill='#c8540f' stroke='#c8540f'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-141.695V-138.849H312.98V-141.695ZM312.98-138.849' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-138.849V-136.004H312.98V-138.849ZM312.98-136.004' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#824d35' stroke='#824d35'>
+<g fill='#824735' stroke='#824735'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M310.135-136.005V-133.159H312.98V-136.005ZM312.98-133.159' stroke='none'/>
@@ -7145,7 +7145,7 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-158.766V-155.921H315.826V-158.766ZM315.826-155.921' stroke='none'/>
@@ -7159,35 +7159,35 @@
 </g>
 </g>
 </g>
-<g fill='#77493b' stroke='#77493b'>
+<g fill='#77473b' stroke='#77473b'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-153.075V-150.23H315.826V-153.075ZM315.826-150.23' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-150.231V-147.385H315.826V-150.231ZM315.826-147.385' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#a25921' stroke='#a25921'>
+<g fill='#a24821' stroke='#a24821'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-147.385V-144.54H315.826V-147.385ZM315.826-144.54' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#985627' stroke='#985627'>
+<g fill='#984727' stroke='#984727'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-144.54V-141.695H315.826V-144.54ZM315.826-141.695' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#8c512e' stroke='#8c512e'>
+<g fill='#8c472e' stroke='#8c472e'>
 <g stroke-opacity='0.28'>
 <g fill-opacity='0.28'>
 <path d='M312.98-141.695V-138.849H315.826V-141.695ZM315.826-138.849' stroke='none'/>
@@ -7630,17 +7630,17 @@
 </g>
 </g>
 </g>
-<g fill='#211d1d'>
-<g stroke='#7e4a11'>
+<g fill='#211a1d'>
+<g stroke='#7e3b11'>
 <g stroke-width='0.6'>
 <path d='M243.271-340.123V-255.962C243.271-252.095 246.405-248.962 250.271-248.962H419.791C423.657-248.962 426.791-252.095 426.791-255.962V-340.123C426.791-343.989 423.657-347.123 419.791-347.123H250.271C246.405-347.123 243.271-343.989 243.271-340.123ZM426.791-248.962'/>
 </g>
 </g>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <path d='M243.271-340.123V-255.962C243.271-252.095 246.405-248.962 250.271-248.962H244.238C248.104-248.962 251.238-252.095 251.238-255.962V-340.123C251.238-343.989 248.104-347.123 244.238-347.123H250.271C246.405-347.123 243.271-343.989 243.271-340.123ZM251.238-248.962' stroke='none'/>
 </g>
-<g fill='#211d1d' stroke='#211d1d'>
+<g fill='#211a1d' stroke='#211a1d'>
 <path d='M248.108-347.123V-248.962H251.807V-347.123ZM251.807-248.962' stroke='none'/>
 </g>
 <clipPath id='pgfcp4'>
@@ -8111,15 +8111,15 @@
 <path d='M297.047-297.9C297.047-292.558 292.716-288.226 287.373-288.226S277.699-292.558 277.699-297.9S282.03-307.574 287.373-307.574S297.047-303.243 297.047-297.9ZM287.373-297.9' fill='none'/>
 </g>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <g stroke-width='1.5'>
 <path d='M299.607-297.9C299.607-291.143 294.13-285.666 287.373-285.666S275.138-291.143 275.138-297.9S280.616-310.135 287.373-310.135S299.607-304.657 299.607-297.9ZM287.373-297.9' fill='none'/>
 </g>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <path d='M288.625-297.9C288.625-297.209 288.064-296.648 287.373-296.648S286.121-297.209 286.121-297.9S286.681-299.152 287.373-299.152S288.625-298.592 288.625-297.9ZM287.373-297.9' stroke='none'/>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <g stroke-width='0.9'>
 <path d='M287.373-297.9H299.607' fill='none'/>
 </g>
@@ -8192,15 +8192,15 @@
 </g>
 </g>
 </g>
-<g fill='#e5a051' stroke='#e5a051'>
+<g fill='#e58c51' stroke='#e58c51'>
 <g stroke-width='0.7'>
 <path d='M258.92-324.353V-271.448C258.92-270.343 259.816-269.448 260.92-269.448H313.826C314.93-269.448 315.826-270.343 315.826-271.448V-324.353C315.826-325.458 314.93-326.353 313.826-326.353H260.92C259.816-326.353 258.92-325.458 258.92-324.353ZM315.826-269.448' fill='none'/>
 </g>
 </g>
-<g fill='#d97706'>
+<g fill='#d95b06'>
 <g stroke='#0f1420'>
 <g stroke-width='1.0'>
-<g fill='#d97706'>
+<g fill='#d95b06'>
 <g stroke='#0f1420'>
 <g stroke-width='1.0'>
 <path d='M260.058-260.912C260.058-256.04 256.109-252.091 251.238-252.091S242.417-256.04 242.417-260.912S246.366-269.732 251.238-269.732S260.058-265.783 260.058-260.912ZM251.238-260.912'/>
@@ -8349,17 +8349,17 @@
 </g>
 </g>
 </g>
-<g fill='#242220'>
-<g stroke='#936b22'>
+<g fill='#241f20'>
+<g stroke='#935b22'>
 <g stroke-width='0.6'>
 <path d='M28.453-340.123V-255.962C28.453-252.095 31.587-248.962 35.453-248.962H204.973C208.839-248.962 211.973-252.095 211.973-255.962V-340.123C211.973-343.989 208.839-347.123 204.973-347.123H35.453C31.587-347.123 28.453-343.989 28.453-340.123ZM211.973-248.962'/>
 </g>
 </g>
 </g>
-<g fill='#ffb224' stroke='#ffb224'>
+<g fill='#ff9524' stroke='#ff9524'>
 <path d='M28.453-340.123V-255.962C28.453-252.095 31.587-248.962 35.453-248.962H29.419C33.286-248.962 36.419-252.095 36.419-255.962V-340.123C36.419-343.989 33.286-347.123 29.419-347.123H35.453C31.587-347.123 28.453-343.989 28.453-340.123ZM36.419-248.962' stroke='none'/>
 </g>
-<g fill='#242220' stroke='#242220'>
+<g fill='#241f20' stroke='#241f20'>
 <path d='M33.29-347.123V-248.962H36.989V-347.123ZM36.989-248.962' stroke='none'/>
 </g>
 <clipPath id='pgfcp5'>
@@ -8368,26 +8368,26 @@
 <g fill='#1b202c' stroke='#1b202c'>
 <path d='M44.102-326.353V-269.448H101.007V-326.353ZM101.007-269.448' stroke='none'/>
 </g>
-<g fill='#fca635' stroke='#fca635'>
+<g fill='#fc8b35' stroke='#fc8b35'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M70.847-289.934C70.847-283.648 65.752-278.553 59.467-278.553S48.086-283.648 48.086-289.934S53.181-301.314 59.467-301.314S70.847-296.219 70.847-289.934ZM59.467-289.934' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <g stroke-width='1.0'>
 <path d='M70.847-289.934C70.847-283.648 65.752-278.553 59.467-278.553S48.086-283.648 48.086-289.934S53.181-301.314 59.467-301.314S70.847-296.219 70.847-289.934ZM59.467-289.934' fill='none'/>
 </g>
 </g>
-<g fill='#fca635' stroke='#fca635'>
+<g fill='#fc8b35' stroke='#fc8b35'>
 <g stroke-opacity='0.55'>
 <g fill-opacity='0.55'>
 <path d='M98.162-309.281C98.162-303.938 93.831-299.607 88.488-299.607S78.814-303.938 78.814-309.281S83.145-318.955 88.488-318.955S98.162-314.624 98.162-309.281ZM88.488-309.281' stroke='none'/>
 </g>
 </g>
 </g>
-<g fill='#d97706' stroke='#d97706'>
+<g fill='#d95b06' stroke='#d95b06'>
 <g stroke-width='1.0'>
 <path d='M98.162-309.281C98.162-303.938 93.831-299.607 88.488-299.607S78.814-303.938 78.814-309.281S83.145-318.955 88.488-318.955S98.162-314.624 98.162-309.281ZM88.488-309.281' fill='none'/>
 </g>
@@ -8445,15 +8445,15 @@
 </g>
 </g>
 </g>
-<g fill='#ffc966' stroke='#ffc966'>
+<g fill='#ffb566' stroke='#ffb566'>
 <g stroke-width='0.7'>
 <path d='M44.102-324.353V-271.448C44.102-270.343 44.997-269.448 46.102-269.448H99.007C100.112-269.448 101.007-270.343 101.007-271.448V-324.353C101.007-325.458 100.112-326.353 99.007-326.353H46.102C44.997-326.353 44.102-325.458 44.102-324.353ZM101.007-269.448' fill='none'/>
 </g>
 </g>
-<g fill='#ffb224'>
+<g fill='#ff9524'>
 <g stroke='#0f1420'>
 <g stroke-width='1.0'>
-<g fill='#ffb224'>
+<g fill='#ff9524'>
 <g stroke='#0f1420'>
 <g stroke-width='1.0'>
 <path d='M45.24-260.912C45.24-256.04 41.291-252.091 36.419-252.091S27.599-256.04 27.599-260.912S31.548-269.732 36.419-269.732S45.24-265.783 45.24-260.912ZM36.419-260.912'/>
@@ -8657,7 +8657,7 @@
 </g>
 </g>
 </g>
-<g fill='#bf7509' stroke='#bf7509'>
+<g fill='#bf5d09' stroke='#bf5d09'>
 <g stroke-width='1.3'>
 <path d='M243.271-297.9H215.001' fill='none'/>
 <g transform='matrix(-1.0,0.0,0.0,-1.0,216.97284,-297.90025)'>
@@ -8671,7 +8671,7 @@
 </g>
 </g>
 </g>
-<g fill='#bf7509' stroke='#bf7509'>
+<g fill='#bf5d09' stroke='#bf5d09'>
 <g stroke-width='1.3'>
 <path d='M120.071-347.123V-355.35C120.071-358.664 122.757-361.35 126.071-361.35H329.173C332.487-361.35 335.173-358.664 335.173-355.35V-350.151' fill='none'/>
 <g transform='matrix(0.0,1.0,-1.0,0.0,335.17328,-352.12338)'>
@@ -8685,15 +8685,15 @@
 </g>
 </g>
 </g>
-<g fill='#211e1e'>
-<g fill='#211e1e'>
+<g fill='#211c1e'>
+<g fill='#211c1e'>
 <path d='M196.573-366.45H258.671V-356.25H196.573Z' stroke='none'/>
 </g>
 <g transform='translate(198.57294,-364.44974)'>
 <g stroke='none' transform='scale(-1.00375,1.00375)translate(-63.482,-63.731)scale(-1,-1)'>
-<g fill='#eebf79'>
+<g fill='#eeaf79'>
 <g stroke='none'>
-<g fill='#eebf79'>
+<g fill='#eeaf79'>
 <use x='-63.482' y='-63.731' xlink:href='#g13-110'/>
 <use x='-58.307' y='-63.731' xlink:href='#g13-101'/>
 <use x='-54.073' y='-63.731' xlink:href='#g13-120'/>
@@ -8750,11 +8750,11 @@
 </g>
 </g>
 </g>
-<g fill='#574321'>
-<g stroke='#ffc250'>
+<g fill='#573a21'>
+<g stroke='#ffaa50'>
 <g stroke-width='0.9'>
-<g fill='#574321'>
-<g stroke='#ffc250'>
+<g fill='#573a21'>
+<g stroke='#ffaa50'>
 <g stroke-width='0.9'>
 <path d='M338.364-413.015H116.88C110.805-413.015 105.88-417.94 105.88-424.015V-434.615C105.88-440.69 110.805-445.615 116.88-445.615H338.364C344.439-445.615 349.364-440.69 349.364-434.615V-424.015C349.364-417.94 344.439-413.015 338.364-413.015ZM105.88-445.615'/>
 </g>

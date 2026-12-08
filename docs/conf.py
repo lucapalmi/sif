@@ -165,7 +165,7 @@ html_title = "sif"
 toc_object_entries_show_parents = "hide"
 
 html_theme_options = {
-    "accent_color": "amber",
+    "accent_color": "orange",
     "globaltoc_expand_depth": 1,
     "github_url": "https://github.com/lucapalmi/sif",
 }
