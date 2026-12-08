@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="./">
+<html lang="en" data-accent-color="orange" data-content_root="./">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Installation - sif</title><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Examples" href="examples/index.html" /><link rel="prev" title="sif" href="index.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="python/index.html">Python API Reference</a><ul>
@@ -160,7 +161,16 @@ data-aria-dark="Switch to auto color mode">
     <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
       <i class="i-lucide close"></i>
     </button>
-    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#from-pypi">From PyPI</a></li>
+<li><a class="reference internal" href="#from-source">From source</a><ul>
+<li><a class="reference internal" href="#dependencies">Dependencies</a></li>
+<li><a class="reference internal" href="#c-library-and-programs">C library and programs</a></li>
+<li><a class="reference internal" href="#python-package">Python package</a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
   <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
   <main class="sy-main w-full max-sm:max-w-full print:pt-6">
@@ -191,91 +201,117 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="installation">
 <h1>Installation<a class="headerlink" href="#installation" title="Link to this heading">#</a></h1>
-<div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-0">
-Stable release</label><div class="sd-tab-content docutils">
-<p>You can install the latest stable release with pip</p>
+<section id="from-pypi">
+<h2>From PyPI<a class="headerlink" href="#from-pypi" title="Link to this heading">#</a></h2>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>pysif
 </span></pre></div>
 </div>
-<p>The library is configured with HDF5 and FITS support.</p>
-</div>
-<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-1">
-Development</label><div class="sd-tab-content docutils">
-<p>First, clone the repository and move into it</p>
+<p>The wheels include HDF5 and FITS support.</p>
+</section>
+<section id="from-source">
+<h2>From source<a class="headerlink" href="#from-source" title="Link to this heading">#</a></h2>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/lucapalmi/sif.git
 </span><span data-line="2"><span class="nb">cd</span><span class="w"> </span>sif
 </span></pre></div>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>The library requires OpenMP. If you are on macOS, make sure to use a compiler that supports it (e.g. LLVM-Clang or GCC) or install the libomp runtime (<code class="docutils literal notranslate"><span class="pre">brew</span> <span class="pre">install</span> <span class="pre">libomp</span></code>)</p>
+<section id="dependencies">
+<h3>Dependencies<a class="headerlink" href="#dependencies" title="Link to this heading">#</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Needed</p></th>
+<th class="head"><p>Optional</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>a C compiler with OpenMP, <code class="docutils literal notranslate"><span class="pre">cmake</span></code>, <code class="docutils literal notranslate"><span class="pre">fftw3</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">hdf5</span></code> (serial), <code class="docutils literal notranslate"><span class="pre">cfitsio</span></code></p></td>
+</tr>
+</tbody>
+</table>
 </div>
-<p class="rubric" id="dependencies">Dependencies</p>
-<p>The library has few, non-vendored dependencies that should be available on your system</p>
-<ol class="arabic simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">cmake</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">fftw3</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">hdf5</span></code> (optional)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">cfitsio</span></code> (optional)</p></li>
-</ol>
-<p>You can install them with any package manager,</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># macOS</span>
-</span><span data-line="2">brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w"> </span>fftw<span class="w"> </span>hdf5
+</span><span data-line="2">brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w"> </span>fftw<span class="w"> </span>hdf5<span class="w"> </span>cfitsio<span class="w"> </span>libomp
 </span><span data-line="3">
 </span><span data-line="4"><span class="c1"># Ubuntu / Debian</span>
-</span><span data-line="5">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>cmake<span class="w"> </span>libfftw3-dev<span class="w"> </span>libhdf5-dev
+</span><span data-line="5">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>cmake<span class="w"> </span>libfftw3-dev<span class="w"> </span>libhdf5-dev<span class="w"> </span>libcfitsio-dev
 </span></pre></div>
+</div>
+<p>On macOS, Apple’s clang needs <code class="docutils literal notranslate"><span class="pre">libomp</span></code>; LLVM clang or GCC have OpenMP built in.
+On a cluster, load the compiler and library modules first.</p>
+</section>
+<section id="c-library-and-programs">
+<h3>C library and programs<a class="headerlink" href="#c-library-and-programs" title="Link to this heading">#</a></h3>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">cmake<span class="w"> </span>-B<span class="w"> </span>build
+</span><span data-line="2">cmake<span class="w"> </span>--build<span class="w"> </span>build
+</span><span data-line="3">cmake<span class="w"> </span>--install<span class="w"> </span>build
+</span></pre></div>
+</div>
+<p>With Apple’s clang, add <code class="docutils literal notranslate"><span class="pre">-DOpenMP_ROOT=$(brew</span> <span class="pre">--prefix</span> <span class="pre">libomp)</span></code> to the first
+line.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Option</p></th>
+<th class="head"><p>Values</p></th>
+<th class="head"><p>Default</p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_HDF5_SUPPORT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AUTO</span></code> <code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AUTO</span></code></p></td>
+<td><p>HDF5 I/O; <code class="docutils literal notranslate"><span class="pre">AUTO</span></code> uses a serial HDF5 if CMake finds one</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_FITS_SUPPORT</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AUTO</span></code> <code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">AUTO</span></code></p></td>
+<td><p>FITS I/O via cfitsio, found by pkg-config or <code class="docutils literal notranslate"><span class="pre">-DCFITSIO_ROOT=...</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_FFTW_THREADING</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">omp</span></code> <code class="docutils literal notranslate"><span class="pre">threads</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">omp</span></code></p></td>
+<td><p>FFTW’s threads; use <code class="docutils literal notranslate"><span class="pre">threads</span></code> with LLVM clang on macOS if FFTs crash or go wrong</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_NATIVE_ARCH</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">-march=native</span></code> in Release builds; <code class="docutils literal notranslate"><span class="pre">OFF</span></code> if the binary runs on other CPUs</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_BUILD_PROGRAMS</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> and <code class="docutils literal notranslate"><span class="pre">sif-inspect</span></code>, in <code class="docutils literal notranslate"><span class="pre">build/bin/</span></code> and the prefix’s <code class="docutils literal notranslate"><span class="pre">bin/</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_SANITIZE</span></code></p></td>
+<td><p>e.g. <code class="docutils literal notranslate"><span class="pre">thread</span></code>, <code class="docutils literal notranslate"><span class="pre">address,undefined</span></code></p></td>
+<td><p>off</p></td>
+<td><p>development only</p></td>
+</tr>
+</tbody>
+</table>
 </div>
 <div class="tip admonition">
-<p class="admonition-title">HPC cluster usage</p>
-<p>If you are on an HPC cluster, make sure to load the module files for the dependencies and the compiler.</p>
+<p class="admonition-title">Clusters</p>
+<p>If the login and compute nodes have different CPUs, build with
+<code class="docutils literal notranslate"><span class="pre">-DSIF_NATIVE_ARCH=OFF</span></code>.</p>
 </div>
-<p class="rubric" id="c-library">C library</p>
-<p>The library is compiled through CMake. These are the available options</p>
-<ul class="simple">
-<li><p><strong>SIF_FFTW_THREADING:</strong> set the FFTW multi-threading backend to use, either the OpenMP runtime or the pthreads runtime. By default, the backend is set to OpenMP. If you use LLVM-clang (<code class="docutils literal notranslate"><span class="pre">brew</span> <span class="pre">install</span> <span class="pre">llvm</span></code>) on macOS, the FFTW OpenMP runtime may cause crashes and/or wrong results (unless properly configured); in this scenario, it is suggested to use the pthreads runtime with <code class="docutils literal notranslate"><span class="pre">-DSIF_FFTW_THREADING=threads</span></code>. Options <strong>(omp|threads)</strong>, default <strong>omp</strong>.</p></li>
-<li><p><strong>SIF_HDF5_SUPPORT:</strong> activates the <a class="reference external" href="https://support.hdfgroup.org/documentation/hdf5/latest/_intro_h_d_f5.html">HDF5</a> integration. By default, HDF5 is used only if it’s available as a CMake package and is a serial build (no MPI). Options <strong>(AUTO|ON|OFF)</strong>, default <strong>AUTO</strong>.</p></li>
-<li><p><strong>SIF_FITS_SUPPORT:</strong> activates the FITS format integration through <a class="reference external" href="https://heasarc.gsfc.nasa.gov/fitsio/">cfitsio</a>. It is found through pkg-config when available; if it is installed somewhere pkg-config does not know about (common on clusters), pass its install prefix with <code class="docutils literal notranslate"><span class="pre">-DCFITSIO_ROOT=/path/to/cfitsio</span></code> or set the <code class="docutils literal notranslate"><span class="pre">CFITSIO_ROOT</span></code> environment variable. Options <strong>(AUTO|ON|OFF)</strong>, default <strong>AUTO</strong>.</p></li>
-<li><p><strong>SIF_NATIVE_ARCH:</strong> activates the <code class="docutils literal notranslate"><span class="pre">-march=native</span></code> compile flag in Release builds. If the compiled binary is going to be used on machines with different architectures, this option should be turned off. Options <strong>(ON|OFF)</strong>, default <strong>ON</strong>.</p></li>
-<li><p><strong>SIF_BUILD_PROGRAMS:</strong> builds the command-line programs (<code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code>, <code class="docutils literal notranslate"><span class="pre">sif-inspect</span></code>) into <code class="docutils literal notranslate"><span class="pre">build/bin/</span></code>; <code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">--install</span></code> puts them in the <code class="docutils literal notranslate"><span class="pre">bin/</span></code> directory of the install prefix. Options <strong>(ON|OFF)</strong>, default <strong>ON</strong>.</p></li>
-<li><p><strong>SIF_SANITIZE:</strong> builds everything with the given sanitizers, passed to <code class="docutils literal notranslate"><span class="pre">-fsanitize=</span></code> (e.g. <code class="docutils literal notranslate"><span class="pre">thread</span></code>, or <code class="docutils literal notranslate"><span class="pre">address,undefined</span></code>); for development, not for production runs. ThreadSanitizer needs Clang with LLVM’s OpenMP runtime, and, when the tests run, <code class="docutils literal notranslate"><span class="pre">OMP_TOOL_LIBRARIES</span></code> set to LLVM’s <code class="docutils literal notranslate"><span class="pre">libarcher</span></code> and <code class="docutils literal notranslate"><span class="pre">TSAN_OPTIONS=ignore_noninstrumented_modules=1</span></code>. Default empty (off).</p></li>
-</ul>
-<div class="tip admonition">
-<p class="admonition-title">HPC cluster usage</p>
-<p>If you are on an HPC cluster, check that the login nodes have the same architecture of the compute nodes. If not, compile with <code class="docutils literal notranslate"><span class="pre">-DSIF_NATIVE_ARCH=OFF</span></code>.</p>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>If you are using AppleClang with libomp, make sure to use the option <code class="docutils literal notranslate"><span class="pre">-DOpenMP_ROOT=$(brew</span> <span class="pre">--prefix</span> <span class="pre">libomp)</span></code> when configuring the project.</p>
-</div>
-<p>To configure the CMake, run</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">cmake<span class="w"> </span>-B<span class="w"> </span>build<span class="w"> </span>-DSIF_HDF5_SUPPORT<span class="o">=</span>ON
+<p>ThreadSanitizer needs Clang with LLVM’s OpenMP, and, for the tests,
+<code class="docutils literal notranslate"><span class="pre">OMP_TOOL_LIBRARIES</span></code> set to LLVM’s <code class="docutils literal notranslate"><span class="pre">libarcher</span></code> and
+<code class="docutils literal notranslate"><span class="pre">TSAN_OPTIONS=ignore_noninstrumented_modules=1</span></code>.</p>
+</section>
+<section id="python-package">
+<h3>Python package<a class="headerlink" href="#python-package" title="Link to this heading">#</a></h3>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>.
+</span><span data-line="2">pip<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>-C<span class="w"> </span>cmake.define.OpenMP_ROOT<span class="o">=</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>libomp<span class="k">)</span><span class="w">  </span><span class="c1"># any CMake option</span>
 </span></pre></div>
 </div>
-<p>Then, compile and install with</p>
-<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">cmake<span class="w"> </span>--build<span class="w"> </span>build
-</span><span data-line="2">cmake<span class="w"> </span>--install<span class="w"> </span>build
-</span></pre></div>
-</div>
-<p class="rubric" id="python-package">Python package</p>
-<p>The python package can be installed with pip.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pip</span> <span class="n">install</span> <span class="o">.</span>
-</span></pre></div>
-</div>
-<p>The project’s compile options are set to their default values. If you need to modify them, the standard syntax is</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)
-</span></pre></div>
-</div>
-<div class="tip admonition">
-<p class="admonition-title">HPC cluster usage</p>
-<p>A build from source records where it found FFTW, HDF5 and the OpenMP runtime, so <code class="docutils literal notranslate"><span class="pre">import</span> <span class="pre">pysif</span></code> and the command-line programs work without having to load the modules. They only have to be loaded while <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> runs. If the modules are later upgraded or removed, rebuild.</p>
-</div>
-<p>The package carries type stubs, so editors (VS Code, PyCharm, or any editor with a Python language server) complete pysif’s functions, their parameters and docstrings, and type checkers such as mypy and pyright check calls into it. Nothing needs installing or configuring for this.</p>
-</div>
-</div>
+<p>The build records where it found FFTW, HDF5 and OpenMP, so the modules only
+need to be loaded while <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> runs; rebuild if they are upgraded or
+removed.</p>
+</section>
+</section>
 </section>
 
         </article><button class="back-to-top" type="button">

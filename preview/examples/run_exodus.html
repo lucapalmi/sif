@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../">
+<html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Running exodus - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Void profiles" href="void_profiles.html" /><link rel="prev" title="Examples" href="index.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
@@ -199,10 +200,9 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="running-exodus">
 <h1>Running exodus<a class="headerlink" href="#running-exodus" title="Link to this heading">#</a></h1>
-<p>Complete scripts for a simulation and for a survey, in Python, in C and as a
-configuration of the <strong>sif-exodus</strong> program. Every setting of the finder is
-written out, with the values it takes above it; what they do is explained in
-<a class="reference internal" href="../guide/exodus.html"><span class="doc">The exodus finder</span></a>.</p>
+<p>Complete scripts for a box and a survey, in Python, C and a sif-exodus
+configuration. Every finder setting is written out at its default; what each
+does is in <a class="reference internal" href="../guide/exodus.html#variants-and-settings"><span class="std std-ref">Variants and settings</span></a>.</p>
 <section id="exodus-for-n-body-simulations">
 <h2>exodus for N-body simulations<a class="headerlink" href="#exodus-for-n-body-simulations" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
@@ -304,76 +304,44 @@ Python</label><div class="sd-tab-content docutils">
 </span><span data-line="93">
 </span><span data-line="94"><span class="c1"># ---- exodus ----</span>
 </span><span data-line="95">
-</span><span data-line="96"><span class="c1"># the values below are the defaults: the "excursion-set" variant of</span>
-</span><span data-line="97"><span class="c1"># pysif.finders.exodus(). the other variant is</span>
-</span><span data-line="98"><span class="c1">#   "lagrangian-excursion-set": overlap_radius="lagrangian"</span>
-</span><span data-line="99"><span class="c1">#</span>
-</span><span data-line="100"><span class="c1"># threshold: density contrast of a void, in (-1, 0)</span>
-</span><span data-line="101"><span class="c1">#</span>
-</span><span data-line="102"><span class="c1"># -- candidates and centres --</span>
-</span><span data-line="103"><span class="c1"># seeds: "cells" (default): every cell below the threshold</span>
-</span><span data-line="104"><span class="c1">#        | "minima": only the local minima of the smoothed field</span>
-</span><span data-line="105"><span class="c1"># refine_centres: "none" (default): on the grid nodes</span>
-</span><span data-line="106"><span class="c1">#        | "newton": between the nodes, one Newton step</span>
-</span><span data-line="107"><span class="c1">#        | "hill": where the radius is largest; slow, unweighted only</span>
-</span><span data-line="108"><span class="c1">#</span>
-</span><span data-line="109"><span class="c1"># -- overlaps --</span>
-</span><span data-line="110"><span class="c1"># overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius</span>
-</span><span data-line="111"><span class="c1"># overlap_radius: "eulerian" (default) | "lagrangian": the radii tested</span>
-</span><span data-line="112"><span class="c1"># overlap_rule: "refuse" (default): the candidate is refused</span>
-</span><span data-line="113"><span class="c1">#        | "displace": a grown void removes the smaller ones it overlaps</span>
-</span><span data-line="114"><span class="c1">#        | "max-volume": keep the set with most volume; needs</span>
-</span><span data-line="115"><span class="c1">#          seeds="minima" and overlap_fraction=0</span>
-</span><span data-line="116"><span class="c1">#</span>
-</span><span data-line="117"><span class="c1"># -- ordering --</span>
-</span><span data-line="118"><span class="c1"># ordering: "legacy" (default) | "fast": for equal depths, quicker</span>
-</span><span data-line="119"><span class="c1">#        | "radius": rescale the whole rung, accept largest first;</span>
-</span><span data-line="120"><span class="c1">#          overlap_rule="refuse" only</span>
-</span><span data-line="121"><span class="c1"># deconvolution: "full" (default) | "aliasing" | "none": of the assignment</span>
-</span><span data-line="122"><span class="c1">#        window</span>
-</span><span data-line="123"><span class="c1">#</span>
-</span><span data-line="124"><span class="c1"># -- memory --</span>
-</span><span data-line="125"><span class="c1"># consume_grid: False (default) | True: leave the grid smoothed, saves an FFT</span>
-</span><span data-line="126"><span class="c1"># save_memory: False (default) | True: grid on disk, half the memory, slower.</span>
-</span><span data-line="127"><span class="c1">#        the file's directory:</span>
-</span><span data-line="128"><span class="c1">#        pysif.set_setting("scratch_directory", "path", persist=False)</span>
-</span><span data-line="129"><span class="c1">#</span>
-</span><span data-line="130"><span class="c1"># -- restarts --</span>
-</span><span data-line="131"><span class="c1"># checkpoint: a path, resumed if it exists | None (default): a new name at</span>
-</span><span data-line="132"><span class="c1">#        every run | False: no checkpoint</span>
-</span><span data-line="133"><span class="c1"># keep_checkpoint: False (default) | True: keep it after the run completes</span>
-</span><span data-line="134"><span class="c1"># prior: None (default) | a Catalogue of voids to add to, e.g.</span>
-</span><span data-line="135"><span class="c1">#        pysif.io.read_catalogue_hdf5("path/to/large_voids.h5")</span>
-</span><span data-line="136"><span class="n">threshold</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.7</span>
-</span><span data-line="137"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">exodus_raw</span><span class="p">(</span>
-</span><span data-line="138">    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
-</span><span data-line="139">    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span>
-</span><span data-line="140">    <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="141">    <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
-</span><span data-line="142">    <span class="n">seeds</span><span class="o">=</span><span class="s2">"cells"</span><span class="p">,</span>
-</span><span data-line="143">    <span class="n">refine_centres</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
-</span><span data-line="144">    <span class="n">overlap_fraction</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="145">    <span class="n">overlap_radius</span><span class="o">=</span><span class="s2">"eulerian"</span><span class="p">,</span>
-</span><span data-line="146">    <span class="n">overlap_rule</span><span class="o">=</span><span class="s2">"refuse"</span><span class="p">,</span>
-</span><span data-line="147">    <span class="n">ordering</span><span class="o">=</span><span class="s2">"legacy"</span><span class="p">,</span>
-</span><span data-line="148">    <span class="n">deconvolution</span><span class="o">=</span><span class="s2">"full"</span><span class="p">,</span>
-</span><span data-line="149">    <span class="n">consume_grid</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="150">    <span class="n">save_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="151">    <span class="n">checkpoint</span><span class="o">=</span><span class="s2">"path/to/voids.ckpt"</span><span class="p">,</span>
-</span><span data-line="152">    <span class="n">keep_checkpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="153">    <span class="n">prior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span data-line="154"><span class="p">)</span>
-</span><span data-line="155">
-</span><span data-line="156">
-</span><span data-line="157"><span class="c1"># ---- output ----</span>
-</span><span data-line="158">
-</span><span data-line="159"><span class="c1"># named values (int, float or str) that every format keeps</span>
-</span><span data-line="160"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="n">threshold</span><span class="p">)</span>
-</span><span data-line="161">
-</span><span data-line="162"><span class="c1"># writers: write_catalogue_ascii | write_catalogue_hdf5 | write_catalogue_fits</span>
-</span><span data-line="163"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_ascii</span><span class="p">(</span><span class="s2">"path/to/voids.txt"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="164">
-</span><span data-line="165"><span class="n">pysif</span><span class="o">.</span><span class="n">system_finalise</span><span class="p">()</span>
+</span><span data-line="96"><span class="c1"># the defaults, i.e. the "excursion-set" variant of pysif.finders.exodus().</span>
+</span><span data-line="97"><span class="c1"># every option and its values: guide/exodus, "Variants and settings"</span>
+</span><span data-line="98"><span class="c1"># threshold: density contrast of a void, in (-1, 0)</span>
+</span><span data-line="99"><span class="c1"># consume_grid: True leaves the grid smoothed and saves an FFT</span>
+</span><span data-line="100"><span class="c1"># save_memory: True keeps the grid on disk (directory: the</span>
+</span><span data-line="101"><span class="c1">#   "scratch_directory" setting)</span>
+</span><span data-line="102"><span class="c1"># checkpoint: path, resumed if it exists | None: a new name | False: none</span>
+</span><span data-line="103"><span class="c1"># prior: None | a Catalogue to add to</span>
+</span><span data-line="104"><span class="n">threshold</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.7</span>
+</span><span data-line="105"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">exodus_raw</span><span class="p">(</span>
+</span><span data-line="106">    <span class="n">grid</span><span class="o">=</span><span class="n">grid</span><span class="p">,</span>
+</span><span data-line="107">    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span>
+</span><span data-line="108">    <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
+</span><span data-line="109">    <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
+</span><span data-line="110">    <span class="n">seeds</span><span class="o">=</span><span class="s2">"cells"</span><span class="p">,</span>
+</span><span data-line="111">    <span class="n">refine_centres</span><span class="o">=</span><span class="s2">"none"</span><span class="p">,</span>
+</span><span data-line="112">    <span class="n">overlap_fraction</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="113">    <span class="n">overlap_radius</span><span class="o">=</span><span class="s2">"eulerian"</span><span class="p">,</span>
+</span><span data-line="114">    <span class="n">overlap_rule</span><span class="o">=</span><span class="s2">"refuse"</span><span class="p">,</span>
+</span><span data-line="115">    <span class="n">ordering</span><span class="o">=</span><span class="s2">"legacy"</span><span class="p">,</span>
+</span><span data-line="116">    <span class="n">deconvolution</span><span class="o">=</span><span class="s2">"full"</span><span class="p">,</span>
+</span><span data-line="117">    <span class="n">consume_grid</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="118">    <span class="n">save_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="119">    <span class="n">checkpoint</span><span class="o">=</span><span class="s2">"path/to/voids.ckpt"</span><span class="p">,</span>
+</span><span data-line="120">    <span class="n">keep_checkpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="121">    <span class="n">prior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span data-line="122"><span class="p">)</span>
+</span><span data-line="123">
+</span><span data-line="124">
+</span><span data-line="125"><span class="c1"># ---- output ----</span>
+</span><span data-line="126">
+</span><span data-line="127"><span class="c1"># named values (int, float or str) that every format keeps</span>
+</span><span data-line="128"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="n">threshold</span><span class="p">)</span>
+</span><span data-line="129">
+</span><span data-line="130"><span class="c1"># writers: write_catalogue_ascii | write_catalogue_hdf5 | write_catalogue_fits</span>
+</span><span data-line="131"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_ascii</span><span class="p">(</span><span class="s2">"path/to/voids.txt"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="132">
+</span><span data-line="133"><span class="n">pysif</span><span class="o">.</span><span class="n">system_finalise</span><span class="p">()</span>
 </span></pre></div>
 </div>
 </div>
@@ -490,81 +458,63 @@ C</label><div class="sd-tab-content docutils">
 </span><span data-line="108">
 </span><span data-line="109"><span class="w">  </span><span class="c1">// ---- exodus ----</span>
 </span><span data-line="110">
-</span><span data-line="111"><span class="w">  </span><span class="c1">// the values below are the defaults: SIF_EXODUS_EXCURSION_SET of</span>
-</span><span data-line="112"><span class="w">  </span><span class="c1">// sif_finder_exodus(). the other variant is</span>
-</span><span data-line="113"><span class="w">  </span><span class="c1">//   lagrangian-excursion-set: LAGRANGIAN_OVERLAP</span>
-</span><span data-line="114"><span class="w">  </span><span class="c1">//</span>
-</span><span data-line="115"><span class="w">  </span><span class="c1">// options are flags SIF_FINDER_*, joined with |</span>
-</span><span data-line="116"><span class="w">  </span><span class="c1">//</span>
-</span><span data-line="117"><span class="w">  </span><span class="c1">// candidates and centres</span>
-</span><span data-line="118"><span class="w">  </span><span class="c1">//   SEEDS_CELLS (default): every cell below the threshold</span>
-</span><span data-line="119"><span class="w">  </span><span class="c1">//     | SEEDS_MINIMA: only the local minima of the smoothed field</span>
-</span><span data-line="120"><span class="w">  </span><span class="c1">//   REFINE_NONE (default): on the grid nodes</span>
-</span><span data-line="121"><span class="w">  </span><span class="c1">//     | REFINE_NEWTON: between the nodes, one Newton step</span>
-</span><span data-line="122"><span class="w">  </span><span class="c1">//     | REFINE_HILL: where the radius is largest; slow, unweighted only</span>
-</span><span data-line="123"><span class="w">  </span><span class="c1">// overlaps</span>
-</span><span data-line="124"><span class="w">  </span><span class="c1">//   LAGRANGIAN_OVERLAP: test them on Lagrangian, not measured, radii</span>
-</span><span data-line="125"><span class="w">  </span><span class="c1">//   OVERLAP_REFUSE (default): the candidate is refused</span>
-</span><span data-line="126"><span class="w">  </span><span class="c1">//     | OVERLAP_DISPLACE: a grown void removes smaller ones it overlaps</span>
-</span><span data-line="127"><span class="w">  </span><span class="c1">//     | OVERLAP_MAX_VOLUME: keep the set with most volume; needs</span>
-</span><span data-line="128"><span class="w">  </span><span class="c1">//       SEEDS_MINIMA and an overlap fraction of 0</span>
-</span><span data-line="129"><span class="w">  </span><span class="c1">// ordering</span>
-</span><span data-line="130"><span class="w">  </span><span class="c1">//   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker</span>
-</span><span data-line="131"><span class="w">  </span><span class="c1">//     | ORDER_RADIUS: rescale the whole rung, accept largest first;</span>
-</span><span data-line="132"><span class="w">  </span><span class="c1">//       OVERLAP_REFUSE only</span>
-</span><span data-line="133"><span class="w">  </span><span class="c1">//   deconvolution of the assignment window: full (default)</span>
-</span><span data-line="134"><span class="w">  </span><span class="c1">//     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)</span>
-</span><span data-line="135"><span class="w">  </span><span class="c1">// memory and restarts</span>
-</span><span data-line="136"><span class="w">  </span><span class="c1">//   CONSUME_GRID: leave the grid smoothed, saves an FFT</span>
-</span><span data-line="137"><span class="w">  </span><span class="c1">//   NO_CHECKPOINT: write none</span>
-</span><span data-line="138"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_FINDER_SEEDS_CELLS</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_REFINE_NONE</span><span class="w"> </span><span class="o">|</span>
-</span><span data-line="139"><span class="w">                             </span><span class="n">SIF_FINDER_OVERLAP_REFUSE</span><span class="w"> </span><span class="o">|</span>
-</span><span data-line="140"><span class="w">                             </span><span class="n">SIF_FINDER_ORDER_LEGACY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_CONSUME_GRID</span><span class="p">;</span>
-</span><span data-line="141">
-</span><span data-line="142"><span class="w">  </span><span class="c1">// checkpoint: a path, resumed if it exists | NULL: a new name every run</span>
-</span><span data-line="143"><span class="w">  </span><span class="c1">// prior: NULL | voids to add to, e.g.</span>
-</span><span data-line="144"><span class="w">  </span><span class="c1">//   sif_catalogue_read_hdf5("path/to/large_voids.h5")  (sif/io/hdf5_io.h)</span>
-</span><span data-line="145"><span class="w">  </span><span class="c1">// keep_checkpoint: 1 keeps it after the run completes</span>
-</span><span data-line="146"><span class="w">  </span><span class="c1">// save_memory: 1 keeps the grid on disk: half the memory, slower. the</span>
-</span><span data-line="147"><span class="w">  </span><span class="c1">//   directory: sif_setting_override("scratch_directory", "path")</span>
-</span><span data-line="148"><span class="w">  </span><span class="c1">//   (sif/core/settings.h)</span>
-</span><span data-line="149"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="150"><span class="w">    </span><span class="p">.</span><span class="n">checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"path/to/voids.ckpt"</span><span class="p">,</span>
-</span><span data-line="151"><span class="w">    </span><span class="p">.</span><span class="n">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span>
-</span><span data-line="152"><span class="w">    </span><span class="p">.</span><span class="n">keep_checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="153"><span class="w">    </span><span class="p">.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="154"><span class="w">  </span><span class="p">};</span>
-</span><span data-line="155">
-</span><span data-line="156"><span class="w">  </span><span class="c1">// threshold: density contrast of a void, in (-1, 0)</span>
-</span><span data-line="157"><span class="w">  </span><span class="c1">// overlap_fraction: 0 (no overlap) to 1, of the smaller radius</span>
-</span><span data-line="158"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">;</span>
-</span><span data-line="159"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">;</span>
-</span><span data-line="160"><span class="w">  </span><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus_raw</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">,</span>
-</span><span data-line="161"><span class="w">    </span><span class="n">overlap_fraction</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
-</span><span data-line="162"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="163"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="164">
-</span><span data-line="165"><span class="w">  </span><span class="c1">// ---- output ----</span>
-</span><span data-line="166">
-</span><span data-line="167"><span class="w">  </span><span class="c1">// named values every format keeps: sif_catalogue_meta_real_set,</span>
-</span><span data-line="168"><span class="w">  </span><span class="c1">// _int_set and _string_set</span>
-</span><span data-line="169"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="170"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="171">
-</span><span data-line="172"><span class="w">  </span><span class="c1">// writers: sif_catalogue_write_ascii (sif/io/catalogue_io.h)</span>
-</span><span data-line="173"><span class="w">  </span><span class="c1">//   | sif_catalogue_write_hdf5 (sif/io/hdf5_io.h)</span>
-</span><span data-line="174"><span class="w">  </span><span class="c1">//   | sif_catalogue_write_fits (sif/io/fits_io.h)</span>
-</span><span data-line="175"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_write_ascii</span><span class="p">(</span><span class="s">"path/to/voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="176">
-</span><span data-line="177"><span class="nl">done</span><span class="p">:</span>
-</span><span data-line="178"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="179"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">mesh</span><span class="p">);</span>
-</span><span data-line="180"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">radii</span><span class="p">);</span>
-</span><span data-line="181"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">grid</span><span class="p">);</span>
-</span><span data-line="182"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span>
-</span><span data-line="183"><span class="w">  </span><span class="n">sif_system_finalise</span><span class="p">();</span>
-</span><span data-line="184"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</span><span data-line="185"><span class="p">}</span>
+</span><span data-line="111"><span class="w">  </span><span class="c1">// the defaults, i.e. SIF_EXODUS_EXCURSION_SET of sif_finder_exodus().</span>
+</span><span data-line="112"><span class="w">  </span><span class="c1">// options (guide/exodus) are SIF_FINDER_* flags, joined with |:</span>
+</span><span data-line="113"><span class="w">  </span><span class="c1">//   seeds           SEEDS_CELLS | SEEDS_MINIMA</span>
+</span><span data-line="114"><span class="w">  </span><span class="c1">//   refine_centres  REFINE_NONE | REFINE_NEWTON | REFINE_HILL</span>
+</span><span data-line="115"><span class="w">  </span><span class="c1">//   overlap_radius  LAGRANGIAN_OVERLAP for "lagrangian"</span>
+</span><span data-line="116"><span class="w">  </span><span class="c1">//   overlap_rule    OVERLAP_REFUSE | OVERLAP_DISPLACE | OVERLAP_MAX_VOLUME</span>
+</span><span data-line="117"><span class="w">  </span><span class="c1">//   ordering        ORDER_LEGACY | ORDER_FAST | ORDER_RADIUS</span>
+</span><span data-line="118"><span class="w">  </span><span class="c1">//   deconvolution   (full) | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)</span>
+</span><span data-line="119"><span class="w">  </span><span class="c1">//   CONSUME_GRID leaves the grid smoothed; NO_CHECKPOINT writes none</span>
+</span><span data-line="120"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_FINDER_SEEDS_CELLS</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_REFINE_NONE</span><span class="w"> </span><span class="o">|</span>
+</span><span data-line="121"><span class="w">                             </span><span class="n">SIF_FINDER_OVERLAP_REFUSE</span><span class="w"> </span><span class="o">|</span>
+</span><span data-line="122"><span class="w">                             </span><span class="n">SIF_FINDER_ORDER_LEGACY</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_CONSUME_GRID</span><span class="p">;</span>
+</span><span data-line="123">
+</span><span data-line="124"><span class="w">  </span><span class="c1">// checkpoint: a path, resumed if it exists | NULL: a new name every run</span>
+</span><span data-line="125"><span class="w">  </span><span class="c1">// prior: NULL | voids to add to, e.g.</span>
+</span><span data-line="126"><span class="w">  </span><span class="c1">//   sif_catalogue_read_hdf5("path/to/large_voids.h5")  (sif/io/hdf5_io.h)</span>
+</span><span data-line="127"><span class="w">  </span><span class="c1">// keep_checkpoint: 1 keeps it after the run completes</span>
+</span><span data-line="128"><span class="w">  </span><span class="c1">// save_memory: 1 keeps the grid on disk: half the memory, slower. the</span>
+</span><span data-line="129"><span class="w">  </span><span class="c1">//   directory: sif_setting_override("scratch_directory", "path")</span>
+</span><span data-line="130"><span class="w">  </span><span class="c1">//   (sif/core/settings.h)</span>
+</span><span data-line="131"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="132"><span class="w">    </span><span class="p">.</span><span class="n">checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"path/to/voids.ckpt"</span><span class="p">,</span>
+</span><span data-line="133"><span class="w">    </span><span class="p">.</span><span class="n">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span>
+</span><span data-line="134"><span class="w">    </span><span class="p">.</span><span class="n">keep_checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="135"><span class="w">    </span><span class="p">.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="136"><span class="w">  </span><span class="p">};</span>
+</span><span data-line="137">
+</span><span data-line="138"><span class="w">  </span><span class="c1">// threshold: density contrast of a void, in (-1, 0)</span>
+</span><span data-line="139"><span class="w">  </span><span class="c1">// overlap_fraction: 0 (no overlap) to 1, of the smaller radius</span>
+</span><span data-line="140"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">;</span>
+</span><span data-line="141"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">;</span>
+</span><span data-line="142"><span class="w">  </span><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus_raw</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">,</span>
+</span><span data-line="143"><span class="w">    </span><span class="n">overlap_fraction</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
+</span><span data-line="144"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="145"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="146">
+</span><span data-line="147"><span class="w">  </span><span class="c1">// ---- output ----</span>
+</span><span data-line="148">
+</span><span data-line="149"><span class="w">  </span><span class="c1">// named values every format keeps: sif_catalogue_meta_real_set,</span>
+</span><span data-line="150"><span class="w">  </span><span class="c1">// _int_set and _string_set</span>
+</span><span data-line="151"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="152"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="153">
+</span><span data-line="154"><span class="w">  </span><span class="c1">// writers: sif_catalogue_write_ascii (sif/io/catalogue_io.h)</span>
+</span><span data-line="155"><span class="w">  </span><span class="c1">//   | sif_catalogue_write_hdf5 (sif/io/hdf5_io.h)</span>
+</span><span data-line="156"><span class="w">  </span><span class="c1">//   | sif_catalogue_write_fits (sif/io/fits_io.h)</span>
+</span><span data-line="157"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_write_ascii</span><span class="p">(</span><span class="s">"path/to/voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="158">
+</span><span data-line="159"><span class="nl">done</span><span class="p">:</span>
+</span><span data-line="160"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="161"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">mesh</span><span class="p">);</span>
+</span><span data-line="162"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">radii</span><span class="p">);</span>
+</span><span data-line="163"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">grid</span><span class="p">);</span>
+</span><span data-line="164"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span>
+</span><span data-line="165"><span class="w">  </span><span class="n">sif_system_finalise</span><span class="p">();</span>
+</span><span data-line="166"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="167"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>To build it against an installed <strong>sif</strong>, put this <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> next to it:</p>
@@ -630,70 +580,52 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </span><span data-line="47"><span class="w">  </span><span class="c1">-- threshold: density contrast of a void, in (-1, 0)</span>
 </span><span data-line="48"><span class="w">  </span><span class="nv">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mf">0.7</span><span class="p">,</span>
 </span><span data-line="49">
-</span><span data-line="50"><span class="w">  </span><span class="c1">-- instead of exodus_params, or under it: variant = "excursion-set"</span>
-</span><span data-line="51"><span class="w">  </span><span class="c1">-- | "lagrangian-excursion-set". exodus_params overrides it.</span>
-</span><span data-line="52"><span class="w">  </span><span class="c1">-- the values below are the defaults, which are "excursion-set"; the</span>
-</span><span data-line="53"><span class="w">  </span><span class="c1">-- other variant is</span>
-</span><span data-line="54"><span class="w">  </span><span class="c1">--   lagrangian-excursion-set: overlap_radius = "lagrangian"</span>
-</span><span data-line="55"><span class="w">  </span><span class="nv">exodus_params</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="56"><span class="w">    </span><span class="c1">-- seeds: "cells" (default): every cell below the threshold</span>
-</span><span data-line="57"><span class="w">    </span><span class="c1">--        | "minima": only the local minima of the smoothed field</span>
-</span><span data-line="58"><span class="w">    </span><span class="nv">seeds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cells"</span><span class="p">,</span>
-</span><span data-line="59"><span class="w">    </span><span class="c1">-- refine_centres: "none" (default): on the grid nodes</span>
-</span><span data-line="60"><span class="w">    </span><span class="c1">--        | "newton": between the nodes, one Newton step</span>
-</span><span data-line="61"><span class="w">    </span><span class="c1">--        | "hill": where the radius is largest; slow, unweighted only</span>
-</span><span data-line="62"><span class="w">    </span><span class="nv">refine_centres</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"none"</span><span class="p">,</span>
-</span><span data-line="63"><span class="w">    </span><span class="c1">-- overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius</span>
-</span><span data-line="64"><span class="w">    </span><span class="nv">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="65"><span class="w">    </span><span class="c1">-- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested</span>
-</span><span data-line="66"><span class="w">    </span><span class="nv">overlap_radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eulerian"</span><span class="p">,</span>
-</span><span data-line="67"><span class="w">    </span><span class="c1">-- overlap_rule: "refuse" (default): the candidate is refused</span>
-</span><span data-line="68"><span class="w">    </span><span class="c1">--        | "displace": a grown void removes smaller ones it overlaps</span>
-</span><span data-line="69"><span class="w">    </span><span class="c1">--        | "max-volume": keep the set with most volume; needs</span>
-</span><span data-line="70"><span class="w">    </span><span class="c1">--          seeds = "minima" and overlap_fraction = 0</span>
-</span><span data-line="71"><span class="w">    </span><span class="nv">overlap_rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"refuse"</span><span class="p">,</span>
-</span><span data-line="72"><span class="w">    </span><span class="c1">-- ordering: "legacy" (default) | "fast": for equal depths, quicker</span>
-</span><span data-line="73"><span class="w">    </span><span class="c1">--        | "radius": rescale the whole rung, accept largest first;</span>
-</span><span data-line="74"><span class="w">    </span><span class="c1">--          overlap_rule = "refuse" only</span>
-</span><span data-line="75"><span class="w">    </span><span class="nv">ordering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"legacy"</span><span class="p">,</span>
-</span><span data-line="76"><span class="w">    </span><span class="c1">-- deconvolution: "full" (default) | "aliasing" | "none": of the</span>
-</span><span data-line="77"><span class="w">    </span><span class="c1">--        assignment window</span>
-</span><span data-line="78"><span class="w">    </span><span class="nv">deconvolution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"full"</span><span class="p">,</span>
-</span><span data-line="79"><span class="w">  </span><span class="p">},</span>
-</span><span data-line="80"><span class="p">}</span>
-</span><span data-line="81">
-</span><span data-line="82"><span class="c1">-- voids to add to. format: "hdf5" | "ascii" | "fits"; an ASCII catalogue</span>
-</span><span data-line="83"><span class="c1">-- from elsewhere also takes columns, e.g. "* x y z * r"</span>
-</span><span data-line="84"><span class="c1">-- prior = { path = "path/to/large_voids.h5", format = "hdf5" }</span>
-</span><span data-line="85">
-</span><span data-line="86"><span class="c1">-- .h5 or .hdf5: HDF5; .fits: FITS; anything else: ASCII. or</span>
-</span><span data-line="87"><span class="c1">-- { path = ..., format = "hdf5" | "ascii" | "fits" }</span>
-</span><span data-line="88"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.txt"</span>
+</span><span data-line="50"><span class="w">  </span><span class="c1">-- variant = "excursion-set" | "lagrangian-excursion-set", and/or</span>
+</span><span data-line="51"><span class="w">  </span><span class="c1">-- exodus_params, which overrides it. below: the defaults, which are</span>
+</span><span data-line="52"><span class="w">  </span><span class="c1">-- "excursion-set"; every option and its values: guide/exodus</span>
+</span><span data-line="53"><span class="w">  </span><span class="nv">exodus_params</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="54"><span class="w">    </span><span class="nv">seeds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cells"</span><span class="p">,</span>
+</span><span data-line="55"><span class="w">    </span><span class="nv">refine_centres</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"none"</span><span class="p">,</span>
+</span><span data-line="56"><span class="w">    </span><span class="nv">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="57"><span class="w">    </span><span class="nv">overlap_radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eulerian"</span><span class="p">,</span>
+</span><span data-line="58"><span class="w">    </span><span class="nv">overlap_rule</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"refuse"</span><span class="p">,</span>
+</span><span data-line="59"><span class="w">    </span><span class="nv">ordering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"legacy"</span><span class="p">,</span>
+</span><span data-line="60"><span class="w">    </span><span class="nv">deconvolution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"full"</span><span class="p">,</span>
+</span><span data-line="61"><span class="w">  </span><span class="p">},</span>
+</span><span data-line="62"><span class="p">}</span>
+</span><span data-line="63">
+</span><span data-line="64"><span class="c1">-- voids to add to. format: "hdf5" | "ascii" | "fits"; an ASCII catalogue</span>
+</span><span data-line="65"><span class="c1">-- from elsewhere also takes columns, e.g. "* x y z * r"</span>
+</span><span data-line="66"><span class="c1">-- prior = { path = "path/to/large_voids.h5", format = "hdf5" }</span>
+</span><span data-line="67">
+</span><span data-line="68"><span class="c1">-- .h5 or .hdf5: HDF5; .fits: FITS; anything else: ASCII. or</span>
+</span><span data-line="69"><span class="c1">-- { path = ..., format = "hdf5" | "ascii" | "fits" }</span>
+</span><span data-line="70"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.txt"</span>
+</span><span data-line="71">
+</span><span data-line="72"><span class="nv">run</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="73"><span class="w">  </span><span class="c1">-- threads: "auto" (default) | a number</span>
+</span><span data-line="74"><span class="w">  </span><span class="nv">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
+</span><span data-line="75"><span class="w">  </span><span class="c1">-- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"</span>
+</span><span data-line="76"><span class="w">  </span><span class="c1">--        | "none"</span>
+</span><span data-line="77"><span class="w">  </span><span class="nv">log_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"info"</span><span class="p">,</span>
+</span><span data-line="78"><span class="w">  </span><span class="c1">-- tune_fft: true (default) | false: quicker to start, slower FFTs</span>
+</span><span data-line="79"><span class="w">  </span><span class="nv">tune_fft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span data-line="80"><span class="w">  </span><span class="c1">-- save_memory: false (default) | true: grid on disk, half the memory,</span>
+</span><span data-line="81"><span class="w">  </span><span class="c1">--        slower</span>
+</span><span data-line="82"><span class="w">  </span><span class="nv">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span data-line="83"><span class="w">  </span><span class="c1">-- checkpoint: default the output's path + ".ckpt", resumed if it exists |</span>
+</span><span data-line="84"><span class="w">  </span><span class="c1">--        another path | false: none</span>
+</span><span data-line="85"><span class="w">  </span><span class="c1">-- checkpoint = "path/to/voids.ckpt",</span>
+</span><span data-line="86"><span class="w">  </span><span class="c1">-- log_file: log to a file instead of the terminal, appending</span>
+</span><span data-line="87"><span class="w">  </span><span class="c1">-- log_file = "exodus.log",</span>
+</span><span data-line="88"><span class="p">}</span>
 </span><span data-line="89">
-</span><span data-line="90"><span class="nv">run</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="91"><span class="w">  </span><span class="c1">-- threads: "auto" (default) | a number</span>
-</span><span data-line="92"><span class="w">  </span><span class="nv">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
-</span><span data-line="93"><span class="w">  </span><span class="c1">-- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"</span>
-</span><span data-line="94"><span class="w">  </span><span class="c1">--        | "none"</span>
-</span><span data-line="95"><span class="w">  </span><span class="nv">log_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"info"</span><span class="p">,</span>
-</span><span data-line="96"><span class="w">  </span><span class="c1">-- tune_fft: true (default) | false: quicker to start, slower FFTs</span>
-</span><span data-line="97"><span class="w">  </span><span class="nv">tune_fft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span data-line="98"><span class="w">  </span><span class="c1">-- save_memory: false (default) | true: grid on disk, half the memory,</span>
-</span><span data-line="99"><span class="w">  </span><span class="c1">--        slower</span>
-</span><span data-line="100"><span class="w">  </span><span class="nv">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span data-line="101"><span class="w">  </span><span class="c1">-- checkpoint: default the output's path + ".ckpt", resumed if it exists |</span>
-</span><span data-line="102"><span class="w">  </span><span class="c1">--        another path | false: none</span>
-</span><span data-line="103"><span class="w">  </span><span class="c1">-- checkpoint = "path/to/voids.ckpt",</span>
-</span><span data-line="104"><span class="w">  </span><span class="c1">-- log_file: log to a file instead of the terminal, appending</span>
-</span><span data-line="105"><span class="w">  </span><span class="c1">-- log_file = "exodus.log",</span>
-</span><span data-line="106"><span class="p">}</span>
-</span><span data-line="107">
-</span><span data-line="108"><span class="c1">-- the library's settings, for this run only: scratch_directory,</span>
-</span><span data-line="109"><span class="c1">-- fft_wisdom_dir, fft_tuning_max_gib, cache_directory, grid_cache_enabled,</span>
-</span><span data-line="110"><span class="c1">-- cic_tile_particles</span>
-</span><span data-line="111"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="112"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
-</span><span data-line="113"><span class="p">}</span>
+</span><span data-line="90"><span class="c1">-- the library's settings, for this run only: scratch_directory,</span>
+</span><span data-line="91"><span class="c1">-- fft_wisdom_dir, fft_tuning_max_gib, cache_directory, grid_cache_enabled,</span>
+</span><span data-line="92"><span class="c1">-- cic_tile_particles</span>
+</span><span data-line="93"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="94"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
+</span><span data-line="95"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>Check it, then run it. <code class="docutils literal notranslate"><span class="pre">--check</span> <span class="pre">--deep</span></code> also reads the input:</p>
@@ -829,63 +761,48 @@ Python</label><div class="sd-tab-content docutils">
 </span><span data-line="115">
 </span><span data-line="116"><span class="c1"># ---- exodus ----</span>
 </span><span data-line="117">
-</span><span data-line="118"><span class="c1"># the values below are the defaults: the "excursion-set" variant of</span>
-</span><span data-line="119"><span class="c1"># pysif.finders.exodus_survey(). the other one on a survey is</span>
-</span><span data-line="120"><span class="c1">#   "lagrangian-excursion-set": overlap_radius="lagrangian"</span>
-</span><span data-line="121"><span class="c1">#</span>
-</span><span data-line="122"><span class="c1"># offset: from survey_box(); the voids come back in the catalogues' frame</span>
-</span><span data-line="123"><span class="c1"># threshold: density contrast of a void against the randoms, in (-1, 0)</span>
-</span><span data-line="124"><span class="c1">#</span>
-</span><span data-line="125"><span class="c1"># seeds: "cells" only, on a survey, for now</span>
-</span><span data-line="126"><span class="c1"># overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius</span>
-</span><span data-line="127"><span class="c1"># overlap_radius: "eulerian" (default) | "lagrangian": the radii tested</span>
-</span><span data-line="128"><span class="c1"># ordering: "legacy" (default) | "fast": for equal depths, quicker</span>
-</span><span data-line="129"><span class="c1"># deconvolution: "full" (default) | "aliasing" | "none": of the assignment</span>
-</span><span data-line="130"><span class="c1">#        window</span>
-</span><span data-line="131"><span class="c1"># consume_grid: False (default) | True: leave the grids smoothed</span>
-</span><span data-line="132"><span class="c1"># save_memory: False (default) | True: grids on disk, half the memory,</span>
-</span><span data-line="133"><span class="c1">#        slower. the files' directory:</span>
-</span><span data-line="134"><span class="c1">#        pysif.set_setting("scratch_directory", "path", persist=False)</span>
-</span><span data-line="135"><span class="c1"># checkpoint: a path, resumed if it exists | None (default): a new name at</span>
-</span><span data-line="136"><span class="c1">#        every run | False: no checkpoint</span>
-</span><span data-line="137"><span class="c1"># keep_checkpoint: False (default) | True: keep it after the run completes</span>
-</span><span data-line="138"><span class="c1"># prior: None (default) | a Catalogue of voids to add to, in comoving</span>
-</span><span data-line="139"><span class="c1">#        coordinates; one on the sky: prior.to_cartesian(**cosmology)</span>
-</span><span data-line="140"><span class="n">threshold</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.7</span>
-</span><span data-line="141"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">exodus_survey_raw</span><span class="p">(</span>
-</span><span data-line="142">    <span class="n">data_grid</span><span class="o">=</span><span class="n">data_grid</span><span class="p">,</span>
-</span><span data-line="143">    <span class="n">random_grid</span><span class="o">=</span><span class="n">random_grid</span><span class="p">,</span>
-</span><span data-line="144">    <span class="n">data_mesh</span><span class="o">=</span><span class="n">data_mesh</span><span class="p">,</span>
-</span><span data-line="145">    <span class="n">random_mesh</span><span class="o">=</span><span class="n">random_mesh</span><span class="p">,</span>
-</span><span data-line="146">    <span class="n">offset</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span>
-</span><span data-line="147">    <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="148">    <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
-</span><span data-line="149">    <span class="n">seeds</span><span class="o">=</span><span class="s2">"cells"</span><span class="p">,</span>
-</span><span data-line="150">    <span class="n">overlap_fraction</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
-</span><span data-line="151">    <span class="n">overlap_radius</span><span class="o">=</span><span class="s2">"eulerian"</span><span class="p">,</span>
-</span><span data-line="152">    <span class="n">ordering</span><span class="o">=</span><span class="s2">"legacy"</span><span class="p">,</span>
-</span><span data-line="153">    <span class="n">deconvolution</span><span class="o">=</span><span class="s2">"full"</span><span class="p">,</span>
-</span><span data-line="154">    <span class="n">consume_grid</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="155">    <span class="n">save_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="156">    <span class="n">checkpoint</span><span class="o">=</span><span class="s2">"path/to/voids.ckpt"</span><span class="p">,</span>
-</span><span data-line="157">    <span class="n">keep_checkpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-</span><span data-line="158">    <span class="n">prior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
-</span><span data-line="159"><span class="p">)</span>
-</span><span data-line="160">
-</span><span data-line="161">
-</span><span data-line="162"><span class="c1"># ---- output ----</span>
-</span><span data-line="163">
-</span><span data-line="164"><span class="c1"># optionally, the void centres back to ra, dec and redshift</span>
-</span><span data-line="165"><span class="n">catalogue</span><span class="o">.</span><span class="n">to_sky</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
-</span><span data-line="166">
-</span><span data-line="167"><span class="c1"># named values (int, float or str) that every format keeps</span>
-</span><span data-line="168"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="n">threshold</span><span class="p">)</span>
-</span><span data-line="169"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"omega_m"</span><span class="p">,</span> <span class="n">cosmology</span><span class="p">[</span><span class="s2">"omega_m"</span><span class="p">])</span>
-</span><span data-line="170">
-</span><span data-line="171"><span class="c1"># writers: write_catalogue_ascii | write_catalogue_hdf5 | write_catalogue_fits</span>
-</span><span data-line="172"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_fits</span><span class="p">(</span><span class="s2">"path/to/voids.fits"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="173">
-</span><span data-line="174"><span class="n">pysif</span><span class="o">.</span><span class="n">system_finalise</span><span class="p">()</span>
+</span><span data-line="118"><span class="c1"># the defaults, i.e. the "excursion-set" variant of</span>
+</span><span data-line="119"><span class="c1"># pysif.finders.exodus_survey(); options as in guide/exodus, with</span>
+</span><span data-line="120"><span class="c1"># seeds="cells" only on a survey, for now</span>
+</span><span data-line="121"><span class="c1"># offset: from survey_box(); the voids come back in the catalogues' frame</span>
+</span><span data-line="122"><span class="c1"># threshold: density contrast against the randoms, in (-1, 0)</span>
+</span><span data-line="123"><span class="c1"># consume_grid, save_memory, checkpoint: as for a box</span>
+</span><span data-line="124"><span class="c1"># prior: None | a Catalogue to add to, Cartesian (prior.to_cartesian(...))</span>
+</span><span data-line="125"><span class="n">threshold</span> <span class="o">=</span> <span class="o">-</span><span class="mf">0.7</span>
+</span><span data-line="126"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">exodus_survey_raw</span><span class="p">(</span>
+</span><span data-line="127">    <span class="n">data_grid</span><span class="o">=</span><span class="n">data_grid</span><span class="p">,</span>
+</span><span data-line="128">    <span class="n">random_grid</span><span class="o">=</span><span class="n">random_grid</span><span class="p">,</span>
+</span><span data-line="129">    <span class="n">data_mesh</span><span class="o">=</span><span class="n">data_mesh</span><span class="p">,</span>
+</span><span data-line="130">    <span class="n">random_mesh</span><span class="o">=</span><span class="n">random_mesh</span><span class="p">,</span>
+</span><span data-line="131">    <span class="n">offset</span><span class="o">=</span><span class="n">offset</span><span class="p">,</span>
+</span><span data-line="132">    <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
+</span><span data-line="133">    <span class="n">threshold</span><span class="o">=</span><span class="n">threshold</span><span class="p">,</span>
+</span><span data-line="134">    <span class="n">seeds</span><span class="o">=</span><span class="s2">"cells"</span><span class="p">,</span>
+</span><span data-line="135">    <span class="n">overlap_fraction</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span>
+</span><span data-line="136">    <span class="n">overlap_radius</span><span class="o">=</span><span class="s2">"eulerian"</span><span class="p">,</span>
+</span><span data-line="137">    <span class="n">ordering</span><span class="o">=</span><span class="s2">"legacy"</span><span class="p">,</span>
+</span><span data-line="138">    <span class="n">deconvolution</span><span class="o">=</span><span class="s2">"full"</span><span class="p">,</span>
+</span><span data-line="139">    <span class="n">consume_grid</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="140">    <span class="n">save_memory</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="141">    <span class="n">checkpoint</span><span class="o">=</span><span class="s2">"path/to/voids.ckpt"</span><span class="p">,</span>
+</span><span data-line="142">    <span class="n">keep_checkpoint</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+</span><span data-line="143">    <span class="n">prior</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+</span><span data-line="144"><span class="p">)</span>
+</span><span data-line="145">
+</span><span data-line="146">
+</span><span data-line="147"><span class="c1"># ---- output ----</span>
+</span><span data-line="148">
+</span><span data-line="149"><span class="c1"># optionally, the void centres back to ra, dec and redshift</span>
+</span><span data-line="150"><span class="n">catalogue</span><span class="o">.</span><span class="n">to_sky</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
+</span><span data-line="151">
+</span><span data-line="152"><span class="c1"># named values (int, float or str) that every format keeps</span>
+</span><span data-line="153"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="n">threshold</span><span class="p">)</span>
+</span><span data-line="154"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"omega_m"</span><span class="p">,</span> <span class="n">cosmology</span><span class="p">[</span><span class="s2">"omega_m"</span><span class="p">])</span>
+</span><span data-line="155">
+</span><span data-line="156"><span class="c1"># writers: write_catalogue_ascii | write_catalogue_hdf5 | write_catalogue_fits</span>
+</span><span data-line="157"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_fits</span><span class="p">(</span><span class="s2">"path/to/voids.fits"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="158">
+</span><span data-line="159"><span class="n">pysif</span><span class="o">.</span><span class="n">system_finalise</span><span class="p">()</span>
 </span></pre></div>
 </div>
 </div>
@@ -1026,69 +943,60 @@ C</label><div class="sd-tab-content docutils">
 </span><span data-line="132">
 </span><span data-line="133"><span class="w">  </span><span class="c1">// ---- exodus ----</span>
 </span><span data-line="134">
-</span><span data-line="135"><span class="w">  </span><span class="c1">// the values below are the defaults: SIF_EXODUS_EXCURSION_SET of</span>
-</span><span data-line="136"><span class="w">  </span><span class="c1">// sif_finder_exodus_survey(). the other variant on a survey,</span>
-</span><span data-line="137"><span class="w">  </span><span class="c1">// lagrangian-excursion-set, adds SIF_FINDER_LAGRANGIAN_OVERLAP</span>
-</span><span data-line="138"><span class="w">  </span><span class="c1">//</span>
-</span><span data-line="139"><span class="w">  </span><span class="c1">// options are flags SIF_FINDER_*, joined with |. on a survey:</span>
-</span><span data-line="140"><span class="w">  </span><span class="c1">//   SEEDS_CELLS only, for now</span>
-</span><span data-line="141"><span class="w">  </span><span class="c1">//   LAGRANGIAN_OVERLAP: test overlaps on Lagrangian, not measured, radii</span>
-</span><span data-line="142"><span class="w">  </span><span class="c1">//   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker</span>
-</span><span data-line="143"><span class="w">  </span><span class="c1">//   deconvolution of the assignment window: full (default)</span>
-</span><span data-line="144"><span class="w">  </span><span class="c1">//     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)</span>
-</span><span data-line="145"><span class="w">  </span><span class="c1">//   CONSUME_GRID: leave the grids smoothed</span>
-</span><span data-line="146"><span class="w">  </span><span class="c1">//   NO_CHECKPOINT: write none</span>
-</span><span data-line="147"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_FINDER_SEEDS_CELLS</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_ORDER_LEGACY</span><span class="w"> </span><span class="o">|</span>
-</span><span data-line="148"><span class="w">                             </span><span class="n">SIF_FINDER_CONSUME_GRID</span><span class="p">;</span>
-</span><span data-line="149">
-</span><span data-line="150"><span class="w">  </span><span class="c1">// checkpoint: a path, resumed if it exists | NULL: a new name every run</span>
-</span><span data-line="151"><span class="w">  </span><span class="c1">// prior: NULL | voids to add to, in comoving coordinates</span>
-</span><span data-line="152"><span class="w">  </span><span class="c1">// keep_checkpoint: 1 keeps it after the run completes</span>
-</span><span data-line="153"><span class="w">  </span><span class="c1">// save_memory: 1 keeps the grids on disk: half the memory, slower</span>
-</span><span data-line="154"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="155"><span class="w">    </span><span class="p">.</span><span class="n">checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"path/to/voids.ckpt"</span><span class="p">,</span>
-</span><span data-line="156"><span class="w">    </span><span class="p">.</span><span class="n">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span>
-</span><span data-line="157"><span class="w">    </span><span class="p">.</span><span class="n">keep_checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="158"><span class="w">    </span><span class="p">.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="159"><span class="w">  </span><span class="p">};</span>
-</span><span data-line="160">
-</span><span data-line="161"><span class="w">  </span><span class="c1">// the offset: the voids come back in the catalogues' frame</span>
-</span><span data-line="162"><span class="w">  </span><span class="c1">// threshold: density contrast of a void against the randoms, in (-1, 0)</span>
-</span><span data-line="163"><span class="w">  </span><span class="c1">// overlap_fraction: 0 (no overlap) to 1, of the smaller radius</span>
-</span><span data-line="164"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">;</span>
-</span><span data-line="165"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">;</span>
-</span><span data-line="166"><span class="w">  </span><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus_survey_raw</span><span class="p">(</span><span class="n">data_grid</span><span class="p">,</span><span class="w"> </span><span class="n">random_grid</span><span class="p">,</span><span class="w"> </span><span class="n">data_mesh</span><span class="p">,</span>
-</span><span data-line="167"><span class="w">    </span><span class="n">random_mesh</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">,</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">,</span>
-</span><span data-line="168"><span class="w">    </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
-</span><span data-line="169"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="170"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="171">
-</span><span data-line="172"><span class="w">  </span><span class="c1">// ---- output ----</span>
-</span><span data-line="173">
-</span><span data-line="174"><span class="w">  </span><span class="c1">// optionally, the void centres back to ra, dec and redshift</span>
-</span><span data-line="175"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_to_sky</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="176"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="177">
-</span><span data-line="178"><span class="w">  </span><span class="c1">// named values every format keeps, then the catalogue</span>
-</span><span data-line="179"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">);</span>
-</span><span data-line="180"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="181"><span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="o">=</span>
-</span><span data-line="182"><span class="w">      </span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"omega_m"</span><span class="p">,</span><span class="w"> </span><span class="n">cosmology</span><span class="p">.</span><span class="n">omega_m</span><span class="p">);</span>
-</span><span data-line="183"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="184"><span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_write_fits</span><span class="p">(</span><span class="s">"path/to/voids.fits"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="185">
-</span><span data-line="186"><span class="nl">done</span><span class="p">:</span>
-</span><span data-line="187"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="188"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">random_mesh</span><span class="p">);</span>
-</span><span data-line="189"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">data_mesh</span><span class="p">);</span>
-</span><span data-line="190"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">random_grid</span><span class="p">);</span>
-</span><span data-line="191"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">data_grid</span><span class="p">);</span>
-</span><span data-line="192"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">radii</span><span class="p">);</span>
-</span><span data-line="193"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">randoms</span><span class="p">);</span>
-</span><span data-line="194"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
-</span><span data-line="195"><span class="w">  </span><span class="n">sif_system_finalise</span><span class="p">();</span>
-</span><span data-line="196"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</span><span data-line="197"><span class="p">}</span>
+</span><span data-line="135"><span class="w">  </span><span class="c1">// the defaults, i.e. SIF_EXODUS_EXCURSION_SET of sif_finder_exodus_survey().</span>
+</span><span data-line="136"><span class="w">  </span><span class="c1">// flags as for a box; on a survey: SEEDS_CELLS only, no REFINE_*,</span>
+</span><span data-line="137"><span class="w">  </span><span class="c1">// OVERLAP_REFUSE only, ORDER_LEGACY | ORDER_FAST</span>
+</span><span data-line="138"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">options</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_FINDER_SEEDS_CELLS</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_FINDER_ORDER_LEGACY</span><span class="w"> </span><span class="o">|</span>
+</span><span data-line="139"><span class="w">                             </span><span class="n">SIF_FINDER_CONSUME_GRID</span><span class="p">;</span>
+</span><span data-line="140">
+</span><span data-line="141"><span class="w">  </span><span class="c1">// checkpoint: a path, resumed if it exists | NULL: a new name every run</span>
+</span><span data-line="142"><span class="w">  </span><span class="c1">// prior: NULL | voids to add to, in comoving coordinates</span>
+</span><span data-line="143"><span class="w">  </span><span class="c1">// keep_checkpoint: 1 keeps it after the run completes</span>
+</span><span data-line="144"><span class="w">  </span><span class="c1">// save_memory: 1 keeps the grids on disk: half the memory, slower</span>
+</span><span data-line="145"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="146"><span class="w">    </span><span class="p">.</span><span class="n">checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"path/to/voids.ckpt"</span><span class="p">,</span>
+</span><span data-line="147"><span class="w">    </span><span class="p">.</span><span class="n">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span>
+</span><span data-line="148"><span class="w">    </span><span class="p">.</span><span class="n">keep_checkpoint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="149"><span class="w">    </span><span class="p">.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="150"><span class="w">  </span><span class="p">};</span>
+</span><span data-line="151">
+</span><span data-line="152"><span class="w">  </span><span class="c1">// the offset: the voids come back in the catalogues' frame</span>
+</span><span data-line="153"><span class="w">  </span><span class="c1">// threshold: density contrast of a void against the randoms, in (-1, 0)</span>
+</span><span data-line="154"><span class="w">  </span><span class="c1">// overlap_fraction: 0 (no overlap) to 1, of the smaller radius</span>
+</span><span data-line="155"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">;</span>
+</span><span data-line="156"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">;</span>
+</span><span data-line="157"><span class="w">  </span><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus_survey_raw</span><span class="p">(</span><span class="n">data_grid</span><span class="p">,</span><span class="w"> </span><span class="n">random_grid</span><span class="p">,</span><span class="w"> </span><span class="n">data_mesh</span><span class="p">,</span>
+</span><span data-line="158"><span class="w">    </span><span class="n">random_mesh</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">,</span><span class="w"> </span><span class="n">overlap_fraction</span><span class="p">,</span><span class="w"> </span><span class="n">options</span><span class="p">,</span>
+</span><span data-line="159"><span class="w">    </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
+</span><span data-line="160"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="161"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="162">
+</span><span data-line="163"><span class="w">  </span><span class="c1">// ---- output ----</span>
+</span><span data-line="164">
+</span><span data-line="165"><span class="w">  </span><span class="c1">// optionally, the void centres back to ra, dec and redshift</span>
+</span><span data-line="166"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_to_sky</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="167"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="168">
+</span><span data-line="169"><span class="w">  </span><span class="c1">// named values every format keeps, then the catalogue</span>
+</span><span data-line="170"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="n">threshold</span><span class="p">);</span>
+</span><span data-line="171"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="172"><span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="173"><span class="w">      </span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"omega_m"</span><span class="p">,</span><span class="w"> </span><span class="n">cosmology</span><span class="p">.</span><span class="n">omega_m</span><span class="p">);</span>
+</span><span data-line="174"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="175"><span class="w">    </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_write_fits</span><span class="p">(</span><span class="s">"path/to/voids.fits"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="176">
+</span><span data-line="177"><span class="nl">done</span><span class="p">:</span>
+</span><span data-line="178"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="179"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">random_mesh</span><span class="p">);</span>
+</span><span data-line="180"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">data_mesh</span><span class="p">);</span>
+</span><span data-line="181"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">random_grid</span><span class="p">);</span>
+</span><span data-line="182"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">data_grid</span><span class="p">);</span>
+</span><span data-line="183"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">radii</span><span class="p">);</span>
+</span><span data-line="184"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">randoms</span><span class="p">);</span>
+</span><span data-line="185"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
+</span><span data-line="186"><span class="w">  </span><span class="n">sif_system_finalise</span><span class="p">();</span>
+</span><span data-line="187"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="188"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>It builds with the same <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> as the simulation example.</p>
@@ -1159,51 +1067,44 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </span><span data-line="61"><span class="w">  </span><span class="c1">-- threshold: density contrast of a void against the randoms, in (-1, 0)</span>
 </span><span data-line="62"><span class="w">  </span><span class="nv">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mf">0.7</span><span class="p">,</span>
 </span><span data-line="63">
-</span><span data-line="64"><span class="w">  </span><span class="c1">-- instead of exodus_params, or under it: variant = "excursion-set"</span>
-</span><span data-line="65"><span class="w">  </span><span class="c1">-- | "lagrangian-excursion-set". exodus_params overrides it. the values below</span>
-</span><span data-line="66"><span class="w">  </span><span class="c1">-- are the defaults, which are "excursion-set"; "lagrangian-excursion-set" is</span>
-</span><span data-line="67"><span class="w">  </span><span class="c1">-- overlap_radius = "lagrangian"</span>
-</span><span data-line="68"><span class="w">  </span><span class="nv">exodus_params</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="69"><span class="w">    </span><span class="c1">-- seeds: "cells" only, on a survey, for now</span>
-</span><span data-line="70"><span class="w">    </span><span class="nv">seeds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cells"</span><span class="p">,</span>
-</span><span data-line="71"><span class="w">    </span><span class="c1">-- overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius</span>
-</span><span data-line="72"><span class="w">    </span><span class="nv">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
-</span><span data-line="73"><span class="w">    </span><span class="c1">-- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested</span>
-</span><span data-line="74"><span class="w">    </span><span class="nv">overlap_radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eulerian"</span><span class="p">,</span>
-</span><span data-line="75"><span class="w">    </span><span class="c1">-- ordering: "legacy" (default) | "fast": for equal depths, quicker</span>
-</span><span data-line="76"><span class="w">    </span><span class="nv">ordering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"legacy"</span><span class="p">,</span>
-</span><span data-line="77"><span class="w">    </span><span class="c1">-- deconvolution: "full" (default) | "aliasing" | "none"</span>
-</span><span data-line="78"><span class="w">    </span><span class="nv">deconvolution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"full"</span><span class="p">,</span>
-</span><span data-line="79"><span class="w">  </span><span class="p">},</span>
-</span><span data-line="80"><span class="p">}</span>
-</span><span data-line="81">
-</span><span data-line="82"><span class="c1">-- voids to add to, e.g. from an earlier run</span>
-</span><span data-line="83"><span class="c1">-- prior = { path = "path/to/large_voids.fits", format = "fits" }</span>
-</span><span data-line="84">
-</span><span data-line="85"><span class="c1">-- .h5 or .hdf5: HDF5; .fits: FITS; anything else: ASCII</span>
-</span><span data-line="86"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.fits"</span>
-</span><span data-line="87">
-</span><span data-line="88"><span class="nv">run</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="89"><span class="w">  </span><span class="c1">-- threads: "auto" (default) | a number</span>
-</span><span data-line="90"><span class="w">  </span><span class="nv">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
-</span><span data-line="91"><span class="w">  </span><span class="c1">-- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"</span>
-</span><span data-line="92"><span class="w">  </span><span class="c1">--        | "none"</span>
-</span><span data-line="93"><span class="w">  </span><span class="nv">log_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"info"</span><span class="p">,</span>
-</span><span data-line="94"><span class="w">  </span><span class="c1">-- tune_fft: true (default) | false: quicker to start, slower FFTs</span>
-</span><span data-line="95"><span class="w">  </span><span class="nv">tune_fft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
-</span><span data-line="96"><span class="w">  </span><span class="c1">-- save_memory: false (default) | true: grids on disk, half the memory,</span>
-</span><span data-line="97"><span class="w">  </span><span class="c1">--        slower</span>
-</span><span data-line="98"><span class="w">  </span><span class="nv">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
-</span><span data-line="99"><span class="w">  </span><span class="c1">-- checkpoint: default the output's path + ".ckpt", resumed if it exists |</span>
-</span><span data-line="100"><span class="w">  </span><span class="c1">--        another path | false: none</span>
-</span><span data-line="101"><span class="w">  </span><span class="c1">-- checkpoint = "path/to/voids.ckpt",</span>
-</span><span data-line="102"><span class="w">  </span><span class="c1">-- log_file: log to a file instead of the terminal, appending</span>
-</span><span data-line="103"><span class="w">  </span><span class="c1">-- log_file = "exodus.log",</span>
-</span><span data-line="104"><span class="p">}</span>
-</span><span data-line="105">
-</span><span data-line="106"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="107"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
-</span><span data-line="108"><span class="p">}</span>
+</span><span data-line="64"><span class="w">  </span><span class="c1">-- variant and/or exodus_params, as for a box; on a survey</span>
+</span><span data-line="65"><span class="w">  </span><span class="c1">-- seeds = "cells" only, and no refine_centres or overlap_rule, for now</span>
+</span><span data-line="66"><span class="w">  </span><span class="nv">exodus_params</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="67"><span class="w">    </span><span class="nv">seeds</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"cells"</span><span class="p">,</span>
+</span><span data-line="68"><span class="w">    </span><span class="nv">overlap_fraction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span data-line="69"><span class="w">    </span><span class="nv">overlap_radius</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"eulerian"</span><span class="p">,</span>
+</span><span data-line="70"><span class="w">    </span><span class="nv">ordering</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"legacy"</span><span class="p">,</span>
+</span><span data-line="71"><span class="w">    </span><span class="nv">deconvolution</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"full"</span><span class="p">,</span>
+</span><span data-line="72"><span class="w">  </span><span class="p">},</span>
+</span><span data-line="73"><span class="p">}</span>
+</span><span data-line="74">
+</span><span data-line="75"><span class="c1">-- voids to add to, e.g. from an earlier run</span>
+</span><span data-line="76"><span class="c1">-- prior = { path = "path/to/large_voids.fits", format = "fits" }</span>
+</span><span data-line="77">
+</span><span data-line="78"><span class="c1">-- .h5 or .hdf5: HDF5; .fits: FITS; anything else: ASCII</span>
+</span><span data-line="79"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.fits"</span>
+</span><span data-line="80">
+</span><span data-line="81"><span class="nv">run</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="82"><span class="w">  </span><span class="c1">-- threads: "auto" (default) | a number</span>
+</span><span data-line="83"><span class="w">  </span><span class="nv">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="p">,</span>
+</span><span data-line="84"><span class="w">  </span><span class="c1">-- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"</span>
+</span><span data-line="85"><span class="w">  </span><span class="c1">--        | "none"</span>
+</span><span data-line="86"><span class="w">  </span><span class="nv">log_level</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"info"</span><span class="p">,</span>
+</span><span data-line="87"><span class="w">  </span><span class="c1">-- tune_fft: true (default) | false: quicker to start, slower FFTs</span>
+</span><span data-line="88"><span class="w">  </span><span class="nv">tune_fft</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">,</span>
+</span><span data-line="89"><span class="w">  </span><span class="c1">-- save_memory: false (default) | true: grids on disk, half the memory,</span>
+</span><span data-line="90"><span class="w">  </span><span class="c1">--        slower</span>
+</span><span data-line="91"><span class="w">  </span><span class="nv">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+</span><span data-line="92"><span class="w">  </span><span class="c1">-- checkpoint: default the output's path + ".ckpt", resumed if it exists |</span>
+</span><span data-line="93"><span class="w">  </span><span class="c1">--        another path | false: none</span>
+</span><span data-line="94"><span class="w">  </span><span class="c1">-- checkpoint = "path/to/voids.ckpt",</span>
+</span><span data-line="95"><span class="w">  </span><span class="c1">-- log_file: log to a file instead of the terminal, appending</span>
+</span><span data-line="96"><span class="w">  </span><span class="c1">-- log_file = "exodus.log",</span>
+</span><span data-line="97"><span class="p">}</span>
+</span><span data-line="98">
+</span><span data-line="99"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="100"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
+</span><span data-line="101"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>Check it, then run it:</p>

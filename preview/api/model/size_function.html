@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../../">
+<html lang="en" data-accent-color="orange" data-content_root="../../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>size_function.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="variance_kernel.h" href="variance_kernel.html" /><link rel="prev" title="excursion_set.h" href="excursion_set.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -164,10 +165,12 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.SIF_MODEL_SIZE_FUNCTION_H"><code class="docutils literal notranslate"><span class="pre">SIF_MODEL_SIZE_FUNCTION_H</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_spherical_map_nonlinear"><code class="docutils literal notranslate"><span class="pre">sif_spherical_map_nonlinear()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_spherical_map_linear"><code class="docutils literal notranslate"><span class="pre">sif_spherical_map_linear()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_vsf_montecarlo_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_montecarlo_t</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_svdw"><code class="docutils literal notranslate"><span class="pre">sif_size_function_svdw()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_svdw_walk"><code class="docutils literal notranslate"><span class="pre">sif_size_function_svdw_walk()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_vdn"><code class="docutils literal notranslate"><span class="pre">sif_size_function_vdn()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_vdn_walk"><code class="docutils literal notranslate"><span class="pre">sif_size_function_vdn_walk()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_evm"><code class="docutils literal notranslate"><span class="pre">sif_size_function_evm()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_evm_kernel"><code class="docutils literal notranslate"><span class="pre">sif_size_function_evm_kernel()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_evm_walk"><code class="docutils literal notranslate"><span class="pre">sif_size_function_evm_walk()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -259,63 +262,122 @@ SIF_SPHERICAL_LCDM</p></li>
 </dl>
 </dd></dl>
 
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_vsf_montecarlo_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></span><a class="headerlink" href="#c.sif_vsf_montecarlo_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Monte Carlo settings of the multiplicity function. Required with
+SIF_VSF_MULT_MONTECARLO, ignored otherwise.</p>
+</dd></dl>
+
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_svdw">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_svdw</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_svdw" title="Link to this definition">#</a><br /></dt>
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_svdw</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_svdw" title="Link to this definition">#</a><br /></dt>
 <dd><p>Sheth &amp; van de Weygaert void size function.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
 <li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
-<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
-<li><p><strong>radii</strong> – Eulerian void radii, positive</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2 (4 with
+SIF_VSF_MULT_EMULATOR)</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, strictly increasing</p></li>
 <li><p><strong>n_radii</strong> – Number of radii</p></li>
 <li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0)</p></li>
 <li><p><strong>delta_c</strong> – Collapse barrier, positive</p></li>
 <li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
 SIF_SPHERICAL_LCDM</p></li>
-<li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR, combined with
-SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or SIF_SPHERICAL_LCDM</p></li>
+<li><p><strong>mc</strong> – Monte Carlo settings; read only under SIF_VSF_MULT_MONTECARLO</p></li>
+<li><p><strong>opt</strong> – SIF_VSF_MULT_ANALYTIC (default), SIF_VSF_MULT_MONTECARLO or
+SIF_VSF_MULT_EMULATOR, combined with SIF_VSF_BIN_LN (default) or
+SIF_VSF_BIN_LINEAR and SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or
+SIF_SPHERICAL_LCDM</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Size function with n_bins = n_radii, released with
 sif_size_function_free, or NULL on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_svdw_walk">
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_svdw_walk</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_walk_t" title="sif_walk_t"><span class="n"><span class="pre">sif_walk_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">walk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_svdw_walk" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sheth &amp; van de Weygaert void size function from a prebuilt walk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>walk</strong> – Walk from sif_walk_pk, top-hat window; not modified</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, strictly increasing</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0)</p></li>
+<li><p><strong>delta_c</strong> – Collapse barrier, positive</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
+SIF_SPHERICAL_LCDM</p></li>
+<li><p><strong>mc</strong> – As sif_size_function_svdw</p></li>
+<li><p><strong>opt</strong> – As sif_size_function_svdw</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>As sif_size_function_svdw.</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_vdn">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_vdn</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_vdn" title="Link to this definition">#</a><br /></dt>
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_vdn</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_vdn" title="Link to this definition">#</a><br /></dt>
 <dd><p>Volume-conserving (Vdn) void size function.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
 <li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
-<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
-<li><p><strong>radii</strong> – Eulerian void radii, positive</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2 (4 with
+SIF_VSF_MULT_EMULATOR)</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, strictly increasing</p></li>
 <li><p><strong>n_radii</strong> – Number of radii</p></li>
 <li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0)</p></li>
 <li><p><strong>delta_c</strong> – Collapse barrier, positive</p></li>
 <li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
 SIF_SPHERICAL_LCDM</p></li>
-<li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR, combined with
-SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or SIF_SPHERICAL_LCDM</p></li>
+<li><p><strong>mc</strong> – Monte Carlo settings; read only under SIF_VSF_MULT_MONTECARLO</p></li>
+<li><p><strong>opt</strong> – As sif_size_function_svdw</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Size function with n_bins = n_radii, released with
-sif_size_function_free, or NULL on invalid input.</p>
+<dd class="field-even"><p>As sif_size_function_svdw.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_vdn_walk">
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_vdn_walk</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_walk_t" title="sif_walk_t"><span class="n"><span class="pre">sif_walk_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">walk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_c</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_vdn_walk" title="Link to this definition">#</a><br /></dt>
+<dd><p>Volume-conserving (Vdn) void size function from a prebuilt walk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>walk</strong> – Walk from sif_walk_pk, top-hat window; not modified</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, strictly increasing</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0)</p></li>
+<li><p><strong>delta_c</strong> – Collapse barrier, positive</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
+SIF_SPHERICAL_LCDM</p></li>
+<li><p><strong>mc</strong> – As sif_size_function_svdw</p></li>
+<li><p><strong>opt</strong> – As sif_size_function_svdw</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>As sif_size_function_svdw.</p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_evm">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_evm</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">h</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_evm" title="Link to this definition">#</a><br /></dt>
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_evm</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">h</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_evm" title="Link to this definition">#</a><br /></dt>
 <dd><p>EVM void size function.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -329,7 +391,9 @@ sif_size_function_free, or NULL on invalid input.</p>
 <li><p><strong>h</strong> – Hubble parameter, H0 / (100 km/s/Mpc)</p></li>
 <li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
 SIF_SPHERICAL_LCDM</p></li>
-<li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR, combined with
+<li><p><strong>mc</strong> – Monte Carlo settings; read only under SIF_VSF_MULT_MONTECARLO</p></li>
+<li><p><strong>opt</strong> – SIF_VSF_MULT_EMULATOR (default) or SIF_VSF_MULT_MONTECARLO,
+combined with SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR and
 SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or SIF_SPHERICAL_LCDM</p></li>
 </ul>
 </dd>
@@ -341,32 +405,8 @@ sif_size_function_free, or NULL on invalid input.</p>
 </dd></dl>
 
 <dl class="c function">
-<dt class="sig sig-object c" id="c.sif_size_function_evm_kernel">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_evm_kernel</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_variance_kernel_t" title="sif_variance_kernel_t"><span class="n"><span class="pre">sif_variance_kernel_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">kernel</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">h</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_evm_kernel" title="Link to this definition">#</a><br /></dt>
-<dd><p>EVM void size function from a prebuilt variance kernel.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>kernel</strong> – Variance kernel with a top-hat window; not modified</p></li>
-<li><p><strong>pk</strong> – Linear power spectrum at kernel-&gt;k, kernel-&gt;n_k values</p></li>
-<li><p><strong>radii</strong> – Eulerian void radii, positive, strictly increasing</p></li>
-<li><p><strong>n_radii</strong> – Number of radii</p></li>
-<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0)</p></li>
-<li><p><strong>h</strong> – Hubble parameter, H0 / (100 km/s/Mpc)</p></li>
-<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
-SIF_SPHERICAL_LCDM</p></li>
-<li><p><strong>opt</strong> – As sif_size_function_evm</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>As sif_size_function_evm.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_evm_walk">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_evm_walk</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_walk_t" title="sif_walk_t"><span class="n"><span class="pre">sif_walk_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">walk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">h</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_evm_walk" title="Link to this definition">#</a><br /></dt>
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_evm_walk</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_walk_t" title="sif_walk_t"><span class="n"><span class="pre">sif_walk_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">walk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_nl</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">h</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">omega_m</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_vsf_montecarlo_t" title="sif_vsf_montecarlo_t"><span class="n"><span class="pre">sif_vsf_montecarlo_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mc</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_evm_walk" title="Link to this definition">#</a><br /></dt>
 <dd><p>EVM void size function from a prebuilt walk.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -378,6 +418,7 @@ SIF_SPHERICAL_LCDM</p></li>
 <li><p><strong>h</strong> – Hubble parameter, H0 / (100 km/s/Mpc)</p></li>
 <li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; read only under
 SIF_SPHERICAL_LCDM</p></li>
+<li><p><strong>mc</strong> – As sif_size_function_evm</p></li>
 <li><p><strong>opt</strong> – As sif_size_function_evm</p></li>
 </ul>
 </dd>

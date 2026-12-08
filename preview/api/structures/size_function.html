@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../../">
+<html lang="en" data-accent-color="orange" data-content_root="../../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>size_function.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="tessellation.h" href="tessellation.html" /><link rel="prev" title="grid.h" href="grid.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -162,6 +163,13 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#c.SIF_STRUCTURES_SIZE_FUNCTION_H"><code class="docutils literal notranslate"><span class="pre">SIF_STRUCTURES_SIZE_FUNCTION_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emu_domain_t"><code class="docutils literal notranslate"><span class="pre">sif_emu_domain_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_emu_domain_t.in_domain"><code class="docutils literal notranslate"><span class="pre">in_domain</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emu_domain_t.n_bins_outside"><code class="docutils literal notranslate"><span class="pre">n_bins_outside</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emu_domain_t.nu_origin"><code class="docutils literal notranslate"><span class="pre">nu_origin</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emu_domain_t.expected_error"><code class="docutils literal notranslate"><span class="pre">expected_error</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#c.sif_size_function_t"><code class="docutils literal notranslate"><span class="pre">sif_size_function_t</span></code></a><ul>
 <li><a class="reference internal" href="#c.sif_size_function_t.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.r_min"><code class="docutils literal notranslate"><span class="pre">r_min</span></code></a></li>
@@ -171,6 +179,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_size_function_t.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.vsf"><code class="docutils literal notranslate"><span class="pre">vsf</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.err"><code class="docutils literal notranslate"><span class="pre">err</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.has_domain"><code class="docutils literal notranslate"><span class="pre">has_domain</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#c.sif_interval_t"><code class="docutils literal notranslate"><span class="pre">sif_interval_t</span></code></a></li>
@@ -229,6 +239,41 @@ or modelled.</p>
 </dd></dl>
 
 <dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_emu_domain_t</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Domain report of the excursion-peak emulator.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t.in_domain">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">in_domain</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.in_domain" title="Link to this definition">#</a><br /></dt>
+<dd><p>Non-zero if the call was inside the trained domain.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t.n_bins_outside">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_bins_outside</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.n_bins_outside" title="Link to this definition">#</a><br /></dt>
+<dd><p>Bins with an input outside the trained range.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t.nu_origin">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">nu_origin</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.nu_origin" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>B / sigma at the largest radius, and the fraction of walks already above</dt><dd><ul class="simple">
+<li><p>the barrier there.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t.expected_error">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">expected_error</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.expected_error" title="Link to this definition">#</a><br /></dt>
+<dd><p>Expected relative error.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c struct">
 <dt class="sig sig-object c" id="c.sif_size_function_t">
 <span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_t</span></span></span><a class="headerlink" href="#c.sif_size_function_t" title="Link to this definition">#</a><br /></dt>
 <dd><p>Void size function. Released with sif_size_function_free.</p>
@@ -278,6 +323,18 @@ or modelled.</p>
 <dt class="sig sig-object c" id="c.sif_size_function_t.err">
 <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">err</span></span></span><a class="headerlink" href="#c.sif_size_function_t.err" title="Link to this definition">#</a><br /></dt>
 <dd><p>Poisson error of #vsf; zero for a model.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.has_domain">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">has_domain</span></span></span><a class="headerlink" href="#c.sif_size_function_t.has_domain" title="Link to this definition">#</a><br /></dt>
+<dd><p>Non-zero for a model whose multiplicity came from the emulator.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.domain">
+<a class="reference internal" href="#c.sif_emu_domain_t" title="sif_emu_domain_t"><span class="n"><span class="pre">sif_emu_domain_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">domain</span></span></span><a class="headerlink" href="#c.sif_size_function_t.domain" title="Link to this definition">#</a><br /></dt>
+<dd><p>The emulator’s domain report, when #has_domain.</p>
 </dd></dl>
 
 </dd></dl>

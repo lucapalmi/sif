@@ -1,105 +1,74 @@
 # Installation
 
-:::::{tab-set}
-
-::::{tab-item} Stable release
-You can install the latest stable release with pip
+## From PyPI
 
 ```shell
 pip install pysif
 ```
-The library is configured with HDF5 and FITS support.
 
-:::: 
+The wheels include HDF5 and FITS support.
 
-::::{tab-item} Development
-First, clone the repository and move into it
+## From source
 
 ```shell
 git clone https://github.com/lucapalmi/sif.git
 cd sif
 ```
 
-:::{note}
-The library requires OpenMP. If you are on macOS, make sure to use a compiler that supports it (e.g. LLVM-Clang or GCC) or install the libomp runtime (`brew install libomp`)
-:::
+### Dependencies
 
-# Dependencies
+| Needed | Optional |
+|---|---|
+| a C compiler with OpenMP, `cmake`, `fftw3` | `hdf5` (serial), `cfitsio` |
 
-The library has few, non-vendored dependencies that should be available on your system
-
-1. `cmake`
-2. `fftw3`
-3. `hdf5` (optional)
-4. `cfitsio` (optional)
-
-You can install them with any package manager,
 ```shell
 # macOS
-brew install cmake fftw hdf5
+brew install cmake fftw hdf5 cfitsio libomp
 
 # Ubuntu / Debian
-sudo apt install build-essential cmake libfftw3-dev libhdf5-dev
+sudo apt install build-essential cmake libfftw3-dev libhdf5-dev libcfitsio-dev
 ```
 
-:::{admonition} HPC cluster usage
-:class: tip
-If you are on an HPC cluster, make sure to load the module files for the dependencies and the compiler.
-:::
+On macOS, Apple's clang needs `libomp`; LLVM clang or GCC have OpenMP built in.
+On a cluster, load the compiler and library modules first.
 
-# C library
+### C library and programs
 
-The library is compiled through CMake. These are the available options
-
-- **SIF_FFTW_THREADING:** set the FFTW multi-threading backend to use, either the OpenMP runtime or the pthreads runtime. By default, the backend is set to OpenMP. If you use LLVM-clang (`brew install llvm`) on macOS, the FFTW OpenMP runtime may cause crashes and/or wrong results (unless properly configured); in this scenario, it is suggested to use the pthreads runtime with `-DSIF_FFTW_THREADING=threads`. Options **(omp|threads)**, default **omp**.
-
-- **SIF_HDF5_SUPPORT:** activates the [HDF5](https://support.hdfgroup.org/documentation/hdf5/latest/_intro_h_d_f5.html) integration. By default, HDF5 is used only if it's available as a CMake package and is a serial build (no MPI). Options **(AUTO|ON|OFF)**, default **AUTO**.
-
-- **SIF_FITS_SUPPORT:** activates the FITS format integration through [cfitsio](https://heasarc.gsfc.nasa.gov/fitsio/). It is found through pkg-config when available; if it is installed somewhere pkg-config does not know about (common on clusters), pass its install prefix with `-DCFITSIO_ROOT=/path/to/cfitsio` or set the `CFITSIO_ROOT` environment variable. Options **(AUTO|ON|OFF)**, default **AUTO**.
-
-- **SIF_NATIVE_ARCH:** activates the `-march=native` compile flag in Release builds. If the compiled binary is going to be used on machines with different architectures, this option should be turned off. Options **(ON|OFF)**, default **ON**.
-
-- **SIF_BUILD_PROGRAMS:** builds the command-line programs (`sif-exodus`, `sif-inspect`) into `build/bin/`; `cmake --install` puts them in the `bin/` directory of the install prefix. Options **(ON|OFF)**, default **ON**.
-
-- **SIF_SANITIZE:** builds everything with the given sanitizers, passed to `-fsanitize=` (e.g. `thread`, or `address,undefined`); for development, not for production runs. ThreadSanitizer needs Clang with LLVM's OpenMP runtime, and, when the tests run, `OMP_TOOL_LIBRARIES` set to LLVM's `libarcher` and `TSAN_OPTIONS=ignore_noninstrumented_modules=1`. Default empty (off).
-
-:::{admonition} HPC cluster usage
-:class: tip
-If you are on an HPC cluster, check that the login nodes have the same architecture of the compute nodes. If not, compile with `-DSIF_NATIVE_ARCH=OFF`.
-:::
-
-:::{note} 
-If you are using AppleClang with libomp, make sure to use the option `-DOpenMP_ROOT=$(brew --prefix libomp)` when configuring the project.
-:::
-
-To configure the CMake, run
 ```shell
-cmake -B build -DSIF_HDF5_SUPPORT=ON
-```
-Then, compile and install with
-```shell
+cmake -B build
 cmake --build build
 cmake --install build
 ```
 
-# Python package
+With Apple's clang, add `-DOpenMP_ROOT=$(brew --prefix libomp)` to the first
+line.
 
-The python package can be installed with pip. 
-```
-pip install .
-```
-The project's compile options are set to their default values. If you need to modify them, the standard syntax is
-```
-pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)
-```
+| Option | Values | Default | |
+|---|---|---|---|
+| `SIF_HDF5_SUPPORT` | `AUTO` `ON` `OFF` | `AUTO` | HDF5 I/O; `AUTO` uses a serial HDF5 if CMake finds one |
+| `SIF_FITS_SUPPORT` | `AUTO` `ON` `OFF` | `AUTO` | FITS I/O via cfitsio, found by pkg-config or `-DCFITSIO_ROOT=...` |
+| `SIF_FFTW_THREADING` | `omp` `threads` | `omp` | FFTW's threads; use `threads` with LLVM clang on macOS if FFTs crash or go wrong |
+| `SIF_NATIVE_ARCH` | `ON` `OFF` | `ON` | `-march=native` in Release builds; `OFF` if the binary runs on other CPUs |
+| `SIF_BUILD_PROGRAMS` | `ON` `OFF` | `ON` | `sif-exodus` and `sif-inspect`, in `build/bin/` and the prefix's `bin/` |
+| `SIF_SANITIZE` | e.g. `thread`, `address,undefined` | off | development only |
 
-:::{admonition} HPC cluster usage
+:::{admonition} Clusters
 :class: tip
-A build from source records where it found FFTW, HDF5 and the OpenMP runtime, so `import pysif` and the command-line programs work without having to load the modules. They only have to be loaded while `pip install .` runs. If the modules are later upgraded or removed, rebuild.
+If the login and compute nodes have different CPUs, build with
+`-DSIF_NATIVE_ARCH=OFF`.
 :::
 
-The package carries type stubs, so editors (VS Code, PyCharm, or any editor with a Python language server) complete pysif's functions, their parameters and docstrings, and type checkers such as mypy and pyright check calls into it. Nothing needs installing or configuring for this.
+ThreadSanitizer needs Clang with LLVM's OpenMP, and, for the tests,
+`OMP_TOOL_LIBRARIES` set to LLVM's `libarcher` and
+`TSAN_OPTIONS=ignore_noninstrumented_modules=1`.
 
-::::
+### Python package
 
-:::::
+```shell
+pip install .
+pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)  # any CMake option
+```
+
+The build records where it found FFTW, HDF5 and OpenMP, so the modules only
+need to be loaded while `pip install` runs; rebuild if they are upgraded or
+removed. 

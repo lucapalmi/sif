@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../">
+<html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="pysif.finders" href="finders.html" /><link rel="prev" title="Python API Reference" href="index.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
@@ -173,6 +174,9 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#pysif.Catalogue"><code class="docutils literal notranslate"><span class="pre">Catalogue</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.Catalogue.centres"><code class="docutils literal notranslate"><span class="pre">centres</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.cx"><code class="docutils literal notranslate"><span class="pre">cx</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.cy"><code class="docutils literal notranslate"><span class="pre">cy</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.cz"><code class="docutils literal notranslate"><span class="pre">cz</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.footprint"><code class="docutils literal notranslate"><span class="pre">footprint</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.footprint_shell"><code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
@@ -246,6 +250,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#pysif.SizeFunction"><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.SizeFunction.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.err"><code class="docutils literal notranslate"><span class="pre">err</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
@@ -405,7 +410,41 @@ delta statistics and the settings need system_init() first.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.Catalogue.centres">
 <span class="sig-name descname"><span class="pre">centres</span></span><a class="headerlink" href="#pysif.Catalogue.centres" title="Link to this definition">#</a></dt>
-<dd><p>(N, 3) void centres, a copy.</p>
+<dd><p>(N, 3) void centres, a copy; cx, cy and cz are views.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.cx">
+<span class="sig-name descname"><span class="pre">cx</span></span><a class="headerlink" href="#pysif.Catalogue.cx" title="Link to this definition">#</a></dt>
+<dd><p>x of the centres (right ascension on the sky), a read-only
+view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.cy">
+<span class="sig-name descname"><span class="pre">cy</span></span><a class="headerlink" href="#pysif.Catalogue.cy" title="Link to this definition">#</a></dt>
+<dd><p>y of the centres (declination on the sky), a read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.cz">
+<span class="sig-name descname"><span class="pre">cz</span></span><a class="headerlink" href="#pysif.Catalogue.cz" title="Link to this definition">#</a></dt>
+<dd><p>z of the centres (redshift on the sky), a read-only view.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
@@ -1027,6 +1066,12 @@ if unknown.</p>
 <dt class="sig sig-object py" id="pysif.SizeFunction.counts">
 <span class="sig-name descname"><span class="pre">counts</span></span><a class="headerlink" href="#pysif.SizeFunction.counts" title="Link to this definition">#</a></dt>
 <dd><p>1D array of counts</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.domain">
+<span class="sig-name descname"><span class="pre">domain</span></span><a class="headerlink" href="#pysif.SizeFunction.domain" title="Link to this definition">#</a></dt>
+<dd><p>The emulator’s domain report, or None if the emulator was not used.</p>
 </dd></dl>
 
 <dl class="py attribute">

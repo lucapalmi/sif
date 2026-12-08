@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../">
+<html lang="en" data-accent-color="orange" data-content_root="../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Catalogues - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="The exodus finder" href="exodus.html" /><link rel="prev" title="Fields" href="fields.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="fields.html">Fields</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
@@ -161,14 +162,10 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#contents-of-a-catalogue">Contents of a catalogue</a></li>
+<li><a class="reference internal" href="#contents">Contents</a></li>
 <li><a class="reference internal" href="#reading-and-writing">Reading and writing</a><ul>
-<li><a class="reference internal" href="#ascii">ASCII</a><ul>
-<li><a class="reference internal" href="#catalogues-from-other-finders">Catalogues from other finders</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#hdf5">HDF5</a></li>
-<li><a class="reference internal" href="#fits">FITS</a></li>
+<li><a class="reference internal" href="#ascii">ASCII</a></li>
+<li><a class="reference internal" href="#hdf5-and-fits">HDF5 and FITS</a></li>
 <li><a class="reference internal" href="#sif-exodus">sif-exodus</a></li>
 </ul>
 </li>
@@ -212,80 +209,82 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="catalogues">
 <h1>Catalogues<a class="headerlink" href="#catalogues" title="Link to this heading">#</a></h1>
-<p>How to read, write and handle void catalogues</p>
-<p>In <strong>sif</strong>, a list of voids is represented by a catalogue object, which stores
-their centres and radii. Catalogues are produced by the finders and consumed
-by the measurements (profiles, size function).</p>
-<section id="contents-of-a-catalogue">
-<h2>Contents of a catalogue<a class="headerlink" href="#contents-of-a-catalogue" title="Link to this heading">#</a></h2>
-<p>A catalogue holds:</p>
-<ul class="simple">
-<li><p><strong>centres</strong>: three arrays, either Cartesian positions or sky coordinates
-(right ascension and declination in degrees, and redshift; see
-<a class="reference internal" href="#surveys"><span class="std std-ref">Surveys</span></a>), specified by <code class="docutils literal notranslate"><span class="pre">units</span></code>.</p></li>
-<li><p><strong>radii</strong>: one array, always a comoving length in Mpc/h.</p></li>
-<li><p><strong>footprint</strong>, optionally: two arrays, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>,
-with the fraction of each void’s sphere, and of the shell between one and
-two radii, that lies inside the survey. Only catalogues from the survey
-finder carry them.</p></li>
-<li><p><strong>metadata</strong>: named values (integers, reals or strings) describing the
-catalogue, such as the finder settings or the cosmology.</p></li>
-</ul>
+<p>Read, write, build and convert void catalogues.</p>
+<section id="contents">
+<h2>Contents<a class="headerlink" href="#contents" title="Link to this heading">#</a></h2>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Member</p></th>
+<th class="head"><p>Holds</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>centres</p></td>
+<td><p>Cartesian positions, or RA, Dec (degrees) and redshift; see <code class="docutils literal notranslate"><span class="pre">units</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>radii</p></td>
+<td><p>comoving, in Mpc/h</p></td>
+</tr>
+<tr class="row-even"><td><p>footprint, footprint_shell</p></td>
+<td><p>survey finder only: the fraction of each sphere, and of the shell from <span class="math notranslate nohighlight">\(R\)</span> to <span class="math notranslate nohighlight">\(2R\)</span>, inside the survey</p></td>
+</tr>
+<tr class="row-odd"><td><p>metadata</p></td>
+<td><p>named integers, reals or strings: finder settings, cosmology, …</p></td>
+</tr>
+</tbody>
+</table>
+</div>
 </section>
 <section id="reading-and-writing">
 <h2>Reading and writing<a class="headerlink" href="#reading-and-writing" title="Link to this heading">#</a></h2>
-<p>Catalogues can be written in three formats, and every format stores the
-footprint and the metadata:</p>
+<p>Every format keeps the footprint and the metadata.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Format</p></th>
-<th class="head"><p>Python</p></th>
+<th class="head"><p>Python (<code class="docutils literal notranslate"><span class="pre">pysif.io</span></code>)</p></th>
 <th class="head"><p>C</p></th>
 </tr>
 </thead>
 <tbody>
 <tr class="row-even"><td><p>ASCII</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pysif.io.write_catalogue_ascii</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_ascii</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">write_catalogue_ascii</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_ascii</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sif_catalogue_write_ascii</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_catalogue_read_ascii</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>HDF5</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pysif.io.write_catalogue_hdf5</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_hdf5</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">write_catalogue_hdf5</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_hdf5</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sif_catalogue_write_hdf5</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_catalogue_read_hdf5</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p>FITS</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">pysif.io.write_catalogue_fits</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_fits</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">write_catalogue_fits</span></code> / <code class="docutils literal notranslate"><span class="pre">read_catalogue_fits</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sif_catalogue_write_fits</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_catalogue_read_fits</span></code></p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>In the C snippets below, <code class="docutils literal notranslate"><span class="pre">catalogue</span></code> is declared as
-<code class="docutils literal notranslate"><span class="pre">sif_catalogue_t*</span> <span class="pre">catalogue</span> <span class="pre">=</span> <span class="pre">NULL;</span></code>, <code class="docutils literal notranslate"><span class="pre">goto</span> <span class="pre">done</span></code> jumps to the cleanup at the
-end of the function, and every catalogue is released with
-<code class="docutils literal notranslate"><span class="pre">sif_catalogue_free()</span></code>.</p>
+<p>In the C snippets, <code class="docutils literal notranslate"><span class="pre">catalogue</span></code> is a <code class="docutils literal notranslate"><span class="pre">sif_catalogue_t*</span></code> released with
+<code class="docutils literal notranslate"><span class="pre">sif_catalogue_free()</span></code>, and <code class="docutils literal notranslate"><span class="pre">goto</span> <span class="pre">done</span></code> jumps to the cleanup.</p>
 <section id="ascii">
 <h3>ASCII<a class="headerlink" href="#ascii" title="Link to this heading">#</a></h3>
-<p>A header behind <code class="docutils literal notranslate"><span class="pre">#</span></code>, then one row per void. The header holds the number of
-voids, the metadata (<code class="docutils literal notranslate"><span class="pre">#key=value</span></code>) and the column names: <code class="docutils literal notranslate"><span class="pre">cx</span> <span class="pre">cy</span> <span class="pre">cz</span> <span class="pre">r</span></code>, or
-<code class="docutils literal notranslate"><span class="pre">ra</span> <span class="pre">dec</span> <span class="pre">z</span> <span class="pre">r</span></code> on the sky, followed by <code class="docutils literal notranslate"><span class="pre">footprint</span> <span class="pre">footprint_shell</span></code> when present.</p>
+<p>A <code class="docutils literal notranslate"><span class="pre">#</span></code> header (count, <code class="docutils literal notranslate"><span class="pre">#key=value</span></code> metadata, column names), then one row per
+void, readable with <code class="docutils literal notranslate"><span class="pre">numpy.loadtxt</span></code> and written with enough digits to read back
+exactly:</p>
 <div class="highlight-text notranslate"><div class="highlight"><pre><span></span><span data-line="1">#n=1024
 </span><span data-line="2">#threshold=-0.7
 </span><span data-line="3">#cx cy cz r footprint footprint_shell
 </span><span data-line="4">101.25 250.5 33.125 12.5 1 0.84
-</span><span data-line="5">...
 </span></pre></div>
 </div>
-<p>The rows are plain numbers, readable with <code class="docutils literal notranslate"><span class="pre">numpy.loadtxt</span></code>. Values are written
-with enough digits to be read back exactly.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-0">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_ascii</span><span class="p">(</span><span class="s2">"path/to/voids.txt"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="4"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_ascii</span><span class="p">(</span><span class="s2">"path/to/voids.txt"</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_ascii</span><span class="p">(</span><span class="s2">"voids.txt"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_ascii</span><span class="p">(</span><span class="s2">"voids.txt"</span><span class="p">)</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1"># another finder's output: ID, centre, volume, radius</span>
+</span><span data-line="5"><span class="n">other</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_ascii</span><span class="p">(</span><span class="s2">"other.txt"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"* x y z * r"</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
@@ -294,182 +293,126 @@ Python</label><div class="sd-tab-content docutils">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/catalogue_io.h"</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_ascii</span><span class="p">(</span><span class="s">"path/to/voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_ascii</span><span class="p">(</span><span class="s">"voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
 </span><span data-line="4"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="c1">// NULL takes the columns from the header</span>
-</span><span data-line="7"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_ascii</span><span class="p">(</span><span class="s">"path/to/voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
-</span><span data-line="8"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="9"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="5"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_ascii</span><span class="p">(</span><span class="s">"voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span><span class="w"> </span><span class="cm">/* columns from the header */</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="cm">/* another finder's output: ID, centre, volume, radius */</span>
+</span><span data-line="8"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_ascii</span><span class="p">(</span><span class="s">"other.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"* x y z * r"</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 </div>
-<section id="catalogues-from-other-finders">
-<h4>Catalogues from other finders<a class="headerlink" href="#catalogues-from-other-finders" title="Link to this heading">#</a></h4>
-<p>Text catalogues written by other codes are read by giving a column format, as
-for <a class="reference internal" href="fields.html#ascii-tables"><span class="std std-ref">fields</span></a>: <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span></code> (or <code class="docutils literal notranslate"><span class="pre">cx</span> <span class="pre">cy</span> <span class="pre">cz</span></code>) or <code class="docutils literal notranslate"><span class="pre">ra</span> <span class="pre">dec</span> <span class="pre">z</span></code>
-for the centres, <code class="docutils literal notranslate"><span class="pre">r</span></code> for the radius, <code class="docutils literal notranslate"><span class="pre">*</span></code> for a skipped column. Columns can be
-separated by blanks or commas, and lines starting with <code class="docutils literal notranslate"><span class="pre">#</span></code> are skipped.</p>
+<p>For other finders, a string lists the columns in order, as for
+<a class="reference internal" href="fields.html#ascii-tables"><span class="std std-ref">fields</span></a>: <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span></code> (or <code class="docutils literal notranslate"><span class="pre">cx</span> <span class="pre">cy</span> <span class="pre">cz</span></code>) or <code class="docutils literal notranslate"><span class="pre">ra</span> <span class="pre">dec</span> <span class="pre">z</span></code> for
+the centre, <code class="docutils literal notranslate"><span class="pre">r</span></code> for the radius, <code class="docutils literal notranslate"><span class="pre">*</span></code> for a column to skip. For any other format, read the columns yourself and
+<a class="reference internal" href="#building-a-catalogue-from-arrays">build the catalogue from arrays</a>.</p>
+</section>
+<section id="hdf5-and-fits">
+<h3>HDF5 and FITS<a class="headerlink" href="#hdf5-and-fits" title="Link to this heading">#</a></h3>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p></p></th>
+<th class="head"><p>HDF5</p></th>
+<th class="head"><p>FITS</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Where</p></td>
+<td><p>group <code class="docutils literal notranslate"><span class="pre">/catalogue</span></code></p></td>
+<td><p>table <code class="docutils literal notranslate"><span class="pre">VOIDS</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Columns</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">centres</span></code> (N, 3), <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">CX</span> <span class="pre">CY</span> <span class="pre">CZ</span> <span class="pre">R</span></code> (or <code class="docutils literal notranslate"><span class="pre">RA</span> <span class="pre">DEC</span> <span class="pre">Z</span> <span class="pre">R</span></code>), <code class="docutils literal notranslate"><span class="pre">FOOTPRINT</span></code>, <code class="docutils literal notranslate"><span class="pre">FOOTPRINT_SHELL</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Metadata</p></td>
+<td><p>group attributes</p></td>
+<td><p>table keywords</p></td>
+</tr>
+<tr class="row-odd"><td><p>Needs</p></td>
+<td><p>a build with HDF5</p></td>
+<td><p>a build with cfitsio</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>One file can also hold the profiles and the size function: each writer creates
+the file if needed and replaces only its own group or table. Neither touches a
+file sif did not write. Without HDF5, the HDF5 writers fall back to text
+(<code class="docutils literal notranslate"><span class="pre">&lt;path&gt;.&lt;group&gt;.txt</span></code>) with a warning, and the readers fail.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-2">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># ID, centre, volume, radius</span>
-</span><span data-line="2"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_ascii</span><span class="p">(</span>
-</span><span data-line="3">    <span class="s2">"path/to/other_voids.txt"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"* x y z * r"</span>
-</span><span data-line="4"><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_hdf5</span><span class="p">(</span><span class="s2">"voids.h5"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_hdf5</span><span class="p">(</span><span class="s2">"voids.h5"</span><span class="p">)</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_fits</span><span class="p">(</span><span class="s2">"voids.fits"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_fits</span><span class="p">(</span><span class="s2">"voids.fits"</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-3">
 C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_ascii</span><span class="p">(</span><span class="s">"path/to/other_voids.txt"</span><span class="p">,</span><span class="w"> </span><span class="s">"* x y z * r"</span><span class="p">);</span>
-</span><span data-line="2"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="3"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/hdf5_io.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_hdf5</span><span class="p">(</span><span class="s">"voids.h5"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="6"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_hdf5</span><span class="p">(</span><span class="s">"voids.h5"</span><span class="p">);</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_fits</span><span class="p">(</span><span class="s">"voids.fits"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="9"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="10"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_fits</span><span class="p">(</span><span class="s">"voids.fits"</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 </div>
-<p>For any other format, read the columns with your own code and build the
-catalogue from arrays (see <a class="reference internal" href="#building-a-catalogue-from-arrays"><span class="std std-ref">Building a catalogue from arrays</span></a>).</p>
+</section>
+<section id="sif-exodus">
+<h3>sif-exodus<a class="headerlink" href="#sif-exodus" title="Link to this heading">#</a></h3>
+<p>The extension of <code class="docutils literal notranslate"><span class="pre">output</span></code> picks the format (<code class="docutils literal notranslate"><span class="pre">.h5</span></code>/<code class="docutils literal notranslate"><span class="pre">.hdf5</span></code>, <code class="docutils literal notranslate"><span class="pre">.fits</span></code>, anything
+else ASCII), unless <code class="docutils literal notranslate"><span class="pre">format</span></code> is given. The run’s settings go in the metadata.</p>
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"voids.h5"</span>
+</span><span data-line="2"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"voids.dat"</span><span class="p">,</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ascii"</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1">-- hdf5 | ascii | fits</span>
+</span></pre></div>
+</div>
 </section>
 </section>
-<section id="hdf5">
-<h3>HDF5<a class="headerlink" href="#hdf5" title="Link to this heading">#</a></h3>
-<p>The catalogue is stored in the <code class="docutils literal notranslate"><span class="pre">/catalogue</span></code> group: <code class="docutils literal notranslate"><span class="pre">centres</span></code> (N, 3), <code class="docutils literal notranslate"><span class="pre">radii</span></code>,
-and <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> when present; the metadata are
-attributes of the group. The same file can also hold the profiles and the size
-function, each in its own group: every writer creates the file if it is
-missing and replaces only its own group. The file is readable with <code class="docutils literal notranslate"><span class="pre">h5py</span></code>.</p>
+<section id="building-a-catalogue-from-arrays">
+<h2>Building a catalogue from arrays<a class="headerlink" href="#building-a-catalogue-from-arrays" title="Link to this heading">#</a></h2>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-4">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_hdf5</span><span class="p">(</span><span class="s2">"path/to/voids.h5"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="2"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_hdf5</span><span class="p">(</span><span class="s2">"path/to/voids.h5"</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span><span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">,</span> <span class="n">cz</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span>
+</span><span data-line="4">    <span class="n">ra</span><span class="o">=</span><span class="n">ra</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="n">dec</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="n">redshift</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="n">r</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">footprint</span><span class="o">=</span><span class="n">footprint</span><span class="p">,</span> <span class="n">footprint_shell</span><span class="o">=</span><span class="n">footprint_shell</span><span class="p">,</span>
+</span><span data-line="6"><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-5">
 C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/hdf5_io.h"</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_hdf5</span><span class="p">(</span><span class="s">"path/to/voids.h5"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="4"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_hdf5</span><span class="p">(</span><span class="s">"path/to/voids.h5"</span><span class="p">);</span>
-</span><span data-line="7"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="8"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span></pre></div>
-</div>
-</div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>In a build of <strong>sif</strong> without HDF5 support, the writers save the data as text
-in <code class="docutils literal notranslate"><span class="pre">&lt;path&gt;.&lt;group&gt;.txt</span></code> instead, with a warning; the readers fail.</p>
-</div>
-</section>
-<section id="fits">
-<h3>FITS<a class="headerlink" href="#fits" title="Link to this heading">#</a></h3>
-<p>The catalogue is stored in a table named <code class="docutils literal notranslate"><span class="pre">VOIDS</span></code>: columns <code class="docutils literal notranslate"><span class="pre">CX</span></code>, <code class="docutils literal notranslate"><span class="pre">CY</span></code>, <code class="docutils literal notranslate"><span class="pre">CZ</span></code>,
-<code class="docutils literal notranslate"><span class="pre">R</span></code> (or <code class="docutils literal notranslate"><span class="pre">RA</span></code>, <code class="docutils literal notranslate"><span class="pre">DEC</span></code>, <code class="docutils literal notranslate"><span class="pre">Z</span></code>, <code class="docutils literal notranslate"><span class="pre">R</span></code> on the sky), then <code class="docutils literal notranslate"><span class="pre">FOOTPRINT</span></code> and
-<code class="docutils literal notranslate"><span class="pre">FOOTPRINT_SHELL</span></code> when present; the metadata are keywords of the table. As for
-HDF5, the same file can hold the profiles and the size function, and every
-writer replaces only its own table.</p>
-<div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-6">
-Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_catalogue_fits</span><span class="p">(</span><span class="s2">"path/to/voids.fits"</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="2"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_fits</span><span class="p">(</span><span class="s2">"path/to/voids.fits"</span><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-7">
-C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_write_fits</span><span class="p">(</span><span class="s">"path/to/voids.fits"</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="4"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_fits</span><span class="p">(</span><span class="s">"path/to/voids.fits"</span><span class="p">);</span>
-</span><span data-line="7"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="8"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span></pre></div>
-</div>
-</div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Reading and writing FITS files needs a build of <strong>sif</strong> with cfitsio. Neither
-HDF5 nor FITS writers touch an existing file that was not written by <strong>sif</strong>.</p>
-</div>
-</section>
-<section id="sif-exodus">
-<h3>sif-exodus<a class="headerlink" href="#sif-exodus" title="Link to this heading">#</a></h3>
-<p><strong>sif-exodus</strong> picks the format from the extension of <code class="docutils literal notranslate"><span class="pre">output</span></code> (<code class="docutils literal notranslate"><span class="pre">.h5</span></code> or
-<code class="docutils literal notranslate"><span class="pre">.hdf5</span></code> for HDF5, <code class="docutils literal notranslate"><span class="pre">.fits</span></code> for FITS, anything else for ASCII), or from an
-explicit <code class="docutils literal notranslate"><span class="pre">format</span></code>:</p>
-<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.h5"</span>
-</span><span data-line="2"><span class="c1">-- or</span>
-</span><span data-line="3"><span class="nv">output</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"path/to/voids.dat"</span><span class="p">,</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ascii"</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="c1">-- hdf5 | ascii | fits</span>
-</span></pre></div>
-</div>
-<p>The settings of the run are stored in the metadata (<code class="docutils literal notranslate"><span class="pre">threshold</span></code>, <code class="docutils literal notranslate"><span class="pre">seeds</span></code>,
-<code class="docutils literal notranslate"><span class="pre">box_length</span></code>, <code class="docutils literal notranslate"><span class="pre">n_tracers</span></code>, the cosmology for a survey, …).</p>
-</section>
-</section>
-<section id="building-a-catalogue-from-arrays">
-<h2>Building a catalogue from arrays<a class="headerlink" href="#building-a-catalogue-from-arrays" title="Link to this heading">#</a></h2>
-<p>In Python, <code class="docutils literal notranslate"><span class="pre">pysif.catalogue_from_numpy()</span></code> copies numpy arrays into a new
-catalogue. In C, voids are appended one at a time, and the catalogue grows as
-needed.</p>
-<div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-8">
-Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
-</span><span data-line="2">
-</span><span data-line="3"><span class="c1"># cartesian centres</span>
-</span><span data-line="4"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span><span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">,</span> <span class="n">cz</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span>
-</span><span data-line="5">
-</span><span data-line="6"><span class="c1"># sky centres, with footprint</span>
-</span><span data-line="7"><span class="n">catalogue</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span>
-</span><span data-line="8">    <span class="n">ra</span><span class="o">=</span><span class="n">ra</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="n">dec</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="n">redshift</span><span class="p">,</span> <span class="n">r</span><span class="o">=</span><span class="n">r</span><span class="p">,</span>
-</span><span data-line="9">    <span class="n">footprint</span><span class="o">=</span><span class="n">footprint</span><span class="p">,</span> <span class="n">footprint_shell</span><span class="o">=</span><span class="n">footprint_shell</span><span class="p">,</span>
-</span><span data-line="10"><span class="p">)</span>
-</span></pre></div>
-</div>
-</div>
-<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-9">
-C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/catalogue.h"</span>
 </span><span data-line="2">
-</span><span data-line="3"><span class="c1">// initial capacity: grows when full</span>
-</span><span data-line="4"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_alloc</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
-</span><span data-line="5"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
-</span><span data-line="6"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="7">
-</span><span data-line="8"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
-</span><span data-line="9"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_append</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">cx</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">cy</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">cz</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="10"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="11">
-</span><span data-line="12"><span class="c1">// optional: footprint columns, set to SIF_CATALOGUE_FOOTPRINT_UNKNOWN</span>
-</span><span data-line="13"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_reserve_footprint</span><span class="p">(</span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="14"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="15">
-</span><span data-line="16"><span class="c1">// for sky centres</span>
-</span><span data-line="17"><span class="n">catalogue</span><span class="o">-&gt;</span><span class="n">units</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_COORDINATES_SKY</span><span class="p">;</span>
-</span><span data-line="18">
-</span><span data-line="19"><span class="c1">// optional: release the unused capacity</span>
-</span><span data-line="20"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_trim</span><span class="p">(</span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="21"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="3"><span class="n">catalogue</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_alloc</span><span class="p">(</span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="cm">/* initial capacity; grows as needed */</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="6"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_append</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">cx</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">cy</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">cz</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">r</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="n">catalogue</span><span class="o">-&gt;</span><span class="n">units</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_COORDINATES_SKY</span><span class="p">;</span><span class="w">           </span><span class="cm">/* sky centres */</span>
+</span><span data-line="11"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_reserve_footprint</span><span class="p">(</span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="cm">/* optional */</span>
+</span><span data-line="12"><span class="w">    </span><span class="n">sif_catalogue_trim</span><span class="p">(</span><span class="n">catalogue</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span><span class="w">      </span><span class="cm">/* drop spare capacity */</span>
+</span><span data-line="13"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
@@ -477,67 +420,55 @@ C</label><div class="sd-tab-content docutils">
 </section>
 <section id="accessing-the-data">
 <h2>Accessing the data<a class="headerlink" href="#accessing-the-data" title="Link to this heading">#</a></h2>
-<p>In Python, <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> are read-only numpy
-views of the catalogue’s arrays (<code class="docutils literal notranslate"><span class="pre">None</span></code> for a catalogue without footprint),
-while <code class="docutils literal notranslate"><span class="pre">centres</span></code> is an <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> copy. <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> returns a copy of the whole catalogue as a
-structured array, with fields named as the columns of the ASCII header.</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">n_voids</span><span class="p">,</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
-</span><span data-line="2"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">centres</span><span class="o">.</span><span class="n">shape</span><span class="p">,</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">radii</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+<p>In Python, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>, <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> are
+read-only views (<code class="docutils literal notranslate"><span class="pre">None</span></code> without a footprint; on the sky, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code> hold
+RA, Dec and redshift). <code class="docutils literal notranslate"><span class="pre">centres</span></code> is an <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">3)</span></code> copy, since the columns are
+stored apart, and <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> copies everything into a structured array named
+as the ASCII columns.</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">n_voids</span><span class="p">,</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">units</span><span class="p">,</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">radii</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+</span><span data-line="2"><span class="n">df</span> <span class="o">=</span> <span class="n">pandas</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">())</span>
 </span><span data-line="3">
-</span><span data-line="4"><span class="n">table</span> <span class="o">=</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>  <span class="c1"># fields cx, cy, cz, r, [footprint, footprint_shell]</span>
-</span><span data-line="5"><span class="n">df</span> <span class="o">=</span> <span class="n">pandas</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">table</span><span class="p">)</span>
+</span><span data-line="4"><span class="c1"># a subset: voids mostly inside the survey</span>
+</span><span data-line="5"><span class="n">keep</span> <span class="o">=</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">footprint</span> <span class="o">&gt;</span> <span class="mf">0.9</span>
+</span><span data-line="6"><span class="n">selected</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span>
+</span><span data-line="7">    <span class="n">catalogue</span><span class="o">.</span><span class="n">cx</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">cy</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">cz</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+</span><span data-line="8">    <span class="n">catalogue</span><span class="o">.</span><span class="n">radii</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+</span><span data-line="9">    <span class="n">footprint</span><span class="o">=</span><span class="n">catalogue</span><span class="o">.</span><span class="n">footprint</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+</span><span data-line="10">    <span class="n">footprint_shell</span><span class="o">=</span><span class="n">catalogue</span><span class="o">.</span><span class="n">footprint_shell</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
+</span><span data-line="11"><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>Subsets are built from the arrays, e.g. the voids that lie mostly inside the
-survey:</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">keep</span> <span class="o">=</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">footprint</span> <span class="o">&gt;</span> <span class="mf">0.9</span>
-</span><span data-line="2"><span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">,</span> <span class="n">cz</span> <span class="o">=</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">centres</span><span class="p">[</span><span class="n">keep</span><span class="p">]</span><span class="o">.</span><span class="n">T</span>
-</span><span data-line="3"><span class="n">selected</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">catalogue_from_numpy</span><span class="p">(</span>
-</span><span data-line="4">    <span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">,</span> <span class="n">cz</span><span class="p">,</span> <span class="n">catalogue</span><span class="o">.</span><span class="n">radii</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
-</span><span data-line="5">    <span class="n">footprint</span><span class="o">=</span><span class="n">catalogue</span><span class="o">.</span><span class="n">footprint</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
-</span><span data-line="6">    <span class="n">footprint_shell</span><span class="o">=</span><span class="n">catalogue</span><span class="o">.</span><span class="n">footprint_shell</span><span class="p">[</span><span class="n">keep</span><span class="p">],</span>
-</span><span data-line="7"><span class="p">)</span>
-</span></pre></div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>A catalogue built this way starts without metadata: copy over the entries you
-need with <code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code>.</p>
-</div>
-<p>In C, the arrays are the members of <code class="docutils literal notranslate"><span class="pre">sif_catalogue_t</span></code> (<code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>,
-<code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>). They are reallocated by
-<code class="docutils literal notranslate"><span class="pre">sif_catalogue_append()</span></code> and <code class="docutils literal notranslate"><span class="pre">sif_catalogue_trim()</span></code>: do not keep pointers to
-them across these calls.</p>
+<p>A catalogue built from arrays has no metadata; copy what you need with
+<code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code>.</p>
+<p>In C, the arrays are members of <code class="docutils literal notranslate"><span class="pre">sif_catalogue_t</span></code> (<code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>, <code class="docutils literal notranslate"><span class="pre">radii</span></code>,
+<code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>). <code class="docutils literal notranslate"><span class="pre">sif_catalogue_append()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">sif_catalogue_trim()</span></code> reallocate them: don’t keep pointers across those calls.</p>
 </section>
 <section id="metadata">
 <h2>Metadata<a class="headerlink" href="#metadata" title="Link to this heading">#</a></h2>
-<p>Keys are case-insensitive identifiers (stored in lower case), values are
-integers, reals or strings. Setting an existing key replaces it.</p>
+<p>Keys are case-insensitive identifiers, stored lower case; values are integers,
+reals or strings. Setting a key again replaces it.</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-10" name="sd-tab-set-5" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-10">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-6">
 Python</label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="s2">"BOSS DR12"</span><span class="p">)</span>
-</span><span data-line="3"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># removes the key</span>
-</span><span data-line="4">
-</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">metadata</span><span class="p">)</span>  <span class="c1"># a dict, copied</span>
+</span><span data-line="3"><span class="n">catalogue</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"survey"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>  <span class="c1"># removes it</span>
+</span><span data-line="4"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">metadata</span><span class="p">)</span>               <span class="c1"># a dict copy</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-11" name="sd-tab-set-5" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-11">
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-7">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_meta_real_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
 </span><span data-line="2"><span class="w">    </span><span class="n">sif_catalogue_meta_string_set</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"survey"</span><span class="p">,</span><span class="w"> </span><span class="s">"BOSS DR12"</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
 </span><span data-line="3"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
 </span><span data-line="4">
 </span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_meta_real_get</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">);</span>
-</span><span data-line="6"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">survey</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_meta_string_get</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="s">"survey"</span><span class="p">);</span>
-</span><span data-line="7">
-</span><span data-line="8"><span class="c1">// every key, in the order they were set</span>
-</span><span data-line="9"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sif_catalogue_meta_count</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
-</span><span data-line="10"><span class="w">  </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sif_catalogue_meta_name</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">));</span>
+</span><span data-line="6"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">sif_catalogue_meta_count</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">  </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sif_catalogue_meta_name</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">));</span><span class="w"> </span><span class="cm">/* in set order */</span>
 </span></pre></div>
 </div>
 </div>
@@ -545,47 +476,36 @@ C</label><div class="sd-tab-content docutils">
 </section>
 <section id="surveys">
 <span id="id1"></span><h2>Surveys<a class="headerlink" href="#surveys" title="Link to this heading">#</a></h2>
-<p>A catalogue from the survey finder has its centres in the box the survey was
-shifted into (see <a class="reference internal" href="fields.html#shifting-surveys"><span class="std std-ref">Shifting surveys</span></a>). <code class="docutils literal notranslate"><span class="pre">translate</span></code> moves them
-back by the opposite offset, and <code class="docutils literal notranslate"><span class="pre">to_sky</span></code> converts them to right ascension,
-declination and redshift, the inverse of the conversion applied to the fields.
-<code class="docutils literal notranslate"><span class="pre">to_sky</span></code> requires the observer at the origin, so it is applied after
-<code class="docutils literal notranslate"><span class="pre">translate</span></code>, with the same cosmology used for the fields. Radii stay in Mpc/h.
-<code class="docutils literal notranslate"><span class="pre">to_cartesian</span></code> undoes <code class="docutils literal notranslate"><span class="pre">to_sky</span></code>, for a catalogue written on the sky that is
-to be measured against tracers or extended by the finder.</p>
+<p>The survey finder returns its centres shifted back, in the Cartesian frame the
+survey was read in (observer at the origin). <code class="docutils literal notranslate"><span class="pre">to_sky(...)</span></code>, with the fields’
+cosmology, turns them into RA, Dec and redshift; <code class="docutils literal notranslate"><span class="pre">to_cartesian(...)</span></code> undoes it.
+Radii stay in Mpc/h.</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-6" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-12">
+<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-8">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">catalogue</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="o">-</span><span class="n">offset</span><span class="p">)</span>
-</span><span data-line="2"><span class="n">catalogue</span><span class="o">.</span><span class="n">to_sky</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
-</span><span data-line="3"><span class="nb">print</span><span class="p">(</span><span class="n">catalogue</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>  <span class="c1"># 'sky'</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">catalogue</span><span class="o">.</span><span class="n">to_sky</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-13" name="sd-tab-set-6" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-13">
+<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-9">
 C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">back</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">-</span><span class="n">offset</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">-</span><span class="n">offset</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="o">-</span><span class="n">offset</span><span class="p">[</span><span class="mi">2</span><span class="p">]};</span>
-</span><span data-line="2"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_translate</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">back</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
-</span><span data-line="3"><span class="w">    </span><span class="n">sif_catalogue_to_sky</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="4"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_catalogue_to_sky</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="2"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-14" name="sd-tab-set-6" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-14">
+<input id="sd-tab-item-10" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-10">
 sif-exodus</label><div class="sd-tab-content docutils">
-<p>Done automatically in survey mode: the catalogue is written on the sky with
-<code class="docutils literal notranslate"><span class="pre">coordinates</span> <span class="pre">=</span> <span class="pre">&quot;sky&quot;</span></code>, in the input frame with <code class="docutils literal notranslate"><span class="pre">coordinates</span> <span class="pre">=</span> <span class="pre">&quot;cartesian&quot;</span></code>.</p>
+<p>Automatic: <code class="docutils literal notranslate"><span class="pre">coordinates</span> <span class="pre">=</span> <span class="pre">&quot;sky&quot;</span></code> writes the catalogue on the sky,
+<code class="docutils literal notranslate"><span class="pre">&quot;cartesian&quot;</span></code> in the input frame.</p>
 </div>
 </div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Sky catalogues are refused by <code class="docutils literal notranslate"><span class="pre">translate</span></code> and by the measurements. To measure
-profiles around survey voids, use the catalogue in the same frame as the chain
-mesh, i.e. before translating it back, or translate it again by <code class="docutils literal notranslate"><span class="pre">offset</span></code>.</p>
-</div>
+<p>Measurements and <code class="docutils literal notranslate"><span class="pre">translate</span></code> refuse sky catalogues. To measure profiles with
+the grids and chain meshes of the shifted box, translate a Cartesian catalogue
+by the same <code class="docutils literal notranslate"><span class="pre">offset</span></code> first.</p>
 </section>
 </section>
 
@@ -636,6 +556,8 @@ mesh, i.e. before translating it back, or translate it again by <code class="doc
       <script src="../_static/copybutton.js?v=0b7bc765"></script>
       <script src="../_static/design-tabs.js?v=f930bc37"></script>
       <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
       <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script>
       <script defer="defer" src="../_static/footnotes.js?v=c00ff615"></script></body>
 </html>

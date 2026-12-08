@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="../../">
+<html lang="en" data-accent-color="orange" data-content_root="../../">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>macros.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="settings.h" href="settings.html" /><link rel="prev" title="Core" href="index.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -188,6 +189,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.SIF_SPHERICAL_B94"><code class="docutils literal notranslate"><span class="pre">SIF_SPHERICAL_B94</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_EP_EMU_AT_RADII"><code class="docutils literal notranslate"><span class="pre">SIF_EP_EMU_AT_RADII</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_VSF_BIN_LN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_BIN_LN</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_VSF_MULT_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MULT_DEFAULT</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_VSF_MERGE_MEAN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MERGE_MEAN</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_DELTA_SHUFFLE_NONE"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_SHUFFLE_NONE</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_DELTA_KEEP_CIC_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_KEEP_CIC_WINDOW</span></code></a></li>
@@ -467,6 +469,16 @@ Einstein-de Sitter, or flat LambdaCDM.
 <dt class="sig sig-object c" id="c.SIF_VSF_BIN_LN">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_BIN_LN</span></span></span><a class="headerlink" href="#c.SIF_VSF_BIN_LN" title="Link to this definition">#</a><br /></dt>
 <dd><p>Spacing of the radius bins.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_VSF_MULT_DEFAULT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_MULT_DEFAULT</span></span></span><a class="headerlink" href="#c.SIF_VSF_MULT_DEFAULT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Where a model size function takes its multiplicity function from:
+the model’s default (analytic for SvdW and Vdn, emulator for EVM), the
+analytic formula, the excursion-peak Monte Carlo or its emulator.
 &#64;{</p>
 </dd></dl>
 

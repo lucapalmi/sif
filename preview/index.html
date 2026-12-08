@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent-color="amber" data-content_root="./">
+<html lang="en" data-accent-color="orange" data-content_root="./">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>sif</title><link rel="index" title="Index" href="genindex.html" /><link rel="search" title="Search" href="search.html" /><link rel="next" title="Installation" href="installation.html" /><script>
@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=c2e64331" />
+    <link rel="stylesheet" type="text/css" href="_static/custom.css?v=f45fbcd6" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="guide/fields.html">Fields</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="guide/models.html">Size function models</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="python/index.html">Python API Reference</a><ul>
@@ -190,13 +191,15 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="sif">
 <h1>sif<a class="headerlink" href="#sif" title="Link to this heading">#</a></h1>
-<p><strong>sif</strong> is a high performance library to study cosmic voids.</p>
-<p>The library is written in C, but it also features a Python interface called <strong>pysif</strong>.</p>
-<p>These are some of its many features:</p>
+<p><strong>sif</strong> is a high-performance C library for cosmic voids, with a Python
+interface, <strong>pysif</strong>.</p>
 <ul class="simple">
-<li><p><strong>exodus:</strong> a spherical void finder for N-body simulations and surveys; fast and reliable</p></li>
-<li><p><strong>measuring:</strong> functions to measure the size function, velocity and density profiles for any void catalogue</p></li>
-<li><p><strong>modelling:</strong> functions to compute the <a class="reference external" href="https://arxiv.org/abs/astro-ph/0311260">SvdW</a>, <a class="reference external" href="https://arxiv.org/abs/1304.6087">Vdn</a> and <a class="reference external" href="https://arxiv.org/abs/2401.14451">excursion-peak</a> models for void abundances</p></li>
+<li><p><strong>exodus:</strong> a fast spherical void finder for simulations and surveys</p></li>
+<li><p><strong>measurements:</strong> size functions, and density and velocity profiles, of any
+void catalogue</p></li>
+<li><p><strong>models:</strong> the <a class="reference external" href="https://arxiv.org/abs/astro-ph/0311260">SvdW</a>,
+<a class="reference external" href="https://arxiv.org/abs/1304.6087">Vdn</a> and
+<a class="reference external" href="https://arxiv.org/abs/2401.14451">excursion-peak</a> void abundances</p></li>
 </ul>
 <div class="toctree-wrapper compound">
 </div>
@@ -209,7 +212,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 Installation</div>
-<p class="sd-card-text">Installing the library</p>
+<p class="sd-card-text">pip, or a build from source</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="installation.html"><span class="doc">Installation</span></a></div>
 </div>
@@ -217,8 +220,8 @@ Installation</div>
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
-Loading fields</div>
-<p class="sd-card-text">Every way to create a field, and how to prepare it</p>
+Fields</div>
+<p class="sd-card-text">Reading particles and preparing them</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="guide/fields.html"><span class="doc">Fields</span></a></div>
 </div>
@@ -227,7 +230,7 @@ Loading fields</div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 Catalogues</div>
-<p class="sd-card-text">Reading, writing and handling void catalogues</p>
+<p class="sd-card-text">Reading, writing and converting voids</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="guide/catalogues.html"><span class="doc">Catalogues</span></a></div>
 </div>
@@ -236,7 +239,7 @@ Catalogues</div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 Running <strong>exodus</strong></div>
-<p class="sd-card-text">Template files to run <strong>exodus</strong></p>
+<p class="sd-card-text">Complete scripts for a box and a survey</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="examples/run_exodus.html"><span class="doc">Running exodus</span></a></div>
 </div>
@@ -245,7 +248,7 @@ Running <strong>exodus</strong></div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 Void profiles</div>
-<p class="sd-card-text">Template files to compute void profiles</p>
+<p class="sd-card-text">Density and velocity profiles</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="examples/void_profiles.html"><span class="doc">Void profiles</span></a></div>
 </div>
@@ -253,8 +256,8 @@ Void profiles</div>
 <div class="sd-card sd-sphinx-override sd-w-100 sd-shadow-sm sd-card-hover docutils">
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
-How <strong>exodus</strong> works</div>
-<p class="sd-card-text">Description of the <strong>exodus</strong> algorithm</p>
+The <strong>exodus</strong> finder</div>
+<p class="sd-card-text">How it works, and every option</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="guide/exodus.html"><span class="doc">The exodus finder</span></a></div>
 </div>
@@ -263,7 +266,7 @@ How <strong>exodus</strong> works</div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 Python API</div>
-<p class="sd-card-text">Python API of the library</p>
+<p class="sd-card-text">pysif, module by module</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="python/index.html"><span class="doc">Python API Reference</span></a></div>
 </div>
@@ -272,7 +275,7 @@ Python API</div>
 <div class="sd-card-body docutils">
 <div class="sd-card-title sd-font-weight-bold docutils">
 C API</div>
-<p class="sd-card-text">C API of the library</p>
+<p class="sd-card-text">Every header and function</p>
 </div>
 <a class="sd-stretched-link sd-hide-link-text reference internal" href="api/index.html"><span class="doc">C API Reference</span></a></div>
 </div>

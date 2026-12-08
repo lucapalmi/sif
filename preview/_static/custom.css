@@ -18,13 +18,23 @@ body {
  * Shibuya flips modes with a class on <html> (.light / .dark), not a
  * data-theme attribute, and names its background --sy-c-background. These
  * blocks used to target data-theme and --sy-c-bg, and never applied. */
+/* Accent: shibuya's orange scale (conf.py), with a softer solid step in both
+ * modes and, in light mode, a darker text step: #ff7d07 as text on white is
+ * about 2.6:1, #c2570c about 4.5:1. Dark mode keeps the scale's peach text. */
 html.light {
+  --orange-9: #ff7d07;
+  --orange-10: #f06e00;
+  --orange-11: #c2570c;
+  --head-bg: #eef1f5;
   --sy-c-text: #334155;
   --sy-c-heading: #0f172a;
   --sy-c-background: #fcfcfd;
 }
 
 html.dark {
+  --orange-9: #ff7d07;
+  --orange-10: #ff8f2e;
+  --head-bg: #080b12;
   --sy-c-background: #0f1420;        /* deep slate instead of pure black */
   --sy-c-background-dropback: #0b0f18;
   --sy-c-surface: #161c2a;
@@ -83,7 +93,7 @@ html.dark {
   border: none;
   padding: 0;
   font-size: 0.88em;
-  font-weight: 600;
+  font-weight: 500;
 }
 
 /* Inside a link or a title, the code keeps the colour around it. */
@@ -135,8 +145,8 @@ a em,
 }
 
 .sd-tab-set > .sd-tab-content {
-  background: var(--accent-a2);
-  border: 1px solid var(--accent-a5);
+  background: var(--sy-c-surface, var(--gray-a2));
+  border: 1px solid var(--sy-c-divider);
   border-radius: 0 8px 8px 8px;
   padding: 1em 1.25em;
 }
@@ -183,45 +193,19 @@ details.sd-dropdown .sd-summary-down {
 }
 
 /* 8. HEADER
- * A solid amber bar. The earlier amber wash was too faint against the page
- * and read as faded; a neutral bar lost the colour altogether. On a full
- * accent the wordmark, icons and search need dark ink to stay legible, in
- * both modes (amber stays bright in dark mode too). */
+ * Neutral, a shade darker than the page (--head-bg, set per mode above) so the
+ * bar reads as its own band; a hairline under it. The accent is kept for
+ * links, code and the active tab, so it marks what can be acted on. */
 .sy-head-blur {
-  background: var(--accent-9);
-  box-shadow: 0 1px 0 var(--accent-10), 0 2px 8px rgb(0 0 0 / 0.08);
-}
-
-.sy-head {
-  --head-ink: #1c1407;
+  background: color-mix(in srgb, var(--head-bg) 94%, transparent);
+  box-shadow: 0 1px 0 var(--sy-c-border);
 }
 
 .sy-head-brand,
 .sy-head-brand strong {
-  color: var(--head-ink);
+  color: var(--sy-c-heading);
   font-weight: 750;
   letter-spacing: -0.02em;
-}
-
-.sy-head-actions button,
-.sy-head-actions a,
-.sy-head-socials a,
-.sy-head .searchbox-icon {
-  color: var(--head-ink);
-}
-
-.sy-head .searchbox input {
-  background: rgb(255 255 255 / 0.45);
-  color: var(--head-ink);
-  border: none;
-}
-
-.sy-head .searchbox input::placeholder {
-  color: rgb(28 20 7 / 0.6);
-}
-
-.sy-head .searchbox input:focus {
-  background: rgb(255 255 255 / 0.8);
 }
 
 /* Search: a magnifying glass inside the field instead of the "/" key hint
@@ -304,45 +288,69 @@ html.dark .yue figure.light-only {
   display: none;
 }
 
-/* 12. VARIANTS AND SETTINGS
- * `confval` entries: listed under their section in "on this page" without
- * being headings. A name on its own line, its description indented under it. */
-.yue dl.std.confval {
+/* 12. TABLES
+ * Open, like a list: no frame, no stripes, no column rules, a hairline between
+ * rows. A row whose first cell is empty continues the one above it (the values
+ * of one option), so no rule is drawn over it. */
+.yue .table-wrapper {
+  border: 0;
+  border-radius: 0;
   margin: 1.4em 0;
-  scroll-margin-top: 5rem;
 }
 
-.yue dl.std.confval > dt {
+.yue .table-wrapper table {
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.yue .table-wrapper tbody tr.row-odd,
+.yue .table-wrapper tbody tr.row-even {
   background: none;
-  border: none;
-  padding: 0;
-  margin-bottom: 0.3em;
-  text-indent: 0;
 }
 
-.yue dl.std.confval > dt .sig-name {
-  font-family: var(--sy-f-mono);
-  font-size: 0.95rem;
+.yue .table-wrapper th,
+.yue .table-wrapper td {
+  border-left: 0;
+  padding: 0.45rem 1.2rem 0.45rem 0;
+  vertical-align: top;
+}
+
+.yue .table-wrapper th {
+  background: none;
+  font-size: 0.78rem;
   font-weight: 600;
-  color: var(--accent-11);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sy-c-light);
+  border-bottom: 1px solid var(--sy-c-border);
 }
 
-.yue dl.std.confval > dd {
-  margin-left: 0;
-  font-size: inherit;
-  padding-left: 1em;
-  border-left: 2px solid var(--accent-a5);
+.yue .table-wrapper td {
+  border-top: 1px solid var(--sy-c-divider);
 }
 
-.yue dl.std.confval > dd > :first-child {
-  margin-top: 0;
+.yue .table-wrapper tr:has(> td:first-child:empty, > td:first-child > p:only-child:empty) > td {
+  border-top-color: transparent;
+  padding-top: 0;
 }
 
-.yue dl.std.confval > dd > :last-child {
-  margin-bottom: 0;
+/* In a grouped table (one with continuation rows), the rule that opens a new
+ * group is heavier, so each option stands as a block. The first group keeps
+ * the header's rule. */
+.yue .table-wrapper table:has(td:first-child:empty, td:first-child > p:only-child:empty)
+  tbody tr:not(:first-child):not(:has(> td:first-child:empty, > td:first-child > p:only-child:empty)) > td {
+  border-top: 2px solid var(--sy-c-border);
 }
 
-/* In "on this page" their monospace names are sized to match the headings. */
-a.reference[href^="#confval-"] code {
-  font-size: 0.86em;
+.yue .table-wrapper td:first-child,
+.yue .table-wrapper td:nth-child(2):not(:last-child) {
+  white-space: nowrap;
+}
+
+/* In a grouped table the option names, in the first column, keep the full
+ * accent; values, in the other columns, take a greyer mix of the accent and
+ * the text colour, so names and values tell apart at a glance. */
+.yue .table-wrapper table:has(td:first-child:empty, td:first-child > p:only-child:empty)
+  td:not(:first-child) code.literal {
+  color: color-mix(in srgb, var(--accent-11) 55%, var(--sy-c-text));
 }
