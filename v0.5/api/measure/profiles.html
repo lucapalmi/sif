@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>profiles.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="size_function.h" href="size_function.html" /><link rel="prev" title="delta_moments.h" href="delta_moments.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="profiles.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Measurements</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_MEASURE_PROFILES_H"><code class="docutils literal notranslate"><span class="pre">SIF_MEASURE_PROFILES_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_density_profiles_t"><code class="docutils literal notranslate"><span class="pre">sif_density_profiles_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_density_profiles_t.ext"><code class="docutils literal notranslate"><span class="pre">ext</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_density_profiles_t.differential"><code class="docutils literal notranslate"><span class="pre">differential</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_density_profiles_t.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_density_profiles_t.profiles"><code class="docutils literal notranslate"><span class="pre">profiles</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_density_profiles_bin_radius"><code class="docutils literal notranslate"><span class="pre">sif_density_profiles_bin_radius()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_t"><code class="docutils literal notranslate"><span class="pre">sif_velocity_profiles_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_t.ext"><code class="docutils literal notranslate"><span class="pre">ext</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_t.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_t.v_rad"><code class="docutils literal notranslate"><span class="pre">v_rad</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_density_profiles_free"><code class="docutils literal notranslate"><span class="pre">sif_density_profiles_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_free"><code class="docutils literal notranslate"><span class="pre">sif_velocity_profiles_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_density_profiles_get"><code class="docutils literal notranslate"><span class="pre">sif_density_profiles_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_velocity_profiles_get"><code class="docutils literal notranslate"><span class="pre">sif_velocity_profiles_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PROFILES_DEFAULT_EXT"><code class="docutils literal notranslate"><span class="pre">SIF_PROFILES_DEFAULT_EXT</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_profiles"><code class="docutils literal notranslate"><span class="pre">sif_profiles()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PROFILES_MESH_PARTICLES_PER_CELL"><code class="docutils literal notranslate"><span class="pre">SIF_PROFILES_MESH_PARTICLES_PER_CELL</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PROFILES_MESH_MAX_CELLS"><code class="docutils literal notranslate"><span class="pre">SIF_PROFILES_MESH_MAX_CELLS</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_profiles_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">sif_profiles_suggest_mesh_cells()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Measurements</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="profiles-h">
+<h1><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code><a class="headerlink" href="#profiles-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/measure/profiles.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_MEASURE_PROFILES_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_MEASURE_PROFILES_H</span></span></span><a class="headerlink" href="#c.SIF_MEASURE_PROFILES_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Stacked radial profiles of voids: density and radial velocity.</p>
+<p>The estimator fills one row per void, binned in radius scaled by that
+void’s own radius, so profiles of different-sized voids are directly
+stackable.</p>
+<p>The containers are only obtainable from the estimator: they mean nothing
+until it has filled them, so there is no public allocator, only the frees.</p>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_density_profiles_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_density_profiles_t</span></span></span><a class="headerlink" href="#c.sif_density_profiles_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Stacked radial density profiles, one row per void.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_density_profiles_t.ext">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">ext</span></span></span><a class="headerlink" href="#c.sif_density_profiles_t.ext" title="Link to this definition">#</a><br /></dt>
+<dd><p>Outer edge of the profile, in units of each void’s own radius.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_density_profiles_t.differential">
+<span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">differential</span></span></span><a class="headerlink" href="#c.sif_density_profiles_t.differential" title="Link to this definition">#</a><br /></dt>
+<dd><p>True when a bin holds the contrast of that shell alone, false when it
+holds the contrast enclosed within the bin’s outer edge. Set by
+#SIF_PROFILES_DIFFERENTIAL, and recorded because the two are not
+distinguishable from the values.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_density_profiles_t.r_edges">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">r_edges</span></span></span><a class="headerlink" href="#c.sif_density_profiles_t.r_edges" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_bins + 1 bin edges, shared by every row.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_density_profiles_t.profiles">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">profiles</span></span></span><a class="headerlink" href="#c.sif_density_profiles_t.profiles" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_voids * n_bins values, row-major.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_density_profiles_bin_radius">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_density_profiles_bin_radius</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_density_profiles_t" title="sif_density_profiles_t"><span class="n"><span class="pre">sif_density_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">profs</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">bin</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_density_profiles_bin_radius" title="Link to this definition">#</a><br /></dt>
+<dd><p>Radius a density bin’s value belongs at, in units of the void radius.</p>
+<p>Not the same edge for the two binnings, and plotting one at the other’s
+radius shifts the whole curve by half a bin: a cumulative bin holds
+everything enclosed within its <em>outer</em> edge, while a differential bin is a
+shell mean and belongs at its centre. The difference is easy to miss because
+both are smooth and only the position of a feature moves – a void found at
+a fixed enclosed contrast puts that contrast exactly at r = R_v, and half a
+bin is enough to hide it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>profs</strong> – The profile set.</p></li>
+<li><p><strong>bin</strong> – Bin to place, in [0, n_bins).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The radius, in units of each void’s own radius; multiply by a void’s
+radius for physical units.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_velocity_profiles_t</span></span></span><a class="headerlink" href="#c.sif_velocity_profiles_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Stacked radial velocity profiles, one row per void.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_t.ext">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">ext</span></span></span><a class="headerlink" href="#c.sif_velocity_profiles_t.ext" title="Link to this definition">#</a><br /></dt>
+<dd><p>Outer edge of the profile, in units of each void’s own radius.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_t.r_edges">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">r_edges</span></span></span><a class="headerlink" href="#c.sif_velocity_profiles_t.r_edges" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_bins + 1 bin edges, shared by every row.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_t.v_rad">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">v_rad</span></span></span><a class="headerlink" href="#c.sif_velocity_profiles_t.v_rad" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_voids * n_bins values, row-major.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_density_profiles_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_density_profiles_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_density_profiles_t" title="sif_density_profiles_t"><span class="n"><span class="pre">sif_density_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">profs</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_density_profiles_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release a density profile set.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>profs</strong> – Set to free. NULL is accepted and ignored.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_velocity_profiles_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_velocity_profiles_t" title="sif_velocity_profiles_t"><span class="n"><span class="pre">sif_velocity_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">profs</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_velocity_profiles_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release a velocity profile set.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>profs</strong> – Set to free. NULL is accepted and ignored.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_density_profiles_get">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_density_profiles_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_density_profiles_t" title="sif_density_profiles_t"><span class="n"><span class="pre">sif_density_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">profs</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">void_idx</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_density_profiles_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>One void’s density profile.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>profs</strong> – The profile set.</p></li>
+<li><p><strong>void_idx</strong> – Void to read, indexing the catalogue the set was built from.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Borrowed pointer to that void’s n_bins values.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_velocity_profiles_get">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_velocity_profiles_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_velocity_profiles_t" title="sif_velocity_profiles_t"><span class="n"><span class="pre">sif_velocity_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">profs</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">void_idx</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_velocity_profiles_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>One void’s radial velocity profile.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>profs</strong> – The profile set.</p></li>
+<li><p><strong>void_idx</strong> – Void to read, indexing the catalogue the set was built from.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Borrowed pointer to that void’s n_bins values.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PROFILES_DEFAULT_EXT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PROFILES_DEFAULT_EXT</span></span></span><a class="headerlink" href="#c.SIF_PROFILES_DEFAULT_EXT" title="Link to this definition">#</a><br /></dt>
+<dd><p>How far a profile reaches when the caller does not say, in units of
+each void’s own radius.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_profiles">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_profiles</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cat</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mesh</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">ext</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_bins</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span>, <a class="reference internal" href="#c.sif_density_profiles_t" title="sif_density_profiles_t"><span class="n"><span class="pre">sif_density_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out_dens</span></span>, <a class="reference internal" href="#c.sif_velocity_profiles_t" title="sif_velocity_profiles_t"><span class="n"><span class="pre">sif_velocity_profiles_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out_vel</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_profiles" title="Link to this definition">#</a><br /></dt>
+<dd><p>Stack radial profiles by binning the mesh’s tracers around each void.</p>
+<p>Densities come out normalised to the box mean, so a profile approaches 1
+far from the void centre.</p>
+<p>Either output may be omitted, and only what is asked for is computed –
+velocities in particular are only available from a mesh that carries them.</p>
+<p>Densities are cumulative by default – each bin is the contrast enclosed
+within its outer edge, which is what the spherical-evolution mapping expects
+– and #SIF_PROFILES_DIFFERENTIAL makes each bin the contrast of its own
+shell instead. Velocities are the mean radial velocity of a shell either
+way: over the tracers by default, or over their weights with
+#SIF_PROFILES_VELOCITY_WEIGHTED.</p>
+<p>Which edge a bin’s value belongs at follows from that, and differs between
+the two: see sif_density_profiles_bin_radius(), which is what anything
+plotting or fitting these should ask.</p>
+<p>A void with a non-positive radius is skipped and leaves a row of zeros;
+there is no profile to measure around it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cat</strong> – Voids to profile.</p></li>
+<li><p><strong>mesh</strong> – Tracers to bin, and the box they live in: the mesh is where the
+box length, the tracer count and the mean density all come from, so it has
+to hold every tracer of the sample rather than a subset. A mesh of a
+tessellation’s samples is equally valid and is what makes the result
+volume-weighted rather than tracer-weighted – see
+sif_chain_mesh_alloc_tessellation(), which needs no change here because the
+samples carry the tracer weight between them. Built with
+sif_profiles_suggest_mesh_cells() unless the caller has a mesh already –
+one built for a finder does just as well, and reusing it is the point of
+taking a mesh here rather than a field. #SIF_MESH_DROP_INDICES is fine:
+this estimator walks cells and never names a tracer in field order.</p></li>
+<li><p><strong>ext</strong> – Outer edge of the profile, in units of each void’s radius.
+Anything not positive selects #SIF_PROFILES_DEFAULT_EXT.</p></li>
+<li><p><strong>n_bins</strong> – Radial bins per profile. Must be non-zero.</p></li>
+<li><p><strong>opt</strong> – Honours SIF_PBC_PERIODIC / SIF_PBC_OPEN,
+SIF_PROFILES_CUMULATIVE / SIF_PROFILES_DIFFERENTIAL and
+SIF_PROFILES_VELOCITY_NUMBER / SIF_PROFILES_VELOCITY_WEIGHTED. Densities are
+weighted whenever the mesh carries weights; there is no flag for that, since
+a density that ignored them would not be the field’s.</p></li>
+<li><p><strong>out_dens</strong> – Address of a density set pointer, or NULL to skip. If it
+points at NULL a set is allocated; otherwise the existing one is filled.</p></li>
+<li><p><strong>out_vel</strong> – Address of a velocity set pointer, or NULL to skip. Same
+convention.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID for a bad argument or a request for
+velocities from a mesh that has none, or SIF_ERR_ALLOC.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On any failure both outputs are left NULL, including a set this call
+allocated before a later step failed. A caller may therefore check either
+the status or the pointers.</p>
+</div>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PROFILES_MESH_PARTICLES_PER_CELL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PROFILES_MESH_PARTICLES_PER_CELL</span></span></span><a class="headerlink" href="#c.SIF_PROFILES_MESH_PARTICLES_PER_CELL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Tracers per mesh cell that sif_profiles() runs fastest at.</p>
+<p>The walk pays per cell it visits and per tracer it reads, and the two pull
+opposite ways: coarser cells overshoot the sphere and read tracers that were
+never going to be inside it, finer ones spend the saving on cell overhead –
+which is mostly the cache miss on the cell table, not arithmetic. The
+balance was measured across a factor of eight in tracer count and six in
+void radius, and it sits here in every one of them; notably it does not move
+with the void size, which is why this rule does not ask about it.</p>
+<p>Close enough to #SIF_FINDER_MESH_PARTICLES_PER_CELL that one mesh serves
+both calls: either constant lands the other within a percent of its own
+minimum.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PROFILES_MESH_MAX_CELLS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PROFILES_MESH_MAX_CELLS</span></span></span><a class="headerlink" href="#c.SIF_PROFILES_MESH_MAX_CELLS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cap on the suggested resolution. The mesh’s cell_offsets array alone
+is 8 * n_cells^3 bytes, which is already ~130 MiB here.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_profiles_suggest_mesh_cells">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_profiles_suggest_mesh_cells</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_profiles_suggest_mesh_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Suggested chain-mesh resolution for sif_profiles().</p>
+<p>Resolution changes only speed and memory – the profiles are identical at
+any of them – so it is safe to tune, and a mesh built for something else is
+always a valid input. It is worth tuning: the rule this replaces, one cell
+per search radius, measured 2.5x slower than the minimum on an ordinary
+catalogue and 5x on one of large voids.</p>
+<p>Unlike sif_finder_suggest_mesh_cells() there is no floor for the search
+sphere having to fit inside the mesh. A profile sphere wider than the box is
+capped at one full row of cells inside sif_profiles() instead, so a mesh too
+coarse to hold it is slow, never wrong.</p>
+<p>The minimum is broad – a factor of two either way costs on the order of
+10% – so being approximate here is the point rather than a shortcoming.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_particles</strong> – Tracers the mesh will hold.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>n_cells to hand to sif_chain_mesh_alloc(), never zero.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="delta_moments.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="size_function.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

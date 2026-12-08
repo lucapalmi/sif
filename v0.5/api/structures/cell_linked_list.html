@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>cell_linked_list.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="chain_mesh.h" href="chain_mesh.html" /><link rel="prev" title="catalogue.h" href="catalogue.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="cell_linked_list.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Structures</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_STRUCTURES_CELL_LINKED_LIST_H"><code class="docutils literal notranslate"><span class="pre">SIF_STRUCTURES_CELL_LINKED_LIST_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.inv_cell_length"><code class="docutils literal notranslate"><span class="pre">inv_cell_length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.head"><code class="docutils literal notranslate"><span class="pre">head</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.next"><code class="docutils literal notranslate"><span class="pre">next</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.capacity"><code class="docutils literal notranslate"><span class="pre">capacity</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_t.periodic"><code class="docutils literal notranslate"><span class="pre">periodic</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_alloc"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_alloc()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_free"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_ensure_capacity"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_ensure_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_insert"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_insert()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_cell_linked_list_remove"><code class="docutils literal notranslate"><span class="pre">sif_cell_linked_list_remove()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Structures</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="cell-linked-list-h">
+<h1><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code><a class="headerlink" href="#cell-linked-list-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/structures/cell_linked_list.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_STRUCTURES_CELL_LINKED_LIST_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_STRUCTURES_CELL_LINKED_LIST_H</span></span></span><a class="headerlink" href="#c.SIF_STRUCTURES_CELL_LINKED_LIST_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Spatial bin built from intrusive linked lists, one per cell.</p>
+<p>Where the chain mesh sorts a fixed set of particles into contiguous runs,
+this holds items that arrive one at a time and whose count is not known in
+advance – voids as a finder accepts them, for instance. Insertion is O(1)
+and never moves an existing entry, at the cost of a cell’s members being
+scattered through memory rather than contiguous.</p>
+<p>The lists are intrusive and array-based: #head gives the first item of a
+cell and #next chains to the following one, both indexing the same item
+space, so there are two allocations for the whole structure and no per-item
+node.</p>
+<p>Walking one cell:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">for</span> <span class="p">(</span><span class="n">int32_t</span> <span class="n">i</span> <span class="o">=</span> <span class="n">cll</span><span class="o">-&gt;</span><span class="n">head</span><span class="p">[</span><span class="n">cell</span><span class="p">];</span> <span class="n">i</span> <span class="o">&gt;=</span> <span class="mi">0</span><span class="p">;</span> <span class="n">i</span> <span class="o">=</span> <span class="n">cll</span><span class="o">-&gt;</span><span class="nb">next</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="p">{</span>
+</span><span data-line="2">  <span class="o">...</span>
+</span><span data-line="3"><span class="p">}</span>
+</span></pre></div>
+</div>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>An array-based spatial linked list for fast neighbourhood lookups.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Item indices are stored as int32_t, so the capacity is capped at
+INT32_MAX entries. The sign is what makes the empty marker possible.</p>
+</div>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.n_cells">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_cells</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.n_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cells per side.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.total_cells">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">total_cells</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.total_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_cells^3.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.box_length">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">box_length</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.box_length" title="Link to this definition">#</a><br /></dt>
+<dd><p>Physical side length of the box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.inv_cell_length">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">inv_cell_length</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.inv_cell_length" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_cells / box_length, kept to avoid a divide in the hot path.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.head">
+<span class="n"><span class="pre">int32_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">head</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.head" title="Link to this definition">#</a><br /></dt>
+<dd><p>First item of each cell, or -1 where the cell is empty.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.next">
+<span class="n"><span class="pre">int32_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">next</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.next" title="Link to this definition">#</a><br /></dt>
+<dd><p>Next item in the same cell, or -1 at the end of the chain. Indexed by
+item, not by cell.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.capacity">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">capacity</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.capacity" title="Link to this definition">#</a><br /></dt>
+<dd><p>Items #next has room for.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_t.periodic">
+<span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">periodic</span></span></span><a class="headerlink" href="#c.sif_cell_linked_list_t.periodic" title="Link to this definition">#</a><br /></dt>
+<dd><p>SIF_PBC_PERIODIC wraps out-of-box coordinates, SIF_PBC_OPEN clamps them
+to the boundary cell.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_alloc">
+<a class="reference internal" href="#c.sif_cell_linked_list_t" title="sif_cell_linked_list_t"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_alloc</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_cells</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">initial_capacity</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_cell_linked_list_alloc" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate an empty cell linked list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Dimension of the coarse grid.</p></li>
+<li><p><strong>box_length</strong> – Physical size of the simulation box.</p></li>
+<li><p><strong>initial_capacity</strong> – Starting size for the item array, clamped up to 1.</p></li>
+<li><p><strong>opt</strong> – Options. Honours SIF_PBC_PERIODIC (default) / SIF_PBC_OPEN, which
+must match the convention used by whoever queries the list.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The list, owned by the caller and released with
+sif_cell_linked_list_free(). NULL on invalid geometry, a capacity above
+INT32_MAX, or allocation failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_cell_linked_list_t" title="sif_cell_linked_list_t"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cll</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_cell_linked_list_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release a cell linked list.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cll</strong> – List to free. NULL is accepted and ignored.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_ensure_capacity">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_ensure_capacity</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_cell_linked_list_t" title="sif_cell_linked_list_t"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cll</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">required_capacity</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_cell_linked_list_ensure_capacity" title="Link to this definition">#</a><br /></dt>
+<dd><p>Grow the item array so it can hold at least <code class="docutils literal notranslate"><span class="pre">required_capacity</span></code>.</p>
+<p>Only #next is sized by the item count; the cell heads depend on the geometry
+and never move. Existing chains are preserved, since they are indices rather
+than pointers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cll</strong> – The list.</p></li>
+<li><p><strong>required_capacity</strong> – New minimum capacity.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK on success, including when no growth was needed.
+SIF_ERR_ALLOC if the larger buffer could not be allocated, in which case the
+list keeps its current capacity and later inserts past it are rejected.
+SIF_ERR_INVALID on a NULL list, SIF_ERR_RANGE if the request exceeds
+INT32_MAX.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_insert">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_insert</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_cell_linked_list_t" title="sif_cell_linked_list_t"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cll</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">item_idx</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cx</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cy</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cz</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_cell_linked_list_insert" title="Link to this definition">#</a><br /></dt>
+<dd><p>Insert an item into the cell containing a point.</p>
+<p>The item is pushed onto the front of its cell’s chain, so a walk of that cell
+yields its members in reverse insertion order. Anything whose result depends
+on the order in which a cell is visited has to sort, or be written not to
+care.</p>
+<p>Coordinates outside the box are wrapped or clamped according to the boundary
+convention the list was built with, rather than rejected.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cll</strong> – The list.</p></li>
+<li><p><strong>item_idx</strong> – Identifier of the item, which must be below the current
+capacity. This is the caller’s own index; the list only stores it.</p></li>
+<li><p><strong>cx</strong> – Point, x axis.</p></li>
+<li><p><strong>cy</strong> – Point, y axis.</p></li>
+<li><p><strong>cz</strong> – Point, z axis.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK on success. SIF_ERR_RANGE if <code class="docutils literal notranslate"><span class="pre">item_idx</span></code> is past the current
+capacity, in which case nothing is written. SIF_ERR_INVALID on a NULL list.</p>
+</dd>
+</dl>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Not thread-safe: two inserts touching the same cell race on its
+head.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_cell_linked_list_remove">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_cell_linked_list_remove</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_cell_linked_list_t" title="sif_cell_linked_list_t"><span class="n"><span class="pre">sif_cell_linked_list_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cll</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">item_idx</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cx</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cy</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cz</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_cell_linked_list_remove" title="Link to this definition">#</a><br /></dt>
+<dd><p>Remove an item from the cell containing a point.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cll</strong> – The list.</p></li>
+<li><p><strong>item_idx</strong> – The item, as it was inserted.</p></li>
+<li><p><strong>cx</strong> – Point it was inserted at, x axis.</p></li>
+<li><p><strong>cy</strong> – Point it was inserted at, y axis.</p></li>
+<li><p><strong>cz</strong> – Point it was inserted at, z axis.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on a NULL list, or SIF_ERR_RANGE if the item
+is not in that cell’s chain.</p>
+</dd>
+</dl>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>Not thread-safe, as sif_cell_linked_list_insert().</p>
+</div>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="catalogue.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="chain_mesh.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

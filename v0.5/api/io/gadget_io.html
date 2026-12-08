@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>gadget_io.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="grid_io.h" href="grid_io.html" /><link rel="prev" title="fits_io.h" href="fits_io.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="gadget_io.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Input and output</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_IO_GADGET_IO_H"><code class="docutils literal notranslate"><span class="pre">SIF_IO_GADGET_IO_H</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_GADGET_MAX_TYPES"><code class="docutils literal notranslate"><span class="pre">SIF_GADGET_MAX_TYPES</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_GADGET_MAX_BLOCKS"><code class="docutils literal notranslate"><span class="pre">SIF_GADGET_MAX_BLOCKS</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_format_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_format_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_1"><code class="docutils literal notranslate"><span class="pre">SIF_GADGET_FORMAT_1</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_2"><code class="docutils literal notranslate"><span class="pre">SIF_GADGET_FORMAT_2</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_HDF5"><code class="docutils literal notranslate"><span class="pre">SIF_GADGET_FORMAT_HDF5</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_gadget_ptype_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_ptype_t</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_velocity_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_velocity_t</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_mass_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_mass_t</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_length_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_length_t</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t"><code class="docutils literal notranslate"><span class="pre">sif_gadget_header_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.format"><code class="docutils literal notranslate"><span class="pre">format</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.is_swapped"><code class="docutils literal notranslate"><span class="pre">is_swapped</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.is_legacy_header"><code class="docutils literal notranslate"><span class="pre">is_legacy_header</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.precision"><code class="docutils literal notranslate"><span class="pre">precision</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.n_types"><code class="docutils literal notranslate"><span class="pre">n_types</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.mass_table"><code class="docutils literal notranslate"><span class="pre">mass_table</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.time"><code class="docutils literal notranslate"><span class="pre">time</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.box_size"><code class="docutils literal notranslate"><span class="pre">box_size</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.has_cosmology"><code class="docutils literal notranslate"><span class="pre">has_cosmology</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.unit_length_in_cm"><code class="docutils literal notranslate"><span class="pre">unit_length_in_cm</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_header_t.n_blocks"><code class="docutils literal notranslate"><span class="pre">n_blocks</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_gadget_read_header"><code class="docutils literal notranslate"><span class="pre">sif_gadget_read_header()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_print_header"><code class="docutils literal notranslate"><span class="pre">sif_gadget_print_header()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_inspect"><code class="docutils literal notranslate"><span class="pre">sif_gadget_inspect()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_is_snapshot"><code class="docutils literal notranslate"><span class="pre">sif_gadget_is_snapshot()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_gadget_check"><code class="docutils literal notranslate"><span class="pre">sif_gadget_check()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_read_gadget"><code class="docutils literal notranslate"><span class="pre">sif_field_read_gadget()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Input and output</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="gadget-io-h">
+<h1><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code><a class="headerlink" href="#gadget-io-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/io/gadget_io.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_IO_GADGET_IO_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_IO_GADGET_IO_H</span></span></span><a class="headerlink" href="#c.SIF_IO_GADGET_IO_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reading GADGET snapshots into a particle field.</p>
+<p>All three snapshot formats are read: the two legacy binaries (SnapFormat 1,
+and SnapFormat 2 with its 4-character block labels) and HDF5 (SnapFormat
+3). A binary file may carry either the 256-byte GADGET-2/3 header or the
+shorter GADGET-4 one, and be in either byte order; the reader tells them
+apart from the file itself. Positions and velocities may be single or
+double precision, which is inferred from the block sizes.</p>
+<p>A snapshot split over several files is read as one: name any one of its
+files, or the base name, and the rest are found – <code class="code docutils literal notranslate"><span class="pre">snap_010.N</span></code>,
+<code class="code docutils literal notranslate"><span class="pre">snap_010.N.hdf5</span></code>, and both inside <code class="code docutils literal notranslate"><span class="pre">snapdir_010/</span></code>.</p>
+<p><strong>Arguments are enumerations, one type per slot, each with its own range of
+values.</strong> A call spells out every choice it makes, and one that passes a
+value in the wrong slot – a velocity option where the mass option goes –
+is refused, with the slot named in the log, rather than read as whatever
+integer it happens to be.</p>
+<p>HDF5 files need a build with HDF5 (SIF_HDF5_SUPPORT); without one they are
+refused (sif_gadget_read_header() says SIF_ERR_UNSUPPORTED), and the binary
+formats still work.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_GADGET_MAX_TYPES">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_GADGET_MAX_TYPES</span></span></span><a class="headerlink" href="#c.SIF_GADGET_MAX_TYPES" title="Link to this definition">#</a><br /></dt>
+<dd><p>Particle types a header can describe. GADGET-4 makes the count a
+compile-time choice (NTYPES, 6 by default); a file with more is refused.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_GADGET_MAX_BLOCKS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_GADGET_MAX_BLOCKS</span></span></span><a class="headerlink" href="#c.SIF_GADGET_MAX_BLOCKS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Block names a header records, for sif_gadget_print_header().</p>
+</dd></dl>
+
+<p>The choices sif_field_read_gadget() takes, one enumeration per
+argument.</p>
+<p>Each enumeration starts at its own multiple of 0x100, so the reader can tell
+which slot a value was meant for and refuse one passed in the wrong place.
+&#64;{</p>
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_gadget_format_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_format_t</span></span></span><a class="headerlink" href="#c.sif_gadget_format_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Which on-disk format to expect. AUTO reads it from the file.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_gadget_format_t.SIF_GADGET_FORMAT_1">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GADGET_FORMAT_1</span></span></span><a class="headerlink" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_1" title="Link to this definition">#</a><br /></dt>
+<dd><p>Legacy binary, SnapFormat 1: unlabelled Fortran records.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_gadget_format_t.SIF_GADGET_FORMAT_2">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GADGET_FORMAT_2</span></span></span><a class="headerlink" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_2" title="Link to this definition">#</a><br /></dt>
+<dd><p>Legacy binary, SnapFormat 2: each record preceded by a 4-char label.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_gadget_format_t.SIF_GADGET_FORMAT_HDF5">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GADGET_FORMAT_HDF5</span></span></span><a class="headerlink" href="#c.sif_gadget_format_t.SIF_GADGET_FORMAT_HDF5" title="Link to this definition">#</a><br /></dt>
+<dd><p>HDF5, SnapFormat 3.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_gadget_ptype_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_ptype_t</span></span></span><a class="headerlink" href="#c.sif_gadget_ptype_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Which particle type to read. One per call: a field holds a single
+population, so mixing gas with dark matter is left to the caller.</p>
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_gadget_velocity_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_velocity_t</span></span></span><a class="headerlink" href="#c.sif_gadget_velocity_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether to read velocities, and in which convention.</p>
+<p>GADGET stores u = v / sqrt(a) for a cosmological run, v being the peculiar
+velocity. RAW keeps u as stored; PECULIAR multiplies by sqrt(a), taking a
+from the header’s Time – which is only the scale factor in a cosmological
+run, so PECULIAR is wrong for any other.</p>
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_gadget_mass_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_mass_t</span></span></span><a class="headerlink" href="#c.sif_gadget_mass_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether to read particle masses into the field’s weights.</p>
+<p>A type whose mass-table entry is non-zero has one mass for every particle,
+and READ then leaves the weights NULL – an unweighted field – rather than
+filling an array with a constant. The mass is in the header.</p>
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_gadget_length_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_length_t</span></span></span><a class="headerlink" href="#c.sif_gadget_length_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>The length unit the snapshot is written in. The field always comes
+out in Mpc/h, and the box length with it.</p>
+<p>A binary snapshot does not record its unit, so it has to be named: KPC for
+GADGET’s default kpc/h, MPC for a run already in Mpc/h. AUTO reads
+UnitLength_in_cm from an HDF5 file (from <code class="code docutils literal notranslate"><span class="pre">Parameters</span></code>, <code class="code docutils literal notranslate"><span class="pre">Units</span></code> or <code class="code docutils literal notranslate"><span class="pre">Header</span></code>,
+in that order) and is refused for a binary one.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_header_t</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>What one snapshot file says about itself.</p>
+<p>Filled by sif_gadget_read_header() from a single file. Counts in
+<code class="code docutils literal notranslate"><span class="pre">n_part_file</span></code> are that file’s; <code class="code docutils literal notranslate"><span class="pre">n_part_total</span></code> is the whole snapshot’s.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.format">
+<a class="reference internal" href="#c.sif_gadget_format_t" title="sif_gadget_format_t"><span class="n"><span class="pre">sif_gadget_format_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">format</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.format" title="Link to this definition">#</a><br /></dt>
+<dd><p>The format found: never SIF_GADGET_FORMAT_AUTO.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.is_swapped">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">is_swapped</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.is_swapped" title="Link to this definition">#</a><br /></dt>
+<dd><p>Binary only: 1 if the file is in the other byte order from this
+machine’s, and is swapped on the way in.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.is_legacy_header">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">is_legacy_header</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.is_legacy_header" title="Link to this definition">#</a><br /></dt>
+<dd><p>Binary only: 1 for the 256-byte GADGET-2/3 header, 0 for GADGET-4’s.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.precision">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">precision</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.precision" title="Link to this definition">#</a><br /></dt>
+<dd><p>Bytes per position component: 4 or 8, or 0 if the file holds no
+particles to tell from.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.n_types">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_types</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.n_types" title="Link to this definition">#</a><br /></dt>
+<dd><p>Particle types the header describes.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.mass_table">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">mass_table</span></span></span><span class="p"><span class="pre">[</span></span><a class="reference internal" href="#c.SIF_GADGET_MAX_TYPES" title="SIF_GADGET_MAX_TYPES"><span class="n"><span class="pre">SIF_GADGET_MAX_TYPES</span></span></a><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_gadget_header_t.mass_table" title="Link to this definition">#</a><br /></dt>
+<dd><p>Mass of every particle of a type, or 0 for a type whose particles carry
+their own. In GADGET mass units, 1e10 Msun/h by default.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.time">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">time</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.time" title="Link to this definition">#</a><br /></dt>
+<dd><p>Scale factor for a cosmological run, time otherwise.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.box_size">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">box_size</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.box_size" title="Link to this definition">#</a><br /></dt>
+<dd><p>In the file’s own length unit, unconverted.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.has_cosmology">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">has_cosmology</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.has_cosmology" title="Link to this definition">#</a><br /></dt>
+<dd><p>1 if the cosmology below was found: the legacy binary header and most
+HDF5 files carry it, the GADGET-4 binary header does not.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.unit_length_in_cm">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">unit_length_in_cm</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.unit_length_in_cm" title="Link to this definition">#</a><br /></dt>
+<dd><p>UnitLength_in_cm, or 0 if the file does not record it (every binary
+file).</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_gadget_header_t.n_blocks">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_blocks</span></span></span><a class="headerlink" href="#c.sif_gadget_header_t.n_blocks" title="Link to this definition">#</a><br /></dt>
+<dd><p>Blocks the file names: the labels of a SnapFormat 2 file, the datasets
+of an HDF5 one (across all particle groups). A SnapFormat 1 file labels
+nothing, and records only the count.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_gadget_read_header">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_read_header</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span>, <a class="reference internal" href="#c.sif_gadget_format_t" title="sif_gadget_format_t"><span class="n"><span class="pre">sif_gadget_format_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">format</span></span>, <a class="reference internal" href="#c.sif_gadget_header_t" title="sif_gadget_header_t"><span class="n"><span class="pre">sif_gadget_header_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_gadget_read_header" title="Link to this definition">#</a><br /></dt>
+<dd><p>Read the header of one snapshot file.</p>
+<p>Reads one file only, even from a multi-file snapshot; resolving the path
+works as in sif_field_read_gadget(), and the first file is the one read.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – A snapshot file, or a multi-file snapshot’s base name.</p></li>
+<li><p><strong>format</strong> – Expected format, or SIF_GADGET_FORMAT_AUTO.</p></li>
+<li><p><strong>out</strong> – The header, filled on success and zeroed on failure.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK; SIF_ERR_INVALID for a NULL argument or a bad format value;
+SIF_ERR_IO for a missing file, one that is not a GADGET snapshot, or one in
+a different format from <code class="docutils literal notranslate"><span class="pre">format;</span></code> SIF_ERR_UNSUPPORTED for HDF5 in a build
+without it.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_gadget_print_header">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_print_header</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_gadget_header_t" title="sif_gadget_header_t"><span class="n"><span class="pre">sif_gadget_header_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">header</span></span>, <span class="n"><span class="pre">FILE</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">stream</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_gadget_print_header" title="Link to this definition">#</a><br /></dt>
+<dd><p>Print a header in human-readable form.</p>
+<p>Written to a stream rather than through the logger, so it appears whatever
+the log level: it is the answer to a question, not a diagnostic.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>header</strong> – The header.</p></li>
+<li><p><strong>stream</strong> – Where to print, e.g. stdout.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_gadget_inspect">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_inspect</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_gadget_inspect" title="Link to this definition">#</a><br /></dt>
+<dd><p>Read and print a snapshot’s header to stdout.</p>
+<p>sif_gadget_read_header() then sif_gadget_print_header(), for a look at a
+file before deciding how to read it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>As sif_gadget_read_header().</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_gadget_is_snapshot">
+<span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_is_snapshot</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_gadget_is_snapshot" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether <code class="docutils literal notranslate"><span class="pre">path</span></code> names a GADGET snapshot, in any format: a file, or a
+multi-file snapshot’s base name, as sif_field_read_gadget() resolves it.</p>
+<p>A guess from the first bytes – a SnapFormat 2 label, a SnapFormat 1
+header record, an HDF5 file with a /Header group – that logs nothing, for
+picking how to look at a file. It vouches for nothing past that:
+sif_gadget_check() does.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_gadget_check">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_gadget_check</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span>, <a class="reference internal" href="#c.sif_gadget_format_t" title="sif_gadget_format_t"><span class="n"><span class="pre">sif_gadget_format_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">format</span></span>, <span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="n"><span class="pre">deep</span></span>, <span class="n"><span class="pre">FILE</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">report</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_gadget_check" title="Link to this definition">#</a><br /></dt>
+<dd><p>Check a snapshot without loading it: every file of it opens, its
+record framing is whole (binary formats), it belongs to the same snapshot
+as the first, and the per-file counts add up to NumPart_Total.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">deep,</span></code> every position and every per-particle mass of every type is
+read as well, a block at a time: positions have to be finite and inside
+[0, box size), masses non-negative. That reads most of the snapshot, which
+is why it is asked for rather than done.</p>
+<p>Each problem is logged as an ERROR, and the check carries on to the next
+file rather than stopping.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – A snapshot file, or a multi-file snapshot’s base name.</p></li>
+<li><p><strong>format</strong> – Expected format, or SIF_GADGET_FORMAT_AUTO.</p></li>
+<li><p><strong>deep</strong> – Read the values too.</p></li>
+<li><p><strong>report</strong> – Where the header and the summary go, or NULL for none.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK for a sound snapshot; SIF_ERR_IO for one with problems or
+one that cannot be read; SIF_ERR_INVALID; SIF_ERR_ALLOC; SIF_ERR_UNSUPPORTED
+for HDF5 in a build without it.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_read_gadget">
+<a class="reference internal" href="../structures/field.html#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_read_gadget</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span>, <a class="reference internal" href="#c.sif_gadget_format_t" title="sif_gadget_format_t"><span class="n"><span class="pre">sif_gadget_format_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">format</span></span>, <a class="reference internal" href="#c.sif_gadget_ptype_t" title="sif_gadget_ptype_t"><span class="n"><span class="pre">sif_gadget_ptype_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">ptype</span></span>, <a class="reference internal" href="#c.sif_gadget_velocity_t" title="sif_gadget_velocity_t"><span class="n"><span class="pre">sif_gadget_velocity_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">velocity</span></span>, <a class="reference internal" href="#c.sif_gadget_mass_t" title="sif_gadget_mass_t"><span class="n"><span class="pre">sif_gadget_mass_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">mass</span></span>, <a class="reference internal" href="#c.sif_gadget_length_t" title="sif_gadget_length_t"><span class="n"><span class="pre">sif_gadget_length_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">length</span></span>, <span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="n"><span class="pre">fraction</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">seed</span></span>, <span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out_box_length</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_read_gadget" title="Link to this definition">#</a><br /></dt>
+<dd><p>Read one particle type of a GADGET snapshot into a new field.</p>
+<p>Every file of the snapshot is read in order. The headers are read first, so
+the field is allocated once at its final size and each file is streamed
+into it in chunks: memory is the field plus a buffer of a few MB, whatever
+the precision on disk. The file order is kept, so a subsample comes out in
+the order the particles appear in the snapshot.</p>
+<p><strong>Subsampling</strong> keeps exactly round(fraction * N) of the N particles, each
+subset of that size equally likely (selection sampling, Knuth’s Algorithm
+S), drawn from a sif_prng_state_t seeded with <code class="docutils literal notranslate"><span class="pre">seed:</span></code> the same seed and
+the same files give the same particles.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – Any one file of the snapshot, or its base name (<code class="code docutils literal notranslate"><span class="pre">snap_010</span></code> for
+<code class="code docutils literal notranslate"><span class="pre">snap_010.0</span></code> … or <code class="code docutils literal notranslate"><span class="pre">snapdir_010/snap_010.0.hdf5</span></code> …).</p></li>
+<li><p><strong>format</strong> – Expected format, or SIF_GADGET_FORMAT_AUTO.</p></li>
+<li><p><strong>ptype</strong> – The particle type to read.</p></li>
+<li><p><strong>velocity</strong> – Whether to read velocities, and how.</p></li>
+<li><p><strong>mass</strong> – Whether to read masses into the weights.</p></li>
+<li><p><strong>length</strong> – The snapshot’s length unit; positions and box come out in
+Mpc/h.</p></li>
+<li><p><strong>fraction</strong> – Share of the particles to keep, in (0, 1]; 1 keeps all and
+draws nothing.</p></li>
+<li><p><strong>seed</strong> – Seed for the subsample; ignored when <code class="docutils literal notranslate"><span class="pre">fraction</span></code> is 1.</p></li>
+<li><p><strong>out_box_length</strong> – Optional; the box size, in Mpc/h. Written only on
+success.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The field, owned by the caller and released with sif_field_free().
+NULL on any failure, with the reason in the log: a NULL path, an argument
+in the wrong slot or out of range, a type the snapshot has no particles of,
+a fraction that keeps none, LENGTH_AUTO on a file that records no unit, a
+missing, truncated or inconsistent file – including files whose counts do
+not add up to the header’s total – an allocation failure, or HDF5 in a
+build without it.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="fits_io.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="grid_io.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

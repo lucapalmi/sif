@@ -1,0 +1,1602 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="pysif.finders" href="finders.html" /><link rel="prev" title="Python API Reference" href="index.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="pysif"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pysif.Bitmask"><code class="docutils literal notranslate"><span class="pre">Bitmask</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.Bitmask.clear_all"><code class="docutils literal notranslate"><span class="pre">clear_all()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.count_set"><code class="docutils literal notranslate"><span class="pre">count_set()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.get"><code class="docutils literal notranslate"><span class="pre">get()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.n_bits"><code class="docutils literal notranslate"><span class="pre">n_bits</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.set"><code class="docutils literal notranslate"><span class="pre">set()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.unset"><code class="docutils literal notranslate"><span class="pre">unset()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Bitmask.words"><code class="docutils literal notranslate"><span class="pre">words</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.Catalogue"><code class="docutils literal notranslate"><span class="pre">Catalogue</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.Catalogue.centres"><code class="docutils literal notranslate"><span class="pre">centres</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.footprint"><code class="docutils literal notranslate"><span class="pre">footprint</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.footprint_shell"><code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.n_voids"><code class="docutils literal notranslate"><span class="pre">n_voids</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.set_metadata"><code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.to_cartesian"><code class="docutils literal notranslate"><span class="pre">to_cartesian()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.to_numpy"><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.to_sky"><code class="docutils literal notranslate"><span class="pre">to_sky()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.translate"><code class="docutils literal notranslate"><span class="pre">translate()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.CellLinkedList"><code class="docutils literal notranslate"><span class="pre">CellLinkedList</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.CellLinkedList.capacity"><code class="docutils literal notranslate"><span class="pre">capacity</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.ensure_capacity"><code class="docutils literal notranslate"><span class="pre">ensure_capacity()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.head"><code class="docutils literal notranslate"><span class="pre">head</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.insert"><code class="docutils literal notranslate"><span class="pre">insert()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.inv_cell_length"><code class="docutils literal notranslate"><span class="pre">inv_cell_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.next"><code class="docutils literal notranslate"><span class="pre">next</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.periodic"><code class="docutils literal notranslate"><span class="pre">periodic</span></code></a></li>
+<li><a class="reference internal" href="#pysif.CellLinkedList.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.ChainMesh"><code class="docutils literal notranslate"><span class="pre">ChainMesh</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.ChainMesh.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.cell_length"><code class="docutils literal notranslate"><span class="pre">cell_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.cell_offsets"><code class="docutils literal notranslate"><span class="pre">cell_offsets</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.n_particles"><code class="docutils literal notranslate"><span class="pre">n_particles</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.original_indices"><code class="docutils literal notranslate"><span class="pre">original_indices</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.vx"><code class="docutils literal notranslate"><span class="pre">vx</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.vy"><code class="docutils literal notranslate"><span class="pre">vy</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.vz"><code class="docutils literal notranslate"><span class="pre">vz</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.weights"><code class="docutils literal notranslate"><span class="pre">weights</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.x"><code class="docutils literal notranslate"><span class="pre">x</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.y"><code class="docutils literal notranslate"><span class="pre">y</span></code></a></li>
+<li><a class="reference internal" href="#pysif.ChainMesh.z"><code class="docutils literal notranslate"><span class="pre">z</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.Field"><code class="docutils literal notranslate"><span class="pre">Field</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.Field.convert_sky_coordinates"><code class="docutils literal notranslate"><span class="pre">convert_sky_coordinates()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.has_velocities"><code class="docutils literal notranslate"><span class="pre">has_velocities</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.has_weights"><code class="docutils literal notranslate"><span class="pre">has_weights</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.n_particles"><code class="docutils literal notranslate"><span class="pre">n_particles</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.refresh_bounds"><code class="docutils literal notranslate"><span class="pre">refresh_bounds()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.sort_morton"><code class="docutils literal notranslate"><span class="pre">sort_morton()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.to_numpy"><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.translate"><code class="docutils literal notranslate"><span class="pre">translate()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.vx"><code class="docutils literal notranslate"><span class="pre">vx</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.vy"><code class="docutils literal notranslate"><span class="pre">vy</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.vz"><code class="docutils literal notranslate"><span class="pre">vz</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.weights"><code class="docutils literal notranslate"><span class="pre">weights</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.wrap"><code class="docutils literal notranslate"><span class="pre">wrap()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.x"><code class="docutils literal notranslate"><span class="pre">x</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.y"><code class="docutils literal notranslate"><span class="pre">y</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Field.z"><code class="docutils literal notranslate"><span class="pre">z</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.Grid"><code class="docutils literal notranslate"><span class="pre">Grid</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.Grid.assign"><code class="docutils literal notranslate"><span class="pre">assign()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.assign_cic"><code class="docutils literal notranslate"><span class="pre">assign_cic()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.assign_cic_tessellation"><code class="docutils literal notranslate"><span class="pre">assign_cic_tessellation()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.assignment"><code class="docutils literal notranslate"><span class="pre">assignment</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.interlaced"><code class="docutils literal notranslate"><span class="pre">interlaced</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.to_density_contrast"><code class="docutils literal notranslate"><span class="pre">to_density_contrast()</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.SizeFunction"><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.SizeFunction.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.err"><code class="docutils literal notranslate"><span class="pre">err</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.r_centres"><code class="docutils literal notranslate"><span class="pre">r_centres</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.r_max"><code class="docutils literal notranslate"><span class="pre">r_max</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.r_min"><code class="docutils literal notranslate"><span class="pre">r_min</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.vsf"><code class="docutils literal notranslate"><span class="pre">vsf</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.Tessellation"><code class="docutils literal notranslate"><span class="pre">Tessellation</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.Tessellation.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.consumed"><code class="docutils literal notranslate"><span class="pre">consumed</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.mesh"><code class="docutils literal notranslate"><span class="pre">mesh()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.n_empty"><code class="docutils literal notranslate"><span class="pre">n_empty</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.n_samples"><code class="docutils literal notranslate"><span class="pre">n_samples</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.n_tracers"><code class="docutils literal notranslate"><span class="pre">n_tracers</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.sample_volume"><code class="docutils literal notranslate"><span class="pre">sample_volume</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Tessellation.volumes"><code class="docutils literal notranslate"><span class="pre">volumes</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.catalogue_from_numpy"><code class="docutils literal notranslate"><span class="pre">catalogue_from_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.field_from_numpy"><code class="docutils literal notranslate"><span class="pre">field_from_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.finalise"><code class="docutils literal notranslate"><span class="pre">finalise()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.get_setting"><code class="docutils literal notranslate"><span class="pre">get_setting()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.init"><code class="docutils literal notranslate"><span class="pre">init()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.set_setting"><code class="docutils literal notranslate"><span class="pre">set_setting()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.system_finalise"><code class="docutils literal notranslate"><span class="pre">system_finalise()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.system_init"><code class="docutils literal notranslate"><span class="pre">system_init()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Python API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/pytree.py. Edits here are overwritten on the
+     next build; change the module's docstrings instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="pysif">
+<h1><code class="docutils literal notranslate"><span class="pre">pysif</span></code><a class="headerlink" href="#pysif" title="Link to this heading">#</a></h1>
+<p>Library lifecycle and data structures.</p>
+<p id="module-pysif">sif: cosmic void finding and analysis.</p>
+<p>The finders, the grid-based delta statistics and the settings need
+system_init() first, and system_finalise() when done; everything else
+works without it.</p>
+<p>The data structures live here in the package root – Field, Grid,
+Catalogue and the rest – and the operations on them are grouped
+into submodules: io for reading and writing, finders for void
+identification, measure for measurements taken from data, and
+model for theoretical predictions.</p>
+<p>pysif.real is the NumPy scalar type matching the precision the
+library was built with, so np.zeros(n, dtype=pysif.real) gives
+arrays the bindings take without a conversion copy.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.Bitmask">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">Bitmask</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_bits</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask" title="Link to this definition">#</a></dt>
+<dd><p>A dense array of bits, packed 64 to a word.</p>
+<p>Used where one boolean per grid cell would otherwise cost a byte:
+at 1024**3 cells that is 128 MiB rather than 1 GiB.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>n_bits</strong> – Number of bits. Must be non-zero.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Bitmask.clear_all">
+<span class="sig-name descname"><span class="pre">clear_all</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask.clear_all" title="Link to this definition">#</a></dt>
+<dd><p>Clear all bits.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Bitmask.count_set">
+<span class="sig-name descname"><span class="pre">count_set</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask.count_set" title="Link to this definition">#</a></dt>
+<dd><p>Count the number of set bits.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Bitmask.get">
+<span class="sig-name descname"><span class="pre">get</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask.get" title="Link to this definition">#</a></dt>
+<dd><p>Get value of bit at given index.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Bitmask.n_bits">
+<span class="sig-name descname"><span class="pre">n_bits</span></span><a class="headerlink" href="#pysif.Bitmask.n_bits" title="Link to this definition">#</a></dt>
+<dd><p>The total number of bits in the bitmask</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Bitmask.set">
+<span class="sig-name descname"><span class="pre">set</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask.set" title="Link to this definition">#</a></dt>
+<dd><p>Set a bit at given index.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Bitmask.unset">
+<span class="sig-name descname"><span class="pre">unset</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">index</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Bitmask.unset" title="Link to this definition">#</a></dt>
+<dd><p>Unset a bit at given index.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Bitmask.words">
+<span class="sig-name descname"><span class="pre">words</span></span><a class="headerlink" href="#pysif.Bitmask.words" title="Link to this definition">#</a></dt>
+<dd><p>1D NumPy array of underlying 64-bit words</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.Catalogue">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">Catalogue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue" title="Link to this definition">#</a></dt>
+<dd><p>A list of voids: centre and radius, one entry each.</p>
+<p>What a finder produces and what pysif.measure consumes. Read one
+back with pysif.io.read_catalogue_ascii(). A catalogue from
+finders.exodus_survey() also carries footprint and
+footprint_shell.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>capacity</strong> – Voids to make room for up front; it grows as
+needed.</p>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.centres">
+<span class="sig-name descname"><span class="pre">centres</span></span><a class="headerlink" href="#pysif.Catalogue.centres" title="Link to this definition">#</a></dt>
+<dd><p>Nx3 NumPy array of void centres (x, y, z, or ra, dec, z on the sky),
+a copy.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.footprint">
+<span class="sig-name descname"><span class="pre">footprint</span></span><a class="headerlink" href="#pysif.Catalogue.footprint" title="Link to this definition">#</a></dt>
+<dd><p>the fraction of each void’s sphere
+inside the survey footprint, or None for a catalogue with no footprint
+(a periodic box).
+-1 marks a void nobody measured it for.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>1D NumPy array, a read-only view</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.footprint_shell">
+<span class="sig-name descname"><span class="pre">footprint_shell</span></span><a class="headerlink" href="#pysif.Catalogue.footprint_shell" title="Link to this definition">#</a></dt>
+<dd><p>the same fraction over the shell between one and two
+radii, or None with footprint.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>1D NumPy array</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.metadata">
+<span class="sig-name descname"><span class="pre">metadata</span></span><a class="headerlink" href="#pysif.Catalogue.metadata" title="Link to this definition">#</a></dt>
+<dd><p>the named values describing the catalogue – the finder and its
+settings, the cosmology, anything set with set_metadata() – a copy.
+Every writer records them and every reader gives them back: ‘#key=value’
+lines in text, attributes of /catalogue in HDF5, keywords of VOIDS in
+FITS. Keys are in lower case.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.n_voids">
+<span class="sig-name descname"><span class="pre">n_voids</span></span><a class="headerlink" href="#pysif.Catalogue.n_voids" title="Link to this definition">#</a></dt>
+<dd><p>The number of voids in the catalogue</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.radii">
+<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.Catalogue.radii" title="Link to this definition">#</a></dt>
+<dd><p>1D NumPy array of void radii, a read-only view of the catalogue’s own
+array (no copy).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.set_metadata">
+<span class="sig-name descname"><span class="pre">set_metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.set_metadata" title="Link to this definition">#</a></dt>
+<dd><p>Set one of the catalogue’s named values, which every writer records:
+an int, a float or a str; None removes the key.</p>
+<blockquote>
+<div><p>cat.set_metadata(“omega_m”, 0.31)
+cat.set_metadata(“survey”, “Euclid DR1”)</p>
+</div></blockquote>
+<p>Keys are matched without regard to case, as FITS keywords are.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a key or a value no format can keep.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.to_cartesian">
+<span class="sig-name descname"><span class="pre">to_cartesian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_cartesian" title="Link to this definition">#</a></dt>
+<dd><p>Turn void centres on the sky back into Cartesian ones, in place.</p>
+<p>The inverse of to_sky(), and the conversion
+Field.convert_sky_coordinates() applies to tracers: comoving
+positions in Mpc/h with the observer at the origin. For voids written
+on the sky that are to be measured against tracers, or passed to
+finders.exodus_survey() as its prior. units is then ‘cartesian’.
+Radii and footprints are unchanged.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>omega_m</strong> – The cosmology, as for
+Field.convert_sky_coordinates() – the one the voids were put
+on the sky with, for them to come back where they were.</p></li>
+<li><p><strong>omega_de</strong> – The cosmology, as for
+Field.convert_sky_coordinates() – the one the voids were put
+on the sky with, for them to come back where they were.</p></li>
+<li><p><strong>omega_r</strong> – The cosmology, as for
+Field.convert_sky_coordinates() – the one the voids were put
+on the sky with, for them to come back where they were.</p></li>
+<li><p><strong>w0</strong> – The cosmology, as for
+Field.convert_sky_coordinates() – the one the voids were put
+on the sky with, for them to come back where they were.</p></li>
+<li><p><strong>wa</strong> – The cosmology, as for
+Field.convert_sky_coordinates() – the one the voids were put
+on the sky with, for them to come back where they were.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a catalogue already Cartesian, a right ascension
+    that is not finite, a declination outside [-90, 90] or a
+    redshift that is negative or not finite.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.to_numpy">
+<span class="sig-name descname"><span class="pre">to_numpy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_numpy" title="Link to this definition">#</a></dt>
+<dd><p>The catalogue as one NumPy structured array, a copy: a record per
+void, with fields named as the file headers name them – cx, cy, cz, r
+(or ra, dec, z, r on the sky), and footprint, footprint_shell when the
+catalogue has them. pandas.DataFrame(cat.to_numpy()) and
+astropy.table.Table(cat.to_numpy()) take it as it is.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.to_sky">
+<span class="sig-name descname"><span class="pre">to_sky</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_sky" title="Link to this definition">#</a></dt>
+<dd><p>Turn the void centres into sky coordinates, in place.</p>
+<p>The inverse of Field.convert_sky_coordinates(), for the voids a survey
+gave: each centre becomes the right ascension and declination of its
+direction from the origin, in degrees (right ascension in [0, 360)),
+and the redshift at its comoving distance from the origin. units is
+then ‘sky’, and every writer writes the catalogue that way.</p>
+<p>The observer has to be at the origin, which is where
+finders.exodus_survey() returns its voids, whatever box the survey was
+searched in. Converted with the cosmology the tracers were, a centre
+comes back to the sky within single precision. Radii stay comoving
+lengths, in Mpc/h.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>omega_m</strong> – The cosmology, as for
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>omega_de</strong> – The cosmology, as for
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>omega_r</strong> – The cosmology, as for
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>w0</strong> – The cosmology, as for
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>wa</strong> – The cosmology, as for
+Field.convert_sky_coordinates().</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a catalogue already on the sky, a centre that is
+    not finite, or one past what the cosmology reaches.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.translate">
+<span class="sig-name descname"><span class="pre">translate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.translate" title="Link to this definition">#</a></dt>
+<dd><p>Shift every void centre by offset, in place.</p>
+<p>Radii and footprints are unchanged. finders.exodus_survey() already
+returns its voids in your own frame, so this is for catalogues moved
+some other way.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>offset</strong> – Three numbers, added to x, y and z.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a catalogue on the sky.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.units">
+<span class="sig-name descname"><span class="pre">units</span></span><a class="headerlink" href="#pysif.Catalogue.units" title="Link to this definition">#</a></dt>
+<dd><p>‘cartesian’, as a finder gives them, or ‘sky’ –
+right ascension, declination (degrees) and redshift – after to_sky().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What the centres are</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.CellLinkedList">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">CellLinkedList</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.CellLinkedList" title="Link to this definition">#</a></dt>
+<dd><p>A spatial bin built from linked lists, one per cell.</p>
+<p>Where ChainMesh sorts a fixed set of particles, this takes items
+one at a time and never moves an existing entry, which is what a
+finder needs while it is still accepting voids.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Cells per side.</p></li>
+<li><p><strong>box_length</strong> – Physical side length of the box.</p></li>
+<li><p><strong>initial_capacity</strong> – Items to make room for up front.</p></li>
+<li><p><strong>options</strong> – Boundary convention, SIF_PBC_PERIODIC (default) or
+SIF_PBC_OPEN.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.capacity">
+<span class="sig-name descname"><span class="pre">capacity</span></span><a class="headerlink" href="#pysif.CellLinkedList.capacity" title="Link to this definition">#</a></dt>
+<dd><p>Capacity of the item array</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.ensure_capacity">
+<span class="sig-name descname"><span class="pre">ensure_capacity</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">required_capacity</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.CellLinkedList.ensure_capacity" title="Link to this definition">#</a></dt>
+<dd><p>Ensure capacity of the item array.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.head">
+<span class="sig-name descname"><span class="pre">head</span></span><a class="headerlink" href="#pysif.CellLinkedList.head" title="Link to this definition">#</a></dt>
+<dd><p>1D NumPy array of head indices</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.insert">
+<span class="sig-name descname"><span class="pre">insert</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">item_idx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cx</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cy</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cz</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.CellLinkedList.insert" title="Link to this definition">#</a></dt>
+<dd><p>Insert an item into the list.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.inv_cell_length">
+<span class="sig-name descname"><span class="pre">inv_cell_length</span></span><a class="headerlink" href="#pysif.CellLinkedList.inv_cell_length" title="Link to this definition">#</a></dt>
+<dd><p>Inverse of the cell length</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.n_cells">
+<span class="sig-name descname"><span class="pre">n_cells</span></span><a class="headerlink" href="#pysif.CellLinkedList.n_cells" title="Link to this definition">#</a></dt>
+<dd><p>Dimension of the coarse grid</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.next">
+<span class="sig-name descname"><span class="pre">next</span></span><a class="headerlink" href="#pysif.CellLinkedList.next" title="Link to this definition">#</a></dt>
+<dd><p>1D NumPy array of next indices</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.periodic">
+<span class="sig-name descname"><span class="pre">periodic</span></span><a class="headerlink" href="#pysif.CellLinkedList.periodic" title="Link to this definition">#</a></dt>
+<dd><p>True if out-of-box coordinates wrap, False if they clamp</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.CellLinkedList.total_cells">
+<span class="sig-name descname"><span class="pre">total_cells</span></span><a class="headerlink" href="#pysif.CellLinkedList.total_cells" title="Link to this definition">#</a></dt>
+<dd><p>Total number of cells</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.ChainMesh">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">ChainMesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop_indices</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consume_field</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">canonical</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.ChainMesh" title="Link to this definition">#</a></dt>
+<dd><p>A uniform spatial bin over a periodic box, for neighbour queries.</p>
+<p>Particles are copied into cell order, so the members of a cell sit
+contiguously in memory. Velocities and weights are mirrored from the
+field when it carries them, each costing another pass over the field
+and as much memory again.</p>
+<p>That copy means the field’s arrays and the mesh’s are both alive
+while the mesh is built – at 3.4e9 tracers, 81 GB to describe 40 GB
+of particles. consume_field takes the field’s storage over instead of
+copying it, needing one spare column (4 bytes per particle) rather
+than a second copy of every payload. The field is left empty and
+must not be relied on afterwards; it is still safe to hold and to
+delete, and n_particles reads back as 0.</p>
+<p>original_indices is always built, and not as a convenience: the
+scatter claims slots atomically, so the order inside a cell is a race
+until each cell’s run is sorted by source index. Without that key two
+identical runs give different meshes. drop_indices releases it once
+the sort is done – the same mesh, 8 bytes per particle lighter (25
+GiB at 3.4e9 tracers) – at the cost of nearest-neighbour queries,
+which have no way left to name their answer.</p>
+<p>Every coordinate must lie in [0, box_length).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Cells per side.</p></li>
+<li><p><strong>box_length</strong> – Physical side length of the box.</p></li>
+<li><p><strong>field</strong> – Particle field to bin.</p></li>
+<li><p><strong>drop_indices</strong> – Release the field index map after construction.
+original_indices then reads back as None.</p></li>
+<li><p><strong>consume_field</strong> – Build the mesh out of the field’s own storage,
+emptying it. The field is consumed whether or not the call
+succeeds, so do not pass a field you still need.</p></li>
+<li><p><strong>canonical</strong> – Sort each cell by source index, so two identical runs
+give byte-identical meshes. On by default. Turning it off
+leaves cells in scatter order, which changes nothing about
+which particles a cell holds – only the order they are
+summed in, and so the last bits of anything that walks them.
+The unweighted exodus finder only counts tracers and does not
+care; stacked profiles, anything that sums weights (exodus on a
+weighted mesh included) and nearest-neighbour distance ties do.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.box_length">
+<span class="sig-name descname"><span class="pre">box_length</span></span><a class="headerlink" href="#pysif.ChainMesh.box_length" title="Link to this definition">#</a></dt>
+<dd><p>Box length</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.cell_length">
+<span class="sig-name descname"><span class="pre">cell_length</span></span><a class="headerlink" href="#pysif.ChainMesh.cell_length" title="Link to this definition">#</a></dt>
+<dd><p>Cell length</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.cell_offsets">
+<span class="sig-name descname"><span class="pre">cell_offsets</span></span><a class="headerlink" href="#pysif.ChainMesh.cell_offsets" title="Link to this definition">#</a></dt>
+<dd><p>Cell offsets</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.n_cells">
+<span class="sig-name descname"><span class="pre">n_cells</span></span><a class="headerlink" href="#pysif.ChainMesh.n_cells" title="Link to this definition">#</a></dt>
+<dd><p>Number of cells</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.n_particles">
+<span class="sig-name descname"><span class="pre">n_particles</span></span><a class="headerlink" href="#pysif.ChainMesh.n_particles" title="Link to this definition">#</a></dt>
+<dd><p>Number of particles</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.original_indices">
+<span class="sig-name descname"><span class="pre">original_indices</span></span><a class="headerlink" href="#pysif.ChainMesh.original_indices" title="Link to this definition">#</a></dt>
+<dd><p>Map from mesh order back to field order, or None when the mesh was built with drop_indices=True.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.total_cells">
+<span class="sig-name descname"><span class="pre">total_cells</span></span><a class="headerlink" href="#pysif.ChainMesh.total_cells" title="Link to this definition">#</a></dt>
+<dd><p>Total cells</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.vx">
+<span class="sig-name descname"><span class="pre">vx</span></span><a class="headerlink" href="#pysif.ChainMesh.vx" title="Link to this definition">#</a></dt>
+<dd><p>X velocities</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.vy">
+<span class="sig-name descname"><span class="pre">vy</span></span><a class="headerlink" href="#pysif.ChainMesh.vy" title="Link to this definition">#</a></dt>
+<dd><p>Y velocities</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.vz">
+<span class="sig-name descname"><span class="pre">vz</span></span><a class="headerlink" href="#pysif.ChainMesh.vz" title="Link to this definition">#</a></dt>
+<dd><p>Z velocities</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.weights">
+<span class="sig-name descname"><span class="pre">weights</span></span><a class="headerlink" href="#pysif.ChainMesh.weights" title="Link to this definition">#</a></dt>
+<dd><p>Per-particle weights</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.x">
+<span class="sig-name descname"><span class="pre">x</span></span><a class="headerlink" href="#pysif.ChainMesh.x" title="Link to this definition">#</a></dt>
+<dd><p>X coordinates</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.y">
+<span class="sig-name descname"><span class="pre">y</span></span><a class="headerlink" href="#pysif.ChainMesh.y" title="Link to this definition">#</a></dt>
+<dd><p>Y coordinates</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.ChainMesh.z">
+<span class="sig-name descname"><span class="pre">z</span></span><a class="headerlink" href="#pysif.ChainMesh.z" title="Link to this definition">#</a></dt>
+<dd><p>Z coordinates</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.Field">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">Field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">capacity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field" title="Link to this definition">#</a></dt>
+<dd><p>A particle field: positions, and optionally velocities and
+weights.</p>
+<p>The container every other structure is built from. Make one with
+pysif.field_from_numpy(), or read one off disk with
+pysif.io.read_field(), read_fits() or read_gadget(). Field() itself
+is empty.</p>
+<p>x, y, z, vx, vy, vz and weights are read-only NumPy views of the
+field’s own arrays, in its current particle order – which
+sort_morton() changes. They see in-place changes (wrap(),
+translate()). While any view is alive, whatever would reallocate or
+take the arrays raises BufferError instead: sort_morton() and
+ChainMesh(…, consume_field=True). Delete the views first, or keep
+copies
+(numpy.array(field.x)).</p>
+<p>units says what x, y and z hold: ‘cartesian’ positions, or ‘sky’ –
+right ascension, declination and redshift.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>capacity</strong> – Particles to make room for up front.</p>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.convert_sky_coordinates">
+<span class="sig-name descname"><span class="pre">convert_sky_coordinates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.convert_sky_coordinates" title="Link to this definition">#</a></dt>
+<dd><p>Turn sky coordinates into comoving Cartesian positions, in place.</p>
+<p>The field has to hold right ascension, declination (both in degrees)
+and redshift in x, y and z, with units=’sky’. Each tracer goes to the
+line-of-sight comoving distance of its redshift, along its direction,
+with the observer at the origin – the convention of pyrecon’s
+sky_to_cartesian(). Positions come out in Mpc/h, and units becomes
+‘cartesian’. Weights and velocities are untouched.</p>
+<p>Every coordinate is checked first: on a declination outside [-90, 90]
+or a negative or non-finite redshift nothing is changed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>omega_m</strong> – Matter density today.</p></li>
+<li><p><strong>omega_de</strong> – Dark-energy density today; None, the default, makes the
+model flat.</p></li>
+<li><p><strong>omega_r</strong> – Radiation density today.</p></li>
+<li><p><strong>w0</strong> – The dark-energy equation of state, w(a) = w0 + wa (1 - a):
+-1 and 0 for a cosmological constant.</p></li>
+<li><p><strong>wa</strong> – The dark-energy equation of state, w(a) = w0 + wa (1 - a):
+-1 and 0 for a cosmological constant.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a field that is not in sky coordinates or holds
+    one out of range, a bad cosmology, or one with no expansion
+    history out to the largest redshift.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.has_velocities">
+<span class="sig-name descname"><span class="pre">has_velocities</span></span><a class="headerlink" href="#pysif.Field.has_velocities" title="Link to this definition">#</a></dt>
+<dd><p>Whether the field carries velocities.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.has_weights">
+<span class="sig-name descname"><span class="pre">has_weights</span></span><a class="headerlink" href="#pysif.Field.has_weights" title="Link to this definition">#</a></dt>
+<dd><p>Whether the field carries per-particle weights. Everything built
+from a weighted field – grids, meshes, the finders, the profiles –
+uses them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#bool" title="(in Python v3.15)">bool</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.n_particles">
+<span class="sig-name descname"><span class="pre">n_particles</span></span><a class="headerlink" href="#pysif.Field.n_particles" title="Link to this definition">#</a></dt>
+<dd><p>Number of particles the field holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.refresh_bounds">
+<span class="sig-name descname"><span class="pre">refresh_bounds</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.refresh_bounds" title="Link to this definition">#</a></dt>
+<dd><p>Recompute the cached bounding box and centre.</p>
+<p>Only needed after writing into the position arrays directly; every
+operation that goes through this object keeps the bounds current.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.sort_morton">
+<span class="sig-name descname"><span class="pre">sort_morton</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.sort_morton" title="Link to this definition">#</a></dt>
+<dd><p>Reorder the particles along a 3D Morton curve, in place.</p>
+<p>Puts particles that are close in space close in memory, which is what
+makes walking them in space order cache-friendly. The
+permutation is kept, so velocities and weights assigned afterwards are
+matched to their own particles automatically.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.to_numpy">
+<span class="sig-name descname"><span class="pre">to_numpy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.to_numpy" title="Link to this definition">#</a></dt>
+<dd><p>The field as one (N, k) NumPy array, a copy: a row per particle, with
+columns x, y, z (ra, dec, z on the sky), then vx, vy, vz if the field
+has velocities, then the weight if it has weights – 3, 6, 4 or 7
+columns. Rows are in the field’s current order, which sort_morton()
+changes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a field with particles but no positions.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.translate">
+<span class="sig-name descname"><span class="pre">translate</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">offset</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.translate" title="Link to this definition">#</a></dt>
+<dd><p>Shift every position by offset, in place.</p>
+<p>What moves a survey into the box pysif.finders.survey_box() chose for
+it: data and randoms both, by the same offset. The voids found there
+come back out with Catalogue.translate(-offset).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>offset</strong> – Three numbers, added to x, y and z.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.units">
+<span class="sig-name descname"><span class="pre">units</span></span><a class="headerlink" href="#pysif.Field.units" title="Link to this definition">#</a></dt>
+<dd><p>‘cartesian’, or ‘sky’ for right
+ascension and declination (degrees) and redshift held in x, y, z.
+A sky field is refused by everything that reads positions as lengths
+– grids, meshes, wrap(), translate(), sort_morton() – until
+convert_sky_coordinates() turns it into positions. Setting it only
+relabels the arrays; it does not convert them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+<dt class="field-even">Type<span class="colon">:</span></dt>
+<dd class="field-even"><p>What the positions are</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.vx">
+<span class="sig-name descname"><span class="pre">vx</span></span><a class="headerlink" href="#pysif.Field.vx" title="Link to this definition">#</a></dt>
+<dd><p>x velocities, a read-only view; see x.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.vy">
+<span class="sig-name descname"><span class="pre">vy</span></span><a class="headerlink" href="#pysif.Field.vy" title="Link to this definition">#</a></dt>
+<dd><p>y velocities; see vx.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.vz">
+<span class="sig-name descname"><span class="pre">vz</span></span><a class="headerlink" href="#pysif.Field.vz" title="Link to this definition">#</a></dt>
+<dd><p>z velocities; see vx.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.weights">
+<span class="sig-name descname"><span class="pre">weights</span></span><a class="headerlink" href="#pysif.Field.weights" title="Link to this definition">#</a></dt>
+<dd><p>per-particle weights, a read-only view; see x.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Field.wrap">
+<span class="sig-name descname"><span class="pre">wrap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.wrap" title="Link to this definition">#</a></dt>
+<dd><p>Fold every coordinate into [0, box_length) periodically, in place.</p>
+<p>Not needed for rounding: Grid.assign_cic() and ChainMesh() accept
+coordinates within a few ULPs of the box faces – a coordinate stored
+as exactly box_length, say – and fold them themselves. This is for a
+periodic snapshot whose coordinates were never wrapped into the box.</p>
+<p>Returns {‘boundary’: n, ‘wrapped’: n, ‘nonfinite’: n}: ‘boundary’
+counts coordinates that sat exactly on the box edge, and ‘wrapped’
+coordinates that were genuinely outside. A large ‘wrapped’ means the
+box length is wrong and the folded field is meaningless – check it
+rather than proceeding. ‘nonfinite’ counts NaN and infinite
+coordinates, which no wrap repairs: they are left as they are, with a
+RuntimeWarning, and the field will be refused by anything that bins
+it. Only correct for a field that is periodic in this box.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.x">
+<span class="sig-name descname"><span class="pre">x</span></span><a class="headerlink" href="#pysif.Field.x" title="Link to this definition">#</a></dt>
+<dd><p>x positions, a read-only view of the field’s own array (no
+copy). See the class docstring for what a live view prevents.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.y">
+<span class="sig-name descname"><span class="pre">y</span></span><a class="headerlink" href="#pysif.Field.y" title="Link to this definition">#</a></dt>
+<dd><p>y positions; see x.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Field.z">
+<span class="sig-name descname"><span class="pre">z</span></span><a class="headerlink" href="#pysif.Field.z" title="Link to this definition">#</a></dt>
+<dd><p>z positions; see x.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.Grid">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">Grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid" title="Link to this definition">#</a></dt>
+<dd><p>A cubic grid of n_cells**3 cells over a periodic box.</p>
+<p>Deposit a field onto it with assign_cic(), then convert it with
+to_density_contrast() before handing it to a finder or to
+pysif.measure.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Cells per side.</p></li>
+<li><p><strong>box_length</strong> – Physical side length of the box.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Grid.assign">
+<span class="sig-name descname"><span class="pre">assign</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">field</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scheme</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cic'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">interlace</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.assign" title="Link to this definition">#</a></dt>
+<dd><p>Deposit a particle field onto the grid with a mass-assignment scheme.</p>
+<p>The schemes spread each particle over 1, 2, 3 or 4 cells per axis:
+nearest grid point, cloud-in-cell, triangular-shaped cloud and
+piecewise cubic spline. A higher order folds less power from above the
+grid’s Nyquist frequency back onto the resolved modes, at the cost of a
+deposit that touches more cells (27 for TSC, 64 for PCS, against 8).</p>
+<p>interlace=True deposits the field a second time shifted by half a cell
+along each axis and averages the two in Fourier space, which cancels
+the leading aliasing images outright. It costs a second deposit and a
+forward and backward FFT.</p>
+<p>assign(field) is assign_cic(field). The grid records the scheme, and
+the finders and pysif.measure undo that scheme’s window.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The particle field to deposit.</p></li>
+<li><p><strong>scheme</strong> – ‘ngp’, ‘cic’, ‘tsc’ or ‘pcs’.</p></li>
+<li><p><strong>interlace</strong> – Average with the half-cell-shifted deposit.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – On an unknown scheme, a grid of fewer than 4 cells per
+    side, a particle outside the box, or a field that holds none.
+    The grid is left as it was.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#MemoryError" title="(in Python v3.15)"><strong>MemoryError</strong></a> – If the deposit could not allocate its scratch.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Grid.assign_cic">
+<span class="sig-name descname"><span class="pre">assign_cic</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">field</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.assign_cic" title="Link to this definition">#</a></dt>
+<dd><p>Deposit a particle field onto the grid by Cloud-In-Cell assignment.</p>
+<p>Each particle contributes to the eight cells around it. Weights are
+used when the field carries them, otherwise every particle counts as
+one. Afterwards the cells hold a density, not a density contrast.</p>
+<p>Every coordinate must lie in [0, box_length); use Field.wrap() first
+if a periodic snapshot has drifted onto the boundary, or
+Field.translate() to move a survey into its box.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>field</strong> – The particle field to deposit.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If a particle lies outside the box, or the field holds
+    none. The grid is left as it was.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#MemoryError" title="(in Python v3.15)"><strong>MemoryError</strong></a> – If the deposit could not allocate its scratch.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Grid.assign_cic_tessellation">
+<span class="sig-name descname"><span class="pre">assign_cic_tessellation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">tessellation</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.assign_cic_tessellation" title="Link to this definition">#</a></dt>
+<dd><p>Deposit a Tessellation onto the grid by Cloud-In-Cell assignment.</p>
+<p>The tessellation’s density rather than the tracers’: every sample
+carries a share of its owner’s weight and lands where the owner’s cell
+actually reaches, so a region with few tracers is filled by whatever
+large cells cover it instead of being left empty. Depositing sparse
+tracers directly leaves most cells holding nothing and the rest holding
+shot noise, and no smoothing afterwards puts back a field that was
+never sampled.</p>
+<p>The result is a density on the same scale and with the same mean as
+assign_cic() of the tracers, so to_density_contrast() and everything
+downstream treat it identically.</p>
+<p>Costs the sampling rate times what depositing the tracers would.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>tessellation</strong> – The Tessellation to deposit. Its samples must still
+be present – not one whose mesh(consume=True) has taken them.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.assignment">
+<span class="sig-name descname"><span class="pre">assignment</span></span><a class="headerlink" href="#pysif.Grid.assignment" title="Link to this definition">#</a></dt>
+<dd><p>The scheme the grid was assigned with – ‘ngp’, ‘cic’, ‘tsc’ or ‘pcs’ –
+or None if nothing has been deposited, or the grid was read from a file
+that does not record it. The finders and pysif.measure undo this
+scheme’s window (CIC’s when it is None).</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.interlaced">
+<span class="sig-name descname"><span class="pre">interlaced</span></span><a class="headerlink" href="#pysif.Grid.interlaced" title="Link to this definition">#</a></dt>
+<dd><p>Whether the grid was assigned with interlace=True.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Grid.to_density_contrast">
+<span class="sig-name descname"><span class="pre">to_density_contrast</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.to_density_contrast" title="Link to this definition">#</a></dt>
+<dd><p>Convert the cells in place from a density to a density contrast.</p>
+<p>Replaces each cell with delta = rho / rho_mean - 1, so the field
+averages to zero and is bounded below by -1. This is the form the
+finders and pysif.measure expect.</p>
+<p>Calling it twice is refused: the second pass would renormalise by a
+mean that is now zero.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.SizeFunction">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">SizeFunction</span></span><a class="headerlink" href="#pysif.SizeFunction" title="Link to this definition">#</a></dt>
+<dd><p>A void size function: number density of voids per radius bin.</p>
+<p>Returned by pysif.measure.size_function_catalogue() and by the
+models in pysif.model. One container serves both, so a
+measurement and a prediction can be compared directly – but
+counts and err are meaningful only for a measurement, and are
+zero for a model.</p>
+<p>Not constructed directly.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.counts">
+<span class="sig-name descname"><span class="pre">counts</span></span><a class="headerlink" href="#pysif.SizeFunction.counts" title="Link to this definition">#</a></dt>
+<dd><p>1D array of counts</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.err">
+<span class="sig-name descname"><span class="pre">err</span></span><a class="headerlink" href="#pysif.SizeFunction.err" title="Link to this definition">#</a></dt>
+<dd><p>1D array of Poisson statistical errors</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.n_bins">
+<span class="sig-name descname"><span class="pre">n_bins</span></span><a class="headerlink" href="#pysif.SizeFunction.n_bins" title="Link to this definition">#</a></dt>
+<dd><p>Number of radial bins</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.options">
+<span class="sig-name descname"><span class="pre">options</span></span><a class="headerlink" href="#pysif.SizeFunction.options" title="Link to this definition">#</a></dt>
+<dd><p>Bitmask options used for VSF</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.r_centres">
+<span class="sig-name descname"><span class="pre">r_centres</span></span><a class="headerlink" href="#pysif.SizeFunction.r_centres" title="Link to this definition">#</a></dt>
+<dd><p>1D array of bin centres</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.r_edges">
+<span class="sig-name descname"><span class="pre">r_edges</span></span><a class="headerlink" href="#pysif.SizeFunction.r_edges" title="Link to this definition">#</a></dt>
+<dd><p>1D array of bin edges</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.r_max">
+<span class="sig-name descname"><span class="pre">r_max</span></span><a class="headerlink" href="#pysif.SizeFunction.r_max" title="Link to this definition">#</a></dt>
+<dd><p>Max radius</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.r_min">
+<span class="sig-name descname"><span class="pre">r_min</span></span><a class="headerlink" href="#pysif.SizeFunction.r_min" title="Link to this definition">#</a></dt>
+<dd><p>Min radius</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.vsf">
+<span class="sig-name descname"><span class="pre">vsf</span></span><a class="headerlink" href="#pysif.SizeFunction.vsf" title="Link to this definition">#</a></dt>
+<dd><p>1D array of VSF values</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.Tessellation">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">Tessellation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">samples_per_tracer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">32</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_pbc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Tessellation" title="Link to this definition">#</a></dt>
+<dd><p>Voronoi cell volumes, measured by sampling rather than constructed.</p>
+<p>Every point of space belongs to the tracer nearest it, so throwing
+uniform random points into the box and asking each one which tracer
+owns it measures the Voronoi partition directly: the fraction of the
+samples a tracer catches is the fraction of the box its cell occupies.
+No cell is ever built, the estimate is unbiased, and the total is
+conserved exactly since every sample lands in one cell.</p>
+<p>This buys two things. volumes is a density per tracer that adapts to
+the local sampling instead of to a fixed grid, which is what a sparse
+field wants. mesh() is the more useful one: each sample carries a
+share of its owner’s weight, so binning the samples inside a sphere
+counts the fraction of every cell the sphere covers – the geometric
+intersection that building the cells would otherwise be needed for.</p>
+<p>For fields too sparse to profile by counting tracers. The sample set
+is samples_per_tracer times the field, in memory and in the cost of
+everything measured from it, and a field dense enough to count has
+nothing to gain here.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>mesh</strong> – ChainMesh of the tracers. Weights and velocities ride along
+into the samples if it carries them. drop_indices=True is
+fine; nothing here names a tracer in field order.</p></li>
+<li><p><strong>samples_per_tracer</strong> – Samples thrown per tracer, which sets both the
+accuracy and the size of the result. A cell’s volume is
+measured to about 1/sqrt(this).</p></li>
+<li><p><strong>seed</strong> – Any integer. The samples do not depend on the thread count.</p></li>
+<li><p><strong>use_pbc</strong> – Whether a sample near a face may be owned by a tracer
+across it.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.box_length">
+<span class="sig-name descname"><span class="pre">box_length</span></span><a class="headerlink" href="#pysif.Tessellation.box_length" title="Link to this definition">#</a></dt>
+<dd><p>Box length</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.consumed">
+<span class="sig-name descname"><span class="pre">consumed</span></span><a class="headerlink" href="#pysif.Tessellation.consumed" title="Link to this definition">#</a></dt>
+<dd><p>True once mesh(consume=True) has taken the samples</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Tessellation.mesh">
+<span class="sig-name descname"><span class="pre">mesh</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_cells</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">drop_indices</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consume</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Tessellation.mesh" title="Link to this definition">#</a></dt>
+<dd><p>Bin the samples into a ChainMesh, ready to measure.</p>
+<p>What turns a tessellation into a profile: hand the result to
+measure.profiles() and the densities come out volume-weighted, since
+a sample stands for a piece of space rather than for a tracer.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Cells per side. Size it from n_samples, not from the
+tracer count – it is the samples being binned. See
+measure.profiles_suggest_mesh_cells().</p></li>
+<li><p><strong>drop_indices</strong> – Release the index map; nothing downstream of here
+needs to name a sample.</p></li>
+<li><p><strong>consume</strong> – Move the samples into the mesh instead of copying them.
+The sample set is the largest thing in the process by a factor
+of the sampling rate, so copying it means holding two. The
+volumes are unaffected, but the samples cannot be handed out
+again; consumed reads back as True.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The samples, binned.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.ChainMesh" title="pysif.ChainMesh">ChainMesh</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.n_empty">
+<span class="sig-name descname"><span class="pre">n_empty</span></span><a class="headerlink" href="#pysif.Tessellation.n_empty" title="Link to this definition">#</a></dt>
+<dd><p>those cells read back with zero volume and their weight is missing from the samples.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Tracers no sample landed in. Non-zero means samples_per_tracer is too low</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.n_samples">
+<span class="sig-name descname"><span class="pre">n_samples</span></span><a class="headerlink" href="#pysif.Tessellation.n_samples" title="Link to this definition">#</a></dt>
+<dd><p>Samples thrown</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.n_tracers">
+<span class="sig-name descname"><span class="pre">n_tracers</span></span><a class="headerlink" href="#pysif.Tessellation.n_tracers" title="Link to this definition">#</a></dt>
+<dd><p>Tracers of the mesh this was built from</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.sample_volume">
+<span class="sig-name descname"><span class="pre">sample_volume</span></span><a class="headerlink" href="#pysif.Tessellation.sample_volume" title="Link to this definition">#</a></dt>
+<dd><p>Volume one sample stands for</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Tessellation.volumes">
+<span class="sig-name descname"><span class="pre">volumes</span></span><a class="headerlink" href="#pysif.Tessellation.volumes" title="Link to this definition">#</a></dt>
+<dd><p>Cell volume per tracer, in the mesh’s order rather than the field’s</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.catalogue_from_numpy">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">catalogue_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.catalogue_from_numpy" title="Link to this definition">#</a></dt>
+<dd><p>A new Catalogue, with its voids copied out of NumPy arrays: a catalogue
+from another finder, or one cut down by hand.</p>
+<p>The names say what the centres are, as for field_from_numpy(): cx, cy
+and cz for Cartesian centres, or ra, dec and z – right ascension and
+declination in degrees, and redshift – for a catalogue on the sky:</p>
+<blockquote>
+<div><p>box = pysif.catalogue_from_numpy(cx, cy, cz, r)
+sky = pysif.catalogue_from_numpy(ra=ra, dec=dec, z=z, r=r)</p>
+</div></blockquote>
+<p>Catalogue.to_numpy() is the way back.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cx</strong> – Cartesian centres, one entry per void.</p></li>
+<li><p><strong>cy</strong> – Cartesian centres, one entry per void.</p></li>
+<li><p><strong>cz</strong> – Cartesian centres, one entry per void.</p></li>
+<li><p><strong>r</strong> – Radii.</p></li>
+<li><p><strong>ra</strong> – Sky centres, in place of cx, cy and cz.</p></li>
+<li><p><strong>dec</strong> – Sky centres, in place of cx, cy and cz.</p></li>
+<li><p><strong>z</strong> – Sky centres, in place of cx, cy and cz.</p></li>
+<li><p><strong>footprint</strong> – The footprint columns, both or neither.</p></li>
+<li><p><strong>footprint_shell</strong> – The footprint columns, both or neither.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The new catalogue.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.Catalogue" title="pysif.Catalogue">Catalogue</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the arrays disagree in length, a column is missing,
+    or Cartesian and sky names are mixed.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.field_from_numpy">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">field_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.field_from_numpy" title="Link to this definition">#</a></dt>
+<dd><p>A new Field, with its particles copied out of NumPy arrays.</p>
+<p>The names say what the positions are: x, y and z for Cartesian
+positions, or ra, dec and z for sky coordinates – right ascension and
+declination in degrees, and redshift – which give a Field with
+units=’sky’, to be turned into positions by
+Field.convert_sky_coordinates():</p>
+<blockquote>
+<div><p>box = pysif.field_from_numpy(x, y, z, weights=w)
+survey = pysif.field_from_numpy(ra=ra, dec=dec, z=redshift)</p>
+</div></blockquote>
+<p>All arrays must have the same length; an array not of dtype
+pysif.real is converted, which costs a copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>x</strong> – Position components, one entry per particle; z is the
+redshift when ra and dec are given.</p></li>
+<li><p><strong>y</strong> – Position components, one entry per particle; z is the
+redshift when ra and dec are given.</p></li>
+<li><p><strong>z</strong> – Position components, one entry per particle; z is the
+redshift when ra and dec are given.</p></li>
+<li><p><strong>ra</strong> – Sky coordinates, in place of x and y.</p></li>
+<li><p><strong>dec</strong> – Sky coordinates, in place of x and y.</p></li>
+<li><p><strong>vx</strong> – Velocity components, all three or none.</p></li>
+<li><p><strong>vy</strong> – Velocity components, all three or none.</p></li>
+<li><p><strong>vz</strong> – Velocity components, all three or none.</p></li>
+<li><p><strong>weights</strong> – Per-particle weight (a mass, a luminosity, a selection
+weight), or None for an unweighted field, where every particle
+counts as 1. The exodus finder requires them to be finite and
+non-negative.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The new field.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the arrays disagree in length, a position is
+    missing, x or y is given with ra or dec, or the velocities are
+    given in part.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#MemoryError" title="(in Python v3.15)"><strong>MemoryError</strong></a> – If the field’s buffers could not be allocated.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.finalise">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">finalise</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finalise" title="Link to this definition">#</a></dt>
+<dd><p>Deprecated name of system_finalise(); warns and forwards.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.get_setting">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">get_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fallback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.get_setting" title="Link to this definition">#</a></dt>
+<dd><p>Read a runtime setting, as set_setting() describes. Nothing is stored.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>key</strong> – Setting name.</p></li>
+<li><p><strong>fallback</strong> – Returned if the key is not a setting, or before
+system_init().</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>The setting’s value, with environment variables expanded, or</dt><dd><p>the fallback.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.init">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">init</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_tuning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.init" title="Link to this definition">#</a></dt>
+<dd><p>Deprecated name of system_init(); warns and forwards.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.set_setting">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">set_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">persist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.set_setting" title="Link to this definition">#</a></dt>
+<dd><p>Set a runtime setting.</p>
+<p>A setting reads as the first of: a persist=False value, the environment
+variable SIF_&lt;KEY&gt;, the settings file ($SIF_HOME/config, or
+$HOME/.sif/config), the default. The keys are cache_directory,
+grid_cache_enabled, fft_wisdom_dir, fft_tuning_max_gib,
+cic_tile_particles and scratch_directory.</p>
+<p>Values may reference environment variables ($HOME, ${USER}), and
+$SIF_HOME, the directory holding the settings file.</p>
+<p>Requires pysif.system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>key</strong> – Setting name.</p></li>
+<li><p><strong>value</strong> – Value to store. With persist=False, None removes the value
+set before.</p></li>
+<li><p><strong>persist</strong> – Save to the settings file, for this and later runs. False
+sets it for this process only, over the environment and the
+file.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the key is not a setting, the value is not one the
+    key can hold, or contains a newline, which the settings file
+    could not hold.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If system_init() has not been called.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.system_finalise">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">system_finalise</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.system_finalise" title="Link to this definition">#</a></dt>
+<dd><p>Release everything system_init() acquired.</p>
+<p>Saves the settings table if it changed and tears down the FFTW plan
+cache. The functions that need system_init() may not be called
+afterwards without initialising again.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.system_init">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">system_init</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_tuning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">log_level</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.system_init" title="Link to this definition">#</a></dt>
+<dd><p>Bring up the system state: FFTW, the settings table, the thread
+ceiling and the log level. Calling it twice warns and does nothing.</p>
+<p>Only some of pysif needs it: the finders (finders.spherical,
+finders.exodus, finders.exodus_survey) and
+measure.delta_moments_grid and measure.delta_distribution_grid, which
+transform a grid, and get_setting and set_setting. Called without it,
+those raise RuntimeError (get_setting returns its fallback instead).
+Everything else works without it, using OpenMP’s own thread count and
+logging at info level.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>threads</strong> – Thread ceiling; 0 leaves OpenMP’s own default.</p></li>
+<li><p><strong>skip_tuning</strong> – Take FFTW’s estimated plan instead of tuning. Faster
+to start, slower to transform; worth setting for short runs.</p></li>
+<li><p><strong>log_level</strong> – 0 trace, 1 debug, 2 info, 3 warning, 4 error, 5 none.
+0 is the verbose mode: everything, timings included.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Python API Reference</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="finders.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

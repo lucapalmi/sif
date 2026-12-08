@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>field.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="grid.h" href="grid.html" /><link rel="prev" title="delta_moments.h" href="delta_moments.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="field.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Structures</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_STRUCTURES_FIELD_H"><code class="docutils literal notranslate"><span class="pre">SIF_STRUCTURES_FIELD_H</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FIELD_STATE_MORTON_SORTED"><code class="docutils literal notranslate"><span class="pre">SIF_FIELD_STATE_MORTON_SORTED</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FIELD_STATE_BOUNDS_VALID"><code class="docutils literal notranslate"><span class="pre">SIF_FIELD_STATE_BOUNDS_VALID</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_MORTON_BITS"><code class="docutils literal notranslate"><span class="pre">SIF_MORTON_BITS</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_quantise"><code class="docutils literal notranslate"><span class="pre">sif_field_quantise()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t"><code class="docutils literal notranslate"><span class="pre">sif_field_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_field_t._position_block"><code class="docutils literal notranslate"><span class="pre">_position_block</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t._velocity_block"><code class="docutils literal notranslate"><span class="pre">_velocity_block</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.x"><code class="docutils literal notranslate"><span class="pre">x</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.vx"><code class="docutils literal notranslate"><span class="pre">vx</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.weights"><code class="docutils literal notranslate"><span class="pre">weights</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.original_indices"><code class="docutils literal notranslate"><span class="pre">original_indices</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.min_p"><code class="docutils literal notranslate"><span class="pre">min_p</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.max_p"><code class="docutils literal notranslate"><span class="pre">max_p</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.centre"><code class="docutils literal notranslate"><span class="pre">centre</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.half_span"><code class="docutils literal notranslate"><span class="pre">half_span</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.state_flags"><code class="docutils literal notranslate"><span class="pre">state_flags</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_t.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_field_alloc"><code class="docutils literal notranslate"><span class="pre">sif_field_alloc()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_padded_n"><code class="docutils literal notranslate"><span class="pre">sif_field_padded_n()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_free"><code class="docutils literal notranslate"><span class="pre">sif_field_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_reserve_positions"><code class="docutils literal notranslate"><span class="pre">sif_field_reserve_positions()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_reserve_velocities"><code class="docutils literal notranslate"><span class="pre">sif_field_reserve_velocities()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_reserve_weights"><code class="docutils literal notranslate"><span class="pre">sif_field_reserve_weights()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_assign_positions"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_positions()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_assign_velocities"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_velocities()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_assign_weights"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_weights()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_wrap_periodic"><code class="docutils literal notranslate"><span class="pre">sif_field_wrap_periodic()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_translate"><code class="docutils literal notranslate"><span class="pre">sif_field_translate()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_refresh_bounds"><code class="docutils literal notranslate"><span class="pre">sif_field_refresh_bounds()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_require_bounds"><code class="docutils literal notranslate"><span class="pre">sif_field_require_bounds()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_sort_morton"><code class="docutils literal notranslate"><span class="pre">sif_field_sort_morton()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_require_morton"><code class="docutils literal notranslate"><span class="pre">sif_field_require_morton()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_field_convert_sky_coordinates"><code class="docutils literal notranslate"><span class="pre">sif_field_convert_sky_coordinates()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Structures</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="field-h">
+<h1><code class="docutils literal notranslate"><span class="pre">field.h</span></code><a class="headerlink" href="#field-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/structures/field.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_STRUCTURES_FIELD_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_STRUCTURES_FIELD_H</span></span></span><a class="headerlink" href="#c.SIF_STRUCTURES_FIELD_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>The particle field: positions, velocities and weights, in
+structure-of-arrays layout.</p>
+<p>Coordinates are held as three separate arrays rather than as interleaved
+triples, because every loop over the field reads one axis at a time and an
+interleaved layout would fetch three times the cache lines it uses.</p>
+<p><strong>A field always owns every buffer it points at.</strong> There used to be a
+borrowing mode (<code class="code docutils literal notranslate"><span class="pre">FIELD_POINTS</span></code>) alongside per-array ownership bits. It could
+not be honoured: assigning weights or velocities to a sorted field silently
+took ownership anyway so the incoming data could be permuted, and
+sif_field_sort_morton() reallocates unconditionally, which detached the field
+from the caller’s arrays with no diagnostic. What is left describes the state
+of the data, not who frees it.</p>
+<p>To fill a field without paying for a copy, reserve the arrays and write into
+<code class="code docutils literal notranslate"><span class="pre">field-&gt;x</span></code> and friends directly; that is what the readers do.</p>
+<p><strong>Positions are Cartesian, or sky coordinates waiting to become so.</strong> A
+survey arrives as right ascension, declination and redshift; loaded into
+x, y and z, and declared as such with sif_field_t::units =
+#SIF_COORDINATES_SKY, it is turned into comoving Cartesian positions by
+sif_field_convert_sky_coordinates(). Until then, everything that bins,
+sorts, bounds or moves positions refuses the field rather than read angles
+as lengths.</p>
+</dd></dl>
+
+<p>Bits of sif_field_t::state_flags, describing what is currently true
+of the data.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FIELD_STATE_MORTON_SORTED">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FIELD_STATE_MORTON_SORTED</span></span></span><a class="headerlink" href="#c.SIF_FIELD_STATE_MORTON_SORTED" title="Link to this definition">#</a><br /></dt>
+<dd><p>Arrays are physically ordered along the Morton curve.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FIELD_STATE_BOUNDS_VALID">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FIELD_STATE_BOUNDS_VALID</span></span></span><a class="headerlink" href="#c.SIF_FIELD_STATE_BOUNDS_VALID" title="Link to this definition">#</a><br /></dt>
+<dd><p>The cached bounding box and centre match the current positions.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_MORTON_BITS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_MORTON_BITS</span></span></span><a class="headerlink" href="#c.SIF_MORTON_BITS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Bits per axis in the 3D Morton code. Three of these must fit in a
+uint64.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_quantise">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_quantise</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">p</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">origin</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">inv_side</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_quantise" title="Link to this definition">#</a><br /></dt>
+<dd><p>Quantise one coordinate onto the field’s bounding-cube grid.</p>
+<p>Bit (SIF_MORTON_BITS - 1 - d) of the result answers “is this point in the
+upper half at subdivision level d”. Anything that subdivides space the way
+sif_field_sort_morton() does must go through this function, so the two agree
+exactly instead of approximately: recomputing an equivalent float comparison
+independently puts particles near a split in the wrong half.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>p</strong> – Coordinate to quantise.</p></li>
+<li><p><strong>origin</strong> – The low corner of the bounding cube (centre - half_span).</p></li>
+<li><p><strong>inv_side</strong> – 1 / (2 * half_span).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The quantised coordinate, clamped to the cube.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_field_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_t</span></span></span><a class="headerlink" href="#c.sif_field_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>A physical particle field.</p>
+<p>Any of the data arrays may be NULL: a field carries only what was reserved or
+assigned into it. Check before reading, or reserve up front.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t._position_block">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">_position_block</span></span></span><a class="headerlink" href="#c.sif_field_t._position_block" title="Link to this definition">#</a><br /></dt>
+<dd><p>Backing store for x/y/z. Owned; not for callers.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t._velocity_block">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">_velocity_block</span></span></span><a class="headerlink" href="#c.sif_field_t._velocity_block" title="Link to this definition">#</a><br /></dt>
+<dd><p>Backing store for vx/vy/vz. Owned; not for callers.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.x">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">x</span></span></span><a class="headerlink" href="#c.sif_field_t.x" title="Link to this definition">#</a><br /></dt>
+<dd><p>Position, x axis. Views into #_position_block.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.vx">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">vx</span></span></span><a class="headerlink" href="#c.sif_field_t.vx" title="Link to this definition">#</a><br /></dt>
+<dd><p>Velocity, x axis. Views into #_velocity_block.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.weights">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">weights</span></span></span><a class="headerlink" href="#c.sif_field_t.weights" title="Link to this definition">#</a><br /></dt>
+<dd><p>Per-particle weight – a mass, a luminosity, a selection weight – or
+NULL, which every consumer reads as a weight of 1.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.original_indices">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">original_indices</span></span></span><a class="headerlink" href="#c.sif_field_t.original_indices" title="Link to this definition">#</a><br /></dt>
+<dd><p>Where each particle sat before the Morton sort, or NULL if unsorted.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.min_p">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">min_p</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_field_t.min_p" title="Link to this definition">#</a><br /></dt>
+<dd><p>Lower corner of the bounding box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.max_p">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">max_p</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_field_t.max_p" title="Link to this definition">#</a><br /></dt>
+<dd><p>Upper corner of the bounding box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.centre">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">centre</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_field_t.centre" title="Link to this definition">#</a><br /></dt>
+<dd><p>Centre of the bounding cube.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.half_span">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">half_span</span></span></span><a class="headerlink" href="#c.sif_field_t.half_span" title="Link to this definition">#</a><br /></dt>
+<dd><p>Half-side of the bounding cube.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.state_flags">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">state_flags</span></span></span><a class="headerlink" href="#c.sif_field_t.state_flags" title="Link to this definition">#</a><br /></dt>
+<dd><p>Bitwise OR of the SIF_FIELD_STATE_* flags.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_field_t.units">
+<a class="reference internal" href="../model/cosmology.html#c.sif_coordinates_t" title="sif_coordinates_t"><span class="n"><span class="pre">sif_coordinates_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">units</span></span></span><a class="headerlink" href="#c.sif_field_t.units" title="Link to this definition">#</a><br /></dt>
+<dd><p>What the positions are. #SIF_COORDINATES_CARTESIAN from sif_field_alloc()
+and from every reader; set it to #SIF_COORDINATES_SKY after putting right
+ascension, declination and redshift into x, y and z. Assigning positions
+does not change it: the caller knows what its arrays hold.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_alloc">
+<a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_alloc</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_alloc" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate an empty field header for <code class="docutils literal notranslate"><span class="pre">n_particles</span></code> particles.</p>
+<p>Allocates only the struct: every data array is left NULL and the field is not
+usable until the arrays are reserved (sif_field_reserve_positions() and
+friends) or assigned (sif_field_assign_positions() and friends).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_particles</strong> – Particle count the arrays will be sized for.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The field, owned by the caller and released with sif_field_free().
+NULL on allocation failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_padded_n">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_padded_n</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_padded_n" title="Link to this definition">#</a><br /></dt>
+<dd><p>Per-array stride inside a packed x/y/z block.</p>
+<p>Each sub-array of a unified block starts on a cache line, so a block holds
+3 * sif_field_padded_n(n) elements rather than 3 * n. Anything that lays out
+its own block the same way (the chain mesh, the readers) has to agree on
+this, so it lives here rather than being open-coded per call site.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_particles</strong> – Logical element count.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The padded count.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release a field and every buffer it owns.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – Field to free. NULL is accepted and ignored.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_reserve_positions">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_reserve_positions</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_reserve_positions" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate the position arrays without filling them.</p>
+<p>Sized from sif_field_t::n_particles, which must be set. Writing straight into
+<code class="code docutils literal notranslate"><span class="pre">field-&gt;x</span></code>, <code class="code docutils literal notranslate"><span class="pre">field-&gt;y</span></code> and <code class="code docutils literal notranslate"><span class="pre">field-&gt;z</span></code> afterwards is the zero-copy way to
+populate a field. A no-op if the arrays already exist.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK, SIF_ERR_INVALID on an empty field, SIF_ERR_ALLOC on failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_reserve_velocities">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_reserve_velocities</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_reserve_velocities" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate the velocity arrays without filling them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">See<span class="colon">:</span></dt>
+<dd class="field-odd"><p>sif_field_reserve_positions</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_reserve_weights">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_reserve_weights</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_reserve_weights" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate the weight array without filling it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">See<span class="colon">:</span></dt>
+<dd class="field-odd"><p>sif_field_reserve_positions</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_assign_positions">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_assign_positions</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">x</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">y</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">z</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_assign_positions" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copy positions into the field.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The field.</p></li>
+<li><p><strong>x</strong> – X-axis positions.</p></li>
+<li><p><strong>y</strong> – Y-axis positions.</p></li>
+<li><p><strong>z</strong> – Z-axis positions.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Invalidates the bounds and the Morton order, and drops the permutation
+a previous sort had recorded: it no longer describes this data.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_assign_velocities">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_assign_velocities</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vx</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vy</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vz</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_assign_velocities" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copy velocities into the field.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The field.</p></li>
+<li><p><strong>vx</strong> – X-axis velocities, indexed as the positions were BEFORE any Morton
+sort – that is, in the caller’s original particle order.</p></li>
+<li><p><strong>vy</strong> – Y-axis velocities.</p></li>
+<li><p><strong>vz</strong> – Z-axis velocities.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>If the field has already been Morton-sorted the incoming arrays are
+permuted into the field’s current order on the way in, so that every particle
+keeps its own velocity.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_assign_weights">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_assign_weights</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">weights</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_assign_weights" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copy per-particle weights into the field.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The field.</p></li>
+<li><p><strong>weights</strong> – Weights in the caller’s original particle order.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Same permutation rule as sif_field_assign_velocities().</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_wrap_periodic">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_wrap_periodic</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_boundary</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_wrapped</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_nonfinite</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_wrap_periodic" title="Link to this definition">#</a><br /></dt>
+<dd><p>Fold every coordinate into [0, box_length) periodically.</p>
+<p>Everything that bins the field – the CIC assignment, the chain mesh –
+requires coordinates inside the box, and rejects the field otherwise. It
+does not need this for rounding: in single precision the representable
+values near the box edge are spaced ~1e-4 apart at a box of 2000, so a
+coordinate within half that of the edge is stored as exactly box_length, and
+the binning accepts and folds anything within a few ULPs of either face
+itself. This is for a periodic snapshot whose coordinates were never
+wrapped into the box at all.</p>
+<p>Wrapping is only ever correct for a field that really is periodic in this
+box, so beyond rounding it is never applied implicitly; call this when you
+know it is.</p>
+<p>The two populations are counted separately because they mean different
+things. A handful of boundary folds is the expected rounding artifact. A
+large <code class="docutils literal notranslate"><span class="pre">n_wrapped</span></code> means the coordinates were not in this box to begin with
+– the box length is wrong, or the data was never wrapped – and folding them
+produces a silently meaningless density field rather than an error.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The field, modified in place.</p></li>
+<li><p><strong>box_length</strong> – The periodic box the field lives in.</p></li>
+<li><p><strong>n_boundary</strong> – Optional; coordinates that sat exactly on box_length.</p></li>
+<li><p><strong>n_wrapped</strong> – Optional; coordinates that were genuinely outside the box.</p></li>
+<li><p><strong>n_nonfinite</strong> – Optional; coordinates that are NaN or infinite. They
+cannot be repaired here and are left alone, with a warning naming the
+first; the binning and bounding functions refuse such a field, so a count
+above zero means the field is not usable as it is.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on an empty or positionless field or a
+non-positive box.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_translate">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_translate</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">offset</span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_translate" title="Link to this definition">#</a><br /></dt>
+<dd><p>Shift every position by <code class="docutils literal notranslate"><span class="pre">offset</span></code>.</p>
+<p>What moves a survey into the box sif_finder_exodus_survey_box() chose for
+it: data and randoms both, by the same offset. The catalogue found there is
+moved back with sif_catalogue_translate() and the negated offset.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – The field, modified in place.</p></li>
+<li><p><strong>offset</strong> – Added to x, y and z respectively.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on an empty or positionless field.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Invalidates the bounds and the Morton order, whose quantisation the
+rounding of every coordinate can disturb. Keeps the permutation of a
+previous sort, which still describes the arrays, so velocities and weights
+assigned afterwards still land on their own particles.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_refresh_bounds">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_refresh_bounds</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_refresh_bounds" title="Link to this definition">#</a><br /></dt>
+<dd><p>Recompute the bounding box and centre, unconditionally.</p>
+<p>Prefer sif_field_require_bounds() unless you specifically need to force a
+refresh – after writing into <code class="code docutils literal notranslate"><span class="pre">field-&gt;x</span></code> directly, for instance, which the
+field cannot notice.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK, or SIF_ERR_INVALID on an empty or positionless field, one
+in sky coordinates, or one with a position that is not finite (the message
+names the first).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_require_bounds">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_require_bounds</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_require_bounds" title="Link to this definition">#</a><br /></dt>
+<dd><p>Ensure the field has a valid bounding box, computing it if needed.</p>
+<p>Idempotent and quiet: safe to call from anything that reads
+sif_field_t::min_p, ::max_p, ::centre or ::half_span.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK if the bounds are valid on return, an error code otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_sort_morton">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_sort_morton</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_sort_morton" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sort the field arrays in memory along a 3D Morton curve.</p>
+<p>Reorders the data physically rather than producing an index, so that
+neighbouring particles in space end up neighbouring in memory and the
+spatial queries walk contiguous ranges. The permutation is recorded in
+sif_field_t::original_indices.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK; SIF_ERR_INVALID as for sif_field_refresh_bounds();
+SIF_ERR_ALLOC. The field is left unmodified on failure.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>On success the field owns its positions and indices regardless of how
+they were assigned: the permuted copy cannot alias the caller’s arrays.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_require_morton">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_require_morton</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_require_morton" title="Link to this definition">#</a><br /></dt>
+<dd><p>Ensure the field is Morton-sorted, sorting it if needed.</p>
+<p>Consumers that structurally depend on Morton order should call this instead
+of testing the flag and failing.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK if the field is Morton-sorted on return, an error otherwise.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_field_convert_sky_coordinates">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_convert_sky_coordinates</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../model/cosmology.html#c.sif_cosmology_t" title="sif_cosmology_t"><span class="n"><span class="pre">sif_cosmology_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cosmo</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_convert_sky_coordinates" title="Link to this definition">#</a><br /></dt>
+<dd><p>Turn sky coordinates into comoving Cartesian positions, in place.</p>
+<p>Each tracer is placed at the line-of-sight comoving distance of its
+redshift, in <code class="docutils literal notranslate"><span class="pre">cosmo,</span></code> along the direction its right ascension and
+declination give:</p>
+<blockquote>
+<div><p>x = D_C(z) cos(dec) cos(ra),  y = D_C(z) cos(dec) sin(ra),
+z = D_C(z) sin(dec),</p>
+</div></blockquote>
+<p>with the observer at the origin – the convention of pyrecon’s
+sky_to_cartesian(). Positions come out in Mpc/h (see cosmology.h), and the
+field is then #SIF_COORDINATES_CARTESIAN. Weights and velocities are
+untouched.</p>
+<p>The distances come from a table in z with exact derivatives at its nodes,
+so a field of any size costs one integral per node, not per tracer, and
+stays well within single precision of the exact integral.</p>
+<p>Every coordinate is checked before any is changed: a right ascension that
+is not finite, a declination outside [-90, 90] or a redshift that is not
+finite or is negative fails the call with the counts in the log, and leaves
+the field as it was.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>field</strong> – Field holding sky coordinates (sif_field_t::units ==
+#SIF_COORDINATES_SKY), modified in place.</p></li>
+<li><p><strong>cosmo</strong> – The cosmology the redshifts are converted in.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK; SIF_ERR_INVALID for a NULL argument, a field without
+positions or already Cartesian, a coordinate out of range, or cosmological
+parameters sif_cosmology_comoving_distance() refuses; SIF_ERR_RANGE for a
+cosmology with no expansion history out to the largest redshift;
+SIF_ERR_ALLOC.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>Invalidates the bounds and the Morton order, as any change of
+positions does.</p>
+</div>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="delta_moments.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="grid.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

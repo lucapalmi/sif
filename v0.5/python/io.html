@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif.io - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="C API Reference" href="../api/index.html" /><link rel="prev" title="pysif.model" href="model.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="pysif.io"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pysif.io.fits_key"><code class="docutils literal notranslate"><span class="pre">fits_key()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.gadget_header"><code class="docutils literal notranslate"><span class="pre">gadget_header()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.get_hdf5_attr"><code class="docutils literal notranslate"><span class="pre">get_hdf5_attr()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.get_hdf5_attrs"><code class="docutils literal notranslate"><span class="pre">get_hdf5_attrs()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.inspect_fits"><code class="docutils literal notranslate"><span class="pre">inspect_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.inspect_gadget"><code class="docutils literal notranslate"><span class="pre">inspect_gadget()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_catalogue_ascii"><code class="docutils literal notranslate"><span class="pre">read_catalogue_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_catalogue_fits"><code class="docutils literal notranslate"><span class="pre">read_catalogue_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_catalogue_hdf5"><code class="docutils literal notranslate"><span class="pre">read_catalogue_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_field"><code class="docutils literal notranslate"><span class="pre">read_field()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_field_ascii"><code class="docutils literal notranslate"><span class="pre">read_field_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_field_binary"><code class="docutils literal notranslate"><span class="pre">read_field_binary()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_field_header"><code class="docutils literal notranslate"><span class="pre">read_field_header()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_fits"><code class="docutils literal notranslate"><span class="pre">read_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_gadget"><code class="docutils literal notranslate"><span class="pre">read_gadget()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_grid"><code class="docutils literal notranslate"><span class="pre">read_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_hdf5"><code class="docutils literal notranslate"><span class="pre">read_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_profiles_ascii"><code class="docutils literal notranslate"><span class="pre">read_profiles_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_profiles_fits"><code class="docutils literal notranslate"><span class="pre">read_profiles_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">read_profiles_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_size_function_fits"><code class="docutils literal notranslate"><span class="pre">read_size_function_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_size_function_hdf5"><code class="docutils literal notranslate"><span class="pre">read_size_function_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.set_fits_key"><code class="docutils literal notranslate"><span class="pre">set_fits_key()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.set_hdf5_attr"><code class="docutils literal notranslate"><span class="pre">set_hdf5_attr()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_catalogue_ascii"><code class="docutils literal notranslate"><span class="pre">write_catalogue_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_catalogue_fits"><code class="docutils literal notranslate"><span class="pre">write_catalogue_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_catalogue_hdf5"><code class="docutils literal notranslate"><span class="pre">write_catalogue_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_field"><code class="docutils literal notranslate"><span class="pre">write_field()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_grid"><code class="docutils literal notranslate"><span class="pre">write_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_profiles_ascii"><code class="docutils literal notranslate"><span class="pre">write_profiles_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_profiles_fits"><code class="docutils literal notranslate"><span class="pre">write_profiles_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">write_profiles_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_size_function_fits"><code class="docutils literal notranslate"><span class="pre">write_size_function_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_size_function_hdf5"><code class="docutils literal notranslate"><span class="pre">write_size_function_hdf5()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Python API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/pytree.py. Edits here are overwritten on the
+     next build; change the module's docstrings instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="pysif-io">
+<h1><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code><a class="headerlink" href="#pysif-io" title="Link to this heading">#</a></h1>
+<p>Reading and writing sif’s on-disk formats.</p>
+<p id="module-pysif.io">Reading and writing sif’s on-disk formats.</p>
+<p>The .xfield and .xgrid binary formats load without parsing or
+copying, at the cost of being portable only between machines
+that agree on endianness and on the precision sif was built
+with; both record a checksum and refuse a file that fails it.
+ASCII is the portable path, and far slower; read_field_binary()
+reads raw binary files written by anything else, given their layout.</p>
+<p>read_gadget() loads GADGET snapshots, in all three formats.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">*_hdf5</span></code> functions keep a catalogue and what was measured from
+it in one HDF5 file, readable with h5py without pysif.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.fits_key">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">fits_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hdu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.fits_key" title="Link to this definition">#</a></dt>
+<dd><p>A keyword’s value from a FITS header, or None if it is not there.</p>
+<p>The value comes back as the header has it: int, float, bool (a FITS
+logical) or str. Names are matched without regard to case; a name
+longer than eight characters is a HIERARCH keyword.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – The file.</p></li>
+<li><p><strong>key</strong> – The keyword’s name.</p></li>
+<li><p><strong>hdu</strong> – None for the primary header, where a file keeps what describes
+it as a whole; otherwise an extension number or an EXTNAME.
+(For read_fits(), None is the first table instead.)</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><strong>FileNotFoundError</strong></a> – For a missing file. An HDU the file does not have
+    reads as None, and is logged.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.gadget_header">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">gadget_header</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.gadget_header" title="Link to this definition">#</a></dt>
+<dd><p>Read the header of one GADGET snapshot file.</p>
+<p>Only the first file of a multi-file snapshot is read, so n_part_file
+is that file’s and n_part_total the snapshot’s.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>format (1, 2 or ‘hdf5’), swapped and legacy_header (None for
+HDF5), precision (bytes per position component), n_types,
+n_part_file, n_part_total, mass_table, time, redshift, box_size
+(in the file’s unit), n_files, cosmology (a dict, or None if the
+file has none), unit_length_in_cm (None if not recorded),
+n_blocks, blocks (names, or None for SnapFormat 1).</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.get_hdf5_attr">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">get_hdf5_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.get_hdf5_attr" title="Link to this definition">#</a></dt>
+<dd><p>Read one named value from an HDF5 file or one of its products.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>int, float or str.</p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file, the group or the entry is missing.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – If the entry is an array or something else these
+    functions do not read.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.get_hdf5_attrs">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">get_hdf5_attrs</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.get_hdf5_attrs" title="Link to this definition">#</a></dt>
+<dd><p>Every named value of an HDF5 file, or of one of its products.</p>
+<p>sif’s own entries are included. One of a kind these functions do not
+read (an array another tool put there) is listed as None.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>name -&gt; int, float, str or None.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file or the group is missing.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.inspect_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">inspect_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.inspect_fits" title="Link to this definition">#</a></dt>
+<dd><p>Print what a FITS file holds: every HDU, and for each table its row
+count and its columns, with their type, their unit, and a note for a
+vector column (read as NAME[1] … NAME[n]) or one read_fits() cannot
+use. For finding the names to pass to read_fits().</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.inspect_gadget">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">inspect_gadget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.inspect_gadget" title="Link to this definition">#</a></dt>
+<dd><p>Print a GADGET snapshot’s header: format, precision, particle counts
+per type, masses, time, box, cosmology and blocks. For a look at a
+snapshot before deciding how to read it; gadget_header() returns the
+same as a dict.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_catalogue_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_catalogue_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_catalogue_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Read a catalogue written by write_catalogue_ascii().</p>
+<p>Lines starting with ‘#’ are comments. Before the first row, ‘n=N’
+gives the count – without it the rows are counted first – and a
+comment naming the columns places them, in any order: ‘cx cy cz’ (or
+‘x y z’) or ‘ra dec z’ for the centres, ‘r’ (or ‘radius’), and
+optionally ‘footprint footprint_shell’; columns with other names are
+skipped. Without names, rows are ‘cx cy cz r’, and six columns add the
+footprint. Files written before the header, whose first line is the
+count alone, read as they always did.</p>
+<p>A catalogue another finder wrote is read with a format, which places
+the columns in the language of the field readers: ‘x y z’ (or
+‘cx cy cz’) or ‘ra dec z’ for the centre, ‘r’ for the radius, ‘*’ for
+a column not read – ‘* x y z * r’ for rows of an ID, the centre, a
+volume and the radius. Names in the file are then ignored. Columns may
+be separated by blanks or commas, and a skipped column, or one past
+the last named, may hold anything.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input path.</p></li>
+<li><p><strong>format</strong> – The columns, or None to take them from the file.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded catalogue.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Catalogue" title="pysif.Catalogue">Catalogue</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_catalogue_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_catalogue_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_catalogue_fits" title="Link to this definition">#</a></dt>
+<dd><p>Read a catalogue written by write_catalogue_fits(): on the sky if its
+table has RA, DEC and Z columns, Cartesian if CX, CY and CZ (or X, Y
+and Z). R or RADIUS is the radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The loaded catalogue.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="pysif.html#pysif.Catalogue" title="pysif.Catalogue">Catalogue</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><strong>FileNotFoundError</strong></a> – For a missing file.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a file with no VOIDS table of those columns.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_catalogue_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_catalogue_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_catalogue_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Read /catalogue of an HDF5 file, footprint included when present.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The catalogue.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="pysif.html#pysif.Catalogue" title="pysif.Catalogue">Catalogue</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file or the group is missing or malformed.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_field">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wrap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field" title="Link to this definition">#</a></dt>
+<dd><p>Read an .xfield binary into a Field.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input path.</p></li>
+<li><p><strong>wrap</strong> – Fold every coordinate into [0, box_length) using the box the
+file declares. The short way to clear the single-precision
+rounding that puts a handful of particles exactly on the box
+edge. Off by default, since folding is only correct for a
+genuinely periodic field; use Field.wrap() instead when you
+want the counts back.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded field.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#IOError" title="(in Python v3.15)"><strong>IOError</strong></a> – If the file is missing, malformed, written at a different
+    precision, or fails its checksum.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_field_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'x</span> <span class="pre">y</span> <span class="pre">z'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delimiter</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'</span> <span class="pre">'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_lines</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Read a particle field from an ASCII table.</p>
+<p>Far slower than the binary path, and the portable one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input path.</p></li>
+<li><p><strong>format</strong> – The columns, in order: ‘x’, ‘y’, ‘z’ for positions, or
+‘ra’, ‘dec’, ‘z’ for sky coordinates (a Field with units=’sky’);
+‘vx’, ‘vy’, ‘vz’ for velocities, ‘w’ for the per-particle
+weight, ‘*’ to skip a column. Case does not matter, and spaces
+or commas between names are optional: ‘x y z * w’, ‘x,y,z,*,w’
+and ‘xyz*w’ are the same. Anything else, a name given twice, or a
+position or velocity named in part, is a ValueError.</p></li>
+<li><p><strong>delimiter</strong> – Column separator; ‘ ‘ for whitespace.</p></li>
+<li><p><strong>skip_lines</strong> – Header lines to skip.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded field.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a malformed format.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – For a file that is missing or holds no data row, or a
+    malformed row – fewer columns than the format, or a value it
+    reads that is not a number – named by its line.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_field_binary">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field_binary</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'x</span> <span class="pre">y</span> <span class="pre">z'</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">layout</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'rows'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">precision</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'float32'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">byteorder</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'native'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">header_bytes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_particles</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">field</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field_binary" title="Link to this definition">#</a></dt>
+<dd><p>Read a raw binary file – a header of known length, then the values.</p>
+<p>For files no other reader knows: the header is skipped without being
+read, and the arguments say everything about the data.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input path.</p></li>
+<li><p><strong>format</strong> – The columns, as for read_field_ascii(). In a binary file a
+skipped column may carry its width in bytes, ‘<em>8’, for a column
+of another type – a 64-bit ID among float32 values, say. So
+‘x y z *8 w’. ‘</em> * * vx vy vz’ reads only the velocities.</p></li>
+<li><p><strong>layout</strong> – ‘rows’, one record per particle (x0 y0 z0 x1 y1 z1 …,
+what an array of structs gives), or ‘blocks’, one column at a
+time (x0 x1 … y0 y1 …, what one array after another gives).</p></li>
+<li><p><strong>precision</strong> – ‘float32’ or ‘float64’, for every value column.</p></li>
+<li><p><strong>byteorder</strong> – ‘native’, ‘little’ or ‘big’.</p></li>
+<li><p><strong>header_bytes</strong> – Bytes to skip before the data.</p></li>
+<li><p><strong>n_particles</strong> – Particles to read; 0 takes the count from the file,
+which then has to hold a whole number of them.</p></li>
+<li><p><strong>field</strong> – A Field to read into instead of a new one: blocks it already
+has are kept, so a second file can add columns to the first.
+Its particle count is used, and it must not have been
+Morton-sorted unless the format reloads the positions.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded field – the one passed as field, if any.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a malformed format or an unknown option.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – For a file that is missing, too short, or does not divide
+    into whole particles – a sign the format, precision or header
+    length is not the file’s.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_field_header">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field_header</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field_header" title="Link to this definition">#</a></dt>
+<dd><p>Read only the 64-byte .xfield header.</p>
+<p>Costs one small read rather than the whole file, so it can size a grid
+or a chain mesh before committing to loading the tracers. box_length
+lives in the file and not in the Field, so this is the only way to
+recover it without reading everything.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input path.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>n_particles, box_length, has_weights, has_velocities,
+version.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">where</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hdu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_fits" title="Link to this definition">#</a></dt>
+<dd><p>Read a catalogue of one or more FITS tables into a Field.</p>
+<p>Each part of the field is named by a column of the table or by an
+arithmetic expression over columns, in cfitsio’s syntax – how a
+weight built from several columns, or an element of a vector column,
+is read:</p>
+<blockquote>
+<div><dl class="simple">
+<dt>field = pysif.io.read_fits(</dt><dd><p>[“galaxies_NGC.fits”, “galaxies_SGC.fits”],
+ra=”RA”, dec=”DEC”, z=”Z”,
+w=”WEIGHT_SYSTOT * (WEIGHT_NOZ + WEIGHT_CP - 1)”,
+where=”Z &gt; 0.43 &amp;&amp; Z &lt; 0.7”)</p>
+</dd>
+</dl>
+</div></blockquote>
+<p>Several files read as one table, their rows one after another. Rows
+the filter drops are never read, and the subsample is drawn from the
+rows it keeps, over all the files together – so data and randoms read
+with the same filter are cut identically, whatever share of each is
+kept.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>paths</strong> – A path, or a list of them. Compressed files (.fits.gz) are
+read, uncompressed in memory.</p></li>
+<li><p><strong>x</strong> – Positions, read as they are.</p></li>
+<li><p><strong>y</strong> – Positions, read as they are.</p></li>
+<li><p><strong>z</strong> – Positions, read as they are.</p></li>
+<li><p><strong>ra</strong> – Sky coordinates in place of x and y – right ascension and
+declination in degrees, with z the redshift. The Field then has
+units=’sky’, to be turned into positions with
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>dec</strong> – Sky coordinates in place of x and y – right ascension and
+declination in degrees, with z the redshift. The Field then has
+units=’sky’, to be turned into positions with
+Field.convert_sky_coordinates().</p></li>
+<li><p><strong>vx</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>vy</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>vz</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>w</strong> – Per-row weight, or None for an unweighted field.</p></li>
+<li><p><strong>where</strong> – Row filter, a boolean expression: ‘Z &gt; 0.43 &amp;&amp; Z &lt; 0.7’,
+‘!ISNULL(Z)’.</p></li>
+<li><p><strong>hdu</strong> – The table in each file: its EXTNAME, or its extension number
+(1 for the first). None reads the first table.</p></li>
+<li><p><strong>fraction</strong> – Share of the filtered rows to keep, in (0, 1]. Exactly
+round(fraction * N) are kept, uniformly at random, in file
+order.</p></li>
+<li><p><strong>seed</strong> – Seed for the subsample: the same seed and files give the
+same rows.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded field.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a request the files cannot satisfy: a column, HDU
+    or expression they do not have, a filter that keeps nothing,
+    an undefined value (NaN, TNULL) in a row the filter keeps.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – For a file that is missing or is not readable as FITS.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without FITS support.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_gadget">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_gadget</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ptype</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">velocities</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">masses</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'auto'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_gadget" title="Link to this definition">#</a></dt>
+<dd><p>Read one particle type of a GADGET snapshot into a Field.</p>
+<p>Reads all three snapshot formats: the legacy binaries (SnapFormat 1
+and 2, with either the GADGET-2 or the GADGET-4 header, in either byte
+order and precision) and HDF5. A snapshot split over several files is
+read as one: name any of its files, or the base name, and the rest are
+found – snap_010.N, snap_010.N.hdf5, and both inside snapdir_010/.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – A file of the snapshot, or its base name.</p></li>
+<li><p><strong>ptype</strong> – Particle type, 0 to 5. One per call; 1 is GADGET’s dark
+matter.</p></li>
+<li><p><strong>velocities</strong> – None to skip them; ‘raw’ for u as GADGET stores it;
+‘peculiar’ for v = u * sqrt(a), a being the header’s Time –
+which is the scale factor only in a cosmological run.</p></li>
+<li><p><strong>masses</strong> – Read per-particle masses into the weights. A type with a
+mass in the header’s table has one mass for every particle, and
+is left unweighted.</p></li>
+<li><p><strong>length</strong> – The snapshot’s length unit: ‘auto’, the default, reads
+UnitLength_in_cm from an HDF5 file; a binary file records no
+unit, so it has to be named – ‘kpc’ (kpc/h, GADGET’s default)
+or ‘mpc’ (Mpc/h). Positions and box come out in Mpc/h.</p></li>
+<li><p><strong>fraction</strong> – Share of the particles to keep, in (0, 1]. Exactly
+round(fraction * N) are kept, uniformly at random, in file
+order.</p></li>
+<li><p><strong>seed</strong> – Seed for the subsample: the same seed and files give the
+same particles.</p></li>
+<li><p><strong>format</strong> – ‘auto’, 1, 2 or ‘hdf5’. Anything but ‘auto’ is checked
+against the file.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(Field, box_length), the box in Mpc/h. Returned alongside
+the field because it is converted with it, and the header’s
+box_size is in the file’s own unit.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For an argument out of range, a type with no
+    particles, a fraction that keeps none, or length=’auto’ (the
+    default) on a file that records no unit – every binary one.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – For a missing, truncated or inconsistent snapshot.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – For an HDF5 snapshot, if pysif was built without
+    HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_grid">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_grid" title="Link to this definition">#</a></dt>
+<dd><p>Read an .xgrid binary into a Grid.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input path.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded grid, tagged with what its cells hold.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Grid" title="pysif.Grid">Grid</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#IOError" title="(in Python v3.15)"><strong>IOError</strong></a> – If the file is missing, malformed, written at a different
+    precision, or fails its checksum.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paths</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">length_scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Read particles out of any HDF5 file – a simulation snapshot, a halo
+catalogue, a mock – into a Field.</p>
+<p>Each part of the field is a dataset, named by its path; a dataset of
+two dimensions, a row per particle, is read a column at a time, counted
+from 0 as numpy counts. The dark matter of an IllustrisTNG snapshot, in
+Mpc/h:</p>
+<blockquote>
+<div><dl class="simple">
+<dt>field = pysif.io.read_hdf5(</dt><dd><p>[“snap_099.0.hdf5”, “snap_099.1.hdf5”],
+x=”PartType1/Coordinates[0]”, y=”PartType1/Coordinates[1]”,
+z=”PartType1/Coordinates[2]”, length_scale=1e-3)</p>
+</dd>
+</dl>
+</div></blockquote>
+<p>Several files read as one, their rows one after another. A GADGET
+snapshot has read_gadget(), which finds its files and units by itself.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>paths</strong> – A path, or a list of them.</p></li>
+<li><p><strong>x</strong> – Positions; or ra, dec, z for sky coordinates (a Field
+with units=’sky’).</p></li>
+<li><p><strong>y</strong> – Positions; or ra, dec, z for sky coordinates (a Field
+with units=’sky’).</p></li>
+<li><p><strong>z</strong> – Positions; or ra, dec, z for sky coordinates (a Field
+with units=’sky’).</p></li>
+<li><p><strong>vx</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>vy</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>vz</strong> – Velocities: all three, or none.</p></li>
+<li><p><strong>w</strong> – Per-particle weight, or None.</p></li>
+<li><p><strong>length_scale</strong> – What Cartesian positions are multiplied by: 1e-3 from
+kpc/h to Mpc/h. Velocities and weights are read as they are.</p></li>
+<li><p><strong>fraction</strong> – Share of the rows to keep, in (0, 1], over all the files
+together.</p></li>
+<li><p><strong>seed</strong> – Seed for the subsample.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The loaded field.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Field" title="pysif.Field">Field</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a dataset a file does not have or cannot give, row
+    counts that disagree, or a value that is not finite.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – For a file that is missing or not HDF5.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_profiles_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_profiles_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_profiles_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Read profiles written by write_profiles_ascii().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input path.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(Profiles, Catalogue). The Profiles carries whichever blocks
+the file holds; has_density and has_velocity say which.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_profiles_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_profiles_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_profiles_fits" title="Link to this definition">#</a></dt>
+<dd><p>Read the profiles write_profiles_fits() wrote: whichever sets the file
+holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The loaded profiles.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="measure.html#pysif.measure.Profiles" title="pysif.measure.Profiles">Profiles</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><strong>FileNotFoundError</strong></a> – For a missing file.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a file that holds no profiles.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_profiles_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_profiles_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_profiles_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Read whichever profile sets an HDF5 file holds.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>has_density and has_velocity say which came back.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="measure.html#pysif.measure.Profiles" title="pysif.measure.Profiles">Profiles</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – If the file holds no profiles.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file is missing or malformed.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_size_function_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_size_function_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_size_function_fits" title="Link to this definition">#</a></dt>
+<dd><p>Read the size function write_size_function_fits() wrote.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The loaded size function.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#FileNotFoundError" title="(in Python v3.15)"><strong>FileNotFoundError</strong></a> – For a missing file.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a file that holds none.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_size_function_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_size_function_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_size_function_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Read /size_function of an HDF5 file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>The size function.</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+<dt class="field-odd">Raises<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file or the group is missing or malformed.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif was built without HDF5.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.set_fits_key">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">set_fits_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hdu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.set_fits_key" title="Link to this definition">#</a></dt>
+<dd><p>Write a keyword into a FITS header, replacing one of the same name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – The file, which has to exist.</p></li>
+<li><p><strong>key</strong> – The keyword’s name; longer than eight characters, it is
+written as a HIERARCH keyword.</p></li>
+<li><p><strong>value</strong> – An int, a float or a str. A bool is written as 1 or 0; a
+string longer than a header card holds goes over several.</p></li>
+<li><p><strong>hdu</strong> – As for fits_key(): None for the primary header.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For an HDU the file does not have, a name FITS does not
+    allow, or a value that is not finite.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file could not be written.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.set_hdf5_attr">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">set_hdf5_attr</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">group</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.set_hdf5_attr" title="Link to this definition">#</a></dt>
+<dd><p>Attach a named value to an HDF5 file, or to one of its products.</p>
+<p>The file’s own header – how the catalogue was made, which simulation,
+which snapshot – the way FITS keywords are. On the root (group None)
+an entry describes the file and survives every rewrite; on a product
+(‘catalogue’, ‘size_function’, …) it describes that product and goes
+when the product is rewritten.</p>
+<p>sif’s own attributes (n_voids, n_bins, … and every root name
+beginning <code class="docutils literal notranslate"><span class="pre">sif_</span></code>) cannot be set. Without HDF5 the entry is appended to
+&lt;filepath&gt;.attributes.txt instead, with a RuntimeWarning.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file; for the root it is created if missing.</p></li>
+<li><p><strong>key</strong> – The entry’s name.</p></li>
+<li><p><strong>value</strong> – An int (or bool), float or str.</p></li>
+<li><p><strong>group</strong> – None for the file itself, or a product that is already
+in it.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><ul class="simple">
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For a missing product or a name sif keeps.</p></li>
+<li><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#TypeError" title="(in Python v3.15)"><strong>TypeError</strong></a> – For a value that is not int, float or str.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_catalogue_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_catalogue_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_catalogue_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Write a catalogue as text: a two-line header behind ‘#’, then a row
+per void.</p>
+<blockquote>
+<div><p>#n=1024
+#cx cy cz r footprint footprint_shell
+101.25 250.5 33.125 12.5 1 0.84</p>
+</div></blockquote>
+<p>The first line is the count, the second names the columns: ‘ra dec z
+r’ for a catalogue on the sky (Catalogue.to_sky()), and the footprint
+columns only when the catalogue carries one, as one from
+finders.exodus_survey() does. numpy.loadtxt(filepath) reads the rows
+as they are.</p>
+<p>Written with enough significant digits to recover the stored values
+exactly, so a write/read round trip is lossless.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output path, truncated if it exists.</p></li>
+<li><p><strong>catalogue</strong> – Catalogue to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_catalogue_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_catalogue_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_catalogue_fits" title="Link to this definition">#</a></dt>
+<dd><p>Write a catalogue as a FITS table: an empty primary HDU, then a binary
+table named VOIDS, one row per void.</p>
+<p>The columns follow Catalogue.units: CX, CY, CZ, R for Cartesian centres;
+RA, DEC (degrees), Z (redshift), R (comoving, Mpc/h) for a
+catalogue on the sky – see Catalogue.to_sky(). FOOTPRINT and
+FOOTPRINT_SHELL follow when the catalogue has them. The primary header
+is left for set_fits_key(), to record what the catalogue came from.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output path, replaced if it exists.</p></li>
+<li><p><strong>catalogue</strong> – Catalogue to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_catalogue_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_catalogue_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_catalogue_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Write a catalogue into /catalogue of an HDF5 file.</p>
+<p>The file can hold any subset of catalogue, density_profiles,
+velocity_profiles and size_function, each in its own group; this
+replaces only its own and creates the file if it is missing. It reads
+back with h5py without pysif. An existing file sif did not write is
+never overwritten.</p>
+<p>In a pysif built without HDF5 the data is saved as plain text in
+&lt;filepath&gt;.&lt;product&gt;.txt instead, with a RuntimeWarning saying so.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file.</p></li>
+<li><p><strong>catalogue</strong> – Catalogue to write, with its footprint if it has one.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#OSError" title="(in Python v3.15)"><strong>OSError</strong></a> – If the file could not be written, or is not sif’s.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_field">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_field" title="Link to this definition">#</a></dt>
+<dd><p>Write particle arrays to an .xfield binary.</p>
+<p>Velocity and weight blocks are written only if given, and the header
+records which. A checksum of the payload goes in the header, so a
+reader can tell a truncated or corrupted file from a good one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output path, truncated if it exists.</p></li>
+<li><p><strong>box_length</strong> – Box size to record. Not carried by the arrays, so it
+has to be supplied here.</p></li>
+<li><p><strong>x</strong> – Position components.</p></li>
+<li><p><strong>y</strong> – Position components.</p></li>
+<li><p><strong>z</strong> – Position components.</p></li>
+<li><p><strong>vx</strong> – Velocity components, or None.</p></li>
+<li><p><strong>vy</strong> – Velocity components, or None.</p></li>
+<li><p><strong>vz</strong> – Velocity components, or None.</p></li>
+<li><p><strong>weights</strong> – Per-particle weights, or None for an unweighted field.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_grid">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_grid" title="Link to this definition">#</a></dt>
+<dd><p>Write a grid to an .xgrid binary.</p>
+<p>Records whether the cells hold a density or a density contrast, along with a
+checksum of the payload.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output path, truncated if it exists.</p></li>
+<li><p><strong>grid</strong> – Grid to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_profiles_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Write stacked profiles as text, one row per void.</p>
+<p>A header behind ‘#’, then a row per void – the void it belongs to,
+then its profile:</p>
+<blockquote>
+<div><p>#n=1024
+#n_bins=20
+#ext=3
+#differential=1
+#r_edges=0 0.15 0.3 … 3
+#cx cy cz r density_0 … density_19 v_rad_0 … v_rad_19
+101.25 250.5 33.125 12.5 -0.91 … 12.3</p>
+</div></blockquote>
+<p>The rows are plain numbers, so numpy.loadtxt(path) reads them as they
+are, and the last header line names every column: the centres are
+‘ra dec z’ for a catalogue on the sky (Catalogue.to_sky()), and only the
+profile blocks the Profiles carries are there. Bin edges are in units
+of each void’s own radius; multiply by the radius in the row for
+physical units.</p>
+<p>Written with enough significant digits to recover the stored values
+exactly, so a write/read round trip is lossless.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output path, truncated if it exists.</p></li>
+<li><p><strong>profiles</strong> – Profiles to write.</p></li>
+<li><p><strong>catalogue</strong> – The catalogue they were measured from, which is where the
+per-void columns come from. Row i is void i, so it has to be
+that catalogue and not another of the same length.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_profiles_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_fits" title="Link to this definition">#</a></dt>
+<dd><p>Write stacked profiles into DENSITY_PROFILES and VELOCITY_PROFILES:
+a row per void, the profile as one vector column, the shape and the
+bin edges (EDGE0, EDGE1, …) as keywords. Only the sets the Profiles
+carries are written; the other is left in the file as it was.</p>
+<p>A FITS file holds a catalogue and its products one table each, as the
+HDF5 file does a group each: every writer creates the file if it is
+missing and replaces only its own table, and a FITS file sif did not
+write is never written into.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file.</p></li>
+<li><p><strong>profiles</strong> – Profiles to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_profiles_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Write stacked profiles into /density_profiles and /velocity_profiles.</p>
+<p>Only the sets the Profiles holds are written; one it does not hold
+stays in the file as it was. A row count that disagrees with the
+catalogue in the file is warned about in the log, not refused.</p>
+<p>The file can hold any subset of catalogue, density_profiles,
+velocity_profiles and size_function, each in its own group; this
+replaces only its own and creates the file if it is missing. It reads
+back with h5py without pysif. An existing file sif did not write is
+never overwritten.</p>
+<p>In a pysif built without HDF5 the data is saved as plain text in
+&lt;filepath&gt;.&lt;product&gt;.txt instead, with a RuntimeWarning saying so.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file.</p></li>
+<li><p><strong>profiles</strong> – Profiles to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_size_function_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_fits" title="Link to this definition">#</a></dt>
+<dd><p>Write a size function into SIZE_FUNCTION: a row per bin – R_LOW,
+R_HIGH, R_CENTRE, COUNT, VSF, ERR – with R_MIN, R_MAX and BINNING
+(‘ln’ or ‘linear’, what VSF is per unit of) as keywords. As for
+write_profiles_fits(), only its own table is replaced.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file.</p></li>
+<li><p><strong>size_function</strong> – Size function to write, measured or modelled.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_size_function_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Write a size function, measured or modelled, into /size_function.</p>
+<p>The binning goes in as the attribute ‘binning’ (‘ln’ or ‘linear’),
+since it decides whether vsf is per unit ln R or per unit R.</p>
+<p>The file can hold any subset of catalogue, density_profiles,
+velocity_profiles and size_function, each in its own group; this
+replaces only its own and creates the file if it is missing. It reads
+back with h5py without pysif. An existing file sif did not write is
+never overwritten.</p>
+<p>In a pysif built without HDF5 the data is saved as plain text in
+&lt;filepath&gt;.&lt;product&gt;.txt instead, with a RuntimeWarning saying so.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – The file.</p></li>
+<li><p><strong>size_function</strong> – SizeFunction to write.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="model.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="../api/index.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">C API Reference</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

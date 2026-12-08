@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif.measure - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="pysif.model" href="model.html" /><link rel="prev" title="pysif.finders" href="finders.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="pysif.measure"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution"><code class="docutils literal notranslate"><span class="pre">DeltaDistribution</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.delta_centres"><code class="docutils literal notranslate"><span class="pre">delta_centres</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.delta_edges"><code class="docutils literal notranslate"><span class="pre">delta_edges</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.distributions"><code class="docutils literal notranslate"><span class="pre">distributions</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.n_radii"><code class="docutils literal notranslate"><span class="pre">n_radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.n_samples"><code class="docutils literal notranslate"><span class="pre">n_samples</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaDistribution.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments"><code class="docutils literal notranslate"><span class="pre">DeltaMoments</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.gamma"><code class="docutils literal notranslate"><span class="pre">gamma</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.high_k_fraction"><code class="docutils literal notranslate"><span class="pre">high_k_fraction</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.moment"><code class="docutils literal notranslate"><span class="pre">moment()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.n_moments"><code class="docutils literal notranslate"><span class="pre">n_moments</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.n_radii"><code class="docutils literal notranslate"><span class="pre">n_radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.offsets"><code class="docutils literal notranslate"><span class="pre">offsets</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.order"><code class="docutils literal notranslate"><span class="pre">order</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.r_star"><code class="docutils literal notranslate"><span class="pre">r_star</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.DeltaMoments.sigma"><code class="docutils literal notranslate"><span class="pre">sigma</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.measure.Profiles"><code class="docutils literal notranslate"><span class="pre">Profiles</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.measure.Profiles.density"><code class="docutils literal notranslate"><span class="pre">density</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.differential"><code class="docutils literal notranslate"><span class="pre">differential</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.ext"><code class="docutils literal notranslate"><span class="pre">ext</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.has_density"><code class="docutils literal notranslate"><span class="pre">has_density</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.has_velocity"><code class="docutils literal notranslate"><span class="pre">has_velocity</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.n_voids"><code class="docutils literal notranslate"><span class="pre">n_voids</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.r_bins"><code class="docutils literal notranslate"><span class="pre">r_bins</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.Profiles.velocity"><code class="docutils literal notranslate"><span class="pre">velocity</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.measure.delta_distribution_grid"><code class="docutils literal notranslate"><span class="pre">delta_distribution_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.delta_moments_grid"><code class="docutils literal notranslate"><span class="pre">delta_moments_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.profiles"><code class="docutils literal notranslate"><span class="pre">profiles()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.profiles_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">profiles_suggest_mesh_cells()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_catalogue"><code class="docutils literal notranslate"><span class="pre">size_function_catalogue()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_combine"><code class="docutils literal notranslate"><span class="pre">size_function_combine()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.survey_volume"><code class="docutils literal notranslate"><span class="pre">survey_volume()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Python API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/pytree.py. Edits here are overwritten on the
+     next build; change the module's docstrings instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="pysif-measure">
+<h1><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code><a class="headerlink" href="#pysif-measure" title="Link to this heading">#</a></h1>
+<p>Quantities computed from a catalogue or a field.</p>
+<p id="module-pysif.measure">Measurements taken from data.</p>
+<p>Size functions and profiles from a Catalogue, and the statistics
+of the density field itself – its one-point PDF and its spectral
+moments – from a Grid. The counterparts that predict the same
+quantities from theory are in pysif.model, and deliberately
+return the same containers so the two can be compared.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">DeltaDistribution</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution" title="Link to this definition">#</a></dt>
+<dd><p>The one-point PDF of the smoothed density contrast, one row per
+smoothing radius.</p>
+<p>Returned by pysif.measure.delta_distribution_grid(). Every row
+shares one set of bin edges, so rows are comparable across radii.</p>
+<p>Not constructed directly.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.delta_centres">
+<span class="sig-name descname"><span class="pre">delta_centres</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.delta_centres" title="Link to this definition">#</a></dt>
+<dd><p>1D array of delta bin centres</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.delta_edges">
+<span class="sig-name descname"><span class="pre">delta_edges</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.delta_edges" title="Link to this definition">#</a></dt>
+<dd><p>1D array of delta bin edges</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.distributions">
+<span class="sig-name descname"><span class="pre">distributions</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.distributions" title="Link to this definition">#</a></dt>
+<dd><p>2D array of delta PDFs, one row per radius</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.n_bins">
+<span class="sig-name descname"><span class="pre">n_bins</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.n_bins" title="Link to this definition">#</a></dt>
+<dd><p>Number of delta bins</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.n_radii">
+<span class="sig-name descname"><span class="pre">n_radii</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.n_radii" title="Link to this definition">#</a></dt>
+<dd><p>Number of smoothing radii</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.n_samples">
+<span class="sig-name descname"><span class="pre">n_samples</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.n_samples" title="Link to this definition">#</a></dt>
+<dd><p>Grid cells sampled per radius</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.radii">
+<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.radii" title="Link to this definition">#</a></dt>
+<dd><p>1D array of smoothing radii</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">DeltaMoments</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments" title="Link to this definition">#</a></dt>
+<dd><p>Spectral moments sigma_0..sigma_order at several smoothing
+radii.</p>
+<p>Returned by pysif.measure.delta_moments_grid() (measured from a
+field) or pysif.model.delta_moments_pk() (integrated from a model
+spectrum). The orders are held together because they are only
+meaningful together: sigma_0 and sigma_2 describe the same field
+only if they came from the same radii and the same window.</p>
+<p>Ask the producer for order 0 if only sigma_0 is wanted.</p>
+<p>Not constructed directly.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.gamma">
+<span class="sig-name descname"><span class="pre">gamma</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.gamma" title="Link to this definition">#</a></dt>
+<dd><p>BBKS spectral parameter sigma_1^2 / (sigma_0 sigma_2); needs order &gt;= 2</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.high_k_fraction">
+<span class="sig-name descname"><span class="pre">high_k_fraction</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.high_k_fraction" title="Link to this definition">#</a></dt>
+<dd><p>(n_moments, n_radii) fraction of each sum from the top half of the available k range; a large value means that moment is resolution- or truncation-limited</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.moment">
+<span class="sig-name descname"><span class="pre">moment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.DeltaMoments.moment" title="Link to this definition">#</a></dt>
+<dd><p>sigma_order across radii, as a read-only view into the moment set.
+Equivalent to sigma[order], but rejects an order that was not computed rather than indexing past the end.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.n_moments">
+<span class="sig-name descname"><span class="pre">n_moments</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.n_moments" title="Link to this definition">#</a></dt>
+<dd><p>order + 1</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.n_radii">
+<span class="sig-name descname"><span class="pre">n_radii</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.n_radii" title="Link to this definition">#</a></dt>
+<dd><p>Number of smoothing radii</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.offsets">
+<span class="sig-name descname"><span class="pre">offsets</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.offsets" title="Link to this definition">#</a></dt>
+<dd><p>n_moments + 1 offsets into the flat C arrays, one block per order</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.order">
+<span class="sig-name descname"><span class="pre">order</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.order" title="Link to this definition">#</a></dt>
+<dd><p>Highest moment order computed</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.r_star">
+<span class="sig-name descname"><span class="pre">r_star</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.r_star" title="Link to this definition">#</a></dt>
+<dd><p>BBKS coherence scale sqrt(3) sigma_1 / sigma_2; needs order &gt;= 2</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.radii">
+<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.radii" title="Link to this definition">#</a></dt>
+<dd><p>1D array of smoothing radii</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.sigma">
+<span class="sig-name descname"><span class="pre">sigma</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.sigma" title="Link to this definition">#</a></dt>
+<dd><p>(n_moments, n_radii) array; sigma[j] is sigma_j across radii</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.measure.Profiles">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">Profiles</span></span><a class="headerlink" href="#pysif.measure.Profiles" title="Link to this definition">#</a></dt>
+<dd><p>Stacked radial profiles of voids: density and radial velocity.</p>
+<p>Returned by pysif.measure.profiles(). One row per void, binned in
+radius scaled by that void’s own radius, so profiles of
+different-sized voids stack directly.</p>
+<p>Not constructed directly.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.density">
+<span class="sig-name descname"><span class="pre">density</span></span><a class="headerlink" href="#pysif.measure.Profiles.density" title="Link to this definition">#</a></dt>
+<dd><p>2D array of density profiles</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.differential">
+<span class="sig-name descname"><span class="pre">differential</span></span><a class="headerlink" href="#pysif.measure.Profiles.differential" title="Link to this definition">#</a></dt>
+<dd><p>True when a density bin holds its own shell, False when it holds everything enclosed. None if there are no densities.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.ext">
+<span class="sig-name descname"><span class="pre">ext</span></span><a class="headerlink" href="#pysif.measure.Profiles.ext" title="Link to this definition">#</a></dt>
+<dd><p>Maximum scaling radius boundary</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.has_density">
+<span class="sig-name descname"><span class="pre">has_density</span></span><a class="headerlink" href="#pysif.measure.Profiles.has_density" title="Link to this definition">#</a></dt>
+<dd><p>True if density profile exists</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.has_velocity">
+<span class="sig-name descname"><span class="pre">has_velocity</span></span><a class="headerlink" href="#pysif.measure.Profiles.has_velocity" title="Link to this definition">#</a></dt>
+<dd><p>True if velocity profile exists</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.n_bins">
+<span class="sig-name descname"><span class="pre">n_bins</span></span><a class="headerlink" href="#pysif.measure.Profiles.n_bins" title="Link to this definition">#</a></dt>
+<dd><p>Number of radial bins</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.n_voids">
+<span class="sig-name descname"><span class="pre">n_voids</span></span><a class="headerlink" href="#pysif.measure.Profiles.n_voids" title="Link to this definition">#</a></dt>
+<dd><p>Number of voids</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.r_bins">
+<span class="sig-name descname"><span class="pre">r_bins</span></span><a class="headerlink" href="#pysif.measure.Profiles.r_bins" title="Link to this definition">#</a></dt>
+<dd><p>the outer edge for a cumulative profile, the midpoint for a differential one. Plot against this, not against bin centres – for a cumulative profile those differ by half a bin, enough to move a feature at r = R_v off that mark. None if there are no densities.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Radius each density bin’s value belongs at, in units of the void radius</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.r_edges">
+<span class="sig-name descname"><span class="pre">r_edges</span></span><a class="headerlink" href="#pysif.measure.Profiles.r_edges" title="Link to this definition">#</a></dt>
+<dd><p>1D array of bin edges</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.measure.Profiles.velocity">
+<span class="sig-name descname"><span class="pre">velocity</span></span><a class="headerlink" href="#pysif.measure.Profiles.velocity" title="Link to this definition">#</a></dt>
+<dd><p>2D array of radial velocity profiles</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.delta_distribution_grid">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">delta_distribution_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_min</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_max</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shuffle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_cic_window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.delta_distribution_grid" title="Link to this definition">#</a></dt>
+<dd><p>Measure the one-point PDF of the smoothed density contrast.</p>
+<p>Pass shuffle=’phases’ or ‘gaussian’ to measure the same field with its
+Fourier phases randomised: that preserves the power spectrum and
+destroys everything above it, so the difference between the two PDFs
+is the non-Gaussian information the field carries.</p>
+<p>The same seed and grid size give the identical surrogate here and in
+delta_moments_grid(), which is what lets a PDF and a set of moments
+describe one field.</p>
+<p>Requires pysif.system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Density contrast field.</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, each at least two cells and at most half
+the box. Smaller radii resolve grid artefacts, not field, and
+are rejected.</p></li>
+<li><p><strong>n_bins</strong> – Histogram bins per radius.</p></li>
+<li><p><strong>delta_min</strong> – Histogram range. Samples outside it are
+counted but not binned, so a row integrates to the fraction
+that fell in range.</p></li>
+<li><p><strong>delta_max</strong> – Histogram range. Samples outside it are
+counted but not binned, so a row integrates to the fraction
+that fell in range.</p></li>
+<li><p><strong>shuffle</strong> – ‘none’, ‘phases’ or ‘gaussian’.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ or ‘gaussian’.</p></li>
+<li><p><strong>seed</strong> – Seed for the phase shuffle.</p></li>
+<li><p><strong>keep_cic_window</strong> – Skip deconvolving the assignment window: the
+older spelling of deconvolution=’none’.</p></li>
+<li><p><strong>deconvolution</strong> – How the window of the scheme the grid was assigned
+with is undone: ‘full’, ‘aliasing’ (allowing for the aliases,
+and for interlacing) or ‘none’; see pysif.finders.exodus().</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One PDF per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.measure.DeltaDistribution" title="pysif.measure.DeltaDistribution">DeltaDistribution</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif.system_init() has not been called, or the
+    computation failed (the sif log says why).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.delta_moments_grid">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">delta_moments_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shuffle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tracers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_cic_window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.delta_moments_grid" title="Link to this definition">#</a></dt>
+<dd><p>Measure the spectral moments of a gridded density field.</p>
+<p>Pass window=’gaussian’ when order &gt;= 2 has to be meaningful: the
+top-hat sum is cut off by the grid, not by the field.</p>
+<p>Requires pysif.system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Density contrast field.</p></li>
+<li><p><strong>radii</strong> – Smoothing radii; see delta_distribution_grid().</p></li>
+<li><p><strong>order</strong> – Highest moment order. Each extra order is nearly free, but
+pass 0 if only sigma_0 is wanted and one array is allocated.</p></li>
+<li><p><strong>shuffle</strong> – ‘none’, ‘phases’ or ‘gaussian’.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ or ‘gaussian’.</p></li>
+<li><p><strong>n_tracers</strong> – Tracer count behind the grid, used to subtract the shot
+noise. 0 leaves it in.</p></li>
+<li><p><strong>seed</strong> – Seed for the phase shuffle; shared with
+delta_distribution_grid().</p></li>
+<li><p><strong>keep_cic_window</strong> – As in delta_distribution_grid().</p></li>
+<li><p><strong>deconvolution</strong> – As in delta_distribution_grid().</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>sigma_0..sigma_order at every radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.measure.DeltaMoments" title="pysif.measure.DeltaMoments">DeltaMoments</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#RuntimeError" title="(in Python v3.15)"><strong>RuntimeError</strong></a> – If pysif.system_init() has not been called, or the
+    computation failed (the sif log says why).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.profiles">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">profiles</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ext</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">5.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">compute_velocity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">use_pbc</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">differential</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weighted_velocity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.profiles" title="Link to this definition">#</a></dt>
+<dd><p>Stack radial density and velocity profiles around voids.</p>
+<p>Radii are scaled by each void’s own radius, so profiles of
+different-sized voids stack directly. Densities are normalised to the
+box mean, so a profile approaches 1 far from the centre. On a mesh
+whose field carried weights the densities are weighted ones.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Voids to profile.</p></li>
+<li><p><strong>mesh</strong> – ChainMesh of the tracers, which also supplies the box length
+and the mean density – so it has to hold the whole sample, not
+a subset. Size it with profiles_suggest_mesh_cells(), or reuse
+the mesh a finder was given: any resolution gives the same
+profiles. Must carry velocities if compute_velocity.</p></li>
+<li><p><strong>n_bins</strong> – Radial bins per profile.</p></li>
+<li><p><strong>ext</strong> – Outer edge of the profile, in units of each void’s radius.
+Anything not positive selects the default of 5.</p></li>
+<li><p><strong>compute_velocity</strong> – Also stack the radial velocity profile.</p></li>
+<li><p><strong>use_pbc</strong> – Treat the box as periodic.</p></li>
+<li><p><strong>differential</strong> – Make each density bin the contrast of its own shell
+rather than of everything enclosed within its outer edge. The
+one worth measuring from a Tessellation, since a shell is all
+boundary. Velocity bins are shell means either way.</p></li>
+<li><p><strong>weighted_velocity</strong> – Average each shell’s radial velocity over the
+tracer weights, sum(w v) / sum(w), rather than over the tracers.
+Only differs on a weighted mesh. Off by default because of what
+it means on a Tessellation mesh: the plain mean over samples is
+the volume-weighted velocity, the weighted one is not.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The stacked profiles.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.measure.Profiles" title="pysif.measure.Profiles">Profiles</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.profiles_suggest_mesh_cells">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">profiles_suggest_mesh_cells</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_particles</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.profiles_suggest_mesh_cells" title="Link to this definition">#</a></dt>
+<dd><p>Suggest a ChainMesh resolution for profiles().</p>
+<p>Resolution changes only speed and memory – the profiles are identical
+at any of them – so a mesh built for something else is always a valid
+input, and one sized for finders.exodus() is as good as one sized
+here. It is still worth tuning: the minimum is broad, but sitting a
+long way off it costs a factor of a few.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>n_particles</strong> – Tracers the mesh will hold. The void size does not
+enter: the balance is between cell overhead and tracers read
+outside the sphere, and it lands in the same place whatever
+the voids measure.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>n_cells to pass to ChainMesh.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_catalogue">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_catalogue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_catalogue" title="Link to this definition">#</a></dt>
+<dd><p>Bin a catalogue into a void size function.</p>
+<p>Divides the counts by the bin width and the box volume, so the result
+is a number density and catalogues from different volumes are
+comparable. The raw counts are kept, and the Poisson error follows
+from them.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Catalogue to bin.</p></li>
+<li><p><strong>box_length</strong> – Physical side length, which sets the volume.</p></li>
+<li><p><strong>n_bins</strong> – Radial bins.</p></li>
+<li><p><strong>bins</strong> – ‘ln’ for bins uniform in ln R, ‘linear’ for uniform in R.</p></li>
+<li><p><strong>r_min</strong> – Radius bounds; 0 or less takes the catalogue’s own
+extremes.</p></li>
+<li><p><strong>r_max</strong> – Radius bounds; 0 or less takes the catalogue’s own
+extremes.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The binned size function.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_combine">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_combine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">vsfs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domains</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_combine" title="Link to this definition">#</a></dt>
+<dd><p>Merge several size functions onto one radius grid.</p>
+<p>How measurements from boxes of different resolution are joined: each
+resolves a different range of radii well, and domains says where each
+should be trusted.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsfs</strong> – Sequence of SizeFunction objects. They must share a binning
+convention – merging an ‘ln’ with a ‘linear’ one combines two
+different quantities.</p></li>
+<li><p><strong>master_bins</strong> – Radial bins in the result.</p></li>
+<li><p><strong>domains</strong> – Optional (r_min, r_max) per input; None uses each input’s
+full range.</p></li>
+<li><p><strong>method</strong> – ‘mean’, ‘median’ or ‘stitch’.</p></li>
+<li><p><strong>bin</strong> – ‘ln’ or ‘linear’, the result’s binning convention: the inputs’
+own, as size_function_catalogue() made them.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The merged size function.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.survey_volume">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">survey_volume</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">randoms</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">observer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.survey_volume" title="Link to this definition">#</a></dt>
+<dd><p>The comoving volume of a survey’s footprint, from its randoms.</p>
+<p>The footprint is taken to be separable – one angular mask, seen out
+to the same range of distances in every direction – which is how
+survey randoms are made. The volume is then
+Omega * (r_max**3 - r_min**3) / 3, with r_min and r_max the randoms’
+nearest and furthest distances and Omega the mask’s solid angle,
+measured from the randoms’ directions with the edges and holes
+resolved statistically. Their density on the sky need not be uniform:
+randoms drawn with an angular completeness are measured as they are.
+Unbiased against shapes of known volume to within about its scatter:
+about 0.5% at 10**4 randoms, 0.05-0.1% at 10**5 and 0.015% at 10**6.</p>
+<p>A catalogue whose radial range changes across the sky – regions with
+different redshift cuts – breaks the assumption; that is reported in
+a warning, and such regions are measured one call each. Weights are
+ignored: this is the geometric volume.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>randoms</strong> – Field of the randoms, in comoving Cartesian coordinates.</p></li>
+<li><p><strong>observer</strong> – Where the observer is, in the same frame. Default: the
+origin, where Field’s sky conversion puts it. Pass it if the
+randoms have been moved since.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The volume, in the cube of the positions’ unit.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+<dt class="field-even">Raises<span class="colon">:</span></dt>
+<dd class="field-even"><p><a class="reference external" href="https://docs.python.org/3/builtins/exceptions.html#ValueError" title="(in Python v3.15)"><strong>ValueError</strong></a> – For sky coordinates, a position that is not finite,
+    or too few randoms to resolve the mask.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="finders.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="model.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script></body>
+</html>

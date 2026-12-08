@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page not found</title>
+<script>
+(function () {
+  var base = "/sif/";
+  var known = ["v0.5", "_versions"];
+  var path = location.pathname;
+  if (path.indexOf(base) !== 0) return;
+  var rest = path.slice(base.length);
+  var first = rest.split("/")[0];
+  if (known.indexOf(first) >= 0 || /^v\d+\.\d+$/.test(first)) {
+    if (known.indexOf(first) >= 0) return;
+    rest = rest.slice(first.length + 1);
+  }
+  location.replace(base + "v0.5" + "/" + rest + location.hash);
+})();
+</script>
+</head>
+<body><p>Page not found. The documentation is at
+<a href="/sif/">/sif/</a>.</p></body>
+</html>

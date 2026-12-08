@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>grid.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="size_function.h" href="size_function.html" /><link rel="prev" title="field.h" href="field.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=0e94fc55" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="grid.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Structures</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_STRUCTURES_GRID_H"><code class="docutils literal notranslate"><span class="pre">SIF_STRUCTURES_GRID_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_content_t"><code class="docutils literal notranslate"><span class="pre">sif_grid_content_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_grid_content_t.SIF_GRID_EMPTY"><code class="docutils literal notranslate"><span class="pre">SIF_GRID_EMPTY</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_content_t.SIF_GRID_DENSITY"><code class="docutils literal notranslate"><span class="pre">SIF_GRID_DENSITY</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_content_t.SIF_GRID_DENSITY_CONTRAST"><code class="docutils literal notranslate"><span class="pre">SIF_GRID_DENSITY_CONTRAST</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_assignment_t"><code class="docutils literal notranslate"><span class="pre">sif_assignment_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_assignment_t.SIF_ASSIGNMENT_CIC"><code class="docutils literal notranslate"><span class="pre">SIF_ASSIGNMENT_CIC</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_assignment_t.SIF_ASSIGNMENT_TSC"><code class="docutils literal notranslate"><span class="pre">SIF_ASSIGNMENT_TSC</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_assignment_t.SIF_ASSIGNMENT_PCS"><code class="docutils literal notranslate"><span class="pre">SIF_ASSIGNMENT_PCS</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.SIF_GRID_INTERLACE"><code class="docutils literal notranslate"><span class="pre">SIF_GRID_INTERLACE</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t"><code class="docutils literal notranslate"><span class="pre">sif_grid_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_grid_t.values"><code class="docutils literal notranslate"><span class="pre">values</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.content"><code class="docutils literal notranslate"><span class="pre">content</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.assignment"><code class="docutils literal notranslate"><span class="pre">assignment</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.interlaced"><code class="docutils literal notranslate"><span class="pre">interlaced</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.cell_length"><code class="docutils literal notranslate"><span class="pre">cell_length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.p2_mask"><code class="docutils literal notranslate"><span class="pre">p2_mask</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_t.p2_shift"><code class="docutils literal notranslate"><span class="pre">p2_shift</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_grid_alloc"><code class="docutils literal notranslate"><span class="pre">sif_grid_alloc()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_free"><code class="docutils literal notranslate"><span class="pre">sif_grid_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_assign"><code class="docutils literal notranslate"><span class="pre">sif_grid_assign()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_assign_cic"><code class="docutils literal notranslate"><span class="pre">sif_grid_assign_cic()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_grid_to_density_contrast"><code class="docutils literal notranslate"><span class="pre">sif_grid_to_density_contrast()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Structures</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="grid-h">
+<h1><code class="docutils literal notranslate"><span class="pre">grid.h</span></code><a class="headerlink" href="#grid-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/structures/grid.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_STRUCTURES_GRID_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_STRUCTURES_GRID_H</span></span></span><a class="headerlink" href="#c.SIF_STRUCTURES_GRID_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cubic mesh holding a scalar field sampled on cells.</p>
+<p>The usual sequence is to allocate a grid, deposit a particle field onto it
+with sif_grid_assign() (or sif_grid_assign_cic()), then convert the result
+in place to the density contrast with sif_grid_to_density_contrast().</p>
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_grid_content_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_content_t</span></span></span><a class="headerlink" href="#c.sif_grid_content_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>What a grid’s cells currently hold.</p>
+<p>The same array means different things at different points in the pipeline,
+and mixing them up is a physics error that produces numbers rather than a
+diagnostic – normalising an already-normalised field, or measuring moments
+of a grid that still holds densities. The grid therefore records which it is.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_grid_content_t.SIF_GRID_EMPTY">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GRID_EMPTY</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><a class="headerlink" href="#c.sif_grid_content_t.SIF_GRID_EMPTY" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocated and zeroed; nothing deposited.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_grid_content_t.SIF_GRID_DENSITY">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GRID_DENSITY</span></span></span><a class="headerlink" href="#c.sif_grid_content_t.SIF_GRID_DENSITY" title="Link to this definition">#</a><br /></dt>
+<dd><p>Density: accumulated weight <strong>per unit volume</strong>.</p>
+<p>Per unit volume and not per cell – sif_grid_assign_cic() divides by the
+cell volume on its way out. Summing the cells therefore gives the total
+weight divided by the cell volume, not the total weight; multiply by
+<code class="code docutils literal notranslate"><span class="pre">cell_length^3</span></code> to recover it. The distinction cancels in
+sif_grid_to_density_contrast(), which normalises by the mean, and matters
+only to code reading these values directly.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_grid_content_t.SIF_GRID_DENSITY_CONTRAST">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_GRID_DENSITY_CONTRAST</span></span></span><a class="headerlink" href="#c.sif_grid_content_t.SIF_GRID_DENSITY_CONTRAST" title="Link to this definition">#</a><br /></dt>
+<dd><p>delta = rho / rho_mean - 1.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_assignment_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_assignment_t</span></span></span><a class="headerlink" href="#c.sif_assignment_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Piecewise cubic spline: 4 cells.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_assignment_t.SIF_ASSIGNMENT_CIC">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_ASSIGNMENT_CIC</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">2</span></span><a class="headerlink" href="#c.sif_assignment_t.SIF_ASSIGNMENT_CIC" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Nearest grid point: 1 cell.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_assignment_t.SIF_ASSIGNMENT_TSC">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_ASSIGNMENT_TSC</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">3</span></span><a class="headerlink" href="#c.sif_assignment_t.SIF_ASSIGNMENT_TSC" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Cloud in cell: 2 cells, trilinear.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_assignment_t.SIF_ASSIGNMENT_PCS">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_ASSIGNMENT_PCS</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">4</span></span><a class="headerlink" href="#c.sif_assignment_t.SIF_ASSIGNMENT_PCS" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Triangular-shaped cloud: 3 cells.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_GRID_INTERLACE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_GRID_INTERLACE</span></span></span><a class="headerlink" href="#c.SIF_GRID_INTERLACE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Deposit an interlaced grid: a second grid with every particle moved by half
+a cell along each axis, combined with the first in Fourier space with the
+phase that undoes the shift. The aliased images whose index sum is odd
+arrive in the two grids with opposite signs and cancel, which removes the
+leading aliasing (Hockney &amp; Eastwood 1981; Sefusatti et al. 2016). Costs a
+second deposit and two FFTs, once.</p>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_grid_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_t</span></span></span><a class="headerlink" href="#c.sif_grid_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>A cubic grid of <code class="code docutils literal notranslate"><span class="pre">n_cells^3</span></code> cells over a periodic box.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.values">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">values</span></span></span><a class="headerlink" href="#c.sif_grid_t.values" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cell values, flat and row-major with z varying fastest.</p>
+<p>What they mean is recorded in #content, and changes as the pipeline
+proceeds: a density after sif_grid_assign_cic(), the density contrast
+after sif_grid_to_density_contrast() has overwritten them in place.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.content">
+<a class="reference internal" href="#c.sif_grid_content_t" title="sif_grid_content_t"><span class="n"><span class="pre">sif_grid_content_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">content</span></span></span><a class="headerlink" href="#c.sif_grid_t.content" title="Link to this definition">#</a><br /></dt>
+<dd><p>What #values currently holds.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.assignment">
+<a class="reference internal" href="#c.sif_assignment_t" title="sif_assignment_t"><span class="n"><span class="pre">sif_assignment_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">assignment</span></span></span><a class="headerlink" href="#c.sif_grid_t.assignment" title="Link to this definition">#</a><br /></dt>
+<dd><p>The window the cells were deposited with, set by sif_grid_assign() and
+read by everything that deconvolves it. #SIF_ASSIGNMENT_UNKNOWN for a grid
+filled any other way.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.interlaced">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">interlaced</span></span></span><a class="headerlink" href="#c.sif_grid_t.interlaced" title="Link to this definition">#</a><br /></dt>
+<dd><p>1 if deposited with #SIF_GRID_INTERLACE.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.n_cells">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_cells</span></span></span><a class="headerlink" href="#c.sif_grid_t.n_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cells per side.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.total_cells">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">total_cells</span></span></span><a class="headerlink" href="#c.sif_grid_t.total_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_cells^3.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.box_length">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">box_length</span></span></span><a class="headerlink" href="#c.sif_grid_t.box_length" title="Link to this definition">#</a><br /></dt>
+<dd><p>Physical side length of the box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.cell_length">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">cell_length</span></span></span><a class="headerlink" href="#c.sif_grid_t.cell_length" title="Link to this definition">#</a><br /></dt>
+<dd><p>Physical side length of one cell.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.p2_mask">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">p2_mask</span></span></span><a class="headerlink" href="#c.sif_grid_t.p2_mask" title="Link to this definition">#</a><br /></dt>
+<dd><p>n_cells - 1, or 0.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_grid_t.p2_shift">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">p2_shift</span></span></span><a class="headerlink" href="#c.sif_grid_t.p2_shift" title="Link to this definition">#</a><br /></dt>
+<dd><p>log2(n_cells), or 0.</p>
+</dd></dl>
+
+</dd></dl>
+
+<p>Fast path for the flat index when #n_cells is a power of two: an index can
+then be masked and shifted instead of multiplied and divided. Both are 0
+when #n_cells is not a power of two, which is the signal to take the
+general path.</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_grid_alloc">
+<a class="reference internal" href="#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_alloc</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_cells</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_grid_alloc" title="Link to this definition">#</a><br /></dt>
+<dd><p>Allocate a zero-initialised cubic grid.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_cells</strong> – Cells per side; the grid holds n_cells^3 of them. Must be
+non-zero.</p></li>
+<li><p><strong>box_length</strong> – Physical side length of the box. Must be positive.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The grid, owned by the caller and released with sif_grid_free().
+NULL on invalid geometry or allocation failure, with sif_error_status() at
+SIF_ERR_INVALID or SIF_ERR_ALLOC.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_grid_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_grid_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release a grid and its cell array.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Grid to free. NULL is accepted and ignored.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_grid_assign">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_assign</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="field.html#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <a class="reference internal" href="#c.sif_assignment_t" title="sif_assignment_t"><span class="n"><span class="pre">sif_assignment_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">scheme</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_grid_assign" title="Link to this definition">#</a><br /></dt>
+<dd><p>Deposit a particle field onto the grid with a chosen assignment
+scheme, optionally interlaced.</p>
+<p>As sif_grid_assign_cic() in everything but the window: the same box check,
+the same density per unit volume on the way out, the same independence of
+the thread count, and the same grid cache, keyed on the scheme too. The
+scheme and the interlacing are recorded in the grid, so that a finder or a
+delta statistic divides out the window the grid actually has. CIC without
+interlacing is sif_grid_assign_cic(), bit for bit.</p>
+<p>#SIF_GRID_INTERLACE needs sif_system_init(), for the FFTs. It works with
+three buffers the size of the grid’s spectrum rather than one, so at the
+largest grids it is the step that sets the memory needed.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Destination grid, overwritten. At least 4 cells per side.</p></li>
+<li><p><strong>field</strong> – Particle field to deposit. Read only.</p></li>
+<li><p><strong>scheme</strong> – One of NGP, CIC, TSC, PCS.</p></li>
+<li><p><strong>opt</strong> – #SIF_GRID_INTERLACE, or 0.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>As sif_grid_assign_cic(), plus SIF_ERR_INVALID for an unknown scheme
+or a grid smaller than 4 cells, and SIF_ERR_UNINITIALISED for an interlaced
+deposit without sif_system_init(). On failure the grid is left as it was –
+except that an interlaced deposit failing after its first transform leaves
+it zeroed and empty, since its cells were already overwritten by then.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_grid_assign_cic">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_assign_cic</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="field.html#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_grid_assign_cic" title="Link to this definition">#</a><br /></dt>
+<dd><p>Deposit a particle field onto the grid by Cloud-In-Cell assignment.</p>
+<p>Each particle contributes to the eight cells surrounding it, weighted by the
+overlap of a cell-sized cube centred on the particle. Weights are used when
+the field carries them, otherwise every particle counts as one.</p>
+<p>Every particle coordinate must lie in [0, box_length); the call is rejected
+otherwise. A coordinate within a few ULPs of a face – stored as exactly
+box_length by single-precision rounding, say – is accepted and deposited
+as folded periodically; the field itself is not changed. For a periodic
+snapshot that was never wrapped into the box, sif_field_wrap_periodic().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Destination grid, overwritten.</p></li>
+<li><p><strong>field</strong> – Particle field to deposit. Read only.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK; SIF_ERR_INVALID for a NULL argument, a grid with no cell
+values, or a field with no particles (one a consuming mesh has emptied,
+say), no positions, or sky coordinates; SIF_ERR_RANGE when any particle lies
+outside the box, with the count and the first one in the message;
+SIF_ERR_ALLOC.
+On any failure the grid is left exactly as it was – it is not zeroed, and
+its sif_grid_t::content does not change – so check the status rather than
+the cells.</p>
+</dd>
+</dl>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>This function can read and write the filesystem.</strong> When the
+<code class="code docutils literal notranslate"><span class="pre">grid_cache_enabled</span></code> setting is on it looks for a previously computed grid
+under the <code class="code docutils literal notranslate"><span class="pre">cache_directory</span></code> setting (default <code class="code docutils literal notranslate"><span class="pre">$HOME/.sif/grid_cache</span></code>) and
+returns that instead of recomputing, writing its own result there otherwise.
+The cache is off by default.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p>The cache key is not a content hash. It combines the grid and field
+shape with a spot check of <strong>five</strong> particle positions, so two distinct
+fields that agree on those would collide and the second would silently
+receive the first’s grid. It is meant for reuse within a run over known data,
+not as a general-purpose content-addressed cache.</p>
+</div>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_grid_to_density_contrast">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_grid_to_density_contrast</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_grid_to_density_contrast" title="Link to this definition">#</a><br /></dt>
+<dd><p>Convert cell weights in place to the density contrast.</p>
+<p>Replaces each cell value with delta = rho / rho_mean - 1, where rho_mean is
+the mean over all cells. After this the field averages to zero and is bounded
+below by -1.</p>
+<p>The mean is accumulated in double regardless of how sif_real is configured:
+summing millions of cells in single precision loses the small contributions
+to rounding, and the mean is a divisor for every cell that follows.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Grid to convert, modified in place.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK; SIF_ERR_INVALID for a missing or empty grid, or one that
+already holds a density contrast (converting again would divide by a mean
+of about zero); SIF_ERR_RANGE when the mean density is not positive – a
+grid nothing was deposited on, most often, or one holding a NaN. On any
+failure the cells and sif_grid_t::content are left exactly as they were.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="field.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="size_function.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script></body>
+</html>
