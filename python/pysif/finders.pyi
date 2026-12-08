@@ -21,7 +21,7 @@ _Ordering = Literal["legacy", "fast"]
 _OverlapRule = Literal["refuse", "displace", "max-volume"]
 _Deconvolution = Literal["full", "aliasing", "none"]
 _Seeds = Literal["cells", "minima"]
-_RefineCentres = Literal["none", "gaussian", "tracers", "hill"]
+_RefineCentres = Literal["none", "newton", "gaussian-grid", "hill"]
 
 def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
            variant: _Variant = "excursion-set", *,
@@ -55,6 +55,7 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                ordering: _Ordering = "legacy",
                seeds: _Seeds = "cells",
                refine_centres: _RefineCentres | None = "none",
+               smoothing: float | None = None,
                extend_reach: bool = False,
                overlap_rule: _OverlapRule = "refuse",
                search_factor: float = 1.5,
@@ -79,8 +80,10 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
         ordering: Order of equal-depth candidates: 'legacy' (default) or
             'fast'.
         seeds: Candidates: 'cells' (default) or 'minima'.
-        refine_centres: Centre placement: 'none' (default), 'gaussian',
-            'tracers' or 'hill'.
+        refine_centres: Centre placement: 'none' (default),
+            'newton', 'gaussian-grid' or 'hill'.
+        smoothing: Gaussian width for 'gaussian-grid', as a fraction of
+            the rung, in (0, 1]; required with it, None otherwise.
         extend_reach: Extend a rung's reach instead of refusing the candidate.
         overlap_rule: Collision rule: 'refuse' (default), 'displace' or
             'max-volume'.

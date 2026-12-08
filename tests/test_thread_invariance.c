@@ -641,7 +641,7 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       /* The cells on the same scan: every candidate kept, the minima among
        * them with offsets of their own. */
       sif_catalogue_t* refined = sif_finder_exodus_raw(g, m, radii, n_radii,
-        THRESHOLD, 0.0f, no_ckpt | SIF_FINDER_REFINE_GAUSSIAN, NULL);
+        THRESHOLD, 0.0f, no_ckpt | SIF_FINDER_REFINE_NEWTON, NULL);
       CHECK(refined && refined->n_voids > 0, "exodus found no refined cells");
       put_catalogue(p, "exodus, refined cells", refined);
       sif_catalogue_free(refined);
@@ -651,14 +651,17 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       static const sif_option seeds[] = {
         SIF_FINDER_SEEDS_CELLS, SIF_FINDER_SEEDS_MINIMA};
       static const sif_option modes[] = {SIF_FINDER_REFINE_NONE,
-        SIF_FINDER_REFINE_GAUSSIAN, SIF_FINDER_REFINE_TRACERS,
+        SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_GAUSSIAN_GRID,
         SIF_FINDER_REFINE_HILL};
       for (int c = 0; c < 2 * 4 * 2 * 2; c++) {
-        const sif_option opt = seeds[c % 2] | modes[(c / 2) % 4] |
+        const sif_option mode = modes[(c / 2) % 4];
+        const sif_option opt = seeds[c % 2] | mode |
                                ((c / 8) % 2 ? SIF_FINDER_EXTEND_REACH : 0) |
                                ((c / 16) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
+        const sif_finder_exodus_extras_t extras = {
+          .smoothing = mode == SIF_FINDER_REFINE_GAUSSIAN_GRID ? 0.15 : 0.0};
         sif_catalogue_t* combo = sif_finder_exodus_raw(g, m, radii, n_radii,
-          THRESHOLD, 0.0f, no_ckpt | opt, NULL);
+          THRESHOLD, 0.0f, no_ckpt | opt, &extras);
         CHECK(combo, "exodus failed on settings %d", c);
         char name[48];
         snprintf(name, sizeof(name), "exodus, settings %d", c);
@@ -677,7 +680,7 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       /* The rung's colliding minima, the most volume of them kept. */
       sif_catalogue_t* by_volume = sif_finder_exodus_raw(g, m, radii, n_radii,
         THRESHOLD, 0.0f,
-        no_ckpt | SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_GAUSSIAN |
+        no_ckpt | SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_NEWTON |
           SIF_FINDER_OVERLAP_MAX_VOLUME,
         NULL);
       CHECK(by_volume && by_volume->n_voids > 0,

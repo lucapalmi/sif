@@ -208,98 +208,56 @@ typedef struct {
   uint64_t n_fallback; /**< Minima left on their node, see below. */
 } sif_refine_stats_t;
 
+/** @brief Refinement modes of sif__finder_scan_refined(). */
+#define SIF__FINDER_REFINE_MODE_NONE     0
+#define SIF__FINDER_REFINE_MODE_NEWTON   1
+#define SIF__FINDER_REFINE_MODE_GAUSSIAN 2
+
 /**
  * @brief Collect the same candidates as sif__finder_scan_candidates(), or
- * only the local minima among them under @p minima_only, with the ones at a
- * local minimum placed where that minimum actually lies between the nodes, and
- * every one ordered by depth on the field the centres are placed on.
+ * only the local minima among them under @p minima_only, ordered by depth on
+ * the field as given, with the minima placed off their nodes by @p refine.
  *
- * The threshold is tested on the field as given, so the set of candidates is
- * the plain scan's. Everything after is on the field @p resmooth leaves: the
- * top-hat has ripple at the cell scale that no stencil can resolve, and
- * without a further smoothing a sub-cell position follows the ripple rather
- * than the void. The order is on the same field, so that the deepest
- * candidate of a basin -- the one accepted first -- is its minimum.
+ * Candidates, minima and order all come from the field as given (the top-hat
+ * of the rung). A minimum is a candidate strictly below its 26 neighbours,
+ * ties going to the lower flat index. Refinement only moves minima, after the
+ * order is fixed:
  *
- * A minimum is a candidate strictly below its 26 neighbours, ties going to
- * the lower flat index. Its centre is one Newton step on the 27 cells around
- * it; the candidate moves to the node nearest that centre, its depth becomes
- * the field's there, and `refined` points at its offset. A minimum whose
- * stencil is not convex, or whose step leaves the cell's neighbourhood or
- * lands on a cell that is not itself a candidate, keeps its node and is
- * counted in @p stats. Every other candidate is centred on its node.
+ * - SIF__FINDER_REFINE_MODE_NEWTON: one Newton step on the 27 cells around
+ *   the node.
+ * - SIF__FINDER_REFINE_MODE_GAUSSIAN: @p resmooth turns the grid into the
+ *   smoothed field; the minimum moves to that field's lowest node within
+ *   @p ball_cells of its own, which must be a local minimum of it, placed by
+ *   one Newton step there, within @p ball_cells of the node.
  *
- * Cells holding #SIF__FINDER_UNOBSERVED (@p survey only) are left as they are
- * and do not enter their neighbours' smoothing.
+ * A moved minimum goes to the node nearest its centre, with the rest in its
+ * offset and `refined` pointing at it. One whose step fails, or whose centre
+ * is not on a candidate cell, stays on its node and is counted in @p stats.
  *
  * Deterministic: the result depends on neither the thread count nor the
  * schedule.
  *
- * @param grid The field to scan. Its values are overwritten with the smoothed
- * field the candidates were ordered and placed on.
+ * @param grid The field to scan; under the Gaussian mode its values are left
+ * holding what @p resmooth made of them.
  * @param mask Cells already covered by an accepted void.
  * @param below Scratch of grid->total_cells bits, overwritten.
- * @param survey Non-zero if @p grid may hold #SIF__FINDER_UNOBSERVED.
- * @param refine Zero to leave every minimum on its node; @p offsets is then
- * left empty.
- * @param minima_only Non-zero to keep only the minima as candidates -- a void
- * centre is then always a minimum of the field it was found on.
+ * @param survey Unused.
+ * @param refine A SIF__FINDER_REFINE_MODE_*; @p offsets is left empty for
+ * none.
+ * @param minima_only Non-zero to keep only the minima as candidates.
  * @param offsets Filled with one entry per minimum.
  * @param stats Filled in, also when the scan fails.
+ * @param ball_cells Search radius of the Gaussian mode, in cells.
+ * @param resmooth Called once, under the Gaussian mode, to smooth
+ * grid->values in place; NULL to search the field as given.
  * @return SIF_OK, where a count of 0 is a legitimate result, SIF_ERR_ALLOC, or
  * SIF_ERR_RANGE for more minima than an index can hold.
  */
-/* resmooth, when not NULL, is called once the candidates are known: it
- * re-smooths grid->values in place, and the minima are found on what it
- * leaves there. NULL finds them on the field as it is. */
 int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   const sif_bitmask_t* mask, sif_bitmask_t* below, sif_real threshold,
   int survey, int refine, int minima_only, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats,
+  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats, double ball_cells,
   int (*resmooth)(void*), void* resmooth_arg);
-
-/**
- * @brief The tracers as a rung's candidates, for SIF_FINDER_REFINE_TRACERS.
- *
- * A tracer is a candidate where the field, interpolated trilinearly between
- * the nodes, is at or below the threshold. Each sits on the node nearest it,
- * with what is left over in `offsets`, deepest first on the interpolated
- * field. Several can share a node, and the mask is left to the tests that know
- * the offset: a masked node proves no collision for a centre off it.
- *
- * @param grid The field, in a periodic box.
- * @param x, y, z The tracers, inside the box.
- * @param n_points How many.
- * @param threshold Candidates are at or below this.
- * @param candidates Filled with the candidates.
- * @param offsets Filled with one entry per candidate.
- * @return SIF_OK, where a count of 0 is a legitimate result, SIF_ERR_ALLOC, or
- * SIF_ERR_RANGE for more candidates than an index can hold.
- */
-int sif__finder_scan_tracers(const char* tag, const sif_grid_t* grid,
-  const sif_real* x, const sif_real* y, const sif_real* z, uint64_t n_points,
-  sif_real threshold, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets);
-
-/**
- * @brief Moves each candidate to the tracer nearest it, for minima under
- * SIF_FINDER_REFINE_TRACERS.
- *
- * A candidate is dropped where the field at its tracer, interpolated as in
- * sif__finder_scan_tracers(), is above the threshold, and the rest go deepest
- * first there. Two candidates can land on one tracer.
- *
- * @param grid The field, in a periodic box.
- * @param mesh The tracers, with at least one.
- * @param threshold Candidates are at or below this.
- * @param candidates The candidates on their nodes, unrefined; filled again.
- * @param offsets Filled with an entry per candidate, some unused.
- * @return SIF_OK, SIF_ERR_ALLOC, or SIF_ERR_RANGE for more candidates than an
- * index can hold.
- */
-int sif__finder_snap_to_tracers(const char* tag, const sif_grid_t* grid,
-  const sif_chain_mesh_t* mesh, sif_real threshold,
-  sif_candidate_buffer_t* candidates, sif_offset_buffer_t* offsets);
 
 /* --- per-radius reporting --- */
 

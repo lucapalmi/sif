@@ -13,7 +13,8 @@ Current version: v0.5 release 0
   `check()` and `inspect()`
 - Exodus variant `"lagrangian-excursion-set"`
   (`overlap_radius="lagrangian"`): voids kept apart on their Lagrangian radii
-- Exodus `refine_centres` modes `"tracers"` and `"hill"`
+- Exodus `refine_centres` modes `"newton"`, `"gaussian-grid"` (with
+  `smoothing`) and `"hill"`
 - Exodus `overlap_rule="max-volume"`: of a rung's colliding minima, the set
   with the most volume is kept
 - Exodus `ordering="fast"`: candidates sorted by a parallel radix sort
@@ -32,6 +33,9 @@ Current version: v0.5 release 0
   (breaking)
 - Exodus `refine_centres` takes a mode instead of a bool;
   `SIF_FINDER_REFINE_CENTRES` is now `SIF_FINDER_REFINE_*` (breaking)
+- Exodus minima and the candidates' order come from the top-hat field;
+  `refine_centres="gaussian"` is replaced by `"newton"` and `"gaussian-grid"`;
+  checkpoints are version 4 (breaking)
 - The Exodus `excursion-peak` variant is removed for now; its settings remain
   available in `exodus_raw()` (breaking)
 - The size functions take the non-linear threshold, `delta_nl`, instead of the

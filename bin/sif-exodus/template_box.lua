@@ -99,12 +99,14 @@ finder = {
   --                           -- a parallel radix sort, much quicker
   --   search_factor = 1.5,    -- 1.25 | 1.5 | 1.75 | 2
   --   seeds = "cells",        -- cells | minima
-  --   -- Where candidates sit: none leaves them on their nodes; gaussian finds
-  --   -- the minima on the field smoothed at the rung's scale and places them
-  --   -- between the nodes; tracers centres them on tracers; hill does
-  --   -- as gaussian, then moves each to where the void's radius is largest,
-  --   -- by at most half of it.
+  --   -- Where candidates that are minima sit: none leaves them on their
+  --   -- nodes; newton moves them by one Newton step on the top-hat field;
+  --   -- gaussian-grid moves them to the minimum of the top-hat field smoothed
+  --   -- by a Gaussian of smoothing times the rung, within that width; hill
+  --   -- moves every candidate to where the void's radius is largest, by at
+  --   -- most half of it.
   --   refine_centres = "none",
+  --   smoothing = 0.15,       -- only with gaussian-grid, in (0, 1]
   --   extend_reach = false,   -- measure a crossing past a rung's reach
   --   -- What an overlap decides: refuse refuses the candidate; displace
   --   -- refuses it only for a larger void, and takes out the smaller ones it

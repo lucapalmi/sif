@@ -89,20 +89,16 @@
  *
  * Minima: the candidates are the local minima of the rung's field.
  *
- * SIF_FINDER_REFINE_GAUSSIAN finds the minima after a Gaussian of
- * RUNG_MINIMA_SIGMA of the rung -- one more transform -- and places each
- * between the nodes by one Newton step on the 27 cells around it, see
- * sif__finder_scan_refined(). A smoothing tied to the rung rather than to the
- * cell is what keeps the minima the same on every grid that resolves them.
- * On cells it is the placing alone: every cell stays a candidate and is
- * accepted and refused as in 0.4, but the minima among them sit between the
- * nodes and all are ordered on the smoothed field.
+ * Candidates, minima and their order all come from the rung's top-hat field.
+ * Refining only moves the minima among the candidates, after the order is
+ * fixed, see sif__finder_scan_refined(): SIF_FINDER_REFINE_NEWTON by one
+ * Newton step on the 27 cells around the node, SIF_FINDER_REFINE_GAUSSIAN_GRID
+ * to the minimum of the field smoothed further by a Gaussian of `smoothing`
+ * times the rung -- one more transform -- within that width of the node.
  *
- * SIF_FINDER_REFINE_TRACERS replaces the cells by the tracers below the
- * threshold, see sif__finder_scan_tracers(), and moves minima to their nearest
- * tracer, see sif__finder_snap_to_tracers(). SIF_FINDER_REFINE_HILL places
- * them as the Gaussian does, then moves each to where the crossing radius is
- * largest, see sif__exodus_hill(), in a pass of its own over a batch.
+ * SIF_FINDER_REFINE_HILL starts every candidate from its node and moves it to
+ * where the crossing radius is largest, see sif__exodus_hill(), in a pass of
+ * its own over a batch.
  *
  * How a void is then accepted is two options of its own, on any candidates.
  * Under SIF_FINDER_EXTEND_REACH a crossing past the rung's reach is measured
@@ -296,7 +292,8 @@ typedef struct {
    */
   int seed_minima;
   sif_option refine;
-  int climb; /* SIF_FINDER_REFINE_HILL */
+  int climb;        /* SIF_FINDER_REFINE_HILL */
+  double smoothing; /* SIF_FINDER_REFINE_GAUSSIAN_GRID, fraction of the rung */
 
   /* SIF_FINDER_EXTEND_REACH and SIF_FINDER_OVERLAP_DISPLACE. Without them
    * a crossing past the reach and a void that overlaps any accepted one are
@@ -620,8 +617,8 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
                   SIF_FINDER_OVERLAP_DISPLACE;
   ctx->volume = (opt & SIF__FINDER_OVERLAP_MASK) ==
                 SIF_FINDER_OVERLAP_MAX_VOLUME;
-  if (ctx->seed_minima || ctx->refine == SIF_FINDER_REFINE_GAUSSIAN ||
-      ctx->climb) {
+  if (ctx->seed_minima || ctx->refine == SIF_FINDER_REFINE_NEWTON ||
+      ctx->refine == SIF_FINDER_REFINE_GAUSSIAN_GRID) {
     ctx->below = sif_bitmask_alloc(grid->total_cells);
     if (!ctx->below)
       return SIF_ERR_ALLOC;
@@ -1181,7 +1178,7 @@ int sif__exodus_check_weights(const sif_chain_mesh_t* mesh) {
  * SIF_FINDER_SEEDS_CELLS on their nodes and the rules of 0.4 in a survey, for
  * now. */
 int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
-  sif_real overlap_fraction) {
+  sif_real overlap_fraction, double smoothing) {
   const sif_option refine = options & SIF__FINDER_REFINE_MASK;
 
   /* The overlap rules, and what the max-volume one needs: candidates that are
@@ -1207,6 +1204,22 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
     return SIF_ERR_INVALID;
   }
 
+  /* The Gaussian's width goes with SIF_FINDER_REFINE_GAUSSIAN_GRID, and only
+   * with it. */
+  if (refine == SIF_FINDER_REFINE_GAUSSIAN_GRID &&
+      !(smoothing > 0.0 && smoothing <= 1.0)) {
+    SIF_LOG_ERROR(TAG, "smoothing: %g with SIF_FINDER_REFINE_GAUSSIAN_GRID "
+                       "(expected in (0, 1])",
+      smoothing);
+    return SIF_ERR_INVALID;
+  }
+  if (refine != SIF_FINDER_REFINE_GAUSSIAN_GRID && smoothing != 0.0) {
+    SIF_LOG_ERROR(TAG, "smoothing: %g without SIF_FINDER_REFINE_GAUSSIAN_GRID "
+                       "(expected 0)",
+      smoothing);
+    return SIF_ERR_INVALID;
+  }
+
   if (refine == SIF_FINDER_REFINE_HILL && weighted && !survey) {
     SIF_LOG_ERROR(TAG, "options: SIF_FINDER_REFINE_HILL: weighted tracers "
                        "(expected unweighted ones, for now)");
@@ -1215,8 +1228,9 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
 
   const char* box_only =
     (options & SIF_FINDER_SEEDS_MINIMA)    ? "SIF_FINDER_SEEDS_MINIMA"
-    : refine == SIF_FINDER_REFINE_GAUSSIAN ? "SIF_FINDER_REFINE_GAUSSIAN"
-    : refine == SIF_FINDER_REFINE_TRACERS  ? "SIF_FINDER_REFINE_TRACERS"
+    : refine == SIF_FINDER_REFINE_NEWTON   ? "SIF_FINDER_REFINE_NEWTON"
+    : refine == SIF_FINDER_REFINE_GAUSSIAN_GRID
+      ? "SIF_FINDER_REFINE_GAUSSIAN_GRID"
     : refine                               ? "SIF_FINDER_REFINE_HILL"
     : (options & SIF_FINDER_EXTEND_REACH)  ? "SIF_FINDER_EXTEND_REACH"
     : rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
@@ -1410,8 +1424,8 @@ sif_catalogue_t* sif_finder_exodus_raw(sif_grid_t* grid,
     return NULL;
   }
 
-  const int seeds_status = sif__exodus_check_seeds(
-    options, 0, mesh->weights != NULL, overlap_fraction);
+  const int seeds_status = sif__exodus_check_seeds(options, 0,
+    mesh->weights != NULL, overlap_fraction, extras ? extras->smoothing : 0.0);
   if (seeds_status != SIF_OK) {
     sif__error_status_set(seeds_status);
     return NULL;
@@ -1451,11 +1465,6 @@ sif_real sif__exodus_max_search_radius(const sif_real* radii, uint32_t n_radii,
 static uint32_t halt_after = 0;
 
 void sif__exodus_halt_after_set(uint32_t n_rungs) { halt_after = n_rungs; }
-
-/* The Gaussian of SIF_FINDER_REFINE_GAUSSIAN, as a fraction of the rung. 0.15 tracks the minima of a 1500^3 grid to within a
- * few percent from 600^3 up, in the L2800 tests; 0.30 does as well but merges
- * more of them. */
-#define RUNG_MINIMA_SIGMA 0.15f
 
 typedef struct {
   sif_fft_workspace_t* ws;
@@ -1567,6 +1576,7 @@ static int run_start(checkpoint_t* ck, run_start_t* start,
   h->box_length = (double)grid->box_length;
   h->threshold = (double)threshold;
   h->overlap_fraction = (double)overlap_fraction;
+  h->smoothing = extras ? extras->smoothing : 0.0;
   h->n_particles = mesh->n_particles;
   h->total_weight = mesh->total_weight;
   if (random_mesh) {
@@ -1698,6 +1708,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   exodus_ctx_t ctx;
   const int init = ctx_init(&ctx, grid, mesh, radii, n_radii, threshold,
     options, random_grid, random_mesh, extras && extras->save_memory);
+  ctx.smoothing = extras ? extras->smoothing : 0.0;
   if (init != SIF_OK) {
     sif_catalogue_free(start.voids);
     checkpoint_finish(&ck, init);
@@ -1833,26 +1844,22 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     }
 
     sif_refine_stats_t refine = {0};
-    const int gaussian = ctx.refine == SIF_FINDER_REFINE_GAUSSIAN || ctx.climb;
-    const int find_minima = ctx.seed_minima || gaussian;
-    const int tracers = ctx.refine == SIF_FINDER_REFINE_TRACERS;
-    if (tracers && !ctx.seed_minima) {
-      status = sif__finder_scan_tracers(TAG, grid, ctx.mesh->x, ctx.mesh->y,
-        ctx.mesh->z, ctx.mesh->n_particles, threshold, &ctx.candidates,
-        &ctx.offsets);
-    } else if (find_minima) {
-      /* Candidates below the threshold on the top-hat field, minima of it
-       * as it is or smoothed at the rung's scale -- one more transform. */
-      resmooth_t rs = {.ws = ctx.fft_ws,
-        .grid = grid,
-        .radius = radius,
-        .sigma = RUNG_MINIMA_SIGMA * radius};
+    const int mode = ctx.refine == SIF_FINDER_REFINE_NEWTON
+                       ? SIF__FINDER_REFINE_MODE_NEWTON
+                     : ctx.refine == SIF_FINDER_REFINE_GAUSSIAN_GRID
+                       ? SIF__FINDER_REFINE_MODE_GAUSSIAN
+                       : SIF__FINDER_REFINE_MODE_NONE;
+    const int find_minima = ctx.seed_minima || mode;
+    if (find_minima) {
+      /* Candidates, minima and order on the top-hat field; the minima moved
+       * after, the Gaussian mode on the field smoothed once more. */
+      const sif_real sigma = (sif_real)ctx.smoothing * radius;
+      resmooth_t rs = {
+        .ws = ctx.fft_ws, .grid = grid, .radius = radius, .sigma = sigma};
       status = sif__finder_scan_refined(TAG, grid, ctx.mask, ctx.below,
-        threshold, survey, gaussian, ctx.seed_minima, &ctx.candidates,
-        &ctx.offsets, &refine, gaussian ? resmooth_rung : NULL, &rs);
-      if (status == SIF_OK && tracers)
-        status = sif__finder_snap_to_tracers(
-          TAG, grid, ctx.mesh, threshold, &ctx.candidates, &ctx.offsets);
+        threshold, survey, mode, ctx.seed_minima, &ctx.candidates,
+        &ctx.offsets, &refine, (double)(sigma / grid->cell_length),
+        mode == SIF__FINDER_REFINE_MODE_GAUSSIAN ? resmooth_rung : NULL, &rs);
     } else {
       status = sif__finder_scan_candidates(
         TAG, grid, ctx.mask, threshold, &ctx.candidates);

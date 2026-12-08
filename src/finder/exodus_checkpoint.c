@@ -116,6 +116,7 @@ int sif__exodus_checkpoint_write(const char* path,
   header->byte_order = BYTE_ORDER_MARK;
   header->is_double = (sizeof(sif_real) == 8) ? 1u : 0u;
   header->n_voids = cat->n_voids;
+  header->reserved0 = 0;
   memset(header->reserved, 0, sizeof(header->reserved));
   header->crc32 = file_crc(header, radii, cat);
 
@@ -169,16 +170,18 @@ int sif__exodus_checkpoint_write(const char* path,
 /* What a header's seeds mean, for messages. */
 static const char* centres_label(uint32_t options) {
   const uint32_t refine = options & SIF__FINDER_REFINE_MASK;
-  if (options & SIF_FINDER_SEEDS_MINIMA)
-    return refine == SIF_FINDER_REFINE_GAUSSIAN
-             ? "minima (smoothed at the rung's scale)"
-           : refine == SIF_FINDER_REFINE_TRACERS ? "minima, on their tracers"
-                                                 : "minima, on their nodes";
-  if (refine == SIF_FINDER_REFINE_TRACERS)
-    return "the tracers";
-  return refine == SIF_FINDER_REFINE_GAUSSIAN
-           ? "every cell, the minima between the nodes"
-           : "every cell, on its node";
+  const int minima = (options & SIF_FINDER_SEEDS_MINIMA) != 0;
+  switch (refine) {
+  case SIF_FINDER_REFINE_NEWTON:
+    return minima ? "minima, newton" : "every cell, minima newton";
+  case SIF_FINDER_REFINE_GAUSSIAN_GRID:
+    return minima ? "minima, gaussian-grid"
+                  : "every cell, minima gaussian-grid";
+  case SIF_FINDER_REFINE_HILL:
+    return minima ? "minima, hill" : "every cell, hill";
+  default:
+    return minima ? "minima, on their nodes" : "every cell, on its node";
+  }
 }
 
 /* The candidate ordering a header records, as the ordering keyword names it. */
@@ -261,6 +264,15 @@ int sif__exodus_checkpoint_load(const char* path,
   if (h.version == 0 || h.version > SIF_FINDER_CHECKPOINT_VERSION) {
     read_failed(path, "version %u (expected 1 to %u)", h.version,
       (unsigned)SIF_FINDER_CHECKPOINT_VERSION);
+    goto done;
+  }
+  /* Minima and refinement were found on another field before version 4. */
+  if (h.version < 4 &&
+      (h.options & (SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK |
+                     (1u << 10)))) {
+    read_failed(path, "version %u with minima or refined centres (expected "
+                      "version 4 or later for those)",
+      h.version);
     goto done;
   }
   const uint32_t is_double = (sizeof(sif_real) == 8) ? 1u : 0u;
@@ -393,6 +405,8 @@ int sif__exodus_checkpoint_match(const char* path,
       (SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK))
     MISMATCH("centres %s (this run's: %s)", centres_label(got->options),
       centres_label(want->options));
+  if (got->smoothing != want->smoothing)
+    MISMATCH("smoothing %g (expected %g)", got->smoothing, want->smoothing);
   if ((got->options ^ want->options) & SIF_FINDER_EXTEND_REACH)
     MISMATCH("reach %s (this run's: %s)",
       (got->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed",
@@ -576,6 +590,8 @@ int sif__file_info_checkpoint(sif_file_info_t* info) {
   sif__file_info_meta_real(
     info, f, 0, "search_factor", (double)sif__finder_search_factor(h.options));
   sif__file_info_meta_string(info, f, 0, "centres", centres_label(h.options));
+  if (h.smoothing != 0.0)
+    sif__file_info_meta_real(info, f, 0, "smoothing", h.smoothing);
   sif__file_info_meta_int(
     info, f, 0, "extend_reach", (h.options & SIF_FINDER_EXTEND_REACH) != 0);
   sif__file_info_meta_string(

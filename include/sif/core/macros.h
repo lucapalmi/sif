@@ -78,7 +78,7 @@ static inline float sif__finder_search_factor(uint32_t opt) {
 
 /**
  * @name Exodus seeds
- * Which points are exodus void candidates.
+ * Which points are exodus void candidates, on the top-hat field.
  * @{
  */
 /** Every cell below the threshold (default). */
@@ -90,16 +90,18 @@ static inline float sif__finder_search_factor(uint32_t opt) {
 
 /**
  * @name Exodus centre refinement
- * Where exodus candidates are placed; periodic boxes only.
+ * Where exodus candidates that are local minima of the top-hat field are
+ * placed; periodic boxes only.
  * @{
  */
 /** On their grid nodes (default). */
 #define SIF_FINDER_REFINE_NONE (0u << 19)
-/** Between the nodes, at minima of the Gaussian-smoothed field. */
-#define SIF_FINDER_REFINE_GAUSSIAN (1u << 19)
-/** On tracers. */
-#define SIF_FINDER_REFINE_TRACERS (2u << 19)
-/** As SIF_FINDER_REFINE_GAUSSIAN, then moved to maximise the radius. */
+/** One Newton step on the top-hat field. */
+#define SIF_FINDER_REFINE_NEWTON (1u << 19)
+/** At the minimum of the top-hat field smoothed by a Gaussian, within the
+ * Gaussian's width; needs sif_finder_exodus_extras_t::smoothing. */
+#define SIF_FINDER_REFINE_GAUSSIAN_GRID (2u << 19)
+/** Moved from the node to where the void's radius is largest. */
 #define SIF_FINDER_REFINE_HILL (3u << 19)
 #define SIF__FINDER_REFINE_MASK (3u << 19)
 /** @} */

@@ -596,31 +596,21 @@ static SIF_ALWAYS_INLINE int32_t step_cells(double d) {
 }
 
 /*
- * The candidate for the cell at node (ix, iy, iz), from the smoothed stencil
- * around it, which is a minimum when `minimum` is set. A cell that is not, or
- * is not to be refined, stays on its node, at its own depth. A minimum to be
- * refined moves to the node nearest its refined centre, at the depth there,
- * with its offset in `off` -- unless the step fails, or lands on a cell that
- * is not itself a candidate: the centre has to sit on one, or a survey void
- * could be placed on unobserved space.
+ * Moves a minimum by one Newton step on the top-hat stencil `s` around its
+ * node (ix, iy, iz): to the node nearest the step's end, with the rest in
+ * `off`. The centre has to sit on a candidate cell, or a survey void could be
+ * placed on unobserved space; a step that fails, or lands elsewhere, leaves
+ * the minimum where it is.
  *
- * @return 1 for a minimum that moved, -1 for one that stayed, 0 otherwise.
+ * @return 1 for a minimum that moved, 0 for one that stayed.
  */
-static SIF_ALWAYS_INLINE int place_candidate(const sif_real s[27],
-  const uint64_t idx[27], int minimum, int refine, const sif_bitmask_t* below,
+static int refine_newton(const sif_real s[27], const sif_bitmask_t* below,
   uint32_t n, uint32_t ix, uint32_t iy, uint32_t iz, sif_candidate_t* cand,
   sif_offset_t* off) {
 
-  cand->delta = s[13];
-  cand->refined = 0;
-  cand->flat_idx = idx[13];
-
-  if (!minimum || !refine)
-    return 0;
-
   double d[3], depth;
   if (!newton_step(s, d, &depth))
-    return -1;
+    return 0;
 
   const int32_t sx = step_cells(d[0]);
   const int32_t sy = step_cells(d[1]);
@@ -629,16 +619,109 @@ static SIF_ALWAYS_INLINE int place_candidate(const sif_real s[27],
   const uint32_t jy = (uint32_t)(((int64_t)iy + sy + n) % n);
   const uint32_t jz = (uint32_t)(((int64_t)iz + sz + n) % n);
   const uint64_t flat = ((uint64_t)jx * n + jy) * n + jz;
-
   if (!sif_bitmask_get(below, flat))
-    return -1;
+    return 0;
 
-  cand->delta = (sif_real)depth;
   cand->flat_idx = flat;
   off->dx = (sif_real)(d[0] - sx);
   off->dy = (sif_real)(d[1] - sy);
   off->dz = (sif_real)(d[2] - sz);
   return 1;
+}
+
+/* A node offset within the search ball of SIF_FINDER_REFINE_GAUSSIAN_GRID. */
+typedef struct {
+  int32_t d[3];
+} ball_offset_t;
+
+/*
+ * Moves a minimum of the top-hat field to the minimum of the smoothed field
+ * `g` within `ball` (the nodes within the Gaussian's width of its own), placed
+ * between the nodes by one Newton step on g there. The minimum it finds has
+ * to be one of g's own, below its 26 neighbours: one on the edge of the ball
+ * means g goes on falling past it, and the minimum stays where it is. So does
+ * one whose final centre is further than `ball_cells` from the node, or not
+ * on a candidate cell.
+ *
+ * @return 1 for a minimum that moved, 0 for one that stayed.
+ */
+static int refine_gaussian(const sif_real* g, const sif_bitmask_t* below,
+  uint32_t n, uint32_t ix, uint32_t iy, uint32_t iz, const ball_offset_t* ball,
+  uint64_t n_ball, double ball_cells, sif_candidate_t* cand,
+  sif_offset_t* off) {
+
+  /* The lowest node of the ball, equal values going to the lower index. */
+  int32_t best[3] = {0, 0, 0};
+  uint64_t best_flat = UINT64_MAX;
+  sif_real best_g = 0.0f;
+  for (uint64_t b = 0; b < n_ball; b++) {
+    const uint32_t x = (uint32_t)(((int64_t)ix + ball[b].d[0]) % n + n) % n;
+    const uint32_t y = (uint32_t)(((int64_t)iy + ball[b].d[1]) % n + n) % n;
+    const uint32_t z = (uint32_t)(((int64_t)iz + ball[b].d[2]) % n + n) % n;
+    const uint64_t flat = ((uint64_t)x * n + y) * n + z;
+    const sif_real v = g[flat];
+    if (best_flat == UINT64_MAX || v < best_g ||
+        (v == best_g && flat < best_flat)) {
+      best_g = v;
+      best_flat = flat;
+      for (int a = 0; a < 3; a++)
+        best[a] = ball[b].d[a];
+    }
+  }
+
+  const uint32_t mx = (uint32_t)(((int64_t)ix + best[0]) % n + n) % n;
+  const uint32_t my = (uint32_t)(((int64_t)iy + best[1]) % n + n) % n;
+  const uint32_t mz = (uint32_t)(((int64_t)iz + best[2]) % n + n) % n;
+  sif_real s[27];
+  uint64_t idx[27];
+  load_stencil(g, n, mx, my, mz, s, idx);
+  if (!is_minimum(s, idx))
+    return 0;
+
+  double d[3] = {0.0, 0.0, 0.0}, depth;
+  if (!newton_step(s, d, &depth))
+    d[0] = d[1] = d[2] = 0.0;
+
+  double r2 = 0.0;
+  for (int a = 0; a < 3; a++) {
+    const double t = (double)best[a] + d[a];
+    r2 += t * t;
+  }
+  if (r2 > ball_cells * ball_cells)
+    return 0;
+
+  const int32_t sx = step_cells(d[0]);
+  const int32_t sy = step_cells(d[1]);
+  const int32_t sz = step_cells(d[2]);
+  const uint32_t jx = (uint32_t)(((int64_t)mx + sx + n) % n);
+  const uint32_t jy = (uint32_t)(((int64_t)my + sy + n) % n);
+  const uint32_t jz = (uint32_t)(((int64_t)mz + sz + n) % n);
+  const uint64_t flat = ((uint64_t)jx * n + jy) * n + jz;
+  if (!sif_bitmask_get(below, flat))
+    return 0;
+
+  cand->flat_idx = flat;
+  off->dx = (sif_real)(d[0] - sx);
+  off->dy = (sif_real)(d[1] - sy);
+  off->dz = (sif_real)(d[2] - sz);
+  return 1;
+}
+
+/* The node offsets within `radius` cells of the origin, origin included. */
+static ball_offset_t* ball_offsets(double radius, uint64_t* count) {
+  const int32_t r = (int32_t)floor(radius);
+  const uint64_t side = 2u * (uint64_t)r + 1u;
+  ball_offset_t* ball = malloc(side * side * side * sizeof(*ball));
+  if (!ball)
+    return NULL;
+  uint64_t k = 0;
+  for (int32_t a = -r; a <= r; a++)
+    for (int32_t b = -r; b <= r; b++)
+      for (int32_t c = -r; c <= r; c++)
+        if ((double)(a * a + b * b + c * c) <= radius * radius)
+          ball[k++] = (ball_offset_t){{a, b, c}};
+  *count = k;
+  return ball;
 }
 
 /* First word of chunk c, clamped: with fewer words than chunks the tail
@@ -682,21 +765,22 @@ void sif__offset_buffer_free(sif_offset_buffer_t* buf) {
 int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   const sif_bitmask_t* mask, sif_bitmask_t* below, sif_real threshold,
   int survey, int refine, int minima_only, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats,
+  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats, double ball_cells,
   int (*resmooth)(void*), void* resmooth_arg) {
 
+  (void)survey;
   const uint32_t n = grid->n_cells;
   const uint64_t total_cells = grid->total_cells;
-  sif_real* f = grid->values;
+  const sif_real* f = grid->values;
 
   candidates->count = 0;
   offsets->count = 0;
   stats->n_minima = 0;
   stats->n_fallback = 0;
 
-  /* The candidates, by the plain scan's predicate on the top-hat, before the
-   * Gaussian touches the field: a word at a time, so no write needs to be
-   * atomic. Bits past the last cell stay clear. */
+  /* The candidates, by the plain scan's predicate on the top-hat: a word at a
+   * time, so no write needs to be atomic. Bits past the last cell stay
+   * clear. */
   const uint64_t n_words = below->n_words;
 
 #pragma omp parallel for schedule(static)
@@ -709,8 +793,7 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     below->words[w] = word & ~mask->words[w];
   }
 
-  /* Candidates and minima per chunk of words, the minima on the field the
-   * centres are placed on -- which is why the Gaussian goes first. */
+  /* Candidates and minima per chunk of words, both on the top-hat. */
   uint64_t cand_offsets[FINDER_SCAN_CHUNKS] = {0};
   uint64_t min_offsets[FINDER_SCAN_CHUNKS] = {0};
   const uint64_t chunk =
@@ -723,15 +806,6 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
 
   if (n_below == 0)
     return SIF_OK;
-
-  /* The minima are found on what the caller re-smooths the field to -- the
-   * rung's scale, see exodus_finder.c -- or on the field as it is. */
-  if (resmooth) {
-    const int status = resmooth(resmooth_arg);
-    if (status != SIF_OK)
-      return status;
-    f = grid->values;
-  }
 
 #pragma omp parallel for schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
@@ -769,7 +843,7 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   /* The index rides in 32 bits next to the depth. Minima are a small
    * fraction of the candidates, and 2^32 of them is past any grid that fits
    * in memory -- but a wrapped index would point at another void's offset. */
-  if (n_minima >= UINT32_MAX) {
+  if (refine && n_minima >= UINT32_MAX) {
     SIF_LOG_ERROR(tag, "%" PRIu64 " minima: more than %u can be refined",
       n_minima, UINT32_MAX - 1);
     return SIF_ERR_RANGE;
@@ -783,14 +857,13 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   if (status != SIF_OK)
     return status;
 
-  /* Every minimum takes the next slot of its chunk's span whether or not it
-   * moves, so where a slot lands never depends on how its neighbours fared;
-   * the slot of one that stays on its node is simply never pointed at. */
+  /* Every candidate at its node and its depth on the top-hat. A minimum to be
+   * refined takes the next slot of its chunk's span, marked in `refined` until
+   * the refinement says whether it moves, so where a slot lands never depends
+   * on how its neighbours fared. */
   sif_candidate_t* cand = candidates->items;
-  sif_offset_t* off = offsets->items;
-  uint64_t n_fallback = 0;
 
-#pragma omp parallel for schedule(static, 1) reduction(+ : n_fallback)
+#pragma omp parallel for schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
     const uint64_t w_end = chunk_start(c + 1, chunk, n_words);
     sif_real s[27];
@@ -800,255 +873,77 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
 
     for (uint64_t w = chunk_start(c, chunk, n_words); w < w_end; w++) {
       for (uint64_t b = below->words[w]; b; b &= b - 1) {
+        const uint64_t flat = w * 64 + SIF_CTZ_U64(b);
         uint32_t ix, iy, iz;
-        sif__unflatten_index(grid, w * 64 + SIF_CTZ_U64(b), &ix, &iy, &iz);
+        sif__unflatten_index(grid, flat, &ix, &iy, &iz);
         load_stencil(f, n, ix, iy, iz, s, idx);
         const int minimum = is_minimum(s, idx);
         if (minima_only && !minimum)
           continue;
-
-        const int placed = place_candidate(s, idx, minimum, refine, below, n,
-          ix, iy, iz, &cand[k], refine ? &off[slot] : NULL);
-        if (placed == 1)
-          cand[k].refined = (uint32_t)(slot + 1);
-        n_fallback += placed == -1;
+        cand[k].delta = s[13];
+        cand[k].flat_idx = flat;
+        cand[k].refined = (refine && minimum) ? (uint32_t)(slot + 1) : 0u;
         slot += minimum;
         k++;
       }
     }
   }
 
+  /* Ordered on the top-hat at the nodes, before anything moves: refining
+   * places the candidates and changes nothing about which they are or the
+   * order they are tried in. */
   sif__finder_sort_candidates(
     cand, n_below, (sif_candidate_order_t)candidates->order);
   candidates->count = n_below;
-  offsets->count = refine ? n_minima : 0;
   stats->n_minima = n_minima;
-  stats->n_fallback = n_fallback;
-
-  return SIF_OK;
-}
-
-/* The field at (x, y, z), trilinear between the nodes of a periodic grid. */
-static inline double interpolate_field(const sif_grid_t* grid, double x,
-  double y, double z) {
-
-  const int64_t n = grid->n_cells;
-  const double inv_cell = 1.0 / (double)grid->cell_length;
-  const double p[3] = {x * inv_cell, y * inv_cell, z * inv_cell};
-  int64_t lo[3];
-  double w[3];
-  for (int a = 0; a < 3; a++) {
-    const double f = floor(p[a]);
-    lo[a] = (int64_t)f;
-    w[a] = p[a] - f;
-  }
-
-  double value = 0.0;
-  for (int a = 0; a < 2; a++)
-    for (int b = 0; b < 2; b++)
-      for (int c = 0; c < 2; c++) {
-        const uint64_t ix = (uint64_t)((lo[0] + a + n) % n);
-        const uint64_t iy = (uint64_t)((lo[1] + b + n) % n);
-        const uint64_t iz = (uint64_t)((lo[2] + c + n) % n);
-        value += (a ? w[0] : 1.0 - w[0]) * (b ? w[1] : 1.0 - w[1]) *
-                 (c ? w[2] : 1.0 - w[2]) *
-                 (double)grid->values[((ix * n) + iy) * n + iz];
-      }
-  return value;
-}
-
-/* A candidate at the point (x, y, z), at `depth`: on the node nearest it, with
- * what is left over in slot `slot` of the offsets. */
-static inline void place_on_point(const sif_grid_t* grid, double x, double y,
-  double z, double depth, uint64_t slot, sif_candidate_t* cand,
-  sif_offset_t* off) {
-
-  const int64_t n = grid->n_cells;
-  const double inv_cell = 1.0 / (double)grid->cell_length;
-  const double p[3] = {x * inv_cell, y * inv_cell, z * inv_cell};
-  const double node[3] = {
-    floor(p[0] + 0.5), floor(p[1] + 0.5), floor(p[2] + 0.5)};
-  const uint64_t ix = (uint64_t)(((int64_t)node[0] + n) % n);
-  const uint64_t iy = (uint64_t)(((int64_t)node[1] + n) % n);
-  const uint64_t iz = (uint64_t)(((int64_t)node[2] + n) % n);
-
-  cand->delta = (sif_real)depth;
-  cand->flat_idx = (ix * (uint64_t)n + iy) * (uint64_t)n + iz;
-  cand->refined = (uint32_t)(slot + 1);
-  off->dx = (sif_real)(p[0] - node[0]);
-  off->dy = (sif_real)(p[1] - node[1]);
-  off->dz = (sif_real)(p[2] - node[2]);
-}
-
-int sif__finder_scan_tracers(const char* tag, const sif_grid_t* grid,
-  const sif_real* x, const sif_real* y, const sif_real* z, uint64_t n_points,
-  sif_real threshold, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets) {
-
-  uint64_t counts[FINDER_SCAN_CHUNKS];
-
-  candidates->count = 0;
-  offsets->count = 0;
-
-#pragma omp parallel for schedule(dynamic, 1)
-  for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
-    const uint64_t first = n_points * (uint64_t)c / FINDER_SCAN_CHUNKS;
-    const uint64_t last = n_points * (uint64_t)(c + 1) / FINDER_SCAN_CHUNKS;
-    uint64_t k = 0;
-    for (uint64_t i = first; i < last; i++)
-      k += interpolate_field(grid, x[i], y[i], z[i]) <= (double)threshold;
-    counts[c] = k;
-  }
-
-  uint64_t total = 0;
-  for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
-    const uint64_t k = counts[c];
-    counts[c] = total;
-    total += k;
-  }
-  if (total == 0)
+  if (!refine)
     return SIF_OK;
+  offsets->count = n_minima;
 
-  /* The index rides in 32 bits next to the depth, as a minimum's does. */
-  if (total >= UINT32_MAX) {
-    SIF_LOG_ERROR(tag, "%" PRIu64 " tracers: more than %u can be refined",
-      total, UINT32_MAX - 1);
-    return SIF_ERR_RANGE;
-  }
-
-  int status = buffer_reserve(tag, (void**)&candidates->items,
-    &candidates->capacity, total, sizeof(sif_candidate_t));
-  if (status == SIF_OK)
-    status = buffer_reserve(tag, (void**)&offsets->items, &offsets->capacity,
-      total, sizeof(sif_offset_t));
-  if (status != SIF_OK)
-    return status;
-
-  sif_candidate_t* cand = candidates->items;
-  sif_offset_t* off = offsets->items;
-
-#pragma omp parallel for schedule(dynamic, 1)
-  for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
-    const uint64_t first = n_points * (uint64_t)c / FINDER_SCAN_CHUNKS;
-    const uint64_t last = n_points * (uint64_t)(c + 1) / FINDER_SCAN_CHUNKS;
-    uint64_t k = counts[c];
-    for (uint64_t i = first; i < last; i++) {
-      const double depth = interpolate_field(grid, x[i], y[i], z[i]);
-      if (!(depth <= (double)threshold))
-        continue;
-      place_on_point(grid, x[i], y[i], z[i], depth, k, &cand[k], &off[k]);
-      k++;
+  ball_offset_t* ball = NULL;
+  uint64_t n_ball = 0;
+  if (refine == SIF__FINDER_REFINE_MODE_GAUSSIAN) {
+    if (resmooth) {
+      status = resmooth(resmooth_arg);
+      if (status != SIF_OK)
+        return status;
+      f = grid->values;
+    }
+    ball = ball_offsets(ball_cells, &n_ball);
+    if (!ball) {
+      SIF_LOG_ERROR(tag, "out of memory: search ball of %g cells", ball_cells);
+      return SIF_ERR_ALLOC;
     }
   }
 
-  sif__finder_sort_candidates(
-    cand, total, (sif_candidate_order_t)candidates->order);
-  candidates->count = total;
-  offsets->count = total;
-
-  return SIF_OK;
-}
-
-/* The tracer nearest (x, y, z), periodically, in shells of mesh cells: once a
- * shell of s cells is done, everything within s cell lengths has been seen.
- * Equally near tracers go to the first in the mesh, however they were met. */
-static uint64_t nearest_tracer(
-  const sif_chain_mesh_t* mesh, double x, double y, double z) {
-
-  const int32_t n = (int32_t)mesh->n_cells;
-  const double cell = (double)mesh->cell_length;
-  const double box = (double)mesh->box_length;
-  const double half = 0.5 * box;
-  const double p[3] = {x, y, z};
-  int32_t c[3];
-  for (int a = 0; a < 3; a++) {
-    c[a] = (int32_t)(p[a] / cell);
-    c[a] = c[a] < 0 ? 0 : (c[a] >= n ? n - 1 : c[a]);
-  }
-
-  double best = INFINITY;
-  uint64_t who = UINT64_MAX;
-
-  for (int32_t s = 0; s <= n / 2 + 1; s++) {
-    for (int32_t dx = -s; dx <= s; dx++)
-      for (int32_t dy = -s; dy <= s; dy++) {
-        const int on_shell = abs(dx) == s || abs(dy) == s;
-        const int32_t step = on_shell || s == 0 ? 1 : 2 * s;
-        for (int32_t dz = -s; dz <= s; dz += step) {
-          const uint64_t ix = (uint64_t)((c[0] + dx + 2 * n) % n);
-          const uint64_t iy = (uint64_t)((c[1] + dy + 2 * n) % n);
-          const uint64_t iz = (uint64_t)((c[2] + dz + 2 * n) % n);
-          const uint64_t flat =
-            (ix * (uint64_t)n + iy) * (uint64_t)n + iz;
-          for (uint64_t i = mesh->cell_offsets[flat];
-            i < mesh->cell_offsets[flat + 1]; i++) {
-            const double q[3] = {mesh->x[i], mesh->y[i], mesh->z[i]};
-            double d2 = 0.0;
-            for (int a = 0; a < 3; a++) {
-              double d = fabs(q[a] - p[a]);
-              d = d > half ? box - d : d;
-              d2 += d * d;
-            }
-            if (d2 < best || (d2 == best && i < who)) {
-              best = d2;
-              who = i;
-            }
-          }
-        }
-      }
-    if (who != UINT64_MAX && best <= (double)s * s * cell * cell)
-      break;
-  }
-  return who;
-}
-
-int sif__finder_snap_to_tracers(const char* tag, const sif_grid_t* grid,
-  const sif_chain_mesh_t* mesh, sif_real threshold,
-  sif_candidate_buffer_t* candidates, sif_offset_buffer_t* offsets) {
-
-  const uint64_t count = candidates->count;
-  const uint64_t n = grid->n_cells;
-  const double cell = (double)grid->cell_length;
-
-  offsets->count = 0;
-  if (count == 0)
-    return SIF_OK;
-  if (count >= UINT32_MAX) {
-    SIF_LOG_ERROR(tag, "%" PRIu64 " minima: more than %u can be refined", count,
-      UINT32_MAX - 1);
-    return SIF_ERR_RANGE;
-  }
-  const int status = buffer_reserve(tag, (void**)&offsets->items,
-    &offsets->capacity, count, sizeof(sif_offset_t));
-  if (status != SIF_OK)
-    return status;
-
-  sif_candidate_t* cand = candidates->items;
   sif_offset_t* off = offsets->items;
+  uint64_t n_fallback = 0;
 
-#pragma omp parallel for schedule(dynamic, 64)
-  for (uint64_t k = 0; k < count; k++) {
-    const uint64_t flat = cand[k].flat_idx;
-    const uint64_t t = nearest_tracer(mesh, (double)(flat / (n * n)) * cell,
-      (double)((flat / n) % n) * cell, (double)(flat % n) * cell);
-    const double x = mesh->x[t], y = mesh->y[t], z = mesh->z[t];
-    const double depth = interpolate_field(grid, x, y, z);
-    cand[k].refined = 0;
-    if (depth <= (double)threshold)
-      place_on_point(grid, x, y, z, depth, k, &cand[k], &off[k]);
+#pragma omp parallel for schedule(dynamic, 256) reduction(+ : n_fallback)
+  for (uint64_t k = 0; k < n_below; k++) {
+    if (!cand[k].refined)
+      continue;
+    sif_offset_t* o = &off[cand[k].refined - 1];
+    uint32_t ix, iy, iz;
+    sif__unflatten_index(grid, cand[k].flat_idx, &ix, &iy, &iz);
+    int moved;
+    if (refine == SIF__FINDER_REFINE_MODE_GAUSSIAN) {
+      moved = refine_gaussian(f, below, n, ix, iy, iz, ball, n_ball,
+        ball_cells, &cand[k], o);
+    } else {
+      sif_real s[27];
+      uint64_t idx[27];
+      load_stencil(f, n, ix, iy, iz, s, idx);
+      moved = refine_newton(s, below, n, ix, iy, iz, &cand[k], o);
+    }
+    if (!moved) {
+      cand[k].refined = 0;
+      n_fallback++;
+    }
   }
 
-  /* Offsets stay where they are: a kept candidate points at its own. */
-  uint64_t kept = 0;
-  for (uint64_t k = 0; k < count; k++)
-    if (cand[k].refined)
-      cand[kept++] = cand[k];
-
-  sif__finder_sort_candidates(
-    cand, kept, (sif_candidate_order_t)candidates->order);
-  candidates->count = kept;
-  offsets->count = count;
-
+  free(ball);
+  stats->n_fallback = n_fallback;
   return SIF_OK;
 }
 

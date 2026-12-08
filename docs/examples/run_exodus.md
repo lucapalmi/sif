@@ -116,8 +116,11 @@ mesh = pysif.ChainMesh(
 # seeds: "cells" (default): every cell below the threshold
 #        | "minima": only the local minima of the smoothed field
 # refine_centres: "none" (default): on the grid nodes
-#        | "gaussian": between the nodes, one more FFT per rung
-#        | "tracers": on particles
+#        | "newton": between the nodes, one Newton step
+#        | "gaussian-grid": between the nodes, at the minimum of a
+#          Gaussian smoothing; one more FFT per rung
+# smoothing: None (default) | the Gaussian's width over the rung, in (0, 1];
+#        required with "gaussian-grid", only with it
 #        | "hill": where the radius is largest; slow, unweighted only
 # extend_reach: False (default) | True: follow a crossing past a rung's reach
 #
@@ -155,6 +158,7 @@ catalogue = pysif.finders.exodus_raw(
     threshold=threshold,
     seeds="cells",
     refine_centres="none",
+    smoothing=None,
     extend_reach=False,
     overlap_fraction=0.0,
     overlap_radius="eulerian",
@@ -304,8 +308,9 @@ int main(void) {
   //   SEEDS_CELLS (default): every cell below the threshold
   //     | SEEDS_MINIMA: only the local minima of the smoothed field
   //   REFINE_NONE (default): on the grid nodes
-  //     | REFINE_GAUSSIAN: between the nodes, one more FFT per rung
-  //     | REFINE_TRACERS: on particles
+  //     | REFINE_NEWTON: between the nodes, one Newton step
+  //     | REFINE_GAUSSIAN_GRID: between the nodes, at the minimum of a
+  //       Gaussian smoothing of extras.smoothing; one more FFT per rung
   //     | REFINE_HILL: where the radius is largest; slow, unweighted only
   //   EXTEND_REACH: follow a crossing past a rung's reach
   // overlaps
@@ -335,11 +340,14 @@ int main(void) {
   // save_memory: 1 keeps the grid on disk: half the memory, slower. the
   //   directory: sif_setting_override("scratch_directory", "path")
   //   (sif/core/settings.h)
+  // smoothing: with REFINE_GAUSSIAN_GRID, the Gaussian's width over the
+  //   rung, in (0, 1]; 0 otherwise
   const sif_finder_exodus_extras_t extras = {
     .checkpoint = "path/to/voids.ckpt",
     .prior = NULL,
     .keep_checkpoint = 0,
     .save_memory = 0,
+    .smoothing = 0.0,
   };
 
   // threshold: density contrast of a void, in (-1, 0)
@@ -448,10 +456,14 @@ finder = {
     --        | "minima": only the local minima of the smoothed field
     seeds = "cells",
     -- refine_centres: "none" (default): on the grid nodes
-    --        | "gaussian": between the nodes, one more FFT per rung
-    --        | "tracers": on particles
+    --        | "newton": between the nodes, one Newton step
+    --        | "gaussian-grid": between the nodes, at the minimum of a
+    --          Gaussian smoothing; one more FFT per rung
     --        | "hill": where the radius is largest; slow, unweighted only
     refine_centres = "none",
+    -- smoothing: the Gaussian's width over the rung, in (0, 1]; only, and
+    --        required, with "gaussian-grid"
+    -- smoothing = 0.15,
     -- extend_reach: false (default) | true: follow a crossing past a
     --        rung's reach
     extend_reach = false,

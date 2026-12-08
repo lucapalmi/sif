@@ -37,6 +37,10 @@ typedef struct {
 
   /** Non-zero to keep the grid in a scratch file, halving the memory. */
   int save_memory;
+
+  /** Width of the Gaussian of SIF_FINDER_REFINE_GAUSSIAN_GRID, as a fraction
+   * of the rung radius, in (0, 1]; 0 otherwise. */
+  double smoothing;
 } sif_finder_exodus_extras_t;
 
 /**
@@ -186,7 +190,7 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_survey_raw(
 /** @brief Magic number of an exodus checkpoint. */
 #define SIF_FINDER_CHECKPOINT_MAGIC "XCKP"
 /** @brief Checkpoint format version. */
-#define SIF_FINDER_CHECKPOINT_VERSION 3
+#define SIF_FINDER_CHECKPOINT_VERSION 4
 
 /**
  * @brief Header of an exodus checkpoint, 192 bytes.
@@ -239,7 +243,12 @@ typedef struct {
   /** Assignment scheme (low byte) and interlacing flag (next byte). */
   uint32_t assignment;
   /** Reserved, zero. */
-  char reserved[36];
+  uint32_t reserved0;
+  /** Gaussian width of SIF_FINDER_REFINE_GAUSSIAN_GRID, as a fraction of the
+   * rung; 0 otherwise. */
+  double smoothing;
+  /** Reserved, zero. */
+  char reserved[24];
 } sif_finder_exodus_checkpoint_t;
 
 /** Internal: converts an older checkpoint header to the current options. */
@@ -249,18 +258,6 @@ static inline void sif__finder_checkpoint_upgrade(
   /* Version 1 predates the assignment schemes: CIC, not interlaced. */
   if (h->version < 2)
     h->assignment = SIF_ASSIGNMENT_CIC;
-
-  /* Up to version 2 refining was bit 10 on cells and only ever the Gaussian,
-   * and the minima implied it, the extended reach and displacement. */
-  if (h->version < 3) {
-    const uint32_t old_refine = 1u << 10;
-    if (h->options & old_refine)
-      h->options |= SIF_FINDER_REFINE_GAUSSIAN;
-    if (h->options & SIF_FINDER_SEEDS_MINIMA)
-      h->options |= SIF_FINDER_REFINE_GAUSSIAN | SIF_FINDER_EXTEND_REACH |
-                    SIF_FINDER_OVERLAP_DISPLACE;
-    h->options &= ~old_refine;
-  }
 }
 
 /**

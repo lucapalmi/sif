@@ -145,24 +145,36 @@ Apart from `"max-volume"`, each setting goes with any value of the others:
 Which points of a rung are candidates.
 
 - `"cells"` (default): every cell below the threshold.
-- `"minima"`: only the local minima of the smoothed field.
+- `"minima"`: only the local minima of the smoothed field: cells lower than
+  all 26 of their neighbours.
+
+Either way, the candidates are taken in order of the smoothed field's value at
+their node, lowest first.
 :::
 
 :::{confval} refine_centres
-Where the candidates are placed. The threshold is always
-tested on the top-hat smoothing alone.
+Where the candidates are placed, once they and their order are fixed. Only
+the candidates that are local minima are moved; with `seeds="cells"`, the
+other cells stay on their nodes.
 
 - `"none"` (default): on their grid nodes.
-- `"gaussian"`: the minima are found on the rung's field smoothed by a further
-  Gaussian of 0.15 times the rung's radius, and placed between the nodes. It
-  costs one more FFT per rung. With `seeds="cells"`, the other cells stay on
-  their nodes.
-- `"tracers"`: on tracers. With `seeds="cells"` the candidates are the
-  tracers below the threshold; with `"minima"` each minimum moves to its
-  nearest tracer. Tracers avoid the centres of voids, so voids are lost.
-- `"hill"`: as `"gaussian"`, then moved to where the void's radius is largest
-  nearby, by at most half that radius. It is much slower, above all with
+- `"newton"`: one Newton step on the smoothed field around the node, by at most
+  one cell.
+- `"gaussian-grid"`: at the minimum of the smoothed field smoothed once more by
+  a Gaussian of {confval}`smoothing` times the rung's radius, looked for within
+  that width of the node, and placed between the nodes by a Newton step there.
+  A candidate whose minimum lies on the edge of that range, or outside the
+  cells below the threshold, stays on its node. It costs one more FFT per
+  rung.
+- `"hill"`: from the node, moved to where the void's radius is largest nearby,
+  by at most half that radius. It is much slower, above all with
   `seeds="cells"`, and does not take weighted tracers, for now.
+:::
+
+:::{confval} smoothing
+The width of the Gaussian of `refine_centres="gaussian-grid"`, as a fraction of
+the rung's radius, in (0, 1]. Required with that mode, and refused with any
+other.
 :::
 
 :::{confval} search_factor
@@ -242,8 +254,6 @@ The void size function slightly depends on the grid resolution. Given a grid wit
 cell size $\Delta x$:
 
 - `"excursion-set"` is stable for scales $R > 10\,\Delta x$
-- with `seeds="minima"`, `refine_centres="gaussian"` places the centres between
-  the nodes, which makes it stable from $R \approx 6\,\Delta x$
 
 Finally, the algorithm causes a "loss of voids" at the scales close to the smallest 
 radius. Run the finder slightly below the minimum scale you want to consider, 

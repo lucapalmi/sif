@@ -65,7 +65,7 @@ def run(grid, mesh, radii=RADII, **kw):
 CIC = 2  # sif_assignment_t
 
 
-def write_checkpoint(path, cat, rungs_done, grid_cells=N_GRID, version=3,
+def write_checkpoint(path, cat, rungs_done, grid_cells=N_GRID, version=4,
                      options=0, assignment=CIC, overlap=0.0):
     """A checkpoint of a box run over RADII, from the layout in
     exodus_finder.h: the 192-byte header, the ladder largest first, then x,
@@ -184,8 +184,8 @@ def test_version_1_checkpoint(grid, mesh, tmp_path):
 def test_unknown_version_is_refused(grid, mesh, tmp_path):
     head = run(grid, mesh, RADII[:2], checkpoint=False)
     path = tmp_path / "run.ckpt"
-    write_checkpoint(path, head, rungs_done=2, version=4)
-    with pytest.raises(OSError, match=r"version 4 \(expected 1 to 3\)"):
+    write_checkpoint(path, head, rungs_done=2, version=5)
+    with pytest.raises(OSError, match=r"version 5 \(expected 1 to 4\)"):
         pysif.finders.read_checkpoint(path)
 
 
@@ -211,13 +211,13 @@ def test_refined_checkpoints(grid, mesh, tmp_path):
     # refined minima against unrefined ones.
     path = tmp_path / "cells.ckpt"
     cat = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
-              refine_centres="gaussian")
+              refine_centres="newton")
     _, info = pysif.finders.read_checkpoint(path)
-    assert info["seeds"] == "cells" and info["refine_centres"] == "gaussian"
+    assert info["seeds"] == "cells" and info["refine_centres"] == "newton"
     with pytest.raises(ValueError, match=r"not this run: centres every cell"):
         run(grid, mesh, checkpoint=path)
     again = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
-                refine_centres="gaussian")
+                refine_centres="newton")
     np.testing.assert_array_equal(columns(again), columns(cat))
 
     path = tmp_path / "minima.ckpt"
@@ -226,27 +226,34 @@ def test_refined_checkpoints(grid, mesh, tmp_path):
     assert info["seeds"] == "minima" and info["refine_centres"] == "none"
     with pytest.raises(ValueError, match=r"not this run: centres minima"):
         run(grid, mesh, checkpoint=path, seeds="minima",
-            refine_centres="gaussian")
+            refine_centres="newton")
 
 
-@pytest.mark.parametrize("options, seeds", [(1 << 10, "cells"),
-                                            (1 << 9, "minima")])
-def test_version_2_refinement(grid, mesh, tmp_path, options, seeds):
-    # Up to version 2 refining was bit 10 on cells and always the Gaussian,
-    # and minima implied it, the extended reach and displacement: such a run
-    # resumes as one.
-    minima = seeds == "minima"
-    kw = {"seeds": seeds, "refine_centres": "gaussian", "extend_reach": minima,
-          "overlap_rule": "displace" if minima else "refuse"}
-    ref = run(grid, mesh, checkpoint=False, **kw)
-    head = run(grid, mesh, RADII[:2], checkpoint=False, **kw)
+@pytest.mark.parametrize("options", [1 << 10, 1 << 9, 1 << 19])
+def test_old_refinement_refused(grid, mesh, tmp_path, options):
+    # Before version 4 minima and refined centres were found on another field:
+    # such a checkpoint is not resumed.
+    head = run(grid, mesh, RADII[:2], checkpoint=False)
     path = tmp_path / "run.ckpt"
-    write_checkpoint(path, head, rungs_done=2, version=2, options=options)
+    write_checkpoint(path, head, rungs_done=2, version=3, options=options)
+    with pytest.raises(OSError, match="version 3 with minima or refined"):
+        pysif.finders.read_checkpoint(path)
+
+
+def test_smoothing_checkpoint(grid, mesh, tmp_path):
+    # The Gaussian's width is part of the run.
+    path = tmp_path / "gauss.ckpt"
+    kw = {"seeds": "minima", "refine_centres": "gaussian-grid"}
+    cat = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
+              smoothing=0.15, **kw)
     _, info = pysif.finders.read_checkpoint(path)
-    assert info["seeds"] == seeds and info["refine_centres"] == "gaussian"
-    assert info["extend_reach"] is minima and info["overlap_rule"] == kw["overlap_rule"]
-    resumed = run(grid, mesh, checkpoint=path, **kw)
-    np.testing.assert_array_equal(columns(resumed), columns(ref))
+    assert info["refine_centres"] == "gaussian-grid"
+    assert info["smoothing"] == 0.15
+    with pytest.raises(ValueError, match=r"not this run: smoothing 0.15"):
+        run(grid, mesh, checkpoint=path, smoothing=0.2, **kw)
+    again = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
+                smoothing=0.15, **kw)
+    np.testing.assert_array_equal(columns(again), columns(cat))
 
 
 @pytest.mark.parametrize("kw, message", [
