@@ -4,7 +4,8 @@
 # This file is part of sif. See COPYING for the full license text.
 
 # A release: wheels for every platform, the source distribution, both uploaded
-# to PyPI, and the documentation published -- all from one version tag.
+# to PyPI, and the release's folder of the documentation site (docs.yml) --
+# all from one version tag.
 #
 #   git tag v0.2.0 && git push origin v0.2.0
 #
@@ -128,35 +129,15 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
           skip-existing: true
 
-  # The site, published with the release it documents, so what it describes
-  # is what `pip install pysif` gets. After the upload: a release that failed
-  # to reach PyPI does not get documented.
+  # The release's folder of the documentation site, see docs.yml. After the
+  # upload: a release that failed to reach PyPI does not get documented.
   docs:
     if: github.event_name == 'push'
     needs: pypi
-    runs-on: ubuntu-24.04
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     permissions:
+      contents: write
       pages: write
       id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            libfftw3-dev libhdf5-dev
-      - run: pip install -r docs/requirements.txt
-      - name: Build and install pysif
-        run: pip install . -C cmake.define.SIF_HDF5_SUPPORT=ON
-      - run: sphinx-build -b html -W --keep-going docs _site
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: _site
-      - id: deploy
-        uses: actions/deploy-pages@v5
+    uses: ./.github/workflows/docs.yml
+    with:
+      ref: ${{ github.ref_name }}

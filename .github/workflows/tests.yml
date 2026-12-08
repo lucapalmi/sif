@@ -4,8 +4,9 @@
 # This file is part of sif. See COPYING for the full license text.
 
 # Every push to main and every pull request: the test suite, the Python
-# bindings, and a docs build. Nothing is published from here; releases are
-# release.yml's business, and only on a version tag.
+# bindings, and a docs build. Nothing is published from here: releases are
+# release.yml's business, and only on a version tag; the documentation site is
+# docs.yml's.
 
 name: tests
 

@@ -24,6 +24,8 @@ Current version: v0.5 release 0
   helpers) and `sif_log_level_set()`
 - `sif_ep_first_crossing_joint_counts()` / `ep_first_crossing_joint_counts()`:
   single and void-in-cloud counts from one set of walks
+- Versioned documentation site: the three latest releases, a preview of main,
+  and a version switcher
 
 ### Changed
 

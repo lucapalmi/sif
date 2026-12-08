@@ -1,0 +1,174 @@
+# Copyright (C) 2026 Luca Palmieri
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This file is part of sif. See COPYING for the full license text.
+
+# The documentation site, versioned: one folder per minor release (v0.5,
+# v0.6, ...), the newest three kept, and `preview` for main. The root sends
+# readers to the newest release; a switcher on every page moves between them.
+#
+# - A release (release.yml calls this after the PyPI upload) builds its tag
+#   into vX.Y; a patch release replaces its minor's folder.
+# - Every push to main rebuilds `preview` -- once the site exists. Until the
+#   gh-pages branch does, pushes publish nothing, so the switch to the
+#   versioned site is a deliberate first run by hand (below).
+# - By hand, from the Actions tab: `ref` is a tag (vX.Y.Z) or main. Leave it
+#   empty to build the branch the workflow runs on. Building an old tag this
+#   way runs today's workflow on that tag's sources, which is how a release
+#   from before this workflow gets its folder.
+#
+# The site itself lives in the gh-pages branch: each run checks it out,
+# replaces one folder (update_site.py in .github/docs-site), pushes it back,
+# and publishes the whole tree through GitHub Pages' own deployment. Folders a
+# run does not touch are never rebuilt, so an old release keeps the pages its
+# own sources made.
+#
+# One run at a time, so two runs cannot both push the branch. GitHub keeps one
+# run waiting behind the running one and cancels any older waiting run, so a
+# release's docs job can be cancelled by two quick pushes to main while
+# another run is going; rerun it from the release's page if that happens.
+
+name: docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Tag (vX.Y.Z) or main; empty for this branch"
+        type: string
+        default: ""
+  workflow_call:
+    inputs:
+      ref:
+        description: "The release tag to document"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Where the build goes, and whether there is anything to do: no
+  # environment here, so a push before the site exists stays green.
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      folder: ${{ steps.target.outputs.folder }}
+      publish: ${{ steps.site.outputs.publish }}
+    env:
+      REF: ${{ inputs.ref || github.ref_name }}
+    steps:
+      - name: Folder
+        id: target
+        run: |
+          if [[ "$REF" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+            folder="v${BASH_REMATCH[1]}.${BASH_REMATCH[2]}"
+          elif [ "$REF" = main ]; then
+            folder=preview
+          else
+            echo "::error::ref $REF (expected a tag vX.Y.Z or main)"
+            exit 1
+          fi
+          echo "folder=$folder" >>"$GITHUB_OUTPUT"
+          echo "$REF -> $folder/"
+      - name: Site
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" gh-pages >/dev/null ||
+             [ "$GITHUB_EVENT_NAME" != push ] || [ "$REF" != main ]; then
+            echo "publish=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice::no gh-pages branch yet: the versioned site starts with a run by hand"
+            echo "publish=false" >>"$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    concurrency:
+      group: docs-site
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      contents: write # the gh-pages branch
+      pages: write
+      id-token: write
+    env:
+      REF: ${{ inputs.ref || github.ref_name }}
+      FOLDER: ${{ needs.plan.outputs.folder }}
+      KEEP_RELEASES: 3
+    steps:
+      # The sources to document, and, apart, the site scripts of the commit
+      # this workflow runs from: an old tag has none of its own.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.REF }}
+          path: src
+      - uses: actions/checkout@v7
+        with:
+          path: tools
+          sparse-checkout: .github/docs-site
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfftw3-dev libhdf5-dev
+      - run: pip install -r src/docs/requirements.txt
+      # Hawkmoth reads the headers and autodoc imports pysif: the library is
+      # built and installed before Sphinx runs.
+      - name: Build and install pysif
+        run: pip install ./src -C cmake.define.SIF_HDF5_SUPPORT=ON
+      - name: Build the documentation
+        run: sphinx-build -b html -W --keep-going src/docs _build
+
+      # The site as it stands, or a new one on the first run.
+      - name: Check out the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if git ls-remote --exit-code --heads "$url" gh-pages >/dev/null; then
+            git clone --quiet --depth 1 --branch gh-pages "$url" site
+          else
+            git init --quiet -b gh-pages site
+            git -C site remote add origin "$url"
+          fi
+          git -C site config user.name "github-actions[bot]"
+          git -C site config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      # Where Pages serves the site (/sif, or / on a custom domain), for the
+      # absolute links of the switcher and the 404 page.
+      - name: Place the build in the site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url |
+            sed -E 's#^https?://[^/]+##; s#/$##')
+          python tools/.github/docs-site/update_site.py --site site \
+            --build _build --folder "$FOLDER" --base-path "$base" \
+            --keep "$KEEP_RELEASES"
+          git -C site add -A
+          if git -C site diff --cached --quiet; then
+            echo "nothing changed"
+          else
+            git -C site commit --quiet \
+              -m "$FOLDER from $REF ($(git -C src rev-parse --short HEAD))"
+            git -C site push --quiet origin gh-pages
+          fi
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v5
