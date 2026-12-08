@@ -5,25 +5,11 @@
 
 """sif: cosmic void finding and analysis.
 
-The finders, the grid-based delta statistics and the settings need
-system_init() first, and system_finalise() when done; everything else
-works without it.
+Data structures live in the package root; operations are in the
+submodules io, finders, measure and model. The finders, the grid-based
+delta statistics and the settings need system_init() first.
 
-The data structures live here in the package root -- Field, Grid,
-Catalogue and the rest -- and the operations on them are grouped
-into submodules: io for reading and writing, finders for void
-identification, measure for measurements taken from data, and
-model for theoretical predictions.
-
-What the library logs goes to the logging module, under pysif and a
-logger per subsystem (pysif.io.hdf5, pysif.finder.exodus, ...), so the
-usual configuration applies: logging.getLogger("pysif").setLevel(
-logging.INFO) shows progress, which is hidden by default as every
-library's is.
-
-pysif.real is the NumPy scalar type matching the precision the
-library was built with, so np.zeros(n, dtype=pysif.real) gives
-arrays the bindings take without a conversion copy.
+pysif.real is the NumPy scalar type matching the library's precision.
 """
 
 # Everything is compiled into _pysif, which also registers the submodules

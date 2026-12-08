@@ -6,13 +6,7 @@
 
 /**
  * @file crc32.h
- * @brief CRC32 checksum, used to validate the .xfield and .xgrid formats.
- *
- * Two ways in. sif_crc32() checksums one buffer and is the whole story for a
- * caller with contiguous data. The running form -- #SIF_CRC32_INIT,
- * sif_crc32_update(), sif_crc32_final() -- chains several buffers into one
- * checksum, which is what the binary writers need: a field's coordinates,
- * velocities and weights live in separate allocations but are one payload.
+ * @brief CRC32 checksums, one-shot or running.
  */
 
 #ifndef SIF_UTILS_CRC32_H
@@ -24,18 +18,11 @@
 #include <stdint.h>
 
 /**
- * @brief Compute the CRC32 checksum of a data buffer.
+ * @brief CRC32 (IEEE 802.3) of a buffer.
  *
- * Uses the standard IEEE 802.3 polynomial (0xEDB88320), table-driven, one byte
- * per iteration.
- *
- * @param data Buffer to checksum.
+ * @param data Buffer.
  * @param length Size of the buffer, in bytes.
- * @return The 32-bit checksum. A zero-length buffer checksums to 0.
- *
- * @note This is an error-detecting code, not a cryptographic hash: it says
- * whether bytes changed in transit, not whether someone changed them on
- * purpose.
+ * @return The checksum.
  */
 SIF_NODISCARD uint32_t sif_crc32(const void* data, size_t length);
 
@@ -43,24 +30,20 @@ SIF_NODISCARD uint32_t sif_crc32(const void* data, size_t length);
 #define SIF_CRC32_INIT 0xFFFFFFFFu
 
 /**
- * @brief Fold another buffer into a running checksum.
- *
- * Order matters: the same buffers folded in a different order give a different
- * checksum, so a reader has to walk the payload exactly as the writer did.
+ * @brief Fold a buffer into a running checksum.
  *
  * @param crc Running value, starting from #SIF_CRC32_INIT.
- * @param data Buffer to fold in.
+ * @param data Buffer.
  * @param length Size of the buffer, in bytes.
- * @return The updated running value, which is not yet a checksum -- pass it to
- * sif_crc32_final().
+ * @return The updated running value; finish with sif_crc32_final().
  */
 SIF_NODISCARD uint32_t sif_crc32_update(
   uint32_t crc, const void* data, size_t length);
 
 /**
- * @brief Turn a running value into the checksum.
+ * @brief Finish a running checksum.
  * @param crc Running value from sif_crc32_update().
- * @return The 32-bit checksum.
+ * @return The checksum.
  */
 SIF_NODISCARD uint32_t sif_crc32_final(uint32_t crc);
 

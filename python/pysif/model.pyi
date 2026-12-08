@@ -45,28 +45,18 @@ class _Domain(TypedDict):
 def comoving_distance(z: float, omega_m: float, omega_de: float | None = None,
                       omega_r: float = 0.0, w0: float = -1.0,
                       wa: float = 0.0) -> float:
-    """Line-of-sight comoving distance to redshift z, in Mpc/h.
-
-    For a w0waCDM background: dark energy with w(a) = w0 + wa (1 - a),
-    curvature 1 - omega_m - omega_de - omega_r. The distance a survey's
-    tracers are placed at by Field.convert_sky_coordinates(), with the
-    same arguments.
+    """Line-of-sight comoving distance, in Mpc/h.
 
     Args:
-        z: A redshift, or an array of them; at least 0.
+        z: Redshift, or an array of them; at least 0.
         omega_m: Matter density today.
-        omega_de: Dark-energy density today; None, the default, makes the
-            model flat (1 - omega_m - omega_r).
+        omega_de: Dark-energy density today; None for a flat model.
         omega_r: Radiation density today.
-        w0, wa: The dark-energy equation of state: -1 and 0 for a
-            cosmological constant.
+        w0: Dark-energy equation of state today.
+        wa: Its evolution, w(a) = w0 + wa (1 - a).
 
     Returns:
-        float or ndarray: D_C in Mpc/h, shaped like z.
-
-    Raises:
-        ValueError: For a negative or non-finite redshift, a negative
-            density, or a model with no expansion history out to z.
+        float or ndarray: Distance, shaped like z.
     """
 @overload
 def comoving_distance(z: ArrayLike, omega_m: float,
@@ -76,78 +66,180 @@ def comoving_distance(z: ArrayLike, omega_m: float,
 
 def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                      order: int, window: _Window = "top_hat") -> DeltaMoments:
-    """Evaluates the spectral moments sigma_0..sigma_order from a tabulated power spectrum, as the continuum integral.
-    The theory counterpart of measure.delta_moments_grid: no box, no realisation, no cosmic variance.
+    """Spectral moments from a tabulated power spectrum.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Power spectrum at k.
+        radii: Smoothing radii, positive.
+        order: Highest moment order.
+        window: 'top_hat' (default) or 'gaussian'.
+
+    Returns:
+        DeltaMoments: The moments sigma_0 to sigma_order.
     """
 
 def bbks_g(gamma: float, w: float, g: _G = "fitted") -> float:
-    """The BBKS G(gamma, w) function, w = gamma * nu. Fitted form by default (BBKS 1986 eq. 4.4); g='exact' quadratures the defining integral (Wu 2020 eqs. 18-19)."""
+    """The BBKS G function.
+
+    Args:
+        gamma: Spectral parameter, in (0, 1).
+        w: Peak-height variable, gamma * nu.
+        g: 'fitted' (default) or 'exact'.
+
+    Returns:
+        float: G(gamma, w).
+    """
 
 def bbks_number_density_differential(nu: ArrayLike, gamma: ArrayLike,
                                      r_star: ArrayLike,
                                      g: _G = "fitted") -> _RealArray:
-    """Differential number density of maxima of a Gaussian field, per unit volume per unit nu (BBKS 1986 eq. 4.3).
-    Takes parallel nu, gamma and r_star arrays; gamma and r_star come from the matching properties of a DeltaMoments.
+    """Differential number density of maxima, per unit volume and unit nu.
+
+    Args:
+        nu: Peak heights, in units of sigma_0.
+        gamma: Spectral parameter, one per nu, in (0, 1).
+        r_star: Coherence scale, one per nu, positive.
+        g: 'fitted' (default) or 'exact'.
+
+    Returns:
+        ndarray: One value per nu.
     """
 
 def bbks_number_density_cumulative(moments: DeltaMoments, delta: float,
                                    g: _G = "fitted") -> _RealArray:
-    """Number density of Gaussian-field maxima above a density contrast, one value per smoothing radius of the given DeltaMoments (order >= 2).
-    The threshold is converted per radius as nu_t = delta / sigma_0(R).
+    """Number density of maxima above a threshold, per radius.
+
+    Args:
+        moments: DeltaMoments of order >= 2.
+        delta: Density-contrast threshold; only its magnitude is used.
+        g: 'fitted' (default) or 'exact'.
+
+    Returns:
+        ndarray: One value per radius of moments.
     """
 
 def size_function_bbks(moments: DeltaMoments, delta: float,
                        units: _Units = "ln_r",
                        g: _G = "fitted") -> SizeFunction:
-    """Size function of a Gaussian field above a density threshold, as a SizeFunction over the radii of the given DeltaMoments (order >= 2).
-    units='ln_r' (default) puts -dC/dlnR in vsf, units='r' puts -dC/dR; options records which. Evaluated as a finite difference over the moments' radii, which must be strictly increasing.
+    """BBKS size function, at the radii of the moments.
+
+    Args:
+        moments: DeltaMoments of order >= 2, radii strictly increasing.
+        delta: Density-contrast threshold; only its magnitude is used.
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        g: 'fitted' (default) or 'exact'.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """
 
 def delta_sigma_slope_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                          window: _Window = "top_hat") -> _RealArray:
     """Logarithmic slope dln(sigma)/dln(R) from a tabulated power spectrum.
-    Differentiates the window under the integral, so it is exact rather than a finite difference: the radii need not be ordered or finely spaced.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Power spectrum at k.
+        radii: Smoothing radii, positive.
+        window: 'top_hat' (default) or 'gaussian'.
+
+    Returns:
+        ndarray: One value per radius.
     """
 
 def spherical_map_nonlinear(delta_linear: float, method: _Method = "b94",
                             omega_m: float | None = None) -> float:
-    """Non-linear density contrast a void of a given linear contrast evolves to.
-    method='b94' (default) uses the Bernardeau (1994) fit, 'eds' solves the Einstein-de Sitter expansion by root-find, and 'lcdm' integrates the spherical top-hat in flat LambdaCDM without radiation. 'lcdm' requires omega_m, Omega_m at the epoch of the voids (Omega_m(z), not today's), which is all of the cosmology and epoch it depends on; the others refuse it. The expansion factor r_NL/r_L is (1 + delta_NL)**(-1/3); delta_L = -2.7 gives ~1.69.
+    """Non-linear density contrast of a void from its linear one.
+
+    Args:
+        delta_linear: Linear density contrast, negative.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        float: Non-linear contrast, in (-1, 0).
     """
 
 def spherical_map_linear(delta_nonlinear: float, method: _Method = "b94",
                          omega_m: float | None = None) -> float:
-    """Linear density contrast that evolves into a given non-linear one, the inverse of delta_nonlinear.
-    Wanted when a barrier is quoted as an observed underdensity rather than as a linear threshold. Same method= and omega_m= choices.
+    """Linear density contrast of a void from its non-linear one.
+
+    Args:
+        delta_nonlinear: Non-linear density contrast, in (-1, 0).
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        float: Linear contrast, negative.
     """
 
 def svdw_multiplicity_function(sigma: ArrayLike, delta_v: float,
                                delta_c: float) -> _RealArray:
-    """Excursion-set void multiplicity function f_ln(sigma), Sheth & van de Weygaert (2004).
-    Shared by the SvdW and Vdn size functions, which differ only in the Lagrangian-to-Eulerian mapping.
+    """Sheth & van de Weygaert multiplicity function f_ln(sigma).
+
+    Args:
+        sigma: R.m.s. density contrast, positive.
+        delta_v: Void barrier, negative.
+        delta_c: Collapse barrier, positive.
+
+    Returns:
+        ndarray: One value per sigma.
     """
 
 def size_function_svdw(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                        delta_nl: float, delta_c: float, units: _Units = "ln_r",
                        method: _Method = "b94",
                        omega_m: float | None = None) -> SizeFunction:
-    """Sheth & van de Weygaert void size function, as a SizeFunction over the given Eulerian radii.
-    Number-conserving, so its void volume fraction exceeds one at large radii; present as the reference rather than the recommendation.
-    delta_nl is the non-linear density contrast the voids are defined by (the finder's threshold), strictly between -1 and 0; the linear barrier is derived from it inside, and so is the expansion factor. Use method='b94' (default), 'eds' or 'lcdm' (with omega_m) to choose how, as in spherical_map_nonlinear.
+    """Sheth & van de Weygaert void size function.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        radii: Eulerian void radii, positive.
+        delta_nl: Non-linear void threshold, in (-1, 0).
+        delta_c: Collapse barrier, positive.
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """
 
 def delta_covariance_pk(
         k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
         window: _Window = "top_hat"
 ) -> tuple[NDArray[np.float64], _RealArray, _RealArray, NDArray[np.float64]]:
-    """Covariance of the smoothed field between every pair of smoothing radii, from a tabulated power spectrum.
-    Returns (cov, sigma, high_k_fraction, deriv_variance). cov is the packed lower triangle in float64, S(i,j) at i*(i+1)/2 + j for j <= i; sigma is the sqrt of its diagonal, which equals sigma_0 from delta_moments_pk; deriv_variance is <(d delta / dS)^2> with S = sigma^2, differentiated under the integral rather than differenced off the matrix, so it does not depend on how finely radii was sampled. window='top_hat' (default) or 'gaussian'. Requires a P(k) sampled on at least ~1000 log-spaced points.
+    """Covariance of the smoothed field between every pair of radii.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Power spectrum at k, non-negative.
+        radii: Smoothing radii, positive.
+        window: 'top_hat' (default) or 'gaussian'.
+
+    Returns:
+        tuple: (cov, sigma, high_k_fraction, deriv_variance). cov is the packed
+        lower triangle, S(i, j) at i * (i + 1) / 2 + j for j <= i; sigma is the
+        square root of its diagonal; high_k_fraction is the fraction of each
+        diagonal element from above k[-1] / 2; deriv_variance is
+        <(d delta / dS)^2>, S = sigma^2. One value per radius for the
+        last three.
     """
 
 def ep_barrier_smt(sigma: ArrayLike, alpha: float, beta: float,
                    gamma: float) -> _RealArray:
-    """Sheth-Mo-Tormen moving barrier, alpha * (1 + (beta/sigma)**gamma).
-    Feed it walk.sigma for the emulator, or the sigma returned by delta_covariance_pk for the Monte Carlo, so the barrier and the walk share one variance.
+    """Sheth-Mo-Tormen moving barrier, alpha * (1 + (beta / sigma)**gamma).
+
+    Args:
+        sigma: R.m.s. density contrast, positive.
+        alpha: Amplitude, positive.
+        beta: Scale, in units of sigma, positive.
+        gamma: Slope.
+
+    Returns:
+        ndarray: One value per sigma.
     """
 
 @overload
@@ -156,9 +248,23 @@ def ep_first_crossing_counts(radii: ArrayLike, cov: ArrayLike,
                              collapse: float | ArrayLike | None = None,
                              return_collapse_counts: Literal[False] = False
                              ) -> _Counts:
-    """Raw first-crossing counts of a correlated random walk against a moving barrier, one per radius.
-    radii ascending, cov the packed triangle from delta_covariance_pk, barrier one entry per radius. The result is a deterministic function of (seed, n_paths), independent of the thread count.
-    collapse adds void-in-cloud: delta_c, positive, as a number or one entry per radius. A walk that reaches it before the void barrier is inside a collapsing region and is not counted as a void at any radius. The same seed gives the same walks with or without it. return_collapse_counts=True returns (counts, collapse_counts), the latter the walks discarded at each radius.
+    """First-crossing counts of correlated random walks, per radius.
+
+    Args:
+        radii: Smoothing radii, positive, ascending.
+        cov: Covariance between radii, packed lower triangle
+            (delta_covariance_pk).
+        barrier: Void barrier, one value per radius, positive.
+        n_paths: Number of walks.
+        seed: Random seed.
+        collapse: Collapse barrier, a number or one value per radius; None for
+            a single barrier.
+        return_collapse_counts: Also return the walks that reached collapse
+            first, per radius.
+
+    Returns:
+        ndarray: Counts, one per radius; (counts, collapse_counts) with
+        return_collapse_counts.
     """
 @overload
 def ep_first_crossing_counts(radii: ArrayLike, cov: ArrayLike,
@@ -178,8 +284,22 @@ def ep_first_crossing_joint_counts(radii: ArrayLike, cov: ArrayLike,
                                    seed: int = 0,
                                    collapse: float | ArrayLike | None = None
                                    ) -> dict[str, _Counts]:
-    """Every first-crossing count of one walk ensemble, as a dict of len(radii) arrays: 'single' and 'vic' (void-in-cloud) on the full lattice, 'single_2h' and 'vic_2h' on the sub-lattice of every second radius counted down from the largest, and 'cloud', 'cloud_2h' the walks that reached collapse first.
-    The full-lattice counts equal ep_first_crossing_counts for the same seed (without and with collapse); the two lattices give the Richardson continuum f(h) + [f(h) - f(2h)] / 3. Use an odd len(radii) so the sub-lattice reaches radii[0]. Without collapse, 'vic' equals 'single'.
+    """All first-crossing counts of one walk ensemble.
+
+    Args:
+        radii: Smoothing radii, positive, ascending.
+        cov: Covariance between radii, packed lower triangle
+            (delta_covariance_pk).
+        barrier: Void barrier, one value per radius, positive.
+        n_paths: Number of walks.
+        seed: Random seed.
+        collapse: Collapse barrier, a number or one value per radius; None for
+            a single barrier.
+
+    Returns:
+        dict: Counts per radius, under 'single', 'vic' and 'cloud' (walks that
+        reached collapse first), and the same on every second radius under
+        'single_2h', 'vic_2h' and 'cloud_2h'.
     """
 
 @overload
@@ -188,9 +308,22 @@ def ep_multiplicity_function(radii: ArrayLike, cov: ArrayLike,
                              return_counts: Literal[False] = False,
                              collapse: float | ArrayLike | None = None
                              ) -> _RealArray:
-    """Void multiplicity function from the first crossing of a moving barrier by a correlated random walk.
-    Returns len(radii) - 1 bin-centred values: a Monte Carlo can only place a crossing between two consecutive smoothing scales. Same arguments as ep_first_crossing_counts; collapse adds void-in-cloud.
-    return_counts=True returns (mult, counts) instead, with the raw len(radii) counts the multiplicity was built from. Prefer it to a second call to ep_first_crossing_counts, which would run the whole walk again.
+    """Monte Carlo excursion-set multiplicity function.
+
+    Args:
+        radii: Smoothing radii, positive, ascending.
+        cov: Covariance between radii, packed lower triangle
+            (delta_covariance_pk).
+        barrier: Void barrier, one value per radius, positive.
+        n_paths: Number of walks.
+        seed: Random seed.
+        return_counts: Also return the first-crossing counts.
+        collapse: Collapse barrier, a number or one value per radius; None for
+            a single barrier.
+
+    Returns:
+        ndarray: len(radii) - 1 values, one per bin between consecutive radii;
+        (values, counts) with return_counts.
     """
 @overload
 def ep_multiplicity_function(radii: ArrayLike, cov: ArrayLike,
@@ -206,33 +339,16 @@ def ep_multiplicity_function(radii: ArrayLike, cov: ArrayLike,
                              ) -> _RealArray | tuple[_RealArray, _Counts]: ...
 
 class VarianceKernel:
-    """sigma(R) and the derivative variance as a precomputed linear map from
-    P(k): built once, then kernel(pk) gives a Walk in tens of
-    microseconds.
-
-    sigma^2, dS/dR and <(d delta / dR)^2> are each linear in P(k), and
-    every transcendental sits in the window terms, which do not depend on
-    the spectrum. The kernel integrates those once, resolving the
-    window's oscillation at every radius, so it is also more accurate
-    than delta_covariance_pk on a table: 3e-6 in the derivative variance
-    of a CDM spectrum at the default 600 nodes, against 1.5e-4 for an
-    8000-point table at R = 150.
+    """Variance of the smoothed field and of its slope, as a linear map from
+    P(k). kernel(pk) returns a Walk.
 
     Args:
-        k: The nodes P(k) will be given at, ascending, at least 4; the
-            integrals stop at the first and last. A Boltzmann code's or a
-            P(k) emulator's own array can be passed as it is. None, the
-            default, is 600 log-spaced from 1e-4 to 100 h/Mpc.
-        r_min, r_max: The radius lattice, in Mpc/h. It must reach out to
-            where the barrier is ~3.5 sigma, and in to the smallest radius
-            the multiplicity is wanted at.
-        dln_r: Lattice spacing in ln R; 0.02 holds the emulated
-            multiplicity within 2e-4 of a lattice twice as fine.
+        k: Wavenumber nodes, positive, ascending, at least 4; None for 600
+            log-spaced from 1e-4 to 100 h/Mpc.
+        r_min: Smallest lattice radius, in Mpc/h.
+        r_max: Largest lattice radius, in Mpc/h.
+        dln_r: Lattice spacing in ln R.
         window: 'top_hat' (default) or 'gaussian'.
-
-    Raises:
-        ValueError: For nodes that are not positive and increasing, or a
-            lattice of fewer than 4 radii.
     """
 
     def __init__(self, k: ArrayLike | None = None, r_min: float = 0.5,
@@ -243,11 +359,11 @@ class VarianceKernel:
 
     @property
     def k(self) -> _RealArray:
-        """The nodes, ascending: where the P(k) passed to the kernel is sampled"""
+        """Wavenumber nodes, ascending"""
 
     @property
     def radii(self) -> _RealArray:
-        """The radius lattice, r_min e^(j dln_r), ascending, in Mpc/h"""
+        """Radius lattice, ascending, in Mpc/h"""
 
     @property
     def dln_r(self) -> float:
@@ -258,16 +374,9 @@ class VarianceKernel:
         """'top_hat' or 'gaussian'"""
 
 class Walk:
-    """sigma(R) and the derivative variance on a variance kernel's
-    radius lattice, for one power spectrum: what
-    ep_multiplicity_function_emu takes.
-
-    Returned by calling a VarianceKernel on a P(k). Build the
-    barrier from walk.sigma, so the barrier and the walk share one
-    variance. The arrays are read-only views that keep the walk
-    alive.
-
-    Not constructed directly.
+    """Variance of the smoothed field and of its slope on a
+    VarianceKernel's lattice, for one power spectrum. Returned by
+    kernel(pk); not constructed directly.
     """
 
     def __init__(self) -> None: ...
@@ -278,11 +387,11 @@ class Walk:
 
     @property
     def radii(self) -> _RealArray:
-        """The kernel's radius lattice, ascending, in Mpc/h"""
+        """Radius lattice, ascending, in Mpc/h"""
 
     @property
     def sigma(self) -> _RealArray:
-        """sigma(R) at each lattice radius; the one to build the barrier from"""
+        """sigma(R) at each lattice radius"""
 
     @property
     def deriv_variance(self) -> NDArray[np.float64]:
@@ -290,11 +399,11 @@ class Walk:
 
     @property
     def k(self) -> _RealArray:
-        """The kernel's nodes"""
+        """Wavenumber nodes"""
 
     @property
     def pk(self) -> _RealArray:
-        """The spectrum the walk was built from, at the nodes"""
+        """Power spectrum at the kernel's nodes"""
 
     @property
     def window(self) -> _Window:
@@ -307,11 +416,20 @@ def ep_multiplicity_function_emu(walk: Walk, barrier: ArrayLike,
                                  binned: bool = False,
                                  return_domain: Literal[False] = False
                                  ) -> _RealArray:
-    """Emulated void multiplicity function: the same quantity as ep_multiplicity_function, without the random walks.
-    The up-crossing rate of Verza et al. (2024) eq. (3.15) -- Musso-Sheth with the exact scale-dependent <(d delta / dS)^2> -- corrected by a small trained network. Against Monte Carlo on cosmologies it never saw: 0.04% median, 0.10% rms, for radii 0.5 to 120 Mpc/h (worst at nu < 0.5). Trained over CDM-like spectra and barriers that grow towards large R (constant, Sheth-Mo-Tormen and other monotone forms); barriers rising towards small R are flagged in the domain report, small-scale cutoffs (warm dark matter) are not, and both can be several per cent off.
-    walk is kernel(pk) for a VarianceKernel; barrier has one value per lattice radius, built from walk.sigma (ep_barrier_smt(walk.sigma, ...)); radii, ascending and within the lattice, are where the answer is wanted. The emulator chooses its own grid, the slice of the lattice from just inside the smallest radius out to where barrier / sigma reaches 4.5, and interpolates to radii.
-    Returns the first-crossing density per unit R at each radius; binned=True returns its average over each bin between consecutive radii instead, len(radii) - 1 values, which is what the Monte Carlo ep_multiplicity_function measures on the same radii.
-    collapse (delta_c, a number or one per lattice radius) adds void-in-cloud, as a factor K <= 1 on the single-barrier answer (0.13% rms in all); its covariance is built from the walk's spectrum, which costs milliseconds rather than microseconds. return_domain=True returns (mult, domain) with in_domain, n_bins_outside, nu_origin, first_step_mass and expected_error.
+    """Emulated excursion-peak multiplicity function.
+
+    Args:
+        walk: Walk from a VarianceKernel, kernel(pk).
+        barrier: Void barrier, one value per lattice radius, positive.
+        radii: Output radii, ascending, within the walk's lattice.
+        collapse: Collapse barrier, a number or one value per lattice radius;
+            None for a single barrier.
+        binned: Return averages over the bins between consecutive radii.
+        return_domain: Also return the domain report.
+
+    Returns:
+        ndarray: len(radii) values (len(radii) - 1 if binned); (values, domain)
+        with return_domain.
     """
 @overload
 def ep_multiplicity_function_emu(walk: Walk, barrier: ArrayLike,
@@ -333,17 +451,40 @@ def size_function_vdn(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                       delta_nl: float, delta_c: float, units: _Units = "ln_r",
                       method: _Method = "b94",
                       omega_m: float | None = None) -> SizeFunction:
-    """Volume-conserving (Vdn) void size function, as a SizeFunction over the given Eulerian radii.
-    Identical to SvdW but divided by the Eulerian volume, which keeps the void volume fraction below unity. Same arguments as size_function_svdw.
+    """Volume-conserving (Vdn) void size function.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        radii: Eulerian void radii, positive.
+        delta_nl: Non-linear void threshold, in (-1, 0).
+        delta_c: Collapse barrier, positive.
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """
 
 def size_function_evm(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                       delta_nl: float, h: float, units: _Units = "ln_r",
                       method: _Method = "b94",
                       omega_m: float | None = None) -> SizeFunction:
-    """The EVM void size function, as a SizeFunction over the given Eulerian radii: the moving barrier calibrated at z = 99, its emulated first crossing, and a fitted volume-conserving mapping.
-    pk is the linear P(k) at the epoch wanted, and no redshift is passed: the epoch is seen through sigma12, for which h places 12 Mpc on radii in Mpc/h. delta_nl is the non-linear threshold, as for size_function_svdw, converted to the linear barrier inside. Calibrated on one cosmology for sigma12 from 0.39 to 1 and a magnitude of the linear barrier at z = 99 (scaled by sigma12(z=99) / sigma12) from 0.003 to 0.045; outside them a warning is logged. Radii past the emulated first crossing give 0.
-    Builds a VarianceKernel on every call, a good part of a second; size_function_evm_kernel takes one built beforehand.
+    """EVM void size function.
+
+    Args:
+        k: Wavenumbers, positive, ascending, at least 4.
+        pk: Linear power spectrum at k, at the epoch of the voids.
+        radii: Eulerian void radii, positive, ascending.
+        delta_nl: Non-linear void threshold, in (-1, 0).
+        h: Hubble parameter, H0 / (100 km/s/Mpc).
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """
 
 def size_function_evm_kernel(kernel: VarianceKernel, pk: ArrayLike,
@@ -351,14 +492,37 @@ def size_function_evm_kernel(kernel: VarianceKernel, pk: ArrayLike,
                              units: _Units = "ln_r",
                              method: _Method = "b94",
                              omega_m: float | None = None) -> SizeFunction:
-    """size_function_evm on a VarianceKernel built beforehand, for chains: only pk changes between calls, and it is given at kernel.k.
-    The kernel must have a top-hat window and a lattice holding 12 Mpc and radii, reaching in to the Lagrangian radii and out to where the barrier is ~3.5 sigma: VarianceKernel(r_min=0.3, r_max=1000.0) is what the model was calibrated with. Other arguments as size_function_evm.
+    """EVM void size function from a prebuilt VarianceKernel.
+
+    Args:
+        kernel: VarianceKernel with a top-hat window.
+        pk: Linear power spectrum at kernel.k, at the epoch of the voids.
+        radii: Eulerian void radii, positive, ascending.
+        delta_nl: Non-linear void threshold, in (-1, 0).
+        h: Hubble parameter, H0 / (100 km/s/Mpc).
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """
 
 def size_function_evm_walk(walk: Walk, radii: ArrayLike, delta_nl: float,
                            h: float, units: _Units = "ln_r",
                            method: _Method = "b94",
                            omega_m: float | None = None) -> SizeFunction:
-    """size_function_evm_kernel on a Walk built beforehand, for several thresholds of one spectrum: walk = kernel(pk), then one call per delta_nl.
-    The walk comes from a kernel as size_function_evm_kernel requires. Other arguments as size_function_evm.
+    """EVM void size function from a prebuilt Walk.
+
+    Args:
+        walk: Walk from a top-hat VarianceKernel, kernel(pk).
+        radii: Eulerian void radii, positive, ascending.
+        delta_nl: Non-linear void threshold, in (-1, 0).
+        h: Hubble parameter, H0 / (100 km/s/Mpc).
+        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
+        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
+        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+
+    Returns:
+        SizeFunction: One bin per radius.
     """

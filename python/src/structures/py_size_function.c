@@ -141,17 +141,20 @@ static PyObject* sifSizeFunction_get_err(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifSizeFunction_getset[] = {
   {"n_bins", sifSizeFunction_get_n_bins, NULL, "Number of radial bins", NULL},
-  {"options", sifSizeFunction_get_options, NULL, "Bitmask options used for VSF",
+  {"options", sifSizeFunction_get_options, NULL,
+    "Options the size function was computed with.",
     NULL},
-  {"r_min", sifSizeFunction_get_r_min, NULL, "Min radius", NULL},
-  {"r_max", sifSizeFunction_get_r_max, NULL, "Max radius", NULL},
+  {"r_min", sifSizeFunction_get_r_min, NULL,
+    "Minimum radius.", NULL},
+  {"r_max", sifSizeFunction_get_r_max, NULL,
+    "Maximum radius.", NULL},
   {"r_edges", sifSizeFunction_get_r_edges, NULL, "1D array of bin edges", NULL},
   {"r_centres", sifSizeFunction_get_r_centres, NULL, "1D array of bin centres",
     NULL},
   {"counts", sifSizeFunction_get_counts, NULL, "1D array of counts", NULL},
   {"vsf", sifSizeFunction_get_vsf, NULL, "1D array of VSF values", NULL},
   {"err", sifSizeFunction_get_err, NULL,
-    "1D array of Poisson statistical errors", NULL}, /* ADDED */
+    "1D array of Poisson errors.", NULL}, /* ADDED */
   {NULL}};
 
 PyTypeObject sifSizeFunctionType = {
@@ -160,15 +163,10 @@ PyTypeObject sifSizeFunctionType = {
   .tp_itemsize = 0,
   .tp_dealloc = sifSizeFunction_dealloc,
   .tp_flags = Py_TPFLAGS_DEFAULT,
-  .tp_doc = "SizeFunction()\n"
-            "--\n\n"
-            "A void size function: number density of voids per radius bin.\n\n"
-            "Returned by pysif.measure.size_function_catalogue() and by the\n"
-            "models in pysif.model. One container serves both, so a\n"
-            "measurement and a prediction can be compared directly -- but\n"
-            "counts and err are meaningful only for a measurement, and are\n"
-            "zero for a model.\n\n"
-            "Not constructed directly.",
+  .tp_doc =
+    "SizeFunction()\n"
+    "--\n\n"
+    "A void size function: number density of voids per radius bin.",
   .tp_getset = sifSizeFunction_getset,
   .tp_init = sifSizeFunction_init,
   .tp_new = PyType_GenericNew,

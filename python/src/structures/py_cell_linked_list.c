@@ -114,7 +114,7 @@ static PyObject* sifCellLinkedList_get_next(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifCellLinkedList_getset[] = {
   {"n_cells", sifCellLinkedList_get_n_cells, NULL,
-    "Dimension of the coarse grid", NULL},
+    "Cells per side.", NULL},
   {"total_cells", sifCellLinkedList_get_total_cells, NULL,
     "Total number of cells", NULL},
   {"inv_cell_length", sifCellLinkedList_get_inv_cell_length, NULL,
@@ -189,12 +189,17 @@ static PyMethodDef sifCellLinkedList_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
     "ensure_capacity($self, required_capacity)\n"
     "--\n\n"
-    "Ensure capacity of the item array."},
+    "Grow the item array if needed.\n\n"
+    "Args:\n"
+    "    required_capacity: Items the array must hold."},
   {"insert", (PyCFunction)sifCellLinkedList_insert,
     METH_VARARGS | METH_KEYWORDS,
     "insert($self, item_idx, cx, cy, cz)\n"
     "--\n\n"
-    "Insert an item into the list."},
+    "Insert an item.\n\n"
+    "Args:\n"
+    "    item_idx: Item index.\n"
+    "    cx, cy, cz: Item position."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -209,16 +214,12 @@ PyTypeObject sifCellLinkedListType = {
   .tp_doc =
     "CellLinkedList(n_cells, box_length, initial_capacity=1, options=0)\n"
     "--\n\n"
-    "A spatial bin built from linked lists, one per cell.\n\n"
-    "Where ChainMesh sorts a fixed set of particles, this takes items\n"
-    "one at a time and never moves an existing entry, which is what a\n"
-    "finder needs while it is still accepting voids.\n\n"
+    "Items binned into cells by linked lists, inserted one at a time.\n\n"
     "Args:\n"
     "    n_cells: Cells per side.\n"
-    "    box_length: Physical side length of the box.\n"
+    "    box_length: Side length of the box.\n"
     "    initial_capacity: Items to make room for up front.\n"
-    "    options: Boundary convention, SIF_PBC_PERIODIC (default) or\n"
-    "        SIF_PBC_OPEN.",
+    "    options: SIF_PBC_PERIODIC (default) or SIF_PBC_OPEN.",
   .tp_methods = sifCellLinkedList_methods,
   .tp_getset = sifCellLinkedList_getset,
   .tp_init = sifCellLinkedList_init,

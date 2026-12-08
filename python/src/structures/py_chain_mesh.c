@@ -184,8 +184,7 @@ static PyGetSetDef sifChainMesh_getset[] = {
   {"vz", sifChainMesh_get_vz, NULL, "Z velocities", NULL},
   {"weights", sifChainMesh_get_weights, NULL, "Per-particle weights", NULL},
   {"original_indices", sifChainMesh_get_original_idx, NULL,
-    "Map from mesh order back to field order, or None when the mesh was "
-    "built with drop_indices=True.",
+    "Map from mesh order to field order, or None if dropped.",
     NULL},
   {"cell_offsets", sifChainMesh_get_cell_offsets, NULL, "Cell offsets", NULL},
   {NULL}};
@@ -207,43 +206,15 @@ PyTypeObject sifChainMeshType = {
     "ChainMesh(n_cells, box_length, field, drop_indices=False,\n"
     "          consume_field=False, canonical=True)\n"
     "--\n\n"
-    "A uniform spatial bin over a periodic box, for neighbour queries.\n\n"
-    "Particles are copied into cell order, so the members of a cell sit\n"
-    "contiguously in memory. Velocities and weights are mirrored from the\n"
-    "field when it carries them, each costing another pass over the field\n"
-    "and as much memory again.\n\n"
-    "That copy means the field's arrays and the mesh's are both alive\n"
-    "while the mesh is built -- at 3.4e9 tracers, 81 GB to describe 40 GB\n"
-    "of particles. consume_field takes the field's storage over instead of\n"
-    "copying it, needing one spare column (4 bytes per particle) rather\n"
-    "than a second copy of every payload. The field is left empty and\n"
-    "must not be relied on afterwards; it is still safe to hold and to\n"
-    "delete, and n_particles reads back as 0.\n\n"
-    "original_indices is always built, and not as a convenience: the\n"
-    "scatter claims slots atomically, so the order inside a cell is a race\n"
-    "until each cell's run is sorted by source index. Without that key two\n"
-    "identical runs give different meshes. drop_indices releases it once\n"
-    "the sort is done -- the same mesh, 8 bytes per particle lighter (25\n"
-    "GiB at 3.4e9 tracers) -- at the cost of nearest-neighbour queries,\n"
-    "which have no way left to name their answer.\n\n"
-    "Every coordinate must lie in [0, box_length).\n\n"
+    "A particle field binned into cells of a periodic box.\n\n"
     "Args:\n"
     "    n_cells: Cells per side.\n"
-    "    box_length: Physical side length of the box.\n"
-    "    field: Particle field to bin.\n"
-    "    drop_indices: Release the field index map after construction.\n"
-    "        original_indices then reads back as None.\n"
-    "    consume_field: Build the mesh out of the field's own storage,\n"
-    "        emptying it. The field is consumed whether or not the call\n"
-    "        succeeds, so do not pass a field you still need.\n"
-    "    canonical: Sort each cell by source index, so two identical runs\n"
-    "        give byte-identical meshes. On by default. Turning it off\n"
-    "        leaves cells in scatter order, which changes nothing about\n"
-    "        which particles a cell holds -- only the order they are\n"
-    "        summed in, and so the last bits of anything that walks them.\n"
-    "        The unweighted exodus finder only counts tracers and does not\n"
-    "        care; stacked profiles, anything that sums weights (exodus on a\n"
-    "        weighted mesh included) and nearest-neighbour distance ties do.",
+    "    box_length: Side length of the box.\n"
+    "    field: Particle field; coordinates in [0, box_length).\n"
+    "    drop_indices: Release the index map after construction.\n"
+    "    consume_field: Build the mesh from the field's storage, leaving the\n"
+    "        field empty.\n"
+    "    canonical: Sort each cell by source index (deterministic order).",
   .tp_methods = sifChainMesh_methods,
   .tp_getset = sifChainMesh_getset,
   .tp_init = sifChainMesh_init,

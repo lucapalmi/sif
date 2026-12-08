@@ -133,11 +133,8 @@ PyTypeObject sifDeltaDistributionType = {
   .tp_doc =
     "DeltaDistribution()\n"
     "--\n\n"
-    "The one-point PDF of the smoothed density contrast, one row per\n"
-    "smoothing radius.\n\n"
-    "Returned by pysif.measure.delta_distribution_grid(). Every row\n"
-    "shares one set of bin edges, so rows are comparable across radii.\n\n"
-    "Not constructed directly.",
+    "One-point PDF of the smoothed density contrast, one row per smoothing\n"
+    "radius.",
   .tp_getset = sifDeltaDistribution_getset,
   .tp_init = sifDeltaDistribution_init,
   .tp_new = PyType_GenericNew,

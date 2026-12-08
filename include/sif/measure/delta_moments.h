@@ -6,12 +6,7 @@
 
 /**
  * @file delta_moments.h
- * @brief Measuring the spectral moments of a gridded density field.
- *
- * The counterpart to sif_delta_moments_pk(), which evaluates the same moments
- * from a model spectrum: measuring one field and modelling another is how a
- * measurement is checked against theory, so the two deliberately produce the
- * same container.
+ * @brief Spectral moments of a gridded density field.
  */
 
 #ifndef SIF_MEASURE_DELTA_MOMENTS_H
@@ -24,27 +19,21 @@
 #include "sif/structures/grid.h"
 
 /**
- * @brief Measure the spectral moments of a gridded density field.
+ * @brief Spectral moments of a density contrast grid.
  *
- * @param grid Density contrast field, from sif_grid_to_density_contrast().
- * Read only.
- * @param radii Smoothing radii, each at least two cell lengths and at most
- * half the box; see sif_delta_distribution_grid() on why smaller is rejected.
- * @param n_radii Number of radii.
- * @param order Highest moment order, at most #SIF_MAX_MOMENT_ORDER. Each extra
- * order costs a multiply and an accumulate per k sample, so ask for what you
- * need and no less: pass 0 if only sigma_0 is wanted.
- * @param n_tracers Tracer count behind the grid, used to subtract the shot
- * noise. Pass 0 to leave it in. Assumes unweighted tracers.
- * @param seed Seed for the phase shuffle; unused when not shuffling. Shared
- * with sif_delta_distribution_grid() -- see there.
+ * Requires sif_system_init().
+ *
+ * @param grid Density contrast grid; not modified
+ * @param radii Smoothing radii, from 2 cell lengths to half the box
+ * @param n_radii Number of radii
+ * @param order Highest moment order, at most #SIF_MAX_MOMENT_ORDER
+ * @param n_tracers Tracer count, for the shot-noise subtraction; 0 for none
+ * @param seed Seed of the phase shuffle; unused without one
  * @param opt SIF_DELTA_SHUFFLE_*, SIF_DELTA_FILTER_*,
- * SIF_DELTA_KEEP_CIC_WINDOW.
- * @return Newly allocated moment set, released with
- * sif_delta_moments_free(), or NULL on invalid input or failure.
+ * SIF_DELTA_KEEP_CIC_WINDOW
  *
- * @note Requires sif_system_init(). Called without it, returns NULL with
- * sif_error_status() at SIF_ERR_UNINITIALISED.
+ * @return Moment set, released with sif_delta_moments_free, or NULL on
+ * invalid input or failure.
  */
 SIF_NODISCARD sif_delta_moments_t* sif_delta_moments_grid(
   const sif_grid_t* grid, const sif_real* radii, uint32_t n_radii,

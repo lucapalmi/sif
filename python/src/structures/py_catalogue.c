@@ -148,35 +148,27 @@ static PyObject* sifCatalogue_get_metadata(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifCatalogue_getset[] = {
   {"metadata", sifCatalogue_get_metadata, NULL,
-    "dict: the named values describing the catalogue -- the finder and its\n"
-    "settings, the cosmology, anything set with set_metadata() -- a copy.\n"
-    "Every writer records them and every reader gives them back: '#key=value'\n"
-    "lines in text, attributes of /catalogue in HDF5, keywords of VOIDS in\n"
-    "FITS. Keys are in lower case.",
+    "dict: Named values describing the catalogue, a copy.",
     NULL},
   {"units", sifCatalogue_get_units, NULL,
-    "What the centres are: 'cartesian', as a finder gives them, or 'sky' --\n"
-    "right ascension, declination (degrees) and redshift -- after to_sky().",
+    "str: 'cartesian', or 'sky' (right ascension and declination in\n"
+    "degrees, and redshift).",
     NULL},
   {"centres", sifCatalogue_get_centres, NULL,
-    "Nx3 NumPy array of void centres (x, y, z, or ra, dec, z on the sky),\n"
-    "a copy.",
+    "ndarray: (N, 3) void centres, a copy.",
     NULL},
   {"radii", sifCatalogue_get_radii, NULL,
-    "1D NumPy array of void radii, a read-only view of the catalogue's own\n"
-    "array (no copy).",
+    "ndarray: Void radii, a read-only view.",
     NULL},
   {"n_voids", sifCatalogue_get_n_voids, NULL,
     "The number of voids in the catalogue", NULL},
   {"footprint", sifCatalogue_get_footprint, NULL,
-    "1D NumPy array, a read-only view: the fraction of each void's sphere\n"
-    "inside the survey footprint, or None for a catalogue with no footprint\n"
-    "(a periodic box).\n"
-    "-1 marks a void nobody measured it for.",
+    "ndarray or None: Fraction of each void's sphere inside the survey\n"
+    "footprint (-1 if not measured), a read-only view.",
     NULL},
   {"footprint_shell", sifCatalogue_get_footprint_shell, NULL,
-    "1D NumPy array: the same fraction over the shell between one and two\n"
-    "radii, or None with footprint.",
+    "ndarray or None: The same fraction for the shell between one and\n"
+    "two radii.",
     NULL},
   {NULL}};
 
@@ -458,73 +450,47 @@ static PyMethodDef sifCatalogue_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
     "set_metadata($self, key, value)\n"
     "--\n\n"
-    "Set one of the catalogue's named values, which every writer records:\n"
-    "an int, a float or a str; None removes the key.\n\n"
-    "    cat.set_metadata(\"omega_m\", 0.31)\n"
-    "    cat.set_metadata(\"survey\", \"Euclid DR1\")\n\n"
-    "Keys are matched without regard to case, as FITS keywords are.\n\n"
-    "Raises:\n"
-    "    ValueError: For a key or a value no format can keep."},
+    "Set a named value of the catalogue.\n\n"
+    "Args:\n"
+    "    key: Name, matched without regard to case.\n"
+    "    value: An int, a float or a str; None removes the key."},
   {"to_numpy", (PyCFunction)sifCatalogue_to_numpy, METH_NOARGS,
     "to_numpy($self)\n"
     "--\n\n"
-    "The catalogue as one NumPy structured array, a copy: a record per\n"
-    "void, with fields named as the file headers name them -- cx, cy, cz, r\n"
-    "(or ra, dec, z, r on the sky), and footprint, footprint_shell when the\n"
-    "catalogue has them. pandas.DataFrame(cat.to_numpy()) and\n"
-    "astropy.table.Table(cat.to_numpy()) take it as it is."},
+    "The catalogue as one structured array, a copy.\n\n"
+    "Returns:\n"
+    "    ndarray: One record per void, with fields cx, cy, cz, r (ra, dec,\n"
+    "    z, r on the sky), and footprint, footprint_shell when present."},
   {"translate", (PyCFunction)sifCatalogue_translate,
     METH_VARARGS | METH_KEYWORDS,
     "translate($self, offset)\n"
     "--\n\n"
     "Shift every void centre by offset, in place.\n\n"
-    "Radii and footprints are unchanged. finders.exodus_survey() already\n"
-    "returns its voids in your own frame, so this is for catalogues moved\n"
-    "some other way.\n\n"
     "Args:\n"
-    "    offset: Three numbers, added to x, y and z.\n\n"
-    "Raises:\n"
-    "    ValueError: For a catalogue on the sky."},
+    "    offset: Three numbers, added to x, y and z."},
   {"to_sky", (PyCFunction)sifCatalogue_to_sky, METH_VARARGS | METH_KEYWORDS,
     "to_sky($self, omega_m, omega_de=None, omega_r=0.0, w0=-1.0, wa=0.0)\n"
     "--\n\n"
-    "Turn the void centres into sky coordinates, in place.\n\n"
-    "The inverse of Field.convert_sky_coordinates(), for the voids a survey\n"
-    "gave: each centre becomes the right ascension and declination of its\n"
-    "direction from the origin, in degrees (right ascension in [0, 360)),\n"
-    "and the redshift at its comoving distance from the origin. units is\n"
-    "then 'sky', and every writer writes the catalogue that way.\n\n"
-    "The observer has to be at the origin, which is where\n"
-    "finders.exodus_survey() returns its voids, whatever box the survey was\n"
-    "searched in. Converted with the cosmology the tracers were, a centre\n"
-    "comes back to the sky within single precision. Radii stay comoving\n"
-    "lengths, in Mpc/h.\n\n"
+    "Convert the void centres to sky coordinates, in place.\n\n"
     "Args:\n"
-    "    omega_m, omega_de, omega_r, w0, wa: The cosmology, as for\n"
-    "        Field.convert_sky_coordinates().\n\n"
-    "Raises:\n"
-    "    ValueError: For a catalogue already on the sky, a centre that is\n"
-    "        not finite, or one past what the cosmology reaches."},
+    "    omega_m: Matter density today.\n"
+    "    omega_de: Dark-energy density today; None for a flat model.\n"
+    "    omega_r: Radiation density today.\n"
+    "    w0: Dark-energy equation of state today.\n"
+    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
   {"to_cartesian", (PyCFunction)sifCatalogue_to_cartesian,
     METH_VARARGS | METH_KEYWORDS,
     "to_cartesian($self, omega_m, omega_de=None, omega_r=0.0, w0=-1.0, "
     "wa=0.0)\n"
     "--\n\n"
-    "Turn void centres on the sky back into Cartesian ones, in place.\n\n"
-    "The inverse of to_sky(), and the conversion\n"
-    "Field.convert_sky_coordinates() applies to tracers: comoving\n"
-    "positions in Mpc/h with the observer at the origin. For voids written\n"
-    "on the sky that are to be measured against tracers, or passed to\n"
-    "finders.exodus_survey() as its prior. units is then 'cartesian'.\n"
-    "Radii and footprints are unchanged.\n\n"
+    "Convert void centres on the sky to comoving Cartesian ones, in\n"
+    "place.\n\n"
     "Args:\n"
-    "    omega_m, omega_de, omega_r, w0, wa: The cosmology, as for\n"
-    "        Field.convert_sky_coordinates() -- the one the voids were put\n"
-    "        on the sky with, for them to come back where they were.\n\n"
-    "Raises:\n"
-    "    ValueError: For a catalogue already Cartesian, a right ascension\n"
-    "        that is not finite, a declination outside [-90, 90] or a\n"
-    "        redshift that is negative or not finite."},
+    "    omega_m: Matter density today.\n"
+    "    omega_de: Dark-energy density today; None for a flat model.\n"
+    "    omega_r: Radiation density today.\n"
+    "    w0: Dark-energy equation of state today.\n"
+    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -536,16 +502,12 @@ PyTypeObject sifCatalogueType = {
   .tp_itemsize = 0,
   .tp_dealloc = sifCatalogue_dealloc,
   .tp_flags = Py_TPFLAGS_DEFAULT,
-  .tp_doc = "Catalogue(capacity=0)\n"
-            "--\n\n"
-            "A list of voids: centre and radius, one entry each.\n\n"
-            "What a finder produces and what pysif.measure consumes. Read one\n"
-            "back with pysif.io.read_catalogue_ascii(). A catalogue from\n"
-            "finders.exodus_survey() also carries footprint and\n"
-            "footprint_shell.\n\n"
-            "Args:\n"
-            "    capacity: Voids to make room for up front; it grows as\n"
-            "        needed.",
+  .tp_doc =
+    "Catalogue(capacity=0)\n"
+    "--\n\n"
+    "A void catalogue: centres and radii.\n\n"
+    "Args:\n"
+    "    capacity: Voids to make room for up front.",
   .tp_methods = sifCatalogue_methods,
   .tp_getset = sifCatalogue_getset,
   .tp_init = sifCatalogue_init,

@@ -6,13 +6,7 @@
 
 /**
  * @file delta_distribution.h
- * @brief PDF of the smoothed density contrast, one histogram per smoothing
- * radius.
- *
- * Where the spectral moments summarise the field by its variance and its
- * derivatives, this keeps the whole one-point distribution -- which is where
- * the non-Gaussian information lives, and so what a phase-randomised surrogate
- * is compared against.
+ * @brief PDF of the smoothed density contrast, per smoothing radius.
  */
 
 #ifndef SIF_STRUCTURES_DELTA_DISTRIBUTION_H
@@ -23,24 +17,17 @@
 #include "sif/core/macros.h"
 
 /**
- * @brief PDF of the smoothed density contrast, one row per smoothing radius.
- *
- * Produced by sif_delta_distribution_grid(), released with
- * sif_delta_distribution_free(). Every row shares one set of bin edges, so
- * rows can be compared across radii directly.
+ * @brief PDF of the smoothed density contrast, one row per radius. Released
+ * with sif_delta_distribution_free.
  */
 typedef struct {
   uint32_t n_radii;
   uint32_t n_bins;
 
-  /** Grid cells behind each row. Samples outside the histogram's range are
-   * counted here but not binned, so a row integrates to the fraction of
-   * samples that fell in range rather than to 1. Compare the two to find out
-   * how much of the distribution the bounds are cutting off.
-   */
+  /** Samples per row, including those outside the histogram range. */
   uint64_t n_samples;
 
-  /** n_radii smoothing radii. */
+  /** Smoothing radii. */
   sif_real* radii;
   /** n_bins + 1 bin edges, shared by every row. */
   sif_real* delta_edges;
@@ -49,8 +36,7 @@ typedef struct {
 } sif_delta_distribution_t;
 
 /**
- * @brief Release a distribution set.
- * @param dist Set to free. NULL is accepted and ignored.
+ * @brief Releases a distribution set. Accepts NULL.
  */
 void sif_delta_distribution_free(sif_delta_distribution_t* dist);
 

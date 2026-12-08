@@ -6,11 +6,7 @@
 
 /**
  * @file grid.h
- * @brief Cubic mesh holding a scalar field sampled on cells.
- *
- * The usual sequence is to allocate a grid, deposit a particle field onto it
- * with sif_grid_assign() (or sif_grid_assign_cic()), then convert the result
- * in place to the density contrast with sif_grid_to_density_contrast().
+ * @brief Cubic grid of a scalar field: mass assignment and density contrast.
  */
 
 #ifndef SIF_STRUCTURES_GRID_H
@@ -22,45 +18,20 @@
 #include <stdint.h>
 
 /**
- * @brief What a grid's cells currently hold.
- *
- * The same array means different things at different points in the pipeline,
- * and mixing them up is a physics error that produces numbers rather than a
- * diagnostic -- normalising an already-normalised field, or measuring moments
- * of a grid that still holds densities. The grid therefore records which it is.
+ * @brief Content of a grid's cells.
  */
 typedef enum {
-  /** Allocated and zeroed; nothing deposited. */
+  /** Zeroed. */
   SIF_GRID_EMPTY = 0,
-  /**
-   * Density: accumulated weight **per unit volume**.
-   *
-   * Per unit volume and not per cell -- sif_grid_assign_cic() divides by the
-   * cell volume on its way out. Summing the cells therefore gives the total
-   * weight divided by the cell volume, not the total weight; multiply by
-   * `cell_length^3` to recover it. The distinction cancels in
-   * sif_grid_to_density_contrast(), which normalises by the mean, and matters
-   * only to code reading these values directly.
-   */
+  /** Deposited weight per unit volume. */
   SIF_GRID_DENSITY,
-  /** delta = rho / rho_mean - 1. */
+  /** Density contrast, rho / rho_mean - 1. */
   SIF_GRID_DENSITY_CONTRAST
 } sif_grid_content_t;
 
 /**
- * @brief How particles were deposited onto a grid: the mass-assignment window.
- *
- * Each scheme spreads a particle over p cells per axis with a kernel whose
- * transform is sinc^p(k_i l / 2) per axis, and the enumerator's value is that
- * p. Higher orders are smoother in real space and alias less -- the images
- * above the grid's Nyquist frequency fold back weighted by sinc^p -- at the
- * price of p^3 cells touched per particle.
- *
- * A filter applied later has to divide this window back out, and the finders
- * and the delta statistics do, reading which window from
- * sif_grid_t::assignment. UNKNOWN is a grid filled some other way -- by hand,
- * or read from a file written before the scheme was recorded -- and is treated
- * as CIC, which is what every grid was before the choice existed.
+ * @brief Mass-assignment scheme; the value is the window order. UNKNOWN is
+ * treated as CIC.
  */
 typedef enum {
   SIF_ASSIGNMENT_UNKNOWN = 0,
@@ -70,165 +41,90 @@ typedef enum {
   SIF_ASSIGNMENT_PCS = 4  /**< Piecewise cubic spline: 4 cells. */
 } sif_assignment_t;
 
-/**
- * Deposit an interlaced grid: a second grid with every particle moved by half
- * a cell along each axis, combined with the first in Fourier space with the
- * phase that undoes the shift. The aliased images whose index sum is odd
- * arrive in the two grids with opposite signs and cancel, which removes the
- * leading aliasing (Hockney & Eastwood 1981; Sefusatti et al. 2016). Costs a
- * second deposit and two FFTs, once.
- */
+/** Option of sif_grid_assign: interlaced deposit. */
 #define SIF_GRID_INTERLACE (1u << 8)
 
 /**
- * @brief A cubic grid of `n_cells^3` cells over a periodic box.
+ * @brief Cubic grid over a periodic box.
  */
 typedef struct {
-  /**
-   * Cell values, flat and row-major with z varying fastest.
-   *
-   * What they mean is recorded in #content, and changes as the pipeline
-   * proceeds: a density after sif_grid_assign_cic(), the density contrast
-   * after sif_grid_to_density_contrast() has overwritten them in place.
-   */
+  /** Cell values, row-major, z fastest. */
   sif_real* values;
 
-  /** What #values currently holds. */
+  /** Content of #values. */
   sif_grid_content_t content;
 
-  /**
-   * The window the cells were deposited with, set by sif_grid_assign() and
-   * read by everything that deconvolves it. #SIF_ASSIGNMENT_UNKNOWN for a grid
-   * filled any other way.
-   */
+  /** Assignment scheme the cells were deposited with. */
   sif_assignment_t assignment;
 
-  /** 1 if deposited with #SIF_GRID_INTERLACE. */
+  /** 1 if interlaced. */
   uint32_t interlaced;
 
   /** Cells per side. */
   uint32_t n_cells;
-  /** n_cells^3. */
+  /** Total number of cells. */
   uint64_t total_cells;
-  /** Physical side length of the box. */
+  /** Box side length. */
   sif_real box_length;
-  /** Physical side length of one cell. */
+  /** Cell side length. */
   sif_real cell_length;
 
-  /**
-   * Fast path for the flat index when #n_cells is a power of two: an index can
-   * then be masked and shifted instead of multiplied and divided. Both are 0
-   * when #n_cells is not a power of two, which is the signal to take the
-   * general path.
-   */
-  /** n_cells - 1, or 0. */
+  /** n_cells - 1 if n_cells is a power of two, else 0. */
   uint32_t p2_mask;
-  /** log2(n_cells), or 0. */
+  /** log2(n_cells) if n_cells is a power of two, else 0. */
   uint32_t p2_shift;
 } sif_grid_t;
 
 /**
- * @brief Allocate a zero-initialised cubic grid.
+ * @brief Allocates a zeroed grid.
  *
- * @param n_cells Cells per side; the grid holds n_cells^3 of them. Must be
- * non-zero.
- * @param box_length Physical side length of the box. Must be positive.
- * @return The grid, owned by the caller and released with sif_grid_free().
- * NULL on invalid geometry or allocation failure, with sif_error_status() at
- * SIF_ERR_INVALID or SIF_ERR_ALLOC.
+ * @param n_cells Cells per side, positive
+ * @param box_length Box side length, positive
+ *
+ * @return Grid, released with sif_grid_free, or NULL on invalid input or
+ * failure.
  */
 SIF_NODISCARD sif_grid_t* sif_grid_alloc(uint32_t n_cells, sif_real box_length);
 
 /**
- * @brief Release a grid and its cell array.
- * @param grid Grid to free. NULL is accepted and ignored.
+ * @brief Releases a grid. Accepts NULL.
  */
 void sif_grid_free(sif_grid_t* grid);
 
 /**
- * @brief Deposit a particle field onto the grid with a chosen assignment
- * scheme, optionally interlaced.
+ * @brief Density of a field by mass assignment.
  *
- * As sif_grid_assign_cic() in everything but the window: the same box check,
- * the same density per unit volume on the way out, the same independence of
- * the thread count, and the same grid cache, keyed on the scheme too. The
- * scheme and the interlacing are recorded in the grid, so that a finder or a
- * delta statistic divides out the window the grid actually has. CIC without
- * interlacing is sif_grid_assign_cic(), bit for bit.
+ * @param grid Grid, at least 4 cells per side; overwritten
+ * @param field Field, Cartesian, positions in [0, box_length)
+ * @param scheme SIF_ASSIGNMENT_NGP, _CIC, _TSC or _PCS
+ * @param opt #SIF_GRID_INTERLACE (requires sif_system_init) or 0
  *
- * #SIF_GRID_INTERLACE needs sif_system_init(), for the FFTs. It works with
- * three buffers the size of the grid's spectrum rather than one, so at the
- * largest grids it is the step that sets the memory needed.
- *
- * @param grid Destination grid, overwritten. At least 4 cells per side.
- * @param field Particle field to deposit. Read only.
- * @param scheme One of NGP, CIC, TSC, PCS.
- * @param opt #SIF_GRID_INTERLACE, or 0.
- * @return As sif_grid_assign_cic(), plus SIF_ERR_INVALID for an unknown scheme
- * or a grid smaller than 4 cells, and SIF_ERR_UNINITIALISED for an interlaced
- * deposit without sif_system_init(). On failure the grid is left as it was --
- * except that an interlaced deposit failing after its first transform leaves
- * it zeroed and empty, since its cells were already overwritten by then.
+ * @return As sif_grid_assign_cic, or SIF_ERR_UNINITIALISED.
  */
 SIF_NODISCARD int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   sif_assignment_t scheme, sif_option opt);
 
 /**
- * @brief Deposit a particle field onto the grid by Cloud-In-Cell assignment.
+ * @brief Density of a field by CIC assignment. With the grid_cache_enabled
+ * setting, grids are cached on disk.
  *
- * Each particle contributes to the eight cells surrounding it, weighted by the
- * overlap of a cell-sized cube centred on the particle. Weights are used when
- * the field carries them, otherwise every particle counts as one.
+ * @param grid Grid; overwritten
+ * @param field Field, Cartesian, positions in [0, box_length)
  *
- * Every particle coordinate must lie in [0, box_length); the call is rejected
- * otherwise. A coordinate within a few ULPs of a face -- stored as exactly
- * box_length by single-precision rounding, say -- is accepted and deposited
- * as folded periodically; the field itself is not changed. For a periodic
- * snapshot that was never wrapped into the box, sif_field_wrap_periodic().
- *
- * @param grid Destination grid, overwritten.
- * @param field Particle field to deposit. Read only.
- * @return SIF_OK; SIF_ERR_INVALID for a NULL argument, a grid with no cell
- * values, or a field with no particles (one a consuming mesh has emptied,
- * say), no positions, or sky coordinates; SIF_ERR_RANGE when any particle lies
- * outside the box, with the count and the first one in the message;
- * SIF_ERR_ALLOC.
- * On any failure the grid is left exactly as it was -- it is not zeroed, and
- * its sif_grid_t::content does not change -- so check the status rather than
- * the cells.
- *
- * @note **This function can read and write the filesystem.** When the
- * `grid_cache_enabled` setting is on it looks for a previously computed grid
- * under the `cache_directory` setting (default `$HOME/.sif/grid_cache`) and
- * returns that instead of recomputing, writing its own result there otherwise.
- * The cache is off by default.
- *
- * @warning The cache key is not a content hash. It combines the grid and field
- * shape with a spot check of **five** particle positions, so two distinct
- * fields that agree on those would collide and the second would silently
- * receive the first's grid. It is meant for reuse within a run over known data,
- * not as a general-purpose content-addressed cache.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE for
+ * particles outside the box, SIF_ERR_ALLOC on a failed allocation; the grid
+ * is unchanged on failure.
  */
 SIF_NODISCARD int sif_grid_assign_cic(
   sif_grid_t* grid, const sif_field_t* field);
 
 /**
- * @brief Convert cell weights in place to the density contrast.
+ * @brief Converts a density grid to the density contrast, in place.
  *
- * Replaces each cell value with delta = rho / rho_mean - 1, where rho_mean is
- * the mean over all cells. After this the field averages to zero and is bounded
- * below by -1.
+ * @param grid Grid holding a density
  *
- * The mean is accumulated in double regardless of how sif_real is configured:
- * summing millions of cells in single precision loses the small contributions
- * to rounding, and the mean is a divisor for every cell that follows.
- *
- * @param grid Grid to convert, modified in place.
- * @return SIF_OK; SIF_ERR_INVALID for a missing or empty grid, or one that
- * already holds a density contrast (converting again would divide by a mean
- * of about zero); SIF_ERR_RANGE when the mean density is not positive -- a
- * grid nothing was deposited on, most often, or one holding a NaN. On any
- * failure the cells and sif_grid_t::content are left exactly as they were.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE for a
+ * non-positive mean; the grid is unchanged on failure.
  */
 SIF_NODISCARD int sif_grid_to_density_contrast(sif_grid_t* grid);
 

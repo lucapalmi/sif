@@ -65,9 +65,9 @@ static PyObject* sifBitmask_get_words(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifBitmask_getset[] = {
   {"n_bits", sifBitmask_get_n_bits, NULL,
-    "The total number of bits in the bitmask", NULL},
+    "Number of bits.", NULL},
   {"words", sifBitmask_get_words, NULL,
-    "1D NumPy array of underlying 64-bit words", NULL},
+    "1D array of the underlying 64-bit words.", NULL},
   {NULL}};
 
 /* --- Methods --- */
@@ -137,19 +137,27 @@ static PyMethodDef sifBitmask_methods[] = {
   {"count_set", (PyCFunction)sifBitmask_count_set, METH_NOARGS,
     "count_set($self)\n"
     "--\n\n"
-    "Count the number of set bits."},
+    "Number of set bits."},
   {"set", (PyCFunction)sifBitmask_set, METH_VARARGS,
     "set($self, index, /)\n"
     "--\n\n"
-    "Set a bit at given index."},
+    "Set a bit.\n\n"
+    "Args:\n"
+    "    index: Bit index."},
   {"unset", (PyCFunction)sifBitmask_unset, METH_VARARGS,
     "unset($self, index, /)\n"
     "--\n\n"
-    "Unset a bit at given index."},
+    "Clear a bit.\n\n"
+    "Args:\n"
+    "    index: Bit index."},
   {"get", (PyCFunction)sifBitmask_get, METH_VARARGS,
     "get($self, index, /)\n"
     "--\n\n"
-    "Get value of bit at given index."},
+    "Value of a bit.\n\n"
+    "Args:\n"
+    "    index: Bit index.\n\n"
+    "Returns:\n"
+    "    bool: Whether the bit is set."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -164,10 +172,8 @@ PyTypeObject sifBitmaskType = {
     "Bitmask(n_bits)\n"
     "--\n\n"
     "A dense array of bits, packed 64 to a word.\n\n"
-    "Used where one boolean per grid cell would otherwise cost a byte:\n"
-    "at 1024**3 cells that is 128 MiB rather than 1 GiB.\n\n"
     "Args:\n"
-    "    n_bits: Number of bits. Must be non-zero.",
+    "    n_bits: Number of bits, non-zero.",
   .tp_methods = sifBitmask_methods,
   .tp_getset = sifBitmask_getset,
   .tp_init = sifBitmask_init,

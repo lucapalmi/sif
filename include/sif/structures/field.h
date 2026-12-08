@@ -6,31 +6,8 @@
 
 /**
  * @file field.h
- * @brief The particle field: positions, velocities and weights, in
- * structure-of-arrays layout.
- *
- * Coordinates are held as three separate arrays rather than as interleaved
- * triples, because every loop over the field reads one axis at a time and an
- * interleaved layout would fetch three times the cache lines it uses.
- *
- * **A field always owns every buffer it points at.** There used to be a
- * borrowing mode (`FIELD_POINTS`) alongside per-array ownership bits. It could
- * not be honoured: assigning weights or velocities to a sorted field silently
- * took ownership anyway so the incoming data could be permuted, and
- * sif_field_sort_morton() reallocates unconditionally, which detached the field
- * from the caller's arrays with no diagnostic. What is left describes the state
- * of the data, not who frees it.
- *
- * To fill a field without paying for a copy, reserve the arrays and write into
- * `field->x` and friends directly; that is what the readers do.
- *
- * **Positions are Cartesian, or sky coordinates waiting to become so.** A
- * survey arrives as right ascension, declination and redshift; loaded into
- * x, y and z, and declared as such with sif_field_t::units =
- * #SIF_COORDINATES_SKY, it is turned into comoving Cartesian positions by
- * sif_field_convert_sky_coordinates(). Until then, everything that bins,
- * sorts, bounds or moves positions refuses the field rather than read angles
- * as lengths.
+ * @brief Particle field: positions, velocities and weights, in structure-of-
+ * arrays layout. A field owns all its buffers.
  */
 
 #ifndef SIF_STRUCTURES_FIELD_H
@@ -42,34 +19,26 @@
 
 /**
  * @defgroup field_state Field state flags
- * @brief Bits of sif_field_t::state_flags, describing what is currently true
- * of the data.
+ * @brief Bits of sif_field_t::state_flags.
  * @{
  */
 /** Arrays are physically ordered along the Morton curve. */
 #define SIF_FIELD_STATE_MORTON_SORTED (1u << 0)
-/** The cached bounding box and centre match the current positions. */
+/** The cached bounds match the positions. */
 #define SIF_FIELD_STATE_BOUNDS_VALID (1u << 1)
 /** @} */
 
-/** @brief Bits per axis in the 3D Morton code. Three of these must fit in a
- * uint64.
- */
+/** @brief Bits per axis of the 3D Morton code. */
 #define SIF_MORTON_BITS 21
 
 /**
- * @brief Quantise one coordinate onto the field's bounding-cube grid.
+ * @brief Quantises a coordinate onto the Morton grid of the bounding cube.
  *
- * Bit (SIF_MORTON_BITS - 1 - d) of the result answers "is this point in the
- * upper half at subdivision level d". Anything that subdivides space the way
- * sif_field_sort_morton() does must go through this function, so the two agree
- * exactly instead of approximately: recomputing an equivalent float comparison
- * independently puts particles near a split in the wrong half.
+ * @param p Coordinate
+ * @param origin Low corner of the bounding cube
+ * @param inv_side 1 / side of the bounding cube
  *
- * @param p Coordinate to quantise.
- * @param origin The low corner of the bounding cube (centre - half_span).
- * @param inv_side 1 / (2 * half_span).
- * @return The quantised coordinate, clamped to the cube.
+ * @return Quantised coordinate, clamped to the cube.
  */
 static inline uint32_t sif_field_quantise(
   sif_real p, sif_real origin, sif_real inv_side) {
@@ -82,32 +51,27 @@ static inline uint32_t sif_field_quantise(
 }
 
 /**
- * @brief A physical particle field.
- *
- * Any of the data arrays may be NULL: a field carries only what was reserved or
- * assigned into it. Check before reading, or reserve up front.
+ * @brief Particle field. Arrays not reserved or assigned are NULL.
  */
 typedef struct {
-  /** Backing store for x/y/z. Owned; not for callers. */
+  /** Internal storage of x, y, z. */
   sif_real* _position_block;
-  /** Backing store for vx/vy/vz. Owned; not for callers. */
+  /** Internal storage of vx, vy, vz. */
   sif_real* _velocity_block;
 
-  /** Position, x axis. Views into #_position_block. */
+  /** Positions. */
   sif_real* x;
   sif_real* y;
   sif_real* z;
 
-  /** Velocity, x axis. Views into #_velocity_block. */
+  /** Velocities. */
   sif_real* vx;
   sif_real* vy;
   sif_real* vz;
 
-  /** Per-particle weight -- a mass, a luminosity, a selection weight -- or
-   * NULL, which every consumer reads as a weight of 1.
-   */
+  /** Weights; NULL for unit weights. */
   sif_real* weights;
-  /** Where each particle sat before the Morton sort, or NULL if unsorted. */
+  /** Index of each particle before the Morton sort; NULL if unsorted. */
   uint64_t* original_indices;
 
   /** Lower corner of the bounding box. */
@@ -119,256 +83,178 @@ typedef struct {
   /** Half-side of the bounding cube. */
   sif_real half_span;
 
-  /** Bitwise OR of the SIF_FIELD_STATE_* flags. */
+  /** SIF_FIELD_STATE_* flags. */
   uint32_t state_flags;
   uint64_t n_particles;
 
-  /**
-   * What the positions are. #SIF_COORDINATES_CARTESIAN from sif_field_alloc()
-   * and from every reader; set it to #SIF_COORDINATES_SKY after putting right
-   * ascension, declination and redshift into x, y and z. Assigning positions
-   * does not change it: the caller knows what its arrays hold.
-   */
+  /** Coordinate system of the positions. */
   sif_coordinates_t units;
 } sif_field_t;
 
 /**
- * @brief Allocate an empty field header for @p n_particles particles.
+ * @brief Allocates a field with no arrays.
  *
- * Allocates only the struct: every data array is left NULL and the field is not
- * usable until the arrays are reserved (sif_field_reserve_positions() and
- * friends) or assigned (sif_field_assign_positions() and friends).
+ * @param n_particles Number of particles
  *
- * @param n_particles Particle count the arrays will be sized for.
- * @return The field, owned by the caller and released with sif_field_free().
- * NULL on allocation failure.
+ * @return Field, released with sif_field_free, or NULL on failure.
  */
 SIF_NODISCARD sif_field_t* sif_field_alloc(uint64_t n_particles);
 
 /**
- * @brief Per-array stride inside a packed x/y/z block.
+ * @brief Padded length of each array of an x/y/z block.
  *
- * Each sub-array of a unified block starts on a cache line, so a block holds
- * 3 * sif_field_padded_n(n) elements rather than 3 * n. Anything that lays out
- * its own block the same way (the chain mesh, the readers) has to agree on
- * this, so it lives here rather than being open-coded per call site.
- *
- * @param n_particles Logical element count.
- * @return The padded count.
+ * @param n_particles Number of particles
  */
 SIF_PURE_FUNCTION uint64_t sif_field_padded_n(uint64_t n_particles);
 
 /**
- * @brief Release a field and every buffer it owns.
- * @param field Field to free. NULL is accepted and ignored.
+ * @brief Releases a field and its arrays. Accepts NULL.
  */
 void sif_field_free(sif_field_t* field);
 
 /**
- * @brief Allocate the position arrays without filling them.
+ * @brief Allocates the position arrays, unfilled; no-op if present.
  *
- * Sized from sif_field_t::n_particles, which must be set. Writing straight into
- * `field->x`, `field->y` and `field->z` afterwards is the zero-copy way to
- * populate a field. A no-op if the arrays already exist.
+ * @param field Field
  *
- * @return SIF_OK, SIF_ERR_INVALID on an empty field, SIF_ERR_ALLOC on failure.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_reserve_positions(sif_field_t* field);
 
 /**
- * @brief Allocate the velocity arrays without filling them.
- * @see sif_field_reserve_positions
+ * @brief Allocates the velocity arrays, unfilled; no-op if present.
+ *
+ * @param field Field
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_reserve_velocities(sif_field_t* field);
 
 /**
- * @brief Allocate the weight array without filling it.
- * @see sif_field_reserve_positions
+ * @brief Allocates the weight array, unfilled; no-op if present.
+ *
+ * @param field Field
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_reserve_weights(sif_field_t* field);
 
 /**
- * @brief Copy positions into the field.
+ * @brief Copies positions into a field.
  *
- * @param field The field.
- * @param x X-axis positions.
- * @param y Y-axis positions.
- * @param z Z-axis positions.
- * @return SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.
+ * @param field Field
+ * @param x x positions
+ * @param y y positions
+ * @param z z positions
  *
- * @note Invalidates the bounds and the Morton order, and drops the permutation
- * a previous sort had recorded: it no longer describes this data.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_assign_positions(
   sif_field_t* field, const sif_real* x, const sif_real* y, const sif_real* z);
 
 /**
- * @brief Copy velocities into the field.
+ * @brief Copies velocities into a field.
  *
- * @param field The field.
- * @param vx X-axis velocities, indexed as the positions were BEFORE any Morton
- * sort -- that is, in the caller's original particle order.
- * @param vy Y-axis velocities.
- * @param vz Z-axis velocities.
- * @return SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.
+ * @param field Field
+ * @param vx x velocities, in the original particle order
+ * @param vy y velocities
+ * @param vz z velocities
  *
- * @note If the field has already been Morton-sorted the incoming arrays are
- * permuted into the field's current order on the way in, so that every particle
- * keeps its own velocity.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_assign_velocities(sif_field_t* field, const sif_real* vx,
   const sif_real* vy, const sif_real* vz);
 
 /**
- * @brief Copy per-particle weights into the field.
+ * @brief Copies weights into a field.
  *
- * @param field The field.
- * @param weights Weights in the caller's original particle order.
- * @return SIF_OK, SIF_ERR_INVALID on bad arguments, SIF_ERR_ALLOC on failure.
+ * @param field Field
+ * @param weights Weights, in the original particle order
  *
- * @note Same permutation rule as sif_field_assign_velocities().
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
  */
 SIF_NODISCARD int sif_field_assign_weights(sif_field_t* field, const sif_real* weights);
 
 /**
- * @brief Fold every coordinate into [0, box_length) periodically.
+ * @brief Wraps the positions into [0, box_length).
  *
- * Everything that bins the field -- the CIC assignment, the chain mesh --
- * requires coordinates inside the box, and rejects the field otherwise. It
- * does not need this for rounding: in single precision the representable
- * values near the box edge are spaced ~1e-4 apart at a box of 2000, so a
- * coordinate within half that of the edge is stored as exactly box_length, and
- * the binning accepts and folds anything within a few ULPs of either face
- * itself. This is for a periodic snapshot whose coordinates were never
- * wrapped into the box at all.
+ * @param field Field
+ * @param box_length Side length of the periodic box
+ * @param[out] n_boundary Coordinates equal to box_length; NULL to skip
+ * @param[out] n_wrapped Coordinates outside the box; NULL to skip
+ * @param[out] n_nonfinite Non-finite coordinates, left as they are; NULL to
+ * skip
  *
- * Wrapping is only ever correct for a field that really is periodic in this
- * box, so beyond rounding it is never applied implicitly; call this when you
- * know it is.
- *
- * The two populations are counted separately because they mean different
- * things. A handful of boundary folds is the expected rounding artifact. A
- * large @p n_wrapped means the coordinates were not in this box to begin with
- * -- the box length is wrong, or the data was never wrapped -- and folding them
- * produces a silently meaningless density field rather than an error.
- *
- * @param field The field, modified in place.
- * @param box_length The periodic box the field lives in.
- * @param n_boundary Optional; coordinates that sat exactly on box_length.
- * @param n_wrapped Optional; coordinates that were genuinely outside the box.
- * @param n_nonfinite Optional; coordinates that are NaN or infinite. They
- * cannot be repaired here and are left alone, with a warning naming the
- * first; the binning and bounding functions refuse such a field, so a count
- * above zero means the field is not usable as it is.
- * @return SIF_OK, or SIF_ERR_INVALID on an empty or positionless field or a
- * non-positive box.
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
  */
 SIF_NODISCARD int sif_field_wrap_periodic(sif_field_t* field,
   sif_real box_length, uint64_t* n_boundary, uint64_t* n_wrapped,
   uint64_t* n_nonfinite);
 
 /**
- * @brief Shift every position by @p offset.
+ * @brief Shifts all positions.
  *
- * What moves a survey into the box sif_finder_exodus_survey_box() chose for
- * it: data and randoms both, by the same offset. The catalogue found there is
- * moved back with sif_catalogue_translate() and the negated offset.
+ * @param field Field
+ * @param offset Shift in x, y, z
  *
- * @param field The field, modified in place.
- * @param offset Added to x, y and z respectively.
- * @return SIF_OK, or SIF_ERR_INVALID on an empty or positionless field.
- *
- * @note Invalidates the bounds and the Morton order, whose quantisation the
- * rounding of every coordinate can disturb. Keeps the permutation of a
- * previous sort, which still describes the arrays, so velocities and weights
- * assigned afterwards still land on their own particles.
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
  */
 SIF_NODISCARD int sif_field_translate(sif_field_t* field, const sif_real offset[3]);
 
 /**
- * @brief Recompute the bounding box and centre, unconditionally.
+ * @brief Recomputes the bounding box.
  *
- * Prefer sif_field_require_bounds() unless you specifically need to force a
- * refresh -- after writing into `field->x` directly, for instance, which the
- * field cannot notice.
+ * @param field Field, Cartesian, with finite positions
  *
- * @return SIF_OK, or SIF_ERR_INVALID on an empty or positionless field, one
- * in sky coordinates, or one with a position that is not finite (the message
- * names the first).
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
  */
 SIF_NODISCARD int sif_field_refresh_bounds(sif_field_t* field);
 
 /**
- * @brief Ensure the field has a valid bounding box, computing it if needed.
+ * @brief Computes the bounding box if not valid.
  *
- * Idempotent and quiet: safe to call from anything that reads
- * sif_field_t::min_p, ::max_p, ::centre or ::half_span.
+ * @param field Field
  *
- * @return SIF_OK if the bounds are valid on return, an error code otherwise.
+ * @return SIF_OK, or an error code.
  */
 SIF_NODISCARD int sif_field_require_bounds(sif_field_t* field);
 
 /**
- * @brief Sort the field arrays in memory along a 3D Morton curve.
+ * @brief Sorts the particles along a Morton curve, recording the permutation
+ * in original_indices.
  *
- * Reorders the data physically rather than producing an index, so that
- * neighbouring particles in space end up neighbouring in memory and the
- * spatial queries walk contiguous ranges. The permutation is recorded in
- * sif_field_t::original_indices.
+ * @param field Field, Cartesian, with finite positions
  *
- * @return SIF_OK; SIF_ERR_INVALID as for sif_field_refresh_bounds();
- * SIF_ERR_ALLOC. The field is left unmodified on failure.
- *
- * @note On success the field owns its positions and indices regardless of how
- * they were assigned: the permuted copy cannot alias the caller's arrays.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation; the field is unchanged on failure.
  */
 SIF_NODISCARD int sif_field_sort_morton(sif_field_t* field);
 
 /**
- * @brief Ensure the field is Morton-sorted, sorting it if needed.
+ * @brief Morton-sorts the field if not sorted.
  *
- * Consumers that structurally depend on Morton order should call this instead
- * of testing the flag and failing.
+ * @param field Field
  *
- * @return SIF_OK if the field is Morton-sorted on return, an error otherwise.
+ * @return SIF_OK, or an error code.
  */
 SIF_NODISCARD int sif_field_require_morton(sif_field_t* field);
 
 /**
- * @brief Turn sky coordinates into comoving Cartesian positions, in place.
+ * @brief Converts sky coordinates to comoving Cartesian positions in Mpc/h,
+ * observer at the origin.
  *
- * Each tracer is placed at the line-of-sight comoving distance of its
- * redshift, in @p cosmo, along the direction its right ascension and
- * declination give:
+ * @param field Field in #SIF_COORDINATES_SKY: ra, dec in degrees, redshift
+ * @param cosmo Cosmology
  *
- *   x = D_C(z) cos(dec) cos(ra),  y = D_C(z) cos(dec) sin(ra),
- *   z = D_C(z) sin(dec),
- *
- * with the observer at the origin -- the convention of pyrecon's
- * sky_to_cartesian(). Positions come out in Mpc/h (see cosmology.h), and the
- * field is then #SIF_COORDINATES_CARTESIAN. Weights and velocities are
- * untouched.
- *
- * The distances come from a table in z with exact derivatives at its nodes,
- * so a field of any size costs one integral per node, not per tracer, and
- * stays well within single precision of the exact integral.
- *
- * Every coordinate is checked before any is changed: a right ascension that
- * is not finite, a declination outside [-90, 90] or a redshift that is not
- * finite or is negative fails the call with the counts in the log, and leaves
- * the field as it was.
- *
- * @param field Field holding sky coordinates (sif_field_t::units ==
- * #SIF_COORDINATES_SKY), modified in place.
- * @param cosmo The cosmology the redshifts are converted in.
- * @return SIF_OK; SIF_ERR_INVALID for a NULL argument, a field without
- * positions or already Cartesian, a coordinate out of range, or cosmological
- * parameters sif_cosmology_comoving_distance() refuses; SIF_ERR_RANGE for a
- * cosmology with no expansion history out to the largest redshift;
- * SIF_ERR_ALLOC.
- *
- * @note Invalidates the bounds and the Morton order, as any change of
- * positions does.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if the
+ * cosmology has no expansion history to the largest redshift, SIF_ERR_ALLOC
+ * on a failed allocation; the field is unchanged on failure.
  */
 SIF_NODISCARD int sif_field_convert_sky_coordinates(
   sif_field_t* field, const sif_cosmology_t* cosmo);

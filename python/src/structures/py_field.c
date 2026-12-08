@@ -455,34 +455,31 @@ static PyObject* sifField_get_has_velocities(
 
 static PyGetSetDef sifField_getset[] = {
   {"n_particles", sifField_get_n_particles, NULL,
-    "int: Number of particles the field holds.", NULL},
+    "int: Number of particles.", NULL},
   {"has_weights", sifField_get_has_weights, NULL,
-    "bool: Whether the field carries per-particle weights. Everything built\n"
-    "from a weighted field -- grids, meshes, the finders, the profiles --\n"
-    "uses them.",
+    "bool: Whether the field carries per-particle weights.",
     NULL},
   {"has_velocities", sifField_get_has_velocities, NULL,
     "bool: Whether the field carries velocities.", NULL},
   {"units", sifField_get_units, sifField_set_units,
-    "str: What the positions are: 'cartesian', or 'sky' for right\n"
-    "ascension and declination (degrees) and redshift held in x, y, z.\n"
-    "A sky field is refused by everything that reads positions as lengths\n"
-    "-- grids, meshes, wrap(), translate(), sort_morton() -- until\n"
-    "convert_sky_coordinates() turns it into positions. Setting it only\n"
-    "relabels the arrays; it does not convert them.",
+    "str: 'cartesian', or 'sky' (right ascension and declination in\n"
+    "degrees, and redshift, held in x, y, z).",
     NULL},
   {"x", sifField_get_x, NULL,
-    "ndarray: x positions, a read-only view of the field's own array (no\n"
-    "copy). See the class docstring for what a live view prevents.",
+    "ndarray: x positions, a read-only view.",
     NULL},
-  {"y", sifField_get_y, NULL, "ndarray: y positions; see x.", NULL},
-  {"z", sifField_get_z, NULL, "ndarray: z positions; see x.", NULL},
+  {"y", sifField_get_y, NULL,
+    "ndarray: y positions, a read-only view.", NULL},
+  {"z", sifField_get_z, NULL,
+    "ndarray: z positions, a read-only view.", NULL},
   {"vx", sifField_get_vx, NULL,
-    "ndarray or None: x velocities, a read-only view; see x.", NULL},
-  {"vy", sifField_get_vy, NULL, "ndarray or None: y velocities; see vx.", NULL},
-  {"vz", sifField_get_vz, NULL, "ndarray or None: z velocities; see vx.", NULL},
+    "ndarray or None: x velocities, a read-only view.", NULL},
+  {"vy", sifField_get_vy, NULL,
+    "ndarray or None: y velocities, a read-only view.", NULL},
+  {"vz", sifField_get_vz, NULL,
+    "ndarray or None: z velocities, a read-only view.", NULL},
   {"weights", sifField_get_weights, NULL,
-    "ndarray or None: per-particle weights, a read-only view; see x.", NULL},
+    "ndarray or None: Per-particle weights, a read-only view.", NULL},
   {NULL}};
 
 /* --- Conversion --- */
@@ -523,77 +520,45 @@ static PyMethodDef sifField_methods[] = {
   {"to_numpy", (PyCFunction)sifField_to_numpy, METH_NOARGS,
     "to_numpy($self)\n"
     "--\n\n"
-    "The field as one (N, k) NumPy array, a copy: a row per particle, with\n"
-    "columns x, y, z (ra, dec, z on the sky), then vx, vy, vz if the field\n"
-    "has velocities, then the weight if it has weights -- 3, 6, 4 or 7\n"
-    "columns. Rows are in the field's current order, which sort_morton()\n"
-    "changes.\n\n"
-    "Raises:\n"
-    "    ValueError: For a field with particles but no positions."},
+    "The field as one array, a copy.\n\n"
+    "Returns:\n"
+    "    ndarray: (N, k) array with columns x, y, z, then vx, vy, vz and the\n"
+    "    weight when present."},
   {"convert_sky_coordinates", (PyCFunction)sifField_convert_sky_coordinates,
     METH_VARARGS | METH_KEYWORDS,
     "convert_sky_coordinates($self, omega_m, omega_de=None, omega_r=0.0, "
     "w0=-1.0, wa=0.0)\n"
     "--\n\n"
-    "Turn sky coordinates into comoving Cartesian positions, in place.\n\n"
-    "The field has to hold right ascension, declination (both in degrees)\n"
-    "and redshift in x, y and z, with units='sky'. Each tracer goes to the\n"
-    "line-of-sight comoving distance of its redshift, along its direction,\n"
-    "with the observer at the origin -- the convention of pyrecon's\n"
-    "sky_to_cartesian(). Positions come out in Mpc/h, and units becomes\n"
-    "'cartesian'. Weights and velocities are untouched.\n\n"
-    "Every coordinate is checked first: on a declination outside [-90, 90]\n"
-    "or a negative or non-finite redshift nothing is changed.\n\n"
+    "Convert sky coordinates to comoving Cartesian positions, in place.\n\n"
     "Args:\n"
     "    omega_m: Matter density today.\n"
-    "    omega_de: Dark-energy density today; None, the default, makes the\n"
-    "        model flat.\n"
+    "    omega_de: Dark-energy density today; None for a flat model.\n"
     "    omega_r: Radiation density today.\n"
-    "    w0, wa: The dark-energy equation of state, w(a) = w0 + wa (1 - a):\n"
-    "        -1 and 0 for a cosmological constant.\n\n"
-    "Raises:\n"
-    "    ValueError: For a field that is not in sky coordinates or holds\n"
-    "        one out of range, a bad cosmology, or one with no expansion\n"
-    "        history out to the largest redshift."},
+    "    w0: Dark-energy equation of state today.\n"
+    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
   {"wrap", (PyCFunction)sifField_wrap, METH_VARARGS | METH_KEYWORDS,
     "wrap($self, box_length)\n"
     "--\n\n"
     "Fold every coordinate into [0, box_length) periodically, in place.\n\n"
-    "Not needed for rounding: Grid.assign_cic() and ChainMesh() accept\n"
-    "coordinates within a few ULPs of the box faces -- a coordinate stored\n"
-    "as exactly box_length, say -- and fold them themselves. This is for a\n"
-    "periodic snapshot whose coordinates were never wrapped into the box.\n\n"
-    "Returns {'boundary': n, 'wrapped': n, 'nonfinite': n}: 'boundary'\n"
-    "counts coordinates that sat exactly on the box edge, and 'wrapped'\n"
-    "coordinates that were genuinely outside. A large 'wrapped' means the\n"
-    "box length is wrong and the folded field is meaningless -- check it\n"
-    "rather than proceeding. 'nonfinite' counts NaN and infinite\n"
-    "coordinates, which no wrap repairs: they are left as they are, with a\n"
-    "RuntimeWarning, and the field will be refused by anything that bins\n"
-    "it. Only correct for a field that is periodic in this box."},
+    "Args:\n"
+    "    box_length: Side length of the periodic box.\n\n"
+    "Returns:\n"
+    "    dict: Counts of coordinates on the box edge ('boundary'), outside\n"
+    "    the box ('wrapped') and not finite ('nonfinite')."},
   {"translate", (PyCFunction)sifField_translate, METH_VARARGS | METH_KEYWORDS,
     "translate($self, offset)\n"
     "--\n\n"
     "Shift every position by offset, in place.\n\n"
-    "What moves a survey into the box pysif.finders.survey_box() chose for\n"
-    "it: data and randoms both, by the same offset. The voids found there\n"
-    "come back out with Catalogue.translate(-offset).\n\n"
     "Args:\n"
     "    offset: Three numbers, added to x, y and z."},
   {"sort_morton", (PyCFunction)sifField_sort_morton, METH_NOARGS,
     "sort_morton($self)\n"
     "--\n\n"
-    "Reorder the particles along a 3D Morton curve, in place.\n\n"
-    "Puts particles that are close in space close in memory, which is what\n"
-    "makes walking them in space order cache-friendly. The\n"
-    "permutation is kept, so velocities and weights assigned afterwards are\n"
-    "matched to their own particles automatically."},
+    "Reorder the particles along a 3D Morton curve, in place."},
   {"refresh_bounds", (PyCFunction)sifField_refresh_bounds, METH_NOARGS,
     "refresh_bounds($self)\n"
     "--\n\n"
-    "Recompute the cached bounding box and centre.\n\n"
-    "Only needed after writing into the position arrays directly; every\n"
-    "operation that goes through this object keeps the bounds current."},
+    "Recompute the cached bounding box and centre."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -607,22 +572,7 @@ PyTypeObject sifFieldType = {
   .tp_doc =
     "Field(capacity=0)\n"
     "--\n\n"
-    "A particle field: positions, and optionally velocities and\n"
-    "weights.\n\n"
-    "The container every other structure is built from. Make one with\n"
-    "pysif.field_from_numpy(), or read one off disk with\n"
-    "pysif.io.read_field(), read_fits() or read_gadget(). Field() itself\n"
-    "is empty.\n\n"
-    "x, y, z, vx, vy, vz and weights are read-only NumPy views of the\n"
-    "field's own arrays, in its current particle order -- which\n"
-    "sort_morton() changes. They see in-place changes (wrap(),\n"
-    "translate()). While any view is alive, whatever would reallocate or\n"
-    "take the arrays raises BufferError instead: sort_morton() and\n"
-    "ChainMesh(..., consume_field=True). Delete the views first, or keep\n"
-    "copies\n"
-    "(numpy.array(field.x)).\n\n"
-    "units says what x, y and z hold: 'cartesian' positions, or 'sky' --\n"
-    "right ascension, declination and redshift.\n\n"
+    "A particle field: positions, and optionally velocities and weights.\n\n"
     "Args:\n"
     "    capacity: Particles to make room for up front.",
   .tp_methods = sifField_methods,

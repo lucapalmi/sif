@@ -6,14 +6,7 @@
 
 /**
  * @file bitmask.h
- * @brief Dense array of bits, packed 64 to a word.
- *
- * Used where one boolean per grid cell would otherwise cost a byte or more:
- * the finders mark every cell swallowed by an accepted void, and at 1024^3
- * cells the difference between a bit and a byte is 128 MiB against 1 GiB.
- *
- * The accessors are `static inline` because they sit in the innermost loop of
- * the finders, where a call would cost more than the shift and mask it wraps.
+ * @brief Dense bit array, 64 bits per word.
  */
 
 #ifndef SIF_STRUCTURES_BITMASK_H
@@ -23,60 +16,58 @@
 #include <stdint.h>
 
 /**
- * @brief A bitmask for tracking boolean states densely.
- *
- * @note The plain set/unset accessors are NOT thread-safe: distinct bits share
- * a 64-bit word, so concurrent read-modify-write silently loses updates. Code
- * that mutates the mask from inside a parallel region must use the _atomic
- * variants.
+ * @brief Bit array. Plain set/unset are not thread-safe; use the _atomic
+ * variants in parallel code.
  */
 typedef struct {
-  /** Packed storage, 64 bits per word. Bits past #n_bits are always zero. */
+  /** Storage; bits past #n_bits are zero. */
   uint64_t* words;
-  /** Bits the caller asked for. */
+  /** Number of bits. */
   uint64_t n_bits;
-  /** Words actually allocated: ceil(n_bits / 64). */
+  /** Number of words. */
   uint64_t n_words;
 } sif_bitmask_t;
 
 /**
- * @brief Allocate a bitmask with every bit clear.
+ * @brief Allocates a cleared bit array.
  *
- * @param n_bits Number of bits. Must be non-zero.
- * @return The mask, owned by the caller and released with sif_bitmask_free().
- * NULL if @p n_bits is 0 or on allocation failure.
+ * @param n_bits Number of bits, positive
+ *
+ * @return Bit array, released with sif_bitmask_free, or NULL on invalid input
+ * or failure.
  */
 SIF_NODISCARD sif_bitmask_t* sif_bitmask_alloc(uint64_t n_bits);
 
 /**
- * @brief Release a bitmask and its storage.
- * @param mask Mask to free. NULL is accepted and ignored.
+ * @brief Releases a bit array. Accepts NULL.
  */
 void sif_bitmask_free(sif_bitmask_t* mask);
 
 /**
- * @brief Clear every bit.
- * @param mask Mask to clear.
- * @return SIF_OK, or SIF_ERR_INVALID for a NULL mask or one without words.
+ * @brief Clears all bits.
+ *
+ * @param mask Bit array
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
  */
 SIF_NODISCARD int sif_bitmask_clear_all(sif_bitmask_t* mask);
 
 /**
- * @brief Count the set bits.
+ * @brief Number of set bits.
  *
- * Parallelised across words with a population count per word, so it costs a
- * pass over the storage rather than over the bits.
+ * @param mask Bit array
  *
- * @param mask Mask to count.
- * @return The number of set bits, or 0 for a NULL or empty mask.
+ * @return Count, or 0 on invalid input.
  */
 SIF_NODISCARD uint64_t sif_bitmask_count_set(const sif_bitmask_t* mask);
 
 /**
- * @brief Test one bit.
- * @param mask The mask.
- * @param ind Bit index; must be below sif_bitmask_t::n_bits.
- * @return 1 if the bit is set, 0 otherwise.
+ * @brief Value of a bit.
+ *
+ * @param mask Bit array
+ * @param ind Bit index, below n_bits
+ *
+ * @return 1 if set, 0 otherwise.
  */
 static inline uint8_t sif_bitmask_get(const sif_bitmask_t* mask, uint64_t ind) {
   SIF_ASSERT(ind < mask->n_bits);
@@ -84,9 +75,10 @@ static inline uint8_t sif_bitmask_get(const sif_bitmask_t* mask, uint64_t ind) {
 }
 
 /**
- * @brief Set one bit. Fast, and NOT thread-safe.
- * @param mask The mask.
- * @param ind Bit index; must be below sif_bitmask_t::n_bits.
+ * @brief Sets a bit. Not thread-safe.
+ *
+ * @param mask Bit array
+ * @param ind Bit index, below n_bits
  */
 static inline void sif_bitmask_set(sif_bitmask_t* mask, uint64_t ind) {
   SIF_ASSERT(ind < mask->n_bits);
@@ -94,9 +86,10 @@ static inline void sif_bitmask_set(sif_bitmask_t* mask, uint64_t ind) {
 }
 
 /**
- * @brief Clear one bit. Fast, and NOT thread-safe.
- * @param mask The mask.
- * @param ind Bit index; must be below sif_bitmask_t::n_bits.
+ * @brief Clears a bit. Not thread-safe.
+ *
+ * @param mask Bit array
+ * @param ind Bit index, below n_bits
  */
 static inline void sif_bitmask_unset(sif_bitmask_t* mask, uint64_t ind) {
   SIF_ASSERT(ind < mask->n_bits);
@@ -104,15 +97,10 @@ static inline void sif_bitmask_unset(sif_bitmask_t* mask, uint64_t ind) {
 }
 
 /**
- * @brief Set one bit. Safe to call concurrently.
+ * @brief Sets a bit atomically.
  *
- * @param mask The mask.
- * @param ind Bit index; must be below sif_bitmask_t::n_bits.
- *
- * @note The test-before-write is an atomic relaxed load, not a plain read: it
- * skips the expensive RMW when the bit is already set without introducing a
- * data race. Two threads racing to set the same bit is harmless, OR is
- * idempotent.
+ * @param mask Bit array
+ * @param ind Bit index, below n_bits
  */
 static inline void sif_bitmask_set_atomic(sif_bitmask_t* mask, uint64_t ind) {
   SIF_ASSERT(ind < mask->n_bits);
@@ -129,12 +117,10 @@ static inline void sif_bitmask_set_atomic(sif_bitmask_t* mask, uint64_t ind) {
 }
 
 /**
- * @brief Clear one bit. Safe to call concurrently.
+ * @brief Clears a bit atomically.
  *
- * @param mask The mask.
- * @param ind Bit index; must be below sif_bitmask_t::n_bits.
- *
- * @note Same relaxed test-before-write as sif_bitmask_set_atomic().
+ * @param mask Bit array
+ * @param ind Bit index, below n_bits
  */
 static inline void sif_bitmask_unset_atomic(sif_bitmask_t* mask, uint64_t ind) {
   SIF_ASSERT(ind < mask->n_bits);

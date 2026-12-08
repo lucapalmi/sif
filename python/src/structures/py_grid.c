@@ -131,10 +131,8 @@ static PyObject* sifGrid_get_interlaced(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifGrid_getset[] = {
   {"assignment", sifGrid_get_assignment, NULL,
-    "The scheme the grid was assigned with -- 'ngp', 'cic', 'tsc' or 'pcs' --\n"
-    "or None if nothing has been deposited, or the grid was read from a file\n"
-    "that does not record it. The finders and pysif.measure undo this\n"
-    "scheme's window (CIC's when it is None).",
+    "The assignment scheme ('ngp', 'cic', 'tsc' or 'pcs'), or None\n"
+    "if unknown.",
     NULL},
   {"interlaced", sifGrid_get_interlaced, NULL,
     "Whether the grid was assigned with interlace=True.", NULL},
@@ -203,71 +201,29 @@ static PyMethodDef sifGrid_methods[] = {
   {"assign_cic", (PyCFunction)sifGrid_assign_cic, METH_VARARGS | METH_KEYWORDS,
     "assign_cic($self, field)\n"
     "--\n\n"
-    "Deposit a particle field onto the grid by Cloud-In-Cell assignment.\n\n"
-    "Each particle contributes to the eight cells around it. Weights are\n"
-    "used when the field carries them, otherwise every particle counts as\n"
-    "one. Afterwards the cells hold a density, not a density contrast.\n\n"
-    "Every coordinate must lie in [0, box_length); use Field.wrap() first\n"
-    "if a periodic snapshot has drifted onto the boundary, or\n"
-    "Field.translate() to move a survey into its box.\n\n"
+    "Deposit a particle field onto the grid with cloud-in-cell assignment.\n\n"
     "Args:\n"
-    "    field: The particle field to deposit.\n\n"
-    "Raises:\n"
-    "    ValueError: If a particle lies outside the box, or the field holds\n"
-    "        none. The grid is left as it was.\n"
-    "    MemoryError: If the deposit could not allocate its scratch."},
+    "    field: Particle field; coordinates in [0, box_length)."},
   {"assign", (PyCFunction)sifGrid_assign, METH_VARARGS | METH_KEYWORDS,
     "assign($self, field, scheme='cic', *, interlace=False)\n"
     "--\n\n"
     "Deposit a particle field onto the grid with a mass-assignment scheme.\n\n"
-    "The schemes spread each particle over 1, 2, 3 or 4 cells per axis:\n"
-    "nearest grid point, cloud-in-cell, triangular-shaped cloud and\n"
-    "piecewise cubic spline. A higher order folds less power from above the\n"
-    "grid's Nyquist frequency back onto the resolved modes, at the cost of a\n"
-    "deposit that touches more cells (27 for TSC, 64 for PCS, against 8).\n\n"
-    "interlace=True deposits the field a second time shifted by half a cell\n"
-    "along each axis and averages the two in Fourier space, which cancels\n"
-    "the leading aliasing images outright. It costs a second deposit and a\n"
-    "forward and backward FFT.\n\n"
-    "assign(field) is assign_cic(field). The grid records the scheme, and\n"
-    "the finders and pysif.measure undo that scheme's window.\n\n"
     "Args:\n"
-    "    field: The particle field to deposit.\n"
+    "    field: Particle field; coordinates in [0, box_length).\n"
     "    scheme: 'ngp', 'cic', 'tsc' or 'pcs'.\n"
-    "    interlace: Average with the half-cell-shifted deposit.\n\n"
-    "Raises:\n"
-    "    ValueError: On an unknown scheme, a grid of fewer than 4 cells per\n"
-    "        side, a particle outside the box, or a field that holds none.\n"
-    "        The grid is left as it was.\n"
-    "    MemoryError: If the deposit could not allocate its scratch."},
+    "    interlace: Average with a deposit shifted by half a cell."},
   {"assign_cic_tessellation", (PyCFunction)sifGrid_assign_cic_tessellation,
     METH_VARARGS | METH_KEYWORDS,
     "assign_cic_tessellation($self, tessellation)\n"
     "--\n\n"
-    "Deposit a Tessellation onto the grid by Cloud-In-Cell assignment.\n\n"
-    "The tessellation's density rather than the tracers': every sample\n"
-    "carries a share of its owner's weight and lands where the owner's cell\n"
-    "actually reaches, so a region with few tracers is filled by whatever\n"
-    "large cells cover it instead of being left empty. Depositing sparse\n"
-    "tracers directly leaves most cells holding nothing and the rest holding\n"
-    "shot noise, and no smoothing afterwards puts back a field that was\n"
-    "never sampled.\n\n"
-    "The result is a density on the same scale and with the same mean as\n"
-    "assign_cic() of the tracers, so to_density_contrast() and everything\n"
-    "downstream treat it identically.\n\n"
-    "Costs the sampling rate times what depositing the tracers would.\n\n"
+    "Deposit a Tessellation's samples onto the grid with cloud-in-cell\n"
+    "assignment.\n\n"
     "Args:\n"
-    "    tessellation: The Tessellation to deposit. Its samples must still\n"
-    "        be present -- not one whose mesh(consume=True) has taken them."},
+    "    tessellation: Tessellation whose samples have not been consumed."},
   {"to_density_contrast", (PyCFunction)sifGrid_to_density_contrast, METH_NOARGS,
     "to_density_contrast($self)\n"
     "--\n\n"
-    "Convert the cells in place from a density to a density contrast.\n\n"
-    "Replaces each cell with delta = rho / rho_mean - 1, so the field\n"
-    "averages to zero and is bounded below by -1. This is the form the\n"
-    "finders and pysif.measure expect.\n\n"
-    "Calling it twice is refused: the second pass would renormalise by a\n"
-    "mean that is now zero."},
+    "Convert the cells from density to density contrast, in place."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -278,15 +234,13 @@ PyTypeObject sifGridType = {
   .tp_itemsize = 0,
   .tp_dealloc = sifGrid_dealloc,
   .tp_flags = Py_TPFLAGS_DEFAULT,
-  .tp_doc = "Grid(n_cells, box_length)\n"
-            "--\n\n"
-            "A cubic grid of n_cells**3 cells over a periodic box.\n\n"
-            "Deposit a field onto it with assign_cic(), then convert it with\n"
-            "to_density_contrast() before handing it to a finder or to\n"
-            "pysif.measure.\n\n"
-            "Args:\n"
-            "    n_cells: Cells per side.\n"
-            "    box_length: Physical side length of the box.",
+  .tp_doc =
+    "Grid(n_cells, box_length)\n"
+    "--\n\n"
+    "A cubic grid of n_cells**3 cells over a periodic box.\n\n"
+    "Args:\n"
+    "    n_cells: Cells per side.\n"
+    "    box_length: Side length of the box.",
   .tp_methods = sifGrid_methods,
   .tp_getset = sifGrid_getset,
   .tp_init = sifGrid_init,

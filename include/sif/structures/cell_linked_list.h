@@ -6,26 +6,8 @@
 
 /**
  * @file cell_linked_list.h
- * @brief Spatial bin built from intrusive linked lists, one per cell.
- *
- * Where the chain mesh sorts a fixed set of particles into contiguous runs,
- * this holds items that arrive one at a time and whose count is not known in
- * advance -- voids as a finder accepts them, for instance. Insertion is O(1)
- * and never moves an existing entry, at the cost of a cell's members being
- * scattered through memory rather than contiguous.
- *
- * The lists are intrusive and array-based: #head gives the first item of a
- * cell and #next chains to the following one, both indexing the same item
- * space, so there are two allocations for the whole structure and no per-item
- * node.
- *
- * Walking one cell:
- *
- * @code
- * for (int32_t i = cll->head[cell]; i >= 0; i = cll->next[i]) {
- *   ...
- * }
- * @endcode
+ * @brief Cell linked list: items binned into cubic cells, inserted one at a
+ * time.
  */
 
 #ifndef SIF_STRUCTURES_CELL_LINKED_LIST_H
@@ -35,114 +17,88 @@
 #include <stdint.h>
 
 /**
- * @brief An array-based spatial linked list for fast neighbourhood lookups.
- *
- * @note Item indices are stored as int32_t, so the capacity is capped at
- * INT32_MAX entries. The sign is what makes the empty marker possible.
+ * @brief Cell linked list. Walk cell c with
+ * `for (int32_t i = head[c]; i >= 0; i = next[i])`.
  */
 typedef struct {
   /** Cells per side. */
   uint32_t n_cells;
-  /** n_cells^3. */
+  /** Total number of cells. */
   uint64_t total_cells;
-  /** Physical side length of the box. */
+  /** Box side length. */
   sif_real box_length;
-  /** n_cells / box_length, kept to avoid a divide in the hot path. */
+  /** n_cells / box_length. */
   sif_real inv_cell_length;
 
-  /** First item of each cell, or -1 where the cell is empty. */
+  /** First item of each cell; -1 if empty. */
   int32_t* head;
-  /** Next item in the same cell, or -1 at the end of the chain. Indexed by
-   * item, not by cell.
-   */
+  /** Next item of the same cell, by item; -1 at the end. */
   int32_t* next;
-  /** Items #next has room for. */
+  /** Item capacity. */
   uint64_t capacity;
 
-  /** SIF_PBC_PERIODIC wraps out-of-box coordinates, SIF_PBC_OPEN clamps them
-   * to the boundary cell.
-   */
+  /** Non-zero if periodic. */
   uint8_t periodic;
 } sif_cell_linked_list_t;
 
 /**
- * @brief Allocate an empty cell linked list.
+ * @brief Allocates an empty cell linked list.
  *
- * @param n_cells Dimension of the coarse grid.
- * @param box_length Physical size of the simulation box.
- * @param initial_capacity Starting size for the item array, clamped up to 1.
- * @param opt Options. Honours SIF_PBC_PERIODIC (default) / SIF_PBC_OPEN, which
- * must match the convention used by whoever queries the list.
- * @return The list, owned by the caller and released with
- * sif_cell_linked_list_free(). NULL on invalid geometry, a capacity above
- * INT32_MAX, or allocation failure.
+ * @param n_cells Cells per side, positive
+ * @param box_length Box side length, positive
+ * @param initial_capacity Item capacity, 1 to INT32_MAX
+ * @param opt SIF_PBC_PERIODIC (default) or SIF_PBC_OPEN
+ *
+ * @return List, released with sif_cell_linked_list_free, or NULL on invalid
+ * input or failure.
  */
 SIF_NODISCARD sif_cell_linked_list_t* sif_cell_linked_list_alloc(
   uint32_t n_cells, sif_real box_length, uint64_t initial_capacity,
   sif_option opt);
 
 /**
- * @brief Release a cell linked list.
- * @param cll List to free. NULL is accepted and ignored.
+ * @brief Releases a cell linked list. Accepts NULL.
  */
 void sif_cell_linked_list_free(sif_cell_linked_list_t* cll);
 
 /**
- * @brief Grow the item array so it can hold at least @p required_capacity.
+ * @brief Grows the item capacity.
  *
- * Only #next is sized by the item count; the cell heads depend on the geometry
- * and never move. Existing chains are preserved, since they are indices rather
- * than pointers.
+ * @param cll List
+ * @param required_capacity Minimum capacity, at most INT32_MAX
  *
- * @param cll The list.
- * @param required_capacity New minimum capacity.
- * @return SIF_OK on success, including when no growth was needed.
- * SIF_ERR_ALLOC if the larger buffer could not be allocated, in which case the
- * list keeps its current capacity and later inserts past it are rejected.
- * SIF_ERR_INVALID on a NULL list, SIF_ERR_RANGE if the request exceeds
- * INT32_MAX.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE above
+ * INT32_MAX, SIF_ERR_ALLOC on a failed allocation.
  */
 int sif_cell_linked_list_ensure_capacity(
   sif_cell_linked_list_t* cll, uint64_t required_capacity);
 
 /**
- * @brief Insert an item into the cell containing a point.
+ * @brief Inserts an item in the cell of a point. Not thread-safe.
  *
- * The item is pushed onto the front of its cell's chain, so a walk of that cell
- * yields its members in reverse insertion order. Anything whose result depends
- * on the order in which a cell is visited has to sort, or be written not to
- * care.
+ * @param cll List
+ * @param item_idx Item index, below the capacity
+ * @param cx Point, x
+ * @param cy Point, y
+ * @param cz Point, z
  *
- * Coordinates outside the box are wrapped or clamped according to the boundary
- * convention the list was built with, rather than rejected.
- *
- * @param cll The list.
- * @param item_idx Identifier of the item, which must be below the current
- * capacity. This is the caller's own index; the list only stores it.
- * @param cx Point, x axis.
- * @param cy Point, y axis.
- * @param cz Point, z axis.
- * @return SIF_OK on success. SIF_ERR_RANGE if @p item_idx is past the current
- * capacity, in which case nothing is written. SIF_ERR_INVALID on a NULL list.
- *
- * @warning Not thread-safe: two inserts touching the same cell race on its
- * head.
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE for an
+ * index past the capacity.
  */
 int sif_cell_linked_list_insert(sif_cell_linked_list_t* cll, uint64_t item_idx,
   sif_real cx, sif_real cy, sif_real cz);
 
 /**
- * @brief Remove an item from the cell containing a point.
+ * @brief Removes an item from the cell of a point. Not thread-safe.
  *
- * @param cll The list.
- * @param item_idx The item, as it was inserted.
- * @param cx Point it was inserted at, x axis.
- * @param cy Point it was inserted at, y axis.
- * @param cz Point it was inserted at, z axis.
- * @return SIF_OK, SIF_ERR_INVALID on a NULL list, or SIF_ERR_RANGE if the item
- * is not in that cell's chain.
+ * @param cll List
+ * @param item_idx Item index, below the capacity
+ * @param cx Point it was inserted at, x
+ * @param cy Point, y
+ * @param cz Point, z
  *
- * @warning Not thread-safe, as sif_cell_linked_list_insert().
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if the item
+ * is not in that cell.
  */
 int sif_cell_linked_list_remove(sif_cell_linked_list_t* cll, uint64_t item_idx,
   sif_real cx, sif_real cy, sif_real cz);

@@ -114,21 +114,21 @@ static PyObject* sifTessellation_get_consumed(
 
 static PyGetSetDef sifTessellation_getset[] = {
   {"n_tracers", sifTessellation_get_n_tracers, NULL,
-    "Tracers of the mesh this was built from", NULL},
-  {"n_samples", sifTessellation_get_n_samples, NULL, "Samples thrown", NULL},
+    "Number of tracers.", NULL},
+  {"n_samples", sifTessellation_get_n_samples, NULL,
+    "Number of samples.", NULL},
   {"n_empty", sifTessellation_get_n_empty, NULL,
-    "Tracers no sample landed in. Non-zero means samples_per_tracer is too "
-    "low: those cells read back with zero volume and their weight is missing "
-    "from the samples.",
+    "Number of tracers that received no sample.",
     NULL},
-  {"box_length", sifTessellation_get_box_length, NULL, "Box length", NULL},
+  {"box_length", sifTessellation_get_box_length, NULL,
+    "Box length.", NULL},
   {"sample_volume", sifTessellation_get_sample_volume, NULL,
-    "Volume one sample stands for", NULL},
+    "Volume of one sample.", NULL},
   {"volumes", sifTessellation_get_volumes, NULL,
-    "Cell volume per tracer, in the mesh's order rather than the field's",
+    "Cell volume per tracer, in mesh order.",
     NULL},
   {"consumed", sifTessellation_get_consumed, NULL,
-    "True once mesh(consume=True) has taken the samples", NULL},
+    "True once mesh(consume=True) has taken the samples.", NULL},
   {NULL}};
 
 /* --- Methods --- */
@@ -178,23 +178,13 @@ static PyMethodDef sifTessellation_methods[] = {
   {"mesh", (PyCFunction)sifTessellation_mesh, METH_VARARGS | METH_KEYWORDS,
     "mesh($self, n_cells, drop_indices=True, consume=False)\n"
     "--\n\n"
-    "Bin the samples into a ChainMesh, ready to measure.\n\n"
-    "What turns a tessellation into a profile: hand the result to\n"
-    "measure.profiles() and the densities come out volume-weighted, since\n"
-    "a sample stands for a piece of space rather than for a tracer.\n\n"
+    "Bin the samples into a ChainMesh.\n\n"
     "Args:\n"
-    "    n_cells: Cells per side. Size it from n_samples, not from the\n"
-    "        tracer count -- it is the samples being binned. See\n"
-    "        measure.profiles_suggest_mesh_cells().\n"
-    "    drop_indices: Release the index map; nothing downstream of here\n"
-    "        needs to name a sample.\n"
-    "    consume: Move the samples into the mesh instead of copying them.\n"
-    "        The sample set is the largest thing in the process by a factor\n"
-    "        of the sampling rate, so copying it means holding two. The\n"
-    "        volumes are unaffected, but the samples cannot be handed out\n"
-    "        again; consumed reads back as True.\n\n"
+    "    n_cells: Cells per side.\n"
+    "    drop_indices: Release the index map.\n"
+    "    consume: Move the samples into the mesh instead of copying them.\n\n"
     "Returns:\n"
-    "    ChainMesh: The samples, binned."},
+    "    ChainMesh: The binned samples."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */
@@ -208,33 +198,12 @@ PyTypeObject sifTessellationType = {
   .tp_doc =
     "Tessellation(mesh, samples_per_tracer=32, seed=0, use_pbc=True)\n"
     "--\n\n"
-    "Voronoi cell volumes, measured by sampling rather than constructed.\n\n"
-    "Every point of space belongs to the tracer nearest it, so throwing\n"
-    "uniform random points into the box and asking each one which tracer\n"
-    "owns it measures the Voronoi partition directly: the fraction of the\n"
-    "samples a tracer catches is the fraction of the box its cell occupies.\n"
-    "No cell is ever built, the estimate is unbiased, and the total is\n"
-    "conserved exactly since every sample lands in one cell.\n\n"
-    "This buys two things. volumes is a density per tracer that adapts to\n"
-    "the local sampling instead of to a fixed grid, which is what a sparse\n"
-    "field wants. mesh() is the more useful one: each sample carries a\n"
-    "share of its owner's weight, so binning the samples inside a sphere\n"
-    "counts the fraction of every cell the sphere covers -- the geometric\n"
-    "intersection that building the cells would otherwise be needed for.\n\n"
-    "For fields too sparse to profile by counting tracers. The sample set\n"
-    "is samples_per_tracer times the field, in memory and in the cost of\n"
-    "everything measured from it, and a field dense enough to count has\n"
-    "nothing to gain here.\n\n"
+    "Voronoi cell volumes of a tracer set, estimated by random sampling.\n\n"
     "Args:\n"
-    "    mesh: ChainMesh of the tracers. Weights and velocities ride along\n"
-    "        into the samples if it carries them. drop_indices=True is\n"
-    "        fine; nothing here names a tracer in field order.\n"
-    "    samples_per_tracer: Samples thrown per tracer, which sets both the\n"
-    "        accuracy and the size of the result. A cell's volume is\n"
-    "        measured to about 1/sqrt(this).\n"
-    "    seed: Any integer. The samples do not depend on the thread count.\n"
-    "    use_pbc: Whether a sample near a face may be owned by a tracer\n"
-    "        across it.",
+    "    mesh: ChainMesh of the tracers.\n"
+    "    samples_per_tracer: Random samples per tracer.\n"
+    "    seed: Random seed.\n"
+    "    use_pbc: Whether the box is periodic.",
   .tp_new = PyType_GenericNew,
   .tp_init = sifTessellation_init,
   .tp_getset = sifTessellation_getset,

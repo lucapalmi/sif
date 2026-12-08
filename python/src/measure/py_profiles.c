@@ -152,28 +152,27 @@ static PyObject* sifProfiles_get_velocity(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifProfiles_getset[] = {
   {"has_density", sifProfiles_get_has_density, NULL,
-    "True if density profile exists", NULL},
+    "True if density profiles were computed", NULL},
   {"has_velocity", sifProfiles_get_has_velocity, NULL,
-    "True if velocity profile exists", NULL},
+    "True if velocity profiles were computed", NULL},
   {"n_voids", sifProfiles_get_n_voids, NULL, "Number of voids", NULL},
   {"n_bins", sifProfiles_get_n_bins, NULL, "Number of radial bins", NULL},
-  {"ext", sifProfiles_get_ext, NULL, "Maximum scaling radius boundary", NULL},
+  {"ext", sifProfiles_get_ext, NULL,
+    "Outer edge, in units of the void radius", NULL},
   {"differential", sifProfiles_get_differential, NULL,
-    "True when a density bin holds its own shell, False when it holds "
-    "everything enclosed. None if there are no densities.",
+    "True for shell contrasts, False for enclosed contrasts; None\n"
+    "without densities",
     NULL},
-  {"r_edges", sifProfiles_get_r_edges, NULL, "1D array of bin edges", NULL},
+  {"r_edges", sifProfiles_get_r_edges, NULL,
+    "Bin edges, in units of the void radius", NULL},
   {"r_bins", sifProfiles_get_r_bins, NULL,
-    "Radius each density bin's value belongs at, in units of the void "
-    "radius: the outer edge for a cumulative profile, the midpoint for a "
-    "differential one. Plot against this, not against bin centres -- for a "
-    "cumulative profile those differ by half a bin, enough to move a feature "
-    "at r = R_v off that mark. None if there are no densities.",
+    "Radius of each density bin, in units of the void radius: outer\n"
+    "edge if cumulative, centre if differential; None without densities",
     NULL},
-  {"density", sifProfiles_get_density, NULL, "2D array of density profiles",
-    NULL},
+  {"density", sifProfiles_get_density, NULL,
+    "Density profiles, (n_voids, n_bins)", NULL},
   {"velocity", sifProfiles_get_velocity, NULL,
-    "2D array of radial velocity profiles", NULL},
+    "Radial velocity profiles, (n_voids, n_bins)", NULL},
   {NULL}};
 
 PyTypeObject sifProfilesType = {
@@ -185,11 +184,8 @@ PyTypeObject sifProfilesType = {
   .tp_doc =
     "Profiles()\n"
     "--\n\n"
-    "Stacked radial profiles of voids: density and radial velocity.\n\n"
-    "Returned by pysif.measure.profiles(). One row per void, binned in\n"
-    "radius scaled by that void's own radius, so profiles of\n"
-    "different-sized voids stack directly.\n\n"
-    "Not constructed directly.",
+    "Stacked radial profiles of voids, one row per void. Returned by\n"
+    "pysif.measure.profiles(); not constructed directly.",
   .tp_getset = sifProfiles_getset,
   .tp_init = sifProfiles_init,
   .tp_new = PyType_GenericNew,

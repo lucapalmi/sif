@@ -185,9 +185,11 @@ static PyMethodDef sifDeltaMoments_methods[] = {
   {"moment", sifDeltaMoments_moment, METH_VARARGS,
     "moment($self, order, /)\n"
     "--\n\n"
-    "sigma_order across radii, as a read-only view into the moment set.\n"
-    "Equivalent to sigma[order], but rejects an order that was not computed "
-    "rather than indexing past the end."},
+    "sigma_order across radii, a read-only view.\n\n"
+    "Args:\n"
+    "    order: Moment order, at most the highest computed.\n\n"
+    "Returns:\n"
+    "    ndarray: sigma_order at each radius."},
   {NULL}};
 
 static PyGetSetDef sifDeltaMoments_getset[] = {
@@ -199,19 +201,18 @@ static PyGetSetDef sifDeltaMoments_getset[] = {
   {"radii", sifDeltaMoments_get_radii, NULL, "1D array of smoothing radii",
     NULL},
   {"sigma", sifDeltaMoments_get_sigma, NULL,
-    "(n_moments, n_radii) array; sigma[j] is sigma_j across radii", NULL},
+    "(n_moments, n_radii) array; sigma[j] is sigma_j across radii.", NULL},
   {"high_k_fraction", sifDeltaMoments_get_high_k_fraction, NULL,
-    "(n_moments, n_radii) fraction of each sum from the top half of the "
-    "available k range; a large value means that moment is resolution- or "
-    "truncation-limited",
+    "(n_moments, n_radii) fraction of each moment from the top half\n"
+    "of the k range.",
     NULL},
   {"offsets", sifDeltaMoments_get_offsets, NULL,
-    "n_moments + 1 offsets into the flat C arrays, one block per order", NULL},
+    "n_moments + 1 offsets into the flat C arrays.", NULL},
   {"gamma", sifDeltaMoments_get_gamma, NULL,
-    "BBKS spectral parameter sigma_1^2 / (sigma_0 sigma_2); needs order >= 2",
+    "Spectral parameter sigma_1^2 / (sigma_0 sigma_2); order >= 2.",
     NULL},
   {"r_star", sifDeltaMoments_get_r_star, NULL,
-    "BBKS coherence scale sqrt(3) sigma_1 / sigma_2; needs order >= 2", NULL},
+    "Coherence scale sqrt(3) sigma_1 / sigma_2; order >= 2.", NULL},
   {NULL}};
 
 PyTypeObject sifDeltaMomentsType = {
@@ -223,15 +224,7 @@ PyTypeObject sifDeltaMomentsType = {
   .tp_doc =
     "DeltaMoments()\n"
     "--\n\n"
-    "Spectral moments sigma_0..sigma_order at several smoothing\n"
-    "radii.\n\n"
-    "Returned by pysif.measure.delta_moments_grid() (measured from a\n"
-    "field) or pysif.model.delta_moments_pk() (integrated from a model\n"
-    "spectrum). The orders are held together because they are only\n"
-    "meaningful together: sigma_0 and sigma_2 describe the same field\n"
-    "only if they came from the same radii and the same window.\n\n"
-    "Ask the producer for order 0 if only sigma_0 is wanted.\n\n"
-    "Not constructed directly.",
+    "Spectral moments sigma_0..sigma_order at several smoothing radii.",
   .tp_methods = sifDeltaMoments_methods,
   .tp_getset = sifDeltaMoments_getset,
   .tp_init = sifDeltaMoments_init,

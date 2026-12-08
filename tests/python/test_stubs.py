@@ -51,8 +51,8 @@ def edit(path, old, new):
     ("__init__.pyi", "def translate(self, offset: _Vec3) -> None:\n        \"\"\"Shift every void",
      "def translate(self, *, offset: _Vec3) -> None:\n        \"\"\"Shift every void",
      "parameter offset: kind"),
-    ("io.pyi", "    \"\"\"Read an .xgrid binary into a Grid.",
-     "    \"\"\"Read an .xgrid file into a Grid.",
+    ("io.pyi", "    \"\"\"Reads an .xgrid file.",
+     "    \"\"\"Reads an .xgrid binary.",
      "docstring differs from the compiled one"),
     ("finders.pyi", "def read_checkpoint(", "def _read_checkpoint(",
      "pysif.finders.read_checkpoint: missing from the stub"),
@@ -69,9 +69,9 @@ def test_check_notices(copy, filename, old, new, expected):
 
 
 def test_fix_rewrites_docstrings(copy):
-    edit(copy / "io.pyi", "    \"\"\"Read an .xgrid binary into a Grid.",
+    edit(copy / "io.pyi", "    \"\"\"Reads an .xgrid file.",
          "    \"\"\"Something else entirely.\n\n    Over two paragraphs.")
-    edit(copy / "__init__.pyi", "        \"\"\"Count the number of set bits.\"\"\"",
+    edit(copy / "__init__.pyi", "        \"\"\"Number of set bits.\"\"\"",
          "        \"\"\"Stale.\"\"\"")
     assert stubs.check(copy)
     assert {p.name for p in stubs.fix(copy)} == {"io.pyi", "__init__.pyi"}

@@ -122,14 +122,14 @@ static PyObject* sifWalk_get_window(PyObject* self_obj, void* closure) {
 static PyGetSetDef sifWalk_getset[] = {
   {"n_radii", sifWalk_get_n_radii, NULL, "Number of lattice radii", NULL},
   {"radii", sifWalk_get_radii, NULL,
-    "The kernel's radius lattice, ascending, in Mpc/h", NULL},
+    "Radius lattice, ascending, in Mpc/h", NULL},
   {"sigma", sifWalk_get_sigma, NULL,
-    "sigma(R) at each lattice radius; the one to build the barrier from", NULL},
+    "sigma(R) at each lattice radius", NULL},
   {"deriv_variance", sifWalk_get_deriv_variance, NULL,
     "<(d delta / dS)^2>, S = sigma^2, at each lattice radius (float64)", NULL},
-  {"k", sifWalk_get_k, NULL, "The kernel's nodes", NULL},
+  {"k", sifWalk_get_k, NULL, "Wavenumber nodes", NULL},
   {"pk", sifWalk_get_pk, NULL,
-    "The spectrum the walk was built from, at the nodes", NULL},
+    "Power spectrum at the kernel's nodes", NULL},
   {"window", sifWalk_get_window, NULL, "'top_hat' or 'gaussian'", NULL},
   {NULL}};
 
@@ -141,14 +141,9 @@ PyTypeObject sifWalkType = {
   .tp_flags = Py_TPFLAGS_DEFAULT,
   .tp_doc = "Walk()\n"
             "--\n\n"
-            "sigma(R) and the derivative variance on a variance kernel's\n"
-            "radius lattice, for one power spectrum: what\n"
-            "ep_multiplicity_function_emu takes.\n\n"
-            "Returned by calling a VarianceKernel on a P(k). Build the\n"
-            "barrier from walk.sigma, so the barrier and the walk share one\n"
-            "variance. The arrays are read-only views that keep the walk\n"
-            "alive.\n\n"
-            "Not constructed directly.",
+            "Variance of the smoothed field and of its slope on a\n"
+            "VarianceKernel's lattice, for one power spectrum. Returned by\n"
+            "kernel(pk); not constructed directly.",
   .tp_getset = sifWalk_getset,
   .tp_init = sifWalk_init,
   .tp_new = PyType_GenericNew,
@@ -302,10 +297,10 @@ static PyObject* sifVarianceKernel_get_window(
 
 static PyGetSetDef sifVarianceKernel_getset[] = {
   {"k", sifVarianceKernel_get_k, NULL,
-    "The nodes, ascending: where the P(k) passed to the kernel is sampled",
+    "Wavenumber nodes, ascending",
     NULL},
   {"radii", sifVarianceKernel_get_radii, NULL,
-    "The radius lattice, r_min e^(j dln_r), ascending, in Mpc/h", NULL},
+    "Radius lattice, ascending, in Mpc/h", NULL},
   {"dln_r", sifVarianceKernel_get_dln_r, NULL, "Lattice spacing in ln R", NULL},
   {"window", sifVarianceKernel_get_window, NULL, "'top_hat' or 'gaussian'",
     NULL},
@@ -322,30 +317,15 @@ PyTypeObject sifVarianceKernelType = {
     "VarianceKernel(k=None, r_min=0.5, r_max=400.0, dln_r=0.02, "
     "window='top_hat')\n"
     "--\n\n"
-    "sigma(R) and the derivative variance as a precomputed linear map from\n"
-    "P(k): built once, then kernel(pk) gives a Walk in tens of\n"
-    "microseconds.\n\n"
-    "sigma^2, dS/dR and <(d delta / dR)^2> are each linear in P(k), and\n"
-    "every transcendental sits in the window terms, which do not depend on\n"
-    "the spectrum. The kernel integrates those once, resolving the\n"
-    "window's oscillation at every radius, so it is also more accurate\n"
-    "than delta_covariance_pk on a table: 3e-6 in the derivative variance\n"
-    "of a CDM spectrum at the default 600 nodes, against 1.5e-4 for an\n"
-    "8000-point table at R = 150.\n\n"
+    "Variance of the smoothed field and of its slope, as a linear map from\n"
+    "P(k). kernel(pk) returns a Walk.\n\n"
     "Args:\n"
-    "    k: The nodes P(k) will be given at, ascending, at least 4; the\n"
-    "        integrals stop at the first and last. A Boltzmann code's or a\n"
-    "        P(k) emulator's own array can be passed as it is. None, the\n"
-    "        default, is 600 log-spaced from 1e-4 to 100 h/Mpc.\n"
-    "    r_min, r_max: The radius lattice, in Mpc/h. It must reach out to\n"
-    "        where the barrier is ~3.5 sigma, and in to the smallest radius\n"
-    "        the multiplicity is wanted at.\n"
-    "    dln_r: Lattice spacing in ln R; 0.02 holds the emulated\n"
-    "        multiplicity within 2e-4 of a lattice twice as fine.\n"
-    "    window: 'top_hat' (default) or 'gaussian'.\n\n"
-    "Raises:\n"
-    "    ValueError: For nodes that are not positive and increasing, or a\n"
-    "        lattice of fewer than 4 radii.",
+    "    k: Wavenumber nodes, positive, ascending, at least 4; None for 600\n"
+    "        log-spaced from 1e-4 to 100 h/Mpc.\n"
+    "    r_min: Smallest lattice radius, in Mpc/h.\n"
+    "    r_max: Largest lattice radius, in Mpc/h.\n"
+    "    dln_r: Lattice spacing in ln R.\n"
+    "    window: 'top_hat' (default) or 'gaussian'.",
   .tp_getset = sifVarianceKernel_getset,
   .tp_init = sifVarianceKernel_init,
   .tp_new = PyType_GenericNew,
