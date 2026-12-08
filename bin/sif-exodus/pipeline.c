@@ -55,28 +55,6 @@ static double seconds_since(sif_timer_t* timer) {
   return sif_timer_elapsed_ms(timer) / 1000.0;
 }
 
-/* The SIF_FINDER_SEARCH_* flag for a factor, or SIF_ERR_INVALID in *status
- * for one the finder does not offer. */
-static sif_option search_option(double factor, int* status) {
-  static const struct {
-    double factor;
-    sif_option opt;
-  } table[] = {{1.25, SIF_FINDER_SEARCH_1_25}, {1.5, SIF_FINDER_SEARCH_1_50},
-    {1.75, SIF_FINDER_SEARCH_1_75}, {2.0, SIF_FINDER_SEARCH_2_00}};
-
-  for (size_t i = 0; i < sizeof(table) / sizeof(table[0]); i++) {
-    if (factor == table[i].factor) {
-      *status = SIF_OK;
-      return table[i].opt;
-    }
-  }
-
-  SIF_LOG_ERROR(
-    TAG, "search factor %g is not one of 1.25, 1.5, 1.75, 2.0", factor);
-  *status = SIF_ERR_INVALID;
-  return SIF_DEFAULT;
-}
-
 /* --- grid -------------------------------------------------------------- */
 
 /* Cells per mean tracer separation in the default grid. */
@@ -295,8 +273,8 @@ static sif_option grid_option(const exodus_params_t* p) {
   return p->grid.interlace ? SIF_GRID_INTERLACE : 0;
 }
 
-/* The SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_*, SIF_FINDER_EXTEND_REACH and
- * SIF_FINDER_OVERLAP_DISPLACE the finder settings ask for. */
+/* The SIF_FINDER_SEEDS_*, SIF_FINDER_REFINE_* and SIF_FINDER_OVERLAP_* the
+ * finder settings ask for. */
 static sif_option centres_option(const exodus_params_t* p) {
   static const sif_option refine[] = {SIF_FINDER_REFINE_NONE,
     SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_HILL};
@@ -305,7 +283,6 @@ static sif_option centres_option(const exodus_params_t* p) {
   return (p->finder.seeds == EXODUS_SEEDS_MINIMA ? SIF_FINDER_SEEDS_MINIMA
                                                  : SIF_FINDER_SEEDS_CELLS) |
          refine[p->finder.refine_centres] |
-         (p->finder.extend_reach ? SIF_FINDER_EXTEND_REACH : 0) |
          rules[p->finder.overlap_rule];
 }
 
@@ -356,13 +333,11 @@ static void describe_catalogue(
   static const char* const orderings[] = {"legacy", "fast"};
   s |= sif_catalogue_meta_string_set(
     cat, "ordering", orderings[p->finder.ordering]);
-  s |= sif_catalogue_meta_real_set(cat, "search_factor", p->finder.search_factor);
   s |= sif_catalogue_meta_string_set(
     cat, "seeds", p->finder.seeds == EXODUS_SEEDS_MINIMA ? "minima" : "cells");
   static const char* const refine[] = {"none", "newton", "hill"};
   s |= sif_catalogue_meta_string_set(
     cat, "refine_centres", refine[p->finder.refine_centres]);
-  s |= sif_catalogue_meta_int_set(cat, "extend_reach", p->finder.extend_reach);
   static const char* const rules[] = {"refuse", "displace", "max-volume"};
   s |= sif_catalogue_meta_string_set(
     cat, "overlap_rule", rules[p->finder.overlap_rule]);
@@ -564,10 +539,6 @@ int pipeline_box(const exodus_params_t* p) {
     return SIF_ERR_INVALID;
   }
 
-  const sif_option search = search_option(p->finder.search_factor, &status);
-  if (status != SIF_OK)
-    return status;
-
   /* Only an .xfield or a snapshot records its box; say so before reading a
    * file that does not, rather than after. */
   const bool file_has_box = p->input.kind == EXODUS_INPUT_XFIELD ||
@@ -678,7 +649,7 @@ int pipeline_box(const exodus_params_t* p) {
     .save_memory = p->save_memory};
   cat = sif_finder_exodus_raw(grid, mesh, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
-    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_order_option(p) |
+    SIF_FINDER_CONSUME_GRID | centres_option(p) | overlap_order_option(p) |
       window_option(p) | (p->checkpoint ? 0 : SIF_FINDER_NO_CHECKPOINT),
     &extras);
   sif_chain_mesh_free(mesh);
@@ -727,11 +698,11 @@ done:
  * of the box survey_box() chose, or per smallest radius if that is finer.
  */
 static int survey_geometry(const exodus_params_t* p, const sif_field_t* data,
-  const sif_field_t* randoms, const sif_real* radii, sif_option search,
-  double mps, uint32_t* n_cells, sif_real offset[3], sif_real* box) {
+  const sif_field_t* randoms, const sif_real* radii, double mps,
+  uint32_t* n_cells, sif_real offset[3], sif_real* box) {
 
   if (sif_finder_exodus_survey_box(
-        data, randoms, radii, p->finder.n_radii, search, offset, box) != SIF_OK)
+        data, randoms, radii, p->finder.n_radii, offset, box) != SIF_OK)
     return SIF_ERR_INVALID;
 
   double r_min = radii[0];
@@ -767,7 +738,7 @@ static int survey_geometry(const exodus_params_t* p, const sif_field_t* data,
  * does, and the first thing a run does, so the two cannot disagree. On
  * failure nothing is left allocated.
  */
-static int survey_prepare(const exodus_params_t* p, sif_option search,
+static int survey_prepare(const exodus_params_t* p,
   sif_field_t** data_out, sif_field_t** randoms_out, run_facts_t* rf,
   sif_real** radii_out, sif_real offset[3], sif_real* box_out) {
 
@@ -857,7 +828,7 @@ static int survey_prepare(const exodus_params_t* p, sif_option search,
   }
 
   status = survey_geometry(
-    p, data, randoms, radii, search, r.mps, &r.grid_cells, offset, &box);
+    p, data, randoms, radii, r.mps, &r.grid_cells, offset, &box);
   if (status != SIF_OK)
     goto fail;
   r.box = box;
@@ -879,7 +850,7 @@ fail:
  * search sphere, which the suggested sizes always are; a size given in the
  * configuration has to be checked. */
 static int check_survey_meshes(const exodus_params_t* p, const run_facts_t* r) {
-  const double sphere = p->finder.search_factor * (double)r->r_max;
+  const double sphere = SIF__FINDER_SEARCH_FACTOR * (double)r->r_max;
   const uint32_t min_cells = (uint32_t)ceil(r->box / sphere);
   const uint32_t given[2] = {p->mesh.n_cells, p->mesh.n_cells_random};
   const char* const which[2] = {"n_cells_data", "n_cells_random"};
@@ -944,12 +915,9 @@ int pipeline_survey_plan(const exodus_params_t* p, survey_plan_t* plan) {
   int status;
 
   memset(plan, 0, sizeof *plan);
-  const sif_option search = search_option(p->finder.search_factor, &status);
-  if (status != SIF_OK)
-    return status;
 
   sif_real offset[3], box;
-  status = survey_prepare(p, search, &data, &randoms, &r, &radii, offset, &box);
+  status = survey_prepare(p, &data, &randoms, &r, &radii, offset, &box);
   sif_field_free(data);
   sif_field_free(randoms);
   free(radii);
@@ -1018,9 +986,6 @@ int pipeline_survey(const exodus_params_t* p) {
     return SIF_ERR_INVALID;
   }
 
-  const sif_option search = search_option(p->finder.search_factor, &status);
-  if (status != SIF_OK)
-    return status;
 
   sif_timer_start(&t_total);
 
@@ -1032,7 +997,7 @@ int pipeline_survey(const exodus_params_t* p) {
 
   /* 1-2. Fields, footprint, box. */
   sif_real offset[3], box;
-  status = survey_prepare(p, search, &data, &randoms, &r, &radii, offset, &box);
+  status = survey_prepare(p, &data, &randoms, &r, &radii, offset, &box);
   if (status != SIF_OK)
     goto done;
 
@@ -1123,7 +1088,7 @@ int pipeline_survey(const exodus_params_t* p) {
   cat = sif_finder_exodus_survey_raw(data_grid, random_grid, data_mesh,
     random_mesh, offset, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
-    SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_order_option(p) |
+    SIF_FINDER_CONSUME_GRID | centres_option(p) | overlap_order_option(p) |
       window_option(p) | (p->checkpoint ? 0 : SIF_FINDER_NO_CHECKPOINT),
     &extras);
   sif_chain_mesh_free(random_mesh);

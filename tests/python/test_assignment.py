@@ -140,17 +140,14 @@ def test_refine_centres(field, mesh, mode):
 
 @pytest.mark.parametrize("seeds", ["cells", "minima"])
 @pytest.mark.parametrize("refine", ["none", "newton", "hill"])
-@pytest.mark.parametrize("extend_reach", [False, True])
 @pytest.mark.parametrize("overlap_rule", ["refuse", "displace", "max-volume"])
-def test_settings_are_independent(field, mesh, seeds, refine, extend_reach,
-                                  overlap_rule):
+def test_settings_are_independent(field, mesh, seeds, refine, overlap_rule):
     if overlap_rule == "max-volume" and seeds == "cells":
         pytest.skip("volume needs the minima")
     # Every combination runs, and keeps the overlap it was asked for.
     cat = pysif.finders.exodus_raw(contrast(field), mesh, RADII, -0.3,
                                    checkpoint=False, seeds=seeds,
                                    refine_centres=refine,
-                                   extend_reach=extend_reach,
                                    overlap_rule=overlap_rule)
     assert cat.n_voids > 0
     c, r = np.asarray(cat.centres, dtype=float), np.asarray(cat.radii, float)
@@ -176,8 +173,7 @@ def test_variant_refusals(field, mesh):
                                  refine_centres=True)
     # What a variant fixes is not taken alongside it.
     for kw in ({"seeds": "minima"}, {"refine_centres": "newton"},
-               {"extend_reach": True}, {"overlap_rule": "displace"},
-               {"overlap_fraction": 0.5},
-               {"deconvolution": "aliasing"}, {"search_factor": 2.0}):
+               {"overlap_rule": "displace"}, {"overlap_fraction": 0.5},
+               {"deconvolution": "aliasing"}):
         with pytest.raises(TypeError):
             pysif.finders.exodus(g, mesh, RADII, -0.7, **kw)

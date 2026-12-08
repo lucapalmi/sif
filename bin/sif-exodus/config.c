@@ -83,10 +83,10 @@ static const char* const MESH_KEYS[] = {"n_cells", NULL};
 static const char* const SURVEY_MESH_KEYS[] = {
   "n_cells_data", "n_cells_random", NULL};
 static const char* const FINDER_KEYS[] = {"radii", "radii_units", "threshold",
-  "variant", "exodus_params", "overlap_fraction", "search_factor", NULL};
+  "variant", "exodus_params", "overlap_fraction", NULL};
 static const char* const EXODUS_PARAMS_KEYS[] = {"overlap_fraction",
-  "overlap_radius", "ordering", "search_factor", "seeds", "refine_centres",
-  "extend_reach", "overlap_rule", "deconvolution", NULL};
+  "overlap_radius", "ordering", "seeds", "refine_centres", "overlap_rule",
+  "deconvolution", "search_factor", "extend_reach", NULL};
 static const char* const OUTPUT_KEYS[] = {"path", "format", NULL};
 static const char* const PRIOR_KEYS[] = {"path", "format", "columns", NULL};
 static const char* const RUN_KEYS[] = {"threads", "log_level", "tune_fft",
@@ -570,7 +570,6 @@ static void set_defaults(exodus_config_t* c) {
   p->survey.sky = true;
 
   p->finder.variant = SIF_EXODUS_EXCURSION_SET;
-  p->finder.search_factor = 1.5;
   p->grid.assignment = SIF_ASSIGNMENT_CIC;
   p->output.kind = EXODUS_OUTPUT_HDF5;
 
@@ -1455,7 +1454,7 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
 
   /* Keys that moved into exodus_params, still known so that an older
    * configuration is told where they went. */
-  static const char* const moved[] = {"overlap_fraction", "search_factor"};
+  static const char* const moved[] = {"overlap_fraction"};
   for (size_t k = 0; k < sizeof moved / sizeof moved[0]; k++) {
     char w[160];
     if (field(L, t, moved[k]) != LUA_TNIL)
@@ -1480,7 +1479,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
     p->finder.seeds = (options & SIF_FINDER_SEEDS_MINIMA) ? EXODUS_SEEDS_MINIMA
                                                           : EXODUS_SEEDS_CELLS;
     p->finder.refine_centres = refine_of(options);
-    p->finder.extend_reach = (options & SIF_FINDER_EXTEND_REACH) != 0;
     p->finder.overlap_rule = overlap_rule_of(options);
     p->finder.overlap_radius = (options & SIF_FINDER_LAGRANGIAN_OVERLAP)
                                  ? EXODUS_OVERLAP_LAGRANGIAN
@@ -1508,13 +1506,15 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
         report(r, "finder.exodus_params.overlap_fraction",
           "must be in [0, 1], got %g", x);
     }
-    if (get_number(r, e, path, "search_factor", &x)) {
-      if (x == 1.25 || x == 1.5 || x == 1.75 || x == 2.0)
-        p->finder.search_factor = x;
-      else
-        report(r, "finder.exodus_params.search_factor",
-          "must be 1.25, 1.5, 1.75 or 2, got %g", x);
-    }
+    if (field(L, e, "search_factor") != LUA_TNIL)
+      report(r, "finder.exodus_params.search_factor",
+        "removed: the search is 1.5 times the rung, extended past it when a "
+        "void needs it");
+    lua_pop(L, 1);
+    if (field(L, e, "extend_reach") != LUA_TNIL)
+      report(r, "finder.exodus_params.extend_reach",
+        "removed: the reach is always extended in a box");
+    lua_pop(L, 1);
     int which;
     if (field(L, e, "overlap_type") != LUA_TNIL)
       report(r, "finder.exodus_params.overlap_type",
@@ -1528,9 +1528,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
       p->finder.seeds = (exodus_seeds_t)which;
     if (get_enum(r, e, path, "refine_centres", REFINE_MODES, &which))
       p->finder.refine_centres = (exodus_refine_t)which;
-    bool flag;
-    if (get_bool(r, e, path, "extend_reach", &flag))
-      p->finder.extend_reach = flag;
     if (field(L, e, "displace") != LUA_TNIL)
       report(r, "finder.exodus_params.displace",
         "renamed: finder.exodus_params.overlap_rule = \"displace\"");
@@ -1544,10 +1541,8 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
       before.finder.overlap_fraction != p->finder.overlap_fraction ||
       before.finder.overlap_radius != p->finder.overlap_radius ||
       before.finder.ordering != p->finder.ordering ||
-      before.finder.search_factor != p->finder.search_factor ||
       before.finder.seeds != p->finder.seeds ||
       before.finder.refine_centres != p->finder.refine_centres ||
-      before.finder.extend_reach != p->finder.extend_reach ||
       before.finder.overlap_rule != p->finder.overlap_rule ||
       before.finder.deconvolution != p->finder.deconvolution;
   }
@@ -1560,9 +1555,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
            p->finder.refine_centres != EXODUS_REFINE_NONE)
     report(r, "finder.exodus_params.refine_centres",
       "is for a periodic box, for now (expected \"none\" in a survey)");
-  else if (p->mode == EXODUS_MODE_SURVEY && p->finder.extend_reach)
-    report(r, "finder.exodus_params.extend_reach",
-      "is for a periodic box, for now (expected false in a survey)");
   else if (p->mode == EXODUS_MODE_SURVEY &&
            p->finder.overlap_rule != EXODUS_RULE_REFUSE)
     report(r, "finder.exodus_params.overlap_rule",
@@ -2214,18 +2206,11 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
         OVERLAP_RADII[p->finder.overlap_radius]);
     if (p->finder.ordering != ordering_of(options))
       fprintf(out, "    ordering = \"%s\",\n", ORDERINGS[p->finder.ordering]);
-    if (p->finder.search_factor != 1.5) {
-      format_double(num, sizeof num, p->finder.search_factor);
-      fprintf(out, "    search_factor = %s,\n", num);
-    }
     if (p->finder.seeds != seeds)
       fprintf(out, "    seeds = \"%s\",\n", SEEDS[p->finder.seeds]);
     if (p->finder.refine_centres != refine)
       fprintf(out, "    refine_centres = \"%s\",\n",
         REFINE_MODES[p->finder.refine_centres]);
-    if (p->finder.extend_reach != ((options & SIF_FINDER_EXTEND_REACH) != 0))
-      fprintf(out, "    extend_reach = %s,\n",
-        p->finder.extend_reach ? "true" : "false");
     if (p->finder.overlap_rule != overlap_rule_of(options))
       fprintf(
         out, "    overlap_rule = \"%s\",\n", OVERLAP_RULES[p->finder.overlap_rule]);
@@ -2999,6 +2984,11 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
   }
   if (f)
     fclose(f);
+  /* What version 5 no longer runs: another search factor, or a box run that
+   * refused a crossing past the reach. */
+  const bool old_factor = read && h.version < 5 && (h.options & (3u << 12));
+  const bool old_reach =
+    read && h.version < 5 && !h.is_survey && !(h.options & (1u << 21));
   if (read)
     sif__finder_checkpoint_upgrade(&h);
 
@@ -3022,7 +3012,6 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
     memcpy(ladder, p->finder.radii, n * sizeof(sif_real));
     qsort(ladder, n, sizeof(sif_real), descending);
   }
-  const double factor = (double)sif__finder_search_factor(h.options);
   const exodus_seeds_t saved_seeds = (h.options & SIF_FINDER_SEEDS_MINIMA)
                                        ? EXODUS_SEEDS_MINIMA
                                        : EXODUS_SEEDS_CELLS;
@@ -3030,6 +3019,10 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
   if ((h.is_survey != 0) != (p->mode == EXODUS_MODE_SURVEY))
     snprintf(
       why, sizeof why, "saved from a %s run", h.is_survey ? "survey" : "box");
+  else if (old_factor)
+    snprintf(why, sizeof why, "a search factor other than 1.5");
+  else if (old_reach)
+    snprintf(why, sizeof why, "a fixed reach");
   else if (h.n_radii != n)
     snprintf(
       why, sizeof why, "a ladder of %u radii (this one has %u)", h.n_radii, n);
@@ -3039,9 +3032,6 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
   else if (h.overlap_fraction != (double)(sif_real)p->finder.overlap_fraction)
     snprintf(why, sizeof why, "overlap fraction %.7g (this run's: %.7g)",
       h.overlap_fraction, p->finder.overlap_fraction);
-  else if (factor != p->finder.search_factor)
-    snprintf(why, sizeof why, "search factor %g (this run's: %g)", factor,
-      p->finder.search_factor);
   else if (saved_seeds != p->finder.seeds)
     snprintf(why, sizeof why, "seeds %s (this run's: %s)", SEEDS[saved_seeds],
       SEEDS[p->finder.seeds]);
@@ -3051,11 +3041,6 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
         ? REFINE_MODES[refine_of(h.options)]
         : "unknown",
       REFINE_MODES[p->finder.refine_centres]);
-  else if (((h.options & SIF_FINDER_EXTEND_REACH) != 0) !=
-           p->finder.extend_reach)
-    snprintf(why, sizeof why, "extend_reach %s (this run's: %s)",
-      p->finder.extend_reach ? "false" : "true",
-      p->finder.extend_reach ? "true" : "false");
   else if (overlap_rule_of(h.options) != p->finder.overlap_rule)
     snprintf(why, sizeof why, "overlap rule %s (this run's: %s)",
       OVERLAP_RULES[overlap_rule_of(h.options)], OVERLAP_RULES[p->finder.overlap_rule]);

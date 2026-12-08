@@ -47,9 +47,8 @@ static int failures = 0;
     }                                                                          \
   } while (0)
 
-/* Minima, an extended reach and displacement. */
-#define MINIMA_OPTIONS                                                           \
-  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
+/* Minima and displacement. */
+#define MINIMA_OPTIONS (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define BOX    200.0f
 #define N_GRID 32
@@ -473,7 +472,7 @@ static double brute_force_radius(const sif_real* x, const sif_real* y,
  * every radius in the catalogue checked against brute_force_radius(). A
  * radius is a particle distance, so the two agree to float rounding or the
  * walk is wrong -- the bin skipping, the refinement window, the periodic
- * images. The search factors move r_search and with it the histogram.
+ * images. With one rung the reach cannot be extended past r_search.
  */
 static void run_radius_oracle(void) {
   printf("radius against brute force\n");
@@ -487,16 +486,15 @@ static void run_radius_oracle(void) {
   const struct {
     sif_real rung;
     sif_option opt;
-    double factor;
   } cases[] = {
-    {16.0f, 0, 1.5},
-    {20.0f, SIF_FINDER_SEARCH_2_00, 2.0},
-    {13.0f, SIF_FINDER_SEARCH_1_25, 1.25},
+    {16.0f, 0},
+    {20.0f, 0},
+    {13.0f, 0},
     /* Centres off the nodes: the radius reported is still exactly the
      * tracers' at the centre reported. */
-    {16.0f, MINIMA_OPTIONS, 1.5},
-    {16.0f, SIF_FINDER_REFINE_NEWTON, 1.5},
-    {16.0f, SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL, 1.5},
+    {16.0f, MINIMA_OPTIONS},
+    {16.0f, SIF_FINDER_REFINE_NEWTON},
+    {16.0f, SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL},
   };
 
   for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); c++) {
@@ -518,7 +516,8 @@ static void run_radius_oracle(void) {
 
     /* The same reach the finder computes for a first rung. */
     const double r0 = (double)cases[c].rung;
-    const double r_search = r0 + fmax((cases[c].factor - 1.0) * r0, 3.0 * CELL);
+    const double r_search =
+      r0 + fmax((SIF__FINDER_SEARCH_FACTOR - 1.0) * r0, 3.0 * CELL);
 
     for (uint64_t i = 0; cat && i < cat->n_voids; i++) {
       const double want = brute_force_radius(x, y, z, (double)cat->cx[i],
@@ -755,12 +754,6 @@ static void run_checkpoints(void) {
   cat = exodus_x(&s, radii, n_radii - 1, -0.7f, 0, path, NULL);
   CHECK(!cat && error_has("not this run: ladder"),
     "another ladder was not refused (%s)", sif_error_message());
-  sif_catalogue_free(cat);
-
-  sif_error_clear();
-  cat = exodus_x(&s, radii, n_radii, -0.7f, SIF_FINDER_SEARCH_2_00, path, NULL);
-  CHECK(!cat && error_has("not this run: search factor"),
-    "another search factor was not refused (%s)", sif_error_message());
   sif_catalogue_free(cat);
 
   sif_error_clear();
@@ -2304,7 +2297,7 @@ static void run_max_volume_rule(void) {
   sif_catalogue_free(unknown);
 
   const sif_option settings[] = {minima, SIF_FINDER_SEEDS_MINIMA,
-    minima | SIF_FINDER_EXTEND_REACH, minima | SIF_FINDER_LAGRANGIAN_OVERLAP};
+    minima | SIF_FINDER_LAGRANGIAN_OVERLAP};
   sif_catalogue_t* first = NULL;
   for (size_t k = 0; k < sizeof settings / sizeof settings[0]; k++) {
     const double scale = (settings[k] & SIF_FINDER_LAGRANGIAN_OVERLAP)

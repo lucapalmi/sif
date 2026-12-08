@@ -153,11 +153,11 @@ expect_status 0 "variant --check"
 grep -q '^  variant = "lagrangian-excursion-set",$' out.txt ||
   fail "variant: not in the resolved configuration"
 resolves_to_itself variant_resolved.lua "variant"
-sed 's/variant = "excursion-set",/variant = "lagrangian-excursion-set", exodus_params = { overlap_fraction = 0.5, search_factor = 2 },/' \
+sed 's/variant = "excursion-set",/variant = "lagrangian-excursion-set", exodus_params = { overlap_fraction = 0.5, ordering = "fast" },/' \
   template.lua >params.lua
 run --check params.lua
 expect_status 0 "exodus_params --check"
-grep -q '^    overlap_fraction = 0.5,$' out.txt && grep -q '^    search_factor = 2,$' out.txt ||
+grep -q '^    overlap_fraction = 0.5,$' out.txt && grep -q '^    ordering = "fast",$' out.txt ||
   fail "exodus_params: overrides not in the resolved configuration"
 grep -q 'seeds' out.txt &&
   fail "exodus_params: settings the variant fixes written as overrides"
@@ -259,12 +259,18 @@ sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "hill" 
 run --check refine_climb.lua
 expect_status 0 "refine_centres = hill"
 
-sed 's/  variant = "excursion-set",/  exodus_params = { seeds = "minima", refine_centres = "newton", extend_reach = true, overlap_rule = "displace" },/' template.lua >params_all.lua
+sed 's/  variant = "excursion-set",/  exodus_params = { seeds = "minima", refine_centres = "newton", overlap_rule = "displace" },/' template.lua >params_all.lua
 run --check params_all.lua
 expect_status 0 "any settings together"
-grep -q '^    extend_reach = true,$' out.txt && grep -q '^    overlap_rule = "displace",$' out.txt ||
-  fail "extend_reach, overlap_rule: not in the resolved configuration"
-resolves_to_itself params_all_resolved.lua "extend_reach, overlap_rule"
+grep -q '^    refine_centres = "newton",$' out.txt && grep -q '^    overlap_rule = "displace",$' out.txt ||
+  fail "refine_centres, overlap_rule: not in the resolved configuration"
+resolves_to_itself params_all_resolved.lua "refine_centres, overlap_rule"
+
+sed 's/  variant = "excursion-set",/  exodus_params = { search_factor = 2, extend_reach = true },/' template.lua >params_removed.lua
+run --check params_removed.lua
+expect_status 2 "removed settings"
+expect_error "finder.exodus_params.search_factor: removed:" "removed settings"
+expect_error "finder.exodus_params.extend_reach: removed:" "removed settings"
 
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_rule = "displace" },/' \
   survey_template.lua >displace_survey.lua
@@ -505,7 +511,7 @@ if [ "$FITS" -eq 1 ]; then
   run fits_out.lua
   expect_status 0 "a FITS output"
   grep -aq "VOIDS" fits_voids.fits || fail "a FITS output: no VOIDS table"
-  grep -aq "HIERARCH SEARCH_FACTOR" fits_voids.fits ||
+  grep -aq "HIERARCH OVERLAP_FRACTION" fits_voids.fits ||
     fail "a FITS output: the settings are not in the header"
   run --check fits_out.lua
   grep -q 'format = "fits"' out.txt || fail "a FITS output: not resolved as fits"
@@ -922,7 +928,7 @@ grep -q '^#grid_assignment="tsc"$' holes_tsc.txt &&
 [ "$(voids holes_tsc.txt | wc -l)" -ge 3 ] || fail "a TSC grid: too few voids"
 
 # Minima with displacement, end to end, recorded with the voids.
-sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { seeds = "minima", extend_reach = true, overlap_rule = "displace", overlap_fraction = 1 },/' \
+sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { seeds = "minima", overlap_rule = "displace", overlap_fraction = 1 },/' \
   holes.lua >holes_minima.lua
 run -D out=holes_minima.txt holes_minima.lua
 expect_status 0 "minima with displacement"

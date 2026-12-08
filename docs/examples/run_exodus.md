@@ -118,7 +118,6 @@ mesh = pysif.ChainMesh(
 # refine_centres: "none" (default): on the grid nodes
 #        | "newton": between the nodes, one Newton step
 #        | "hill": where the radius is largest; slow, unweighted only
-# extend_reach: False (default) | True: follow a crossing past a rung's reach
 #
 # -- overlaps --
 # overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
@@ -128,8 +127,7 @@ mesh = pysif.ChainMesh(
 #        | "max-volume": keep the set with most volume; needs
 #          seeds="minima" and overlap_fraction=0
 #
-# -- search and ordering --
-# search_factor: 1.25 | 1.5 (default) | 1.75 | 2.0: reach, in rung radii
+# -- ordering --
 # ordering: "legacy" (default) | "fast": for equal depths, quicker
 # deconvolution: "full" (default) | "aliasing" | "none": of the assignment
 #        window
@@ -154,11 +152,9 @@ catalogue = pysif.finders.exodus_raw(
     threshold=threshold,
     seeds="cells",
     refine_centres="none",
-    extend_reach=False,
     overlap_fraction=0.0,
     overlap_radius="eulerian",
     overlap_rule="refuse",
-    search_factor=1.5,
     ordering="legacy",
     deconvolution="full",
     consume_grid=True,
@@ -305,16 +301,13 @@ int main(void) {
   //   REFINE_NONE (default): on the grid nodes
   //     | REFINE_NEWTON: between the nodes, one Newton step
   //     | REFINE_HILL: where the radius is largest; slow, unweighted only
-  //   EXTEND_REACH: follow a crossing past a rung's reach
   // overlaps
   //   LAGRANGIAN_OVERLAP: test them on Lagrangian, not measured, radii
   //   OVERLAP_REFUSE (default): the candidate is refused
   //     | OVERLAP_DISPLACE: a grown void removes smaller ones it overlaps
   //     | OVERLAP_MAX_VOLUME: keep the set with most volume; needs
   //       SEEDS_MINIMA and an overlap fraction of 0
-  // search and ordering
-  //   SEARCH_1_25 | SEARCH_1_50 (default) | SEARCH_1_75 | SEARCH_2_00:
-  //     reach, in rung radii
+  // ordering
   //   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker
   //   deconvolution of the assignment window: full (default)
   //     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
@@ -323,8 +316,7 @@ int main(void) {
   //   NO_CHECKPOINT: write none
   const sif_option options = SIF_FINDER_SEEDS_CELLS | SIF_FINDER_REFINE_NONE |
                              SIF_FINDER_OVERLAP_REFUSE |
-                             SIF_FINDER_SEARCH_1_50 | SIF_FINDER_ORDER_LEGACY |
-                             SIF_FINDER_CONSUME_GRID;
+                             SIF_FINDER_ORDER_LEGACY | SIF_FINDER_CONSUME_GRID;
 
   // checkpoint: a path, resumed if it exists | NULL: a new name every run
   // prior: NULL | voids to add to, e.g.
@@ -449,9 +441,6 @@ finder = {
     --        | "newton": between the nodes, one Newton step
     --        | "hill": where the radius is largest; slow, unweighted only
     refine_centres = "none",
-    -- extend_reach: false (default) | true: follow a crossing past a
-    --        rung's reach
-    extend_reach = false,
     -- overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
     overlap_fraction = 0,
     -- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
@@ -461,8 +450,6 @@ finder = {
     --        | "max-volume": keep the set with most volume; needs
     --          seeds = "minima" and overlap_fraction = 0
     overlap_rule = "refuse",
-    -- search_factor: 1.25 | 1.5 (default) | 1.75 | 2: reach, in rung radii
-    search_factor = 1.5,
     -- ordering: "legacy" (default) | "fast": for equal depths, quicker
     ordering = "legacy",
     -- deconvolution: "full" (default) | "aliasing" | "none": of the
@@ -581,13 +568,9 @@ footprint_volume = pysif.measure.survey_volume(randoms, observer=None)
 # in a survey the radii also set how much empty space the box needs
 radii = np.geomspace(10, 60, 60, dtype=pysif.real)
 
-# search_factor: 1.25 | 1.5 (default) | 1.75 | 2.0: reach, in rung radii.
-# the box and the finder take the same one
-search_factor = 1.5
-
 # the box around the survey, and the offset that moves the survey into it
 offset, box_length = pysif.finders.survey_box(
-    data=data, randoms=randoms, radii=radii, search_factor=search_factor
+    data=data, randoms=randoms, radii=radii
 )
 data.translate(offset)
 randoms.translate(offset)
@@ -655,7 +638,6 @@ random_mesh = pysif.ChainMesh(
 # seeds: "cells" only, on a survey, for now
 # overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
 # overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
-# search_factor: as given to survey_box()
 # ordering: "legacy" (default) | "fast": for equal depths, quicker
 # deconvolution: "full" (default) | "aliasing" | "none": of the assignment
 #        window
@@ -680,7 +662,6 @@ catalogue = pysif.finders.exodus_survey_raw(
     seeds="cells",
     overlap_fraction=0.0,
     overlap_radius="eulerian",
-    search_factor=search_factor,
     ordering="legacy",
     deconvolution="full",
     consume_grid=True,
@@ -786,14 +767,10 @@ int main(void) {
   if (!radii)
     goto done;
 
-  // SIF_FINDER_SEARCH_1_25 | _1_50 (default) | _1_75 | _2_00: reach, in rung
-  // radii. the box and the finder take the same one
-  const sif_option search = SIF_FINDER_SEARCH_1_50;
-
   // the box around the survey, and the offset that moves the survey into it
   sif_real offset[3], box_length;
   if (sif_finder_exodus_survey_box(
-        data, randoms, radii, n_radii, search, offset, &box_length) != SIF_OK)
+        data, randoms, radii, n_radii, offset, &box_length) != SIF_OK)
     goto done;
 
   if (sif_field_translate(data, offset) != SIF_OK ||
@@ -854,14 +831,13 @@ int main(void) {
   // options are flags SIF_FINDER_*, joined with |. on a survey:
   //   SEEDS_CELLS only, for now
   //   LAGRANGIAN_OVERLAP: test overlaps on Lagrangian, not measured, radii
-  //   SEARCH_*: as given to the box
   //   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker
   //   deconvolution of the assignment window: full (default)
   //     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
   //   CONSUME_GRID: leave the grids smoothed
   //   NO_CHECKPOINT: write none
-  const sif_option options = SIF_FINDER_SEEDS_CELLS | search |
-                             SIF_FINDER_ORDER_LEGACY | SIF_FINDER_CONSUME_GRID;
+  const sif_option options = SIF_FINDER_SEEDS_CELLS | SIF_FINDER_ORDER_LEGACY |
+                             SIF_FINDER_CONSUME_GRID;
 
   // checkpoint: a path, resumed if it exists | NULL: a new name every run
   // prior: NULL | voids to add to, in comoving coordinates
@@ -992,8 +968,6 @@ finder = {
     overlap_fraction = 0,
     -- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
     overlap_radius = "eulerian",
-    -- search_factor: 1.25 | 1.5 (default) | 1.75 | 2: reach, in rung radii
-    search_factor = 1.5,
     -- ordering: "legacy" (default) | "fast": for equal depths, quicker
     ordering = "legacy",
     -- deconvolution: "full" (default) | "aliasing" | "none"

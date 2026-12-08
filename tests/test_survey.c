@@ -475,7 +475,7 @@ static void run_workflow(void) {
 
   sif_real offset[3], box = 0.0f;
   CHECK(sif_finder_exodus_survey_box(
-          fd, fr, radii, n_radii, SIF_DEFAULT, offset, &box) == SIF_OK,
+          fd, fr, radii, n_radii, offset, &box) == SIF_OK,
     "the box helper failed");
 
   CHECK(sif_field_translate(fd, offset) == SIF_OK &&
@@ -688,7 +688,7 @@ static void run_survey_box(void) {
 
   sif_real offset[3], box = 0.0f;
   CHECK(sif_finder_exodus_survey_box(
-          fd, fr, radii, n_radii, SIF_DEFAULT, offset, &box) == SIF_OK,
+          fd, fr, radii, n_radii, offset, &box) == SIF_OK,
     "the box helper failed on data and randoms");
   CHECK(x[0] + offset[0] >= margin,
     "the box should pad the outlier, which is past every random (%g, margin "
@@ -698,14 +698,14 @@ static void run_survey_box(void) {
   /* The data are required, and a coordinate that is not a number is
    * refused, not skipped. */
   sif_error_clear();
-  CHECK(sif_finder_exodus_survey_box(NULL, fr, radii, n_radii, SIF_DEFAULT,
+  CHECK(sif_finder_exodus_survey_box(NULL, fr, radii, n_radii,
           offset, &box) == SIF_ERR_INVALID &&
           error_has("data: NULL"),
     "no data should be refused: '%s'", sif_error_message());
   const sif_real keep = fd->y[1];
   fd->y[1] = NAN;
   CHECK(sif_finder_exodus_survey_box(
-          fd, fr, radii, n_radii, SIF_DEFAULT, offset, &box) == SIF_ERR_INVALID,
+          fd, fr, radii, n_radii, offset, &box) == SIF_ERR_INVALID,
     "a NaN in the data should be refused");
   fd->y[1] = keep;
 

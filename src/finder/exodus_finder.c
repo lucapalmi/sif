@@ -98,9 +98,9 @@
  * where the crossing radius is largest, see sif__exodus_hill(), in a pass of
  * its own over a batch.
  *
- * How a void is then accepted is two options of its own, on any candidates.
- * Under SIF_FINDER_EXTEND_REACH a crossing past the rung's reach is measured
- * with the reach extended rather than refused. The SIF_FINDER_OVERLAP_* say
+ * A crossing past the rung's reach is measured with the reach extended, see
+ * "Past the reach" in the driver. How a void is then accepted is an option of
+ * its own, on any candidates: the SIF_FINDER_OVERLAP_* say
  * what a collision decides: under _DISPLACE a void displaces the smaller ones
  * it overlaps instead of being refused by them, see find_conflicts(); under
  * _MAX_VOLUME the rung measures every candidate the rungs above leave room for,
@@ -292,9 +292,9 @@ typedef struct {
   sif_option refine;
   int climb; /* SIF_FINDER_REFINE_HILL */
 
-  /* SIF_FINDER_EXTEND_REACH and SIF_FINDER_OVERLAP_DISPLACE. Without them
-   * a crossing past the reach and a void that overlaps any accepted one are
-   * refused, as in 0.4. */
+  /* Whether a crossing past the reach is measured with the reach extended:
+   * in a box; a survey refuses it, for now. Under SIF_FINDER_OVERLAP_DISPLACE
+   * a void displaces the smaller ones it overlaps instead of being refused. */
   int extend_reach;
   int displace;
 
@@ -609,7 +609,7 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   ctx->seed_minima = (opt & SIF_FINDER_SEEDS_MINIMA) != 0;
   ctx->refine = opt & SIF__FINDER_REFINE_MASK;
   ctx->climb = ctx->refine == SIF_FINDER_REFINE_HILL;
-  ctx->extend_reach = (opt & SIF_FINDER_EXTEND_REACH) != 0;
+  ctx->extend_reach = random_mesh == NULL;
   ctx->displace = (opt & SIF__FINDER_OVERLAP_MASK) ==
                   SIF_FINDER_OVERLAP_DISPLACE;
   ctx->volume = (opt & SIF__FINDER_OVERLAP_MASK) ==
@@ -1216,7 +1216,6 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
     (options & SIF_FINDER_SEEDS_MINIMA)    ? "SIF_FINDER_SEEDS_MINIMA"
     : refine == SIF_FINDER_REFINE_NEWTON   ? "SIF_FINDER_REFINE_NEWTON"
     : refine                               ? "SIF_FINDER_REFINE_HILL"
-    : (options & SIF_FINDER_EXTEND_REACH)  ? "SIF_FINDER_EXTEND_REACH"
     : rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
     : rule == SIF_FINDER_OVERLAP_MAX_VOLUME
       ? "SIF_FINDER_OVERLAP_MAX_VOLUME"
@@ -1431,14 +1430,14 @@ sif_catalogue_t* sif_finder_exodus_raw(sif_grid_t* grid,
  * Same expression as in the loop.
  */
 sif_real sif__exodus_max_search_radius(const sif_real* radii, uint32_t n_radii,
-  sif_real cell_length, sif_option options) {
+  sif_real cell_length) {
 
   sif_real r_max = radii[0];
   for (uint32_t i = 1; i < n_radii; i++)
     if (radii[i] > r_max)
       r_max = radii[i];
 
-  const sif_real search_factor = (sif_real)sif__finder_search_factor(options);
+  const sif_real search_factor = SIF__FINDER_SEARCH_FACTOR;
   return r_max +
          SIF_REAL_MAX((search_factor - 1.0f) * r_max, 3.0f * cell_length);
 }
@@ -1530,9 +1529,9 @@ static int run_start(checkpoint_t* ck, run_start_t* start,
   sif_finder_exodus_checkpoint_t* h = &ck->header;
   h->is_survey = random_mesh != NULL;
   h->is_weighted = mesh->weights != NULL;
-  h->options = options & (SIF__FINDER_SEARCH_MASK | SIF_FINDER_KEEP_CIC_WINDOW |
+  h->options = options & (SIF_FINDER_KEEP_CIC_WINDOW |
                            SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK |
-                           SIF_FINDER_EXTEND_REACH | SIF__FINDER_OVERLAP_MASK |
+                           SIF__FINDER_OVERLAP_MASK |
                            SIF_FINDER_ALIASING_WINDOW |
                            SIF_FINDER_LAGRANGIAN_OVERLAP |
                            SIF__FINDER_ORDER_MASK);
@@ -1735,11 +1734,11 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   uint64_t total_mismatched = start.n_mismatched;
 
   /*
-   * Past the reach. Under the cell seeds a candidate whose crossing lies past
-   * its rung's reach is refused, as in 0.4. Under the minima every larger rung
-   * has already run, so nothing later would measure that void: it is
-   * measured here and stands or falls by the overlap test like any other.
-   * The reach is extended level by level (see EXT_GROWTH), from the bottom
+   * Past the reach. A candidate whose crossing lies past its rung's reach is
+   * a void the larger rungs missed, and every one of them has already run, so
+   * nothing later would measure it: it is measured here and stands or falls
+   * by the overlap test like any other. A survey refuses it, for now. The
+   * reach is extended level by level (see EXT_GROWTH), from the bottom
    * of the ladder to the top rung's reach; the levels are the same for every
    * rung, so they are built once. Level k measures [ext_rmin[k],
    * ext_reach[k]] with the template etpl[k].
@@ -1751,7 +1750,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   memset(eotpl, 0, sizeof(eotpl));
   if (ctx.extend_reach && status == SIF_OK) {
     const sif_real r_ext = sif__exodus_max_search_radius(
-      ctx.sorted_radii, n_radii, grid->cell_length, options);
+      ctx.sorted_radii, n_radii, grid->cell_length);
     const sif_real r_low = ctx.sorted_radii[n_radii - 1];
     /* Down to the bottom rung, so every rung's reach lies above level 0. */
     while (n_ext < EXT_MAX_LEVELS &&
@@ -1839,11 +1838,11 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 
     const sif_real rmin = RMIN_FACTOR * radius;
 
-    /* The reach past the rung, from SIF_FINDER_SEARCH_*. The three-cell floor
-     * is kept underneath it: at the small end of a ladder the factor can ask
-     * for less than the grid can resolve, and a shell thinner than a few cells
-     * bins nothing useful. At factor 2 this is the expression it replaces. */
-    const sif_real search_factor = (sif_real)sif__finder_search_factor(options);
+    /* The reach past the rung, SIF__FINDER_SEARCH_FACTOR of it. The three-cell
+     * floor is kept underneath it: at the small end of a ladder the factor can
+     * ask for less than the grid can resolve, and a shell thinner than a few
+     * cells bins nothing useful. */
+    const sif_real search_factor = SIF__FINDER_SEARCH_FACTOR;
     sif_real r_search = radius + SIF_REAL_MAX((search_factor - 1.0f) * radius,
                                    3.0f * grid->cell_length);
 
@@ -1864,14 +1863,13 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
      * which is r_prev again. Reaching only to the size leaves the band between
      * them at no rung at all.
      *
-     * This is what makes SIF_FINDER_SEARCH_* safe to lower: whatever factor is
-     * asked for, a rung still reaches its predecessor, so no size range can
-     * fall between two rungs. The factor only decides how far PAST that a rung
-     * keeps looking -- which is reach the larger rung has already covered, and
-     * which costs factor^3 - 1 to provide. It binds whenever the ladder steps
-     * by more than the factor: at 2.0 almost never, at 1.5 still almost never
-     * for any ladder finer than a 50% step. Erring wide costs time, erring
-     * narrow loses voids, and this line is why narrow cannot.
+     * So whatever the factor, a rung still reaches its predecessor and no size
+     * range can fall between two rungs. The factor only decides how far PAST
+     * that a rung keeps looking -- which is reach the larger rung has already
+     * covered, and which costs factor^3 - 1 to provide. It binds whenever the
+     * ladder steps by more than the factor, almost never for a ladder finer
+     * than a 50% step; a crossing past it is still measured, with the reach
+     * extended.
      */
     if (i > 0 && ctx.sorted_radii[i - 1] > r_search)
       r_search = ctx.sorted_radii[i - 1];

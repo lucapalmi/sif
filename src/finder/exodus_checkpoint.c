@@ -271,6 +271,20 @@ int sif__exodus_checkpoint_load(const char* path,
       h.version);
     goto done;
   }
+  /* Before version 5 the search factor was a setting, bits 12-13 (0 for
+   * 1.5), and a box run refused a crossing past it unless bit 21 was set. */
+  if (h.version < 5 && (h.options & (3u << 12))) {
+    read_failed(path, "version %u with a search factor other than 1.5 "
+                      "(expected 1.5, the only one now)",
+      h.version);
+    goto done;
+  }
+  if (h.version < 5 && !h.is_survey && !(h.options & (1u << 21))) {
+    read_failed(path, "version %u with a fixed reach (expected an extended "
+                      "one, the only one now)",
+      h.version);
+    goto done;
+  }
   const uint32_t is_double = (sizeof(sif_real) == 8) ? 1u : 0u;
   if (h.is_double != is_double) {
     read_failed(path, "%s values, this build is %s",
@@ -388,11 +402,6 @@ int sif__exodus_checkpoint_match(const char* path,
     MISMATCH("overlap fraction %g (expected %g)", got->overlap_fraction,
       want->overlap_fraction);
 
-  const uint32_t search = SIF__FINDER_SEARCH_MASK;
-  if ((got->options & search) != (want->options & search))
-    MISMATCH("search factor %g (expected %g)",
-      (double)sif__finder_search_factor(got->options),
-      (double)sif__finder_search_factor(want->options));
   if ((got->options ^ want->options) & SIF_FINDER_KEEP_CIC_WINDOW)
     MISMATCH("CIC window %s (this run %s it)",
       (got->options & SIF_FINDER_KEEP_CIC_WINDOW) ? "kept" : "deconvolved",
@@ -401,10 +410,6 @@ int sif__exodus_checkpoint_match(const char* path,
       (SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK))
     MISMATCH("centres %s (this run's: %s)", centres_label(got->options),
       centres_label(want->options));
-  if ((got->options ^ want->options) & SIF_FINDER_EXTEND_REACH)
-    MISMATCH("reach %s (this run's: %s)",
-      (got->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed",
-      (want->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed");
   if ((got->options ^ want->options) & SIF__FINDER_OVERLAP_MASK)
     MISMATCH("overlap rule %s (this run's: %s)", overlap_rule_label(got->options),
       overlap_rule_label(want->options));
@@ -581,11 +586,7 @@ int sif__file_info_checkpoint(sif_file_info_t* info) {
   sif__file_info_meta_real(info, f, 0, "threshold", as_float(h.threshold));
   sif__file_info_meta_real(
     info, f, 0, "overlap_fraction", as_float(h.overlap_fraction));
-  sif__file_info_meta_real(
-    info, f, 0, "search_factor", (double)sif__finder_search_factor(h.options));
   sif__file_info_meta_string(info, f, 0, "centres", centres_label(h.options));
-  sif__file_info_meta_int(
-    info, f, 0, "extend_reach", (h.options & SIF_FINDER_EXTEND_REACH) != 0);
   sif__file_info_meta_string(
     info, f, 0, "overlap_rule", overlap_rule_label(h.options));
   sif__file_info_meta_string(info, f, 0, "overlap_radius",

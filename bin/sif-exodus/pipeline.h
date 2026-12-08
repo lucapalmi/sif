@@ -275,15 +275,10 @@ typedef struct {
     exodus_overlap_t overlap_radius;
     /* The order candidates are taken in. */
     exodus_ordering_t ordering;
-    /* How far past a rung the rescaling looks, as a multiple of it: 1.25,
-     * 1.5, 1.75 or 2.0 (the SIF_FINDER_SEARCH_* family). */
-    double search_factor;
     /* Where candidates come from. */
     exodus_seeds_t seeds;
     /* Where candidates are placed. */
     exodus_refine_t refine_centres;
-    /* Whether a crossing past a rung's reach is measured rather than refused. */
-    bool extend_reach;
     /* What a collision decides: refused, the smaller displaced, or the most
      * volume of the rung kept. */
     exodus_rule_t overlap_rule;

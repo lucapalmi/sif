@@ -30,8 +30,10 @@ Current version: v0.5 release 0
 ### Changed
 
 - Exodus settings are independent of each other: `seeds="minima"` is the minima
-  alone, and `refine_centres`, `extend_reach` and `overlap_rule` set the rest
-  (breaking)
+  alone, and `refine_centres` and `overlap_rule` set the rest (breaking)
+- Exodus in a box always measures a crossing past a rung's search instead of
+  refusing it; `search_factor` is removed, fixed at 1.5, also from
+  `survey_box()`; checkpoints are version 5 (breaking)
 - Exodus `refine_centres` takes a mode instead of a bool;
   `SIF_FINDER_REFINE_CENTRES` is now `SIF_FINDER_REFINE_*` (breaking)
 - Exodus minima and the candidates' order come from the top-hat field;

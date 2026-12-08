@@ -198,8 +198,8 @@ output = "path/to/voids.h5"
 output = { path = "path/to/voids.dat", format = "ascii" }  -- hdf5 | ascii | fits
 ```
 
-The settings of the run are stored in the metadata (`threshold`,
-`search_factor`, `box_length`, `n_tracers`, the cosmology for a survey, ...).
+The settings of the run are stored in the metadata (`threshold`, `seeds`,
+`box_length`, `n_tracers`, the cosmology for a survey, ...).
 
 ## Building a catalogue from arrays
 

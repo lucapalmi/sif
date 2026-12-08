@@ -65,12 +65,12 @@ def run(grid, mesh, radii=RADII, **kw):
 CIC = 2  # sif_assignment_t
 
 
-def write_checkpoint(path, cat, rungs_done, grid_cells=N_GRID, version=4,
+def write_checkpoint(path, cat, rungs_done, grid_cells=N_GRID, version=5,
                      options=0, assignment=CIC, overlap=0.0):
     """A checkpoint of a box run over RADII, from the layout in
     exodus_finder.h: the 192-byte header, the ladder largest first, then x,
-    y, z and r as four columns. Options 0 are the defaults: search factor
-    1.5, seeds='cells', the window divided out in full."""
+    y, z and r as four columns. Options 0 are the defaults: seeds='cells',
+    the window divided out in full."""
     real = np.dtype(pysif.real)
     ladder = np.sort(RADII)[::-1].astype(real).tobytes()
     voids = b"".join(np.ascontiguousarray(c, dtype=real).tobytes()
@@ -169,7 +169,9 @@ def test_version_1_checkpoint(grid, mesh, tmp_path):
     ref = run(grid, mesh, checkpoint=False)
     head = run(grid, mesh, RADII[:2], checkpoint=False)
     path = tmp_path / "run.ckpt"
-    write_checkpoint(path, head, rungs_done=2, version=1, assignment=0)
+    # Bit 21: the extended reach, which every run has had since version 5.
+    write_checkpoint(path, head, rungs_done=2, version=1, assignment=0,
+                     options=1 << 21)
     _, info = pysif.finders.read_checkpoint(path)
     assert info["assignment"] == "cic" and info["interlaced"] is False
     assert info["seeds"] == "cells"
@@ -184,9 +186,32 @@ def test_version_1_checkpoint(grid, mesh, tmp_path):
 def test_unknown_version_is_refused(grid, mesh, tmp_path):
     head = run(grid, mesh, RADII[:2], checkpoint=False)
     path = tmp_path / "run.ckpt"
-    write_checkpoint(path, head, rungs_done=2, version=5)
-    with pytest.raises(OSError, match=r"version 5 \(expected 1 to 4\)"):
+    write_checkpoint(path, head, rungs_done=2, version=6)
+    with pytest.raises(OSError, match=r"version 6 \(expected 1 to 5\)"):
         pysif.finders.read_checkpoint(path)
+
+
+@pytest.mark.parametrize("options, message", [
+    (0, "version 4 with a fixed reach"),
+    (1 << 21 | 1 << 12, "version 4 with a search factor other than 1.5")])
+def test_old_reach_refused(grid, mesh, tmp_path, options, message):
+    # Before version 5 the search factor was a setting and a box run refused
+    # a crossing past it unless asked not to: only a run that extended the
+    # reach at 1.5 is the run of now.
+    head = run(grid, mesh, RADII[:2], checkpoint=False)
+    path = tmp_path / "run.ckpt"
+    write_checkpoint(path, head, rungs_done=2, version=4, options=options)
+    with pytest.raises(OSError, match=message):
+        pysif.finders.read_checkpoint(path)
+
+
+def test_old_extended_reach_resumes(grid, mesh, tmp_path):
+    ref = run(grid, mesh, checkpoint=False)
+    head = run(grid, mesh, RADII[:2], checkpoint=False)
+    path = tmp_path / "run.ckpt"
+    write_checkpoint(path, head, rungs_done=2, version=4, options=1 << 21)
+    resumed = run(grid, mesh, checkpoint=path)
+    np.testing.assert_array_equal(columns(resumed), columns(ref))
 
 
 def test_variant_checkpoints(grid, mesh, tmp_path):
@@ -241,7 +266,6 @@ def test_old_refinement_refused(grid, mesh, tmp_path, options):
 
 
 @pytest.mark.parametrize("kw, message", [
-    ({"extend_reach": True}, "not this run: reach fixed"),
     ({"overlap_rule": "displace"}, "not this run: overlap rule refuse")])
 def test_acceptance_rules_are_part_of_a_run(grid, mesh, tmp_path, kw, message):
     path = tmp_path / "run.ckpt"

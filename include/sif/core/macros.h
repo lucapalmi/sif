@@ -49,23 +49,9 @@ typedef uint32_t sif_option;
 /** Leave the grid smoothed at the last radius instead of restoring it. */
 #define SIF_FINDER_CONSUME_GRID (1u << 15)
 
-/**
- * @name Rescaling search radius
- * Search radius of the exodus rescaling, as a multiple of the rung radius.
- * @{
- */
-#define SIF_FINDER_SEARCH_1_50 (0u << 12) /**< Default. */
-#define SIF_FINDER_SEARCH_1_25 (1u << 12)
-#define SIF_FINDER_SEARCH_1_75 (2u << 12)
-#define SIF_FINDER_SEARCH_2_00 (3u << 12)
-#define SIF__FINDER_SEARCH_MASK (3u << 12)
-
-/** @brief Search factor selected by @p opt. Not part of the API. */
-static inline float sif__finder_search_factor(uint32_t opt) {
-  static const float f[4] = {1.5f, 1.25f, 1.75f, 2.0f};
-  return f[(opt & SIF__FINDER_SEARCH_MASK) >> 12];
-}
-/** @} */
+/* Search range of the exodus rescaling, as a multiple of the rung. Not part
+ * of the API. */
+#define SIF__FINDER_SEARCH_FACTOR 1.5f
 
 /** Do not deconvolve the grid's assignment window. */
 #define SIF_FINDER_KEEP_CIC_WINDOW (1u << 14)
@@ -102,10 +88,6 @@ static inline float sif__finder_search_factor(uint32_t opt) {
 #define SIF_FINDER_REFINE_HILL (2u << 19)
 #define SIF__FINDER_REFINE_MASK (3u << 19)
 /** @} */
-
-/** Extend the search radius instead of refusing a candidate past it;
- * periodic boxes only. */
-#define SIF_FINDER_EXTEND_REACH (1u << 21)
 
 /**
  * @name Exodus overlap rule

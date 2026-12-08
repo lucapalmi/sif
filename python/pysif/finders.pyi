@@ -55,9 +55,7 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                ordering: _Ordering = "legacy",
                seeds: _Seeds = "cells",
                refine_centres: _RefineCentres | None = "none",
-               extend_reach: bool = False,
                overlap_rule: _OverlapRule = "refuse",
-               search_factor: float = 1.5,
                deconvolution: _Deconvolution = "full",
                consume_grid: bool = False,
                checkpoint: _Path | Literal[False] | None = None,
@@ -81,11 +79,8 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
         seeds: Candidates: 'cells' (default) or 'minima'.
         refine_centres: Centre placement: 'none' (default),
             'newton' or 'hill'.
-        extend_reach: Extend a rung's reach instead of refusing the candidate.
         overlap_rule: Collision rule: 'refuse' (default), 'displace' or
             'max-volume'.
-        search_factor: Search range, as a multiple of the rung: 1.25, 1.5
-            (default), 1.75 or 2.0.
         deconvolution: Assignment-window deconvolution: 'full' (default),
             'aliasing' or 'none'.
         consume_grid: Do not restore the grid.
@@ -140,7 +135,7 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
                       overlap_fraction: float = 0.0, *,
                       overlap_radius: _OverlapRadius = "eulerian",
                       ordering: _Ordering = "legacy",
-                      seeds: _Seeds = "cells", search_factor: float = 1.5,
+                      seeds: _Seeds = "cells",
                       deconvolution: _Deconvolution = "full",
                       consume_grid: bool = False,
                       checkpoint: _Path | Literal[False] | None = None,
@@ -167,8 +162,6 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
         ordering: Order of equal-depth candidates: 'legacy' (default) or
             'fast'.
         seeds: Candidates: 'cells' (default) or 'minima'.
-        search_factor: Search range, as a multiple of the rung: 1.25, 1.5
-            (default), 1.75 or 2.0.
         deconvolution: Assignment-window deconvolution: 'full' (default),
             'aliasing' or 'none'.
         consume_grid: Do not restore the grids.
@@ -195,15 +188,14 @@ def read_checkpoint(path: _Path) -> tuple[Catalogue, dict[str, Any]]:
         and the run's settings and progress.
     """
 
-def survey_box(data: Field, randoms: Field, radii: ArrayLike,
-               search_factor: float = 1.5) -> tuple[_RealArray, float]:
+def survey_box(data: Field, randoms: Field,
+               radii: ArrayLike) -> tuple[_RealArray, float]:
     """Box and offset for exodus_survey().
 
     Args:
         data: Field of the data, in Cartesian coordinates.
         randoms: Field of the randoms, in the same frame.
         radii: Radius ladder of the run, positive.
-        search_factor: Search factor of the run.
 
     Returns:
         tuple: (offset, box_length). offset, 3 values, is to be added to every

@@ -834,7 +834,7 @@ randoms.translate(offset)
 
 sif_real offset[3], box;
 if (sif_finder_exodus_survey_box(
-      data, randoms, radii, n_radii, SIF_DEFAULT, offset, &box) != SIF_OK)
+      data, randoms, radii, n_radii, offset, &box) != SIF_OK)
   goto done;
 if (sif_field_translate(data, offset) != SIF_OK ||
     sif_field_translate(randoms, offset) != SIF_OK)
@@ -851,8 +851,7 @@ Done automatically in survey mode.
 :::::
 
 :::{note}
-Use the same search factor for `survey_box` and the finder, and pass the data
-as well as the randoms: the padding is checked around both.
+Pass the data as well as the randoms: the padding is checked around both.
 :::
 
 ## Onto a grid

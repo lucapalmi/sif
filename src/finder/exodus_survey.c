@@ -488,7 +488,7 @@ sif_catalogue_t* sif_finder_exodus_survey_raw(sif_grid_t* data_grid,
   }
 
   const sif_real r_search = sif__exodus_max_search_radius(
-    radii, n_radii, data_grid->cell_length, options);
+    radii, n_radii, data_grid->cell_length);
   const sif_real mesh_cell =
     SIF_REAL_MAX(data_mesh->cell_length, random_mesh->cell_length);
   const sif_real margin =
@@ -595,7 +595,7 @@ static int survey_field_extent(
 
 int sif_finder_exodus_survey_box(const sif_field_t* data,
   const sif_field_t* randoms, const sif_real* radii, uint32_t n_radii,
-  sif_option opt, sif_real offset[3], sif_real* box_length) {
+  sif_real offset[3], sif_real* box_length) {
 
   const char* fields[2] = {"data", "randoms"};
   const sif_field_t* given[2] = {data, randoms};
@@ -681,7 +681,7 @@ int sif_finder_exodus_survey_box(const sif_field_t* data,
    * sized for either finder always is; the finder checks again with the grid
    * and meshes it is actually given.
    */
-  const sif_real f = (sif_real)sif__finder_search_factor(opt);
+  const sif_real f = SIF__FINDER_SEARCH_FACTOR;
   const sif_real cell = r_min;
   const sif_real margin =
     r_max + SIF_REAL_MAX((f - 1.0f) * r_max, 3.0f * cell) + cell;

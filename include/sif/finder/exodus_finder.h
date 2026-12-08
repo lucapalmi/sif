@@ -186,7 +186,7 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_survey_raw(
 /** @brief Magic number of an exodus checkpoint. */
 #define SIF_FINDER_CHECKPOINT_MAGIC "XCKP"
 /** @brief Checkpoint format version. */
-#define SIF_FINDER_CHECKPOINT_VERSION 4
+#define SIF_FINDER_CHECKPOINT_VERSION 5
 
 /**
  * @brief Header of an exodus checkpoint, 192 bytes.
@@ -249,6 +249,10 @@ static inline void sif__finder_checkpoint_upgrade(
   /* Version 1 predates the assignment schemes: CIC, not interlaced. */
   if (h->version < 2)
     h->assignment = SIF_ASSIGNMENT_CIC;
+  /* Version 5 dropped the search-factor bits 12-13 and the extended-reach
+   * bit 21: one factor, and the reach always extended in a box. */
+  if (h->version < 5)
+    h->options &= ~((3u << 12) | (1u << 21));
 }
 
 /**
@@ -270,7 +274,6 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_checkpoint_read(
  * @param randoms Randoms, in the same frame; not modified
  * @param radii Radius ladder of the run, positive
  * @param n_radii Number of radii
- * @param opt Finder options of the run
  * @param[out] offset Offset to add to every position
  * @param[out] box_length Side length of the box
  *
@@ -278,7 +281,7 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_checkpoint_read(
  */
 SIF_NODISCARD int sif_finder_exodus_survey_box(const sif_field_t* data,
   const sif_field_t* randoms, const sif_real* radii, uint32_t n_radii,
-  sif_option opt, sif_real offset[3], sif_real* box_length);
+  sif_real offset[3], sif_real* box_length);
 
 /** @brief Tracers per mesh cell of sif_finder_suggest_mesh_cells. */
 #define SIF_FINDER_MESH_PARTICLES_PER_CELL 30.0

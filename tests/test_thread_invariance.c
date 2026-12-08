@@ -77,9 +77,8 @@
 
 static int failures = 0;
 
-/* Minima, an extended reach and displacement. */
-#define MINIMA_OPTIONS                                                           \
-  (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_EXTEND_REACH | SIF_FINDER_OVERLAP_DISPLACE)
+/* Minima and displacement. */
+#define MINIMA_OPTIONS (SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_OVERLAP_DISPLACE)
 
 #define CHECK(cond, msg, ...)                                                  \
   do {                                                                         \
@@ -652,10 +651,9 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
         SIF_FINDER_SEEDS_CELLS, SIF_FINDER_SEEDS_MINIMA};
       static const sif_option modes[] = {SIF_FINDER_REFINE_NONE,
         SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_HILL};
-      for (int c = 0; c < 2 * 3 * 2 * 2; c++) {
+      for (int c = 0; c < 2 * 3 * 2; c++) {
         const sif_option opt = seeds[c % 2] | modes[(c / 2) % 3] |
-                               ((c / 6) % 2 ? SIF_FINDER_EXTEND_REACH : 0) |
-                               ((c / 12) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
+                               ((c / 6) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
         sif_catalogue_t* combo = sif_finder_exodus_raw(g, m, radii, n_radii,
           THRESHOLD, 0.0f, no_ckpt | opt, NULL);
         CHECK(combo, "exodus failed on settings %d", c);

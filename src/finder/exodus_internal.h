@@ -215,7 +215,7 @@ typedef struct exodus_climb {
   sif_real r_search, threshold, vol_factor, rmin, K2;
   uint32_t window;
   /* The next level of the extended reach, for a void whose crossing lies past
-   * this one's; NULL at the top or without SIF_FINDER_EXTEND_REACH. */
+   * this one's; NULL at the top. */
   const struct exodus_climb* ext;
 } exodus_climb_t;
 
@@ -318,7 +318,7 @@ SIF_NODISCARD int sif__exodus_check_weights(const sif_chain_mesh_t* mesh);
 
 /** @brief The largest search radius a run over this ladder can reach. */
 sif_real sif__exodus_max_search_radius(const sif_real* radii, uint32_t n_radii,
-  sif_real cell_length, sif_option options);
+  sif_real cell_length);
 
 /* --- SIF_FINDER_OVERLAP_MAX_VOLUME (exodus_volume.c) --- */
 

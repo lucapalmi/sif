@@ -20,7 +20,9 @@ a top-hat filter of that radius, and every cell below the chosen threshold that
 no void has claimed becomes a void candidate. The candidates are then taken from
 the deepest to the shallowest: the radius of each one is rescaled on the
 particle field, and the candidate enters the catalogue if it does not overlap a
-void already found.
+void already found. The rescaling looks for the crossing up to 1.5 times the
+search radius (or the previous, larger one, if further); in a periodic box, a
+field still below the threshold there is followed further out.
 
 % One image per colour theme; see exodus_flowchart.tex.
 :::{figure} ../figures/exodus_flowchart.svg
@@ -39,7 +41,7 @@ The steps of exodus with its default settings, on a periodic box.
 The steps of exodus with its default settings, on a periodic box.
 :::
 
-## The variants
+## Variants
 
 exodus comes in two variants, which are simply configurations of the
 algorithm that follow different definitions of void:
@@ -87,7 +89,7 @@ finder = {
     finder of [Pylians3](https://pylians3.readthedocs.io/en/master/index.html)
     and [Versus](https://github.com/ntbfin00/VERSUS).
 
-## The settings
+## Individual settings
 
 The variants are pre-configured versions of exdous. To access the full setting lits,
 use the `exodus_raw` API from C and Python, or use the `exodus_param` table in a Lua
@@ -139,55 +141,38 @@ In sif-exodus, `finder.exodus_params` overrides the settings of any selected
 variant. At least one of `finder.variant` and `finder.exodus_params` is required. 
 :::
 
-Apart from `"max-volume"`, each setting goes with any value of the others:
+Here is a list with all the options of exodus and their effect:
 
 :::{confval} seeds
-Which points of a rung are candidates.
+Which cells are candidates
 
 - `"cells"` (default): every cell below the threshold.
 - `"minima"`: only the local minima of the smoothed field: cells lower than
   all 26 of their neighbours.
-
-Either way, the candidates are taken in order of the smoothed field's value at
-their node, lowest first.
 :::
 
-:::{confval} refine_centres
-Where the candidates are placed, once they and their order are fixed. Only
-the candidates that are local minima are moved; with `seeds="cells"`, the
-other cells stay on their nodes.
-
+::::{confval} refine_centres
+Where the candidates are placed, once they and their order are fixed.
 - `"none"` (default): on their grid nodes.
 - `"newton"`: one Newton step on the smoothed field around the node, by at most
   one cell.
 - `"hill"`: from the node, moved to where the void's radius is largest nearby,
-  by at most half that radius. It is much slower, above all with
-  `seeds="cells"`, and does not take weighted tracers, for now.
+  by at most half that radius, at the cost of performance. It currently 
+  doesn't support weighted tracers.
+
+:::{note}
+The centre refinement options only act on strict minima.
 :::
 
+::::
 
-:::{confval} search_factor
-How far the radius of a candidate is searched, as a multiple
-of the rung: 1.25, 1.5 (default), 1.75 or 2. The search always reaches at
-least the rung above.
-:::
-
-:::{confval} extend_reach
-What happens when the crossing lies past that reach.
-
-- off (default): the candidate is refused.
-- on: the crossing is followed, up to the reach of the first rung.
-:::
 
 :::{confval} overlap_fraction
 From 0 (default) to 1, how much two voids may overlap.
-Two voids collide when their centres are closer than
-$R_1 + R_2 - f\,\min(R_1, R_2)$: 0 forbids any overlap, 1 lets the smaller
-void's centre reach the edge of the larger.
 :::
 
 :::{confval} overlap_radius
-The radii used in that test.
+The radii used in the overlap resolution.
 
 - `"eulerian"` (default): the radii of the catalogue.
 - `"lagrangian"`: the Lagrangian radii.
@@ -227,8 +212,9 @@ smoothing.
 :::
 
 On a survey, only `seeds="cells"` on their nodes with the `"refuse"` rule is
-available for now: `refine_centres`, `extend_reach` and the other overlap rules
-are for periodic boxes. Both variants run on a survey.
+available for now: `refine_centres` and the other overlap rules are for
+periodic boxes, and a crossing past the search is refused rather than followed.
+Both variants run on a survey.
 
 ## Choosing the ladder and the grid
 
@@ -303,13 +289,14 @@ exodus saves its progress after every rung of the ladder: the voids found so
 far, and how many rungs they cover. A run that stops -- a job hitting its
 time limit, a node going down -- resumes from there, and returns exactly the
 catalogue it would have returned uninterrupted. The checkpoint is removed
-when the run completes. A checkpoint written by sif 0.4 still resumes, as
-`"excursion-set"` on a CIC grid.
+when the run completes. A checkpoint of a box run written by sif 0.5 or
+earlier does not resume, since those refused a crossing past the search;
+one of a survey does, if it kept the default search factor of 1.5.
 
 A run can also start from a catalogue of voids, and add to it. Running the
 large radii first and the small ones later from that catalogue gives the
 same voids as one run over the whole ladder, as long as consecutive radii
-are no further apart than the search factor. In a survey the search box
+are no further apart than a factor 1.5. In a survey the search box
 depends on both ends of the ladder, so the two runs only match if both use
 the box sized for the whole ladder.
 
