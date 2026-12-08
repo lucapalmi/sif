@@ -44,7 +44,8 @@ def test_from_and_to_numpy():
 def test_column_views_are_read_only():
     cat = pysif.catalogue_from_numpy(CX, CY, CZ, R, footprint=np.ones(N),
                                      footprint_shell=np.ones(N))
-    for view in (cat.radii, cat.footprint, cat.footprint_shell):
+    for view in (cat.cx, cat.cy, cat.cz, cat.radii, cat.footprint,
+                 cat.footprint_shell):
         assert not view.flags.writeable
         with pytest.raises(ValueError):
             view[0] = 0
@@ -53,10 +54,17 @@ def test_column_views_are_read_only():
     centres[0, 0] = -1
     assert cat.centres[0, 0] == pysif.real(CX[0])
 
+    # The centre views follow in-place changes, and match centres.
+    cx = cat.cx
+    cat.translate([1.0, 0.0, 0.0])
+    np.testing.assert_array_equal(cx, cat.centres[:, 0])
+    np.testing.assert_allclose(cx, CX + 1, rtol=1e-5)
+
     # A view keeps the catalogue alive.
-    radii = cat.radii
+    radii, cz = cat.radii, cat.cz
     del cat
     np.testing.assert_array_equal(radii, R.astype(pysif.real))
+    np.testing.assert_array_equal(cz, CZ.astype(pysif.real))
 
 
 @pytest.mark.parametrize("kwargs, error", [

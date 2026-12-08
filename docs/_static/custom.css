@@ -329,12 +329,28 @@ html.dark .yue figure.light-only {
   border-top: 1px solid var(--sy-c-divider);
 }
 
-.yue .table-wrapper tr:has(> td:first-child:is(:empty, :has(> p:only-child:empty))) > td {
+.yue .table-wrapper tr:has(> td:first-child:empty, > td:first-child > p:only-child:empty) > td {
   border-top-color: transparent;
   padding-top: 0;
+}
+
+/* In a grouped table (one with continuation rows), the rule that opens a new
+ * group is heavier, so each option stands as a block. The first group keeps
+ * the header's rule. */
+.yue .table-wrapper table:has(td:first-child:empty, td:first-child > p:only-child:empty)
+  tbody tr:not(:first-child):not(:has(> td:first-child:empty, > td:first-child > p:only-child:empty)) > td {
+  border-top: 2px solid var(--sy-c-border);
 }
 
 .yue .table-wrapper td:first-child,
 .yue .table-wrapper td:nth-child(2):not(:last-child) {
   white-space: nowrap;
+}
+
+/* In a grouped table the option names, in the first column, keep the full
+ * accent; values, in the other columns, take a greyer mix of the accent and
+ * the text colour, so names and values tell apart at a glance. */
+.yue .table-wrapper table:has(td:first-child:empty, td:first-child > p:only-child:empty)
+  td:not(:first-child) code.literal {
+  color: color-mix(in srgb, var(--accent-11) 55%, var(--sy-c-text));
 }

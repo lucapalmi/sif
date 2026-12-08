@@ -201,7 +201,18 @@ class Catalogue:
         """
     @property
     def centres(self) -> _RealArray:
-        """ndarray: (N, 3) void centres, a copy."""
+        """ndarray: (N, 3) void centres, a copy; cx, cy and cz are views."""
+    @property
+    def cx(self) -> _RealArray:
+        """ndarray: x of the centres (right ascension on the sky), a read-only
+        view.
+        """
+    @property
+    def cy(self) -> _RealArray:
+        """ndarray: y of the centres (declination on the sky), a read-only view."""
+    @property
+    def cz(self) -> _RealArray:
+        """ndarray: z of the centres (redshift on the sky), a read-only view."""
     @property
     def radii(self) -> _RealArray:
         """ndarray: Void radii, a read-only view."""

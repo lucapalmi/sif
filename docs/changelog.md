@@ -21,6 +21,7 @@ Current version: v0.5 release 0
   accepted largest first
 - Spherical-evolution mapping `method="lcdm"` (flat LambdaCDM, given `omega_m`)
 - pysif logs through the `logging` module, under `pysif.<tag>`
+- pysif `Catalogue.cx`, `cy`, `cz`: read-only views of the centres
 - `sif-exodus`: `run.log_file` (or `--log-file`) writes the log to a file
 - Custom log sinks (`sif_log_sink_set()` and the `_stream` and `_file`
   helpers) and `sif_log_level_set()`

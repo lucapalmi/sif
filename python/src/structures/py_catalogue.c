@@ -10,6 +10,7 @@
 
 #include <numpy/arrayobject.h>
 #include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 
 /* --- Lifecycle Methods --- */
@@ -74,6 +75,16 @@ static PyObject* sifCatalogue_get_radii(PyObject* self_obj, void* closure) {
   /* Zero-copy and read-only, as the field's views are: the catalogue is
    * changed through its methods, not through the arrays. */
   return py_sif_wrap_borrowed(self_obj, 1, dims, self->catalogue->radii);
+}
+
+/* One centre column, cx, cy or cz by closure (0, 1, 2), a read-only view
+ * like radii. On the sky they hold right ascension, declination and
+ * redshift. */
+static PyObject* sifCatalogue_get_centre(PyObject* self_obj, void* closure) {
+  const sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
+  sif_real* const cols[3] = {cat->cx, cat->cy, cat->cz};
+  npy_intp dims[1] = {cat->n_voids};
+  return py_sif_wrap_borrowed(self_obj, 1, dims, cols[(intptr_t)closure]);
 }
 
 /*
@@ -155,8 +166,18 @@ static PyGetSetDef sifCatalogue_getset[] = {
     "degrees, and redshift).",
     NULL},
   {"centres", sifCatalogue_get_centres, NULL,
-    "ndarray: (N, 3) void centres, a copy.",
+    "ndarray: (N, 3) void centres, a copy; cx, cy and cz are views.",
     NULL},
+  {"cx", sifCatalogue_get_centre, NULL,
+    "ndarray: x of the centres (right ascension on the sky), a read-only\n"
+    "view.",
+    (void*)0},
+  {"cy", sifCatalogue_get_centre, NULL,
+    "ndarray: y of the centres (declination on the sky), a read-only view.",
+    (void*)1},
+  {"cz", sifCatalogue_get_centre, NULL,
+    "ndarray: z of the centres (redshift on the sky), a read-only view.",
+    (void*)2},
   {"radii", sifCatalogue_get_radii, NULL,
     "ndarray: Void radii, a read-only view.",
     NULL},

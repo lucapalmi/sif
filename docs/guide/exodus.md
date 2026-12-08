@@ -129,7 +129,7 @@ Centre refinement moves strict minima only.
 ## Memory
 
 Each smoothing keeps two grid-sized buffers: the grid and its Fourier
-transform. `save_memory` keeps the grid in a scratch file, at the cost 
+transform. `save_memory` keeps the grid in a scratch file, at the cost
 of one more FFT and one read per rung. The output catalogue is the same,
 bit for bit.
 
@@ -175,7 +175,8 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,
 - **Prior catalogue:** a run can start from earlier voids and add to them, e.g.
   the small radii after the large ones. The result matches a single run as long
   as consecutive radii are within a factor 1.5 (in a survey, both runs must use
-  the box sized for the whole ladder). Prior voids may be modified under `"displace"`.
+  the box sized for the whole ladder). Under `"displace"`, a larger new void
+  can remove prior ones.
 
 :::::{tab-set}
 
@@ -223,17 +224,24 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii,
 
 ## Checking files before a run
 
-`sif-inspect FILE` describes a data file: format, metadata, tables, columns.
-`sif-inspect --check FILE` reads all of it and lists every problem with its
-location (line, record, HDU), exiting with 2 on an error. It checks that the
-file is whole, that every value reads, and that the contents make sense
-(positions inside the box, positive radii, a resumable checkpoint).
+Catch a bad input before a long job, from the quickest check to the fullest:
+
+| Command | Reads | Reports |
+|---|---|---|
+| `sif-inspect FILE` | the headers | format, metadata, tables and columns |
+| `sif-inspect --check FILE` | the whole file | each column's range, then every problem with its line, record or HDU |
+| `sif-exodus --check run.lua` | the configuration | the run as resolved, with every setting |
+| `sif-exodus --check --deep run.lua` | every input of the run | the inputs as the run would read them, every bad row |
+
+`sif-inspect --check` exits with 2 if it finds an error, so a job script can
+stop on it. The format is guessed from the contents; `--format` sets it.
 
 ```bash
 sif-inspect --check galaxies.txt          # ASCII table
 sif-inspect --check snapdir_010/snap_010  # GADGET snapshot, every file
-sif-inspect --check randoms.fits          # FITS or HDF5
+sif-inspect voids.h5.ckpt                 # how far a stopped run got
 ```
 
-`--format` overrides the guessed format. `sif-exodus --check --deep exodus.lua`
-reads a configuration's inputs as the run would, listing every bad row.
+In Python, `pysif.io.describe()` and `pysif.io.check()` return the same reports
+as dicts. What each format reports, and what a check looks for, is in
+[Inspecting files](fields.md#inspecting-files).
