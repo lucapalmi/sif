@@ -419,123 +419,7 @@ static sif_size_function_t* alloc_on_radii(
   return out;
 }
 
-/* --- The two size functions --- */
-
-/*
- * Both models evaluate the Lagrangian abundance
- *
- *     dn_L/dln r_L = f_ln(sigma) / V(r_L) * dln(sigma^-1)/dln r_L
- *
- * at r_L = r / F, and report it against the Eulerian r. SvdW conserves number
- * and leaves the amplitude alone; Vdn conserves volume and therefore divides
- * by V(r) instead of V(r_L). With a constant F the Jacobian dln r_L/dln r is
- * one, so the two differ by exactly F^3.
- */
-static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
-  uint32_t n_points, const sif_real* radii, uint32_t n_radii, sif_real delta_nl,
-  sif_real delta_c, sif_real omega_m, sif_option opt, bool conserve_volume) {
-
-  if (check_radii(radii, n_radii) != SIF_OK)
-    return NULL;
-
-  /* The barrier the field must cross is the linear contrast of the threshold
-   * asked for. */
-  const sif_real delta_v = sif_spherical_map_linear(delta_nl, omega_m, opt);
-  if (!(delta_v < 0.0f)) /* outside the expanding branch; already logged */
-    return NULL;
-
-  /* The expansion factor, (1 + delta_NL)^(-1/3): the same mass occupies
-   * 1/(1 + delta_NL) times the volume. */
-  const double factor = pow(1.0 + (double)delta_nl, -1.0 / 3.0);
-
-  /* The barriers are calibrated against top-hat smoothing, so the window is
-   * not the caller's to choose here. */
-  const sif_option moment_opt = SIF_DELTA_FILTER_TOP_HAT;
-
-  sif_real* lagrangian = malloc((size_t)n_radii * sizeof(sif_real));
-  if (!lagrangian) {
-    SIF_LOG_ERROR(TAG, "failed to allocate the Lagrangian radii");
-    return NULL;
-  }
-  for (uint32_t i = 0; i < n_radii; i++)
-    lagrangian[i] = (sif_real)((double)radii[i] / factor);
-
-  sif_delta_moments_t* moments =
-    sif_delta_moments_pk(k, pk, n_points, lagrangian, n_radii, 0, moment_opt);
-  sif_real* slope =
-    sif_delta_sigma_slope_pk(k, pk, n_points, lagrangian, n_radii, moment_opt);
-
-  if (!moments || !slope) {
-    free(lagrangian);
-    sif_delta_moments_free(moments);
-    sif_free_aligned(slope);
-    return NULL;
-  }
-
-  const sif_real* sigma = sif_delta_moments_sigma(moments, 0);
-  sif_real* f =
-    sif_svdw_multiplicity_function(sigma, n_radii, delta_v, delta_c);
-
-  sif_size_function_t* out = alloc_on_radii(radii, n_radii, opt);
-
-  if (!f || !out) {
-    free(lagrangian);
-    sif_delta_moments_free(moments);
-    sif_free_aligned(slope);
-    sif_free_aligned(f);
-    sif_size_function_free(out);
-    return NULL;
-  }
-
-  const bool per_radius = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
-  const double four_thirds_pi = 4.0 / 3.0 * SIF_PI;
-
-  for (uint32_t i = 0; i < n_radii; i++) {
-    const double r_e = (double)radii[i];
-    const double r_l = (double)lagrangian[i];
-
-    /* dln(sigma^-1)/dln r_L = -dln(sigma)/dln r_L, positive since sigma
-     * falls with scale. */
-    const double jacobian = -(double)slope[i];
-
-    const double volume_radius = conserve_volume ? r_e : r_l;
-    const double volume =
-      four_thirds_pi * volume_radius * volume_radius * volume_radius;
-
-    double value = (double)f[i] * jacobian / volume;
-    if (per_radius)
-      value /= r_e;
-
-    out->vsf[i] = (sif_real)(value > 0.0 ? value : 0.0);
-  }
-
-  free(lagrangian);
-  sif_delta_moments_free(moments);
-  sif_free_aligned(slope);
-  sif_free_aligned(f);
-
-  return out;
-}
-
-sif_size_function_t* sif_size_function_svdw(const sif_real* k,
-  const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
-  sif_option opt) {
-
-  return size_function(
-    k, pk, n_points, radii, n_radii, delta_nl, delta_c, omega_m, opt, false);
-}
-
-sif_size_function_t* sif_size_function_vdn(const sif_real* k,
-  const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
-  sif_option opt) {
-
-  return size_function(
-    k, pk, n_points, radii, n_radii, delta_nl, delta_c, omega_m, opt, true);
-}
-
-/* --- The EVM size function --- */
+/* --- The EVM model's constants --- */
 
 /*
  * The barrier, B(sigma) = alpha [1 + (beta / sigma)^gamma] with
@@ -574,11 +458,6 @@ sif_size_function_t* sif_size_function_vdn(const sif_real* k,
 #define EVM_DELTA_Z99_MIN 0.00297
 #define EVM_DELTA_Z99_MAX 0.045
 
-/* The lattice sif_size_function_evm builds, which the calibration used too. */
-#define EVM_LATTICE_R_MIN 0.3
-#define EVM_LATTICE_R_MAX 1000.0
-#define EVM_LATTICE_DLN_R 0.02
-
 /* sigma12 is sigma at 12 Mpc, whatever h makes that in Mpc/h. */
 #define EVM_SIGMA12_RADIUS_MPC 12.0
 
@@ -605,6 +484,496 @@ static double walk_sigma_at(const sif_walk_t* walk, double radius) {
              u * log((double)walk->sigma[c + 1]));
 }
 
+/* --- Where the multiplicity function comes from --- */
+
+/*
+ * Every model needs the same quantity from its multiplicity function: dF/dln
+ * r_L, the fraction of mass in voids per ln of Lagrangian radius, at the
+ * Lagrangian radii. The analytic formula gives it as f(sigma) dln(1/sigma)/dln
+ * r_L; the emulator and the Monte Carlo give the density per unit radius, so
+ * r_L times that.
+ */
+
+/* The void barrier against sigma, positive and crossed upwards: alpha [1 +
+ * (beta / sigma)^gamma], or the constant alpha when beta is 0. */
+typedef struct {
+  double alpha, beta, gamma;
+} barrier_t;
+
+/* Lattice the Monte Carlo walks on, and how far beyond the largest radius it
+ * starts: where B / sigma is this large, no walk has crossed yet. */
+#define MC_DLN_R    0.02
+#define MC_NU_START 5.0
+
+static sif_real* barrier_on(
+  const sif_real* sigma, uint32_t n, const barrier_t* b) {
+  if (b->beta > 0.0)
+    return sif_ep_barrier_smt(
+      sigma, n, (sif_real)b->alpha, (sif_real)b->beta, (sif_real)b->gamma);
+
+  sif_real* out = sif_malloc_aligned((size_t)n * sizeof(sif_real));
+  if (!out) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the barrier");
+    return NULL;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    out[i] = (sif_real)b->alpha;
+  return out;
+}
+
+/* The collapse barrier, delta_c at every radius, or NULL without one. */
+static int collapse_on(uint32_t n, double delta_c, sif_real** out) {
+  *out = NULL;
+  if (!(delta_c > 0.0))
+    return SIF_OK;
+  *out = sif_malloc_aligned((size_t)n * sizeof(sif_real));
+  if (!*out) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the collapse barrier");
+    return SIF_ERR_ALLOC;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    (*out)[i] = (sif_real)delta_c;
+  return SIF_OK;
+}
+
+static double* alloc_doubles(uint32_t n) {
+  double* out = malloc((size_t)n * sizeof(double));
+  if (!out)
+    SIF_LOG_ERROR(TAG, "failed to allocate the multiplicity function");
+  return out;
+}
+
+/* Analytic, from the spectrum. */
+static double* dfdlnr_analytic_pk(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, const sif_real* lagrangian, uint32_t n, sif_real delta_v,
+  sif_real delta_c) {
+
+  /* The barriers are calibrated against top-hat smoothing, so the window is
+   * not the caller's to choose here. */
+  const sif_option moment_opt = SIF_DELTA_FILTER_TOP_HAT;
+
+  sif_delta_moments_t* moments =
+    sif_delta_moments_pk(k, pk, n_points, lagrangian, n, 0, moment_opt);
+  sif_real* slope =
+    sif_delta_sigma_slope_pk(k, pk, n_points, lagrangian, n, moment_opt);
+  sif_real* f = NULL;
+  double* out = NULL;
+
+  if (moments && slope) {
+    const sif_real* sigma = sif_delta_moments_sigma(moments, 0);
+    f = sif_svdw_multiplicity_function(sigma, n, delta_v, delta_c);
+  }
+  if (f && (out = alloc_doubles(n))) {
+    /* dln(sigma^-1)/dln r_L = -dln(sigma)/dln r_L, positive since sigma
+     * falls with scale. */
+    for (uint32_t i = 0; i < n; i++)
+      out[i] = (double)f[i] * -(double)slope[i];
+  }
+
+  sif_delta_moments_free(moments);
+  sif_free_aligned(slope);
+  sif_free_aligned(f);
+  return out;
+}
+
+/* dln sigma / dln R inside the walk's lattice: central differences at the
+ * lattice points, joined by straight lines. */
+static double walk_slope_at(const sif_walk_t* walk, double radius) {
+  const uint32_t n = walk->n_radii;
+  const double ln_r0 = log((double)walk->radii[0]);
+  const double step =
+    (log((double)walk->radii[n - 1]) - ln_r0) / (double)(n - 1);
+  const double t = (log(radius) - ln_r0) / step;
+
+  int64_t c = (int64_t)floor(t);
+  if (c < 0)
+    c = 0;
+  if (c > (int64_t)n - 2)
+    c = (int64_t)n - 2;
+
+  double d[2];
+  for (int e = 0; e < 2; e++) {
+    const int64_t j = c + e;
+    const int64_t jm = j > 0 ? j - 1 : j;
+    const int64_t jp = j < (int64_t)n - 1 ? j + 1 : j;
+    d[e] = (log((double)walk->sigma[jp]) - log((double)walk->sigma[jm])) /
+           ((double)(jp - jm) * step);
+  }
+
+  const double u = t - (double)c;
+  return (1.0 - u) * d[0] + u * d[1];
+}
+
+/* Analytic, from a walk. */
+static double* dfdlnr_analytic_walk(const sif_walk_t* walk,
+  const sif_real* lagrangian, uint32_t n, sif_real delta_v, sif_real delta_c) {
+
+  sif_real* sigma = malloc((size_t)n * sizeof(sif_real));
+  if (!sigma) {
+    SIF_LOG_ERROR(TAG, "failed to allocate sigma");
+    return NULL;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    sigma[i] = (sif_real)walk_sigma_at(walk, (double)lagrangian[i]);
+
+  sif_real* f = sif_svdw_multiplicity_function(sigma, n, delta_v, delta_c);
+  double* out = f ? alloc_doubles(n) : NULL;
+  if (out) {
+    for (uint32_t i = 0; i < n; i++)
+      out[i] = (double)f[i] * -walk_slope_at(walk, (double)lagrangian[i]);
+  }
+
+  free(sigma);
+  sif_free_aligned(f);
+  return out;
+}
+
+/* Emulated, from a walk. */
+static double* dfdlnr_emulator(const sif_walk_t* walk, const barrier_t* b,
+  double delta_c, const double* r_l, uint32_t n, sif_emu_domain_t* domain) {
+
+  sif_real* barrier = barrier_on(walk->sigma, walk->n_radii, b);
+  sif_real* collapse = NULL;
+  sif_real* lagrangian = malloc((size_t)n * sizeof(sif_real));
+  sif_real* f = NULL;
+  double* out = NULL;
+
+  if (!lagrangian)
+    SIF_LOG_ERROR(TAG, "failed to allocate the Lagrangian radii");
+
+  if (barrier && lagrangian &&
+      collapse_on(walk->n_radii, delta_c, &collapse) == SIF_OK) {
+    for (uint32_t i = 0; i < n; i++)
+      lagrangian[i] = (sif_real)r_l[i];
+    f = sif_ep_multiplicity_function_emu(
+      walk, barrier, collapse, lagrangian, n, domain, SIF_EP_EMU_AT_RADII);
+  }
+  if (f && (out = alloc_doubles(n))) {
+    for (uint32_t i = 0; i < n; i++)
+      out[i] = (double)f[i] * r_l[i];
+  }
+
+  sif_free_aligned(barrier);
+  sif_free_aligned(collapse);
+  sif_free_aligned(f);
+  free(lagrangian);
+  return out;
+}
+
+/* sigma at one radius, from the spectrum; 0 on failure. */
+static double sigma_pk_at(
+  const sif_real* k, const sif_real* pk, uint32_t n_points, double radius) {
+  const sif_real r = (sif_real)radius;
+  sif_delta_moments_t* m =
+    sif_delta_moments_pk(k, pk, n_points, &r, 1, 0, SIF_DELTA_FILTER_TOP_HAT);
+  const double sigma = m ? (double)sif_delta_moments_sigma(m, 0)[0] : 0.0;
+  sif_delta_moments_free(m);
+  return sigma;
+}
+
+/* Monte Carlo, from the spectrum, on its own lattice: from just inside the
+ * smallest bin to where no walk has crossed yet. The walks resolve far finer
+ * than the radii asked for, so each radius gets the crossings over its own
+ * bin, between the geometric midpoints of its neighbours, as a measured size
+ * function would. */
+static double* dfdlnr_montecarlo(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, const barrier_t* b, double delta_c, const double* r_l,
+  uint32_t n, const sif_vsf_montecarlo_t* mc) {
+
+  double* edges = malloc((size_t)(n + 1) * sizeof(double));
+  if (!edges) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the bin edges");
+    return NULL;
+  }
+  if (n == 1) {
+    edges[0] = r_l[0] / 1.1;
+    edges[1] = r_l[0] * 1.1;
+  } else {
+    for (uint32_t i = 1; i < n; i++)
+      edges[i] = sqrt(r_l[i - 1] * r_l[i]);
+    edges[0] = r_l[0] * r_l[0] / edges[1];
+    edges[n] = r_l[n - 1] * r_l[n - 1] / edges[n - 1];
+  }
+
+  const double lo = edges[0] * exp(-MC_DLN_R);
+  double hi = edges[n] * exp(MC_DLN_R);
+  /* The barrier is at least alpha, so B / sigma is at least alpha / sigma. */
+  const double max_hi = lo * exp(MC_DLN_R * (double)(SIF_COV_MAX_RADII - 1));
+  for (int it = 0; it < 64 && hi < max_hi; it++) {
+    const double sigma = sigma_pk_at(k, pk, n_points, hi);
+    if (!(sigma > 0.0) || b->alpha / sigma >= MC_NU_START)
+      break;
+    hi = fmin(1.25 * hi, max_hi);
+  }
+
+  const uint32_t n_lat = (uint32_t)ceil(log(hi / lo) / MC_DLN_R) + 1;
+  sif_real* lattice = malloc((size_t)n_lat * sizeof(sif_real));
+  sif_real* sigma = malloc((size_t)n_lat * sizeof(sif_real));
+  if (!lattice || !sigma) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the Monte Carlo lattice");
+    free(edges);
+    free(lattice);
+    free(sigma);
+    return NULL;
+  }
+  for (uint32_t j = 0; j < n_lat; j++)
+    lattice[j] = (sif_real)(lo * exp(MC_DLN_R * (double)j));
+
+  double* cov = sif_delta_covariance_pk(k, pk, n_points, lattice, n_lat, sigma,
+    NULL, NULL, SIF_DELTA_FILTER_TOP_HAT);
+  sif_real* barrier = cov ? barrier_on(sigma, n_lat, b) : NULL;
+  sif_real* collapse = NULL;
+  sif_real* f = NULL;
+  double* out = NULL;
+
+  if (barrier && collapse_on(n_lat, delta_c, &collapse) == SIF_OK) {
+    f = sif_ep_multiplicity_function(lattice, n_lat, cov, barrier, collapse,
+      mc->n_paths, mc->seed, NULL, SIF_DEFAULT);
+  }
+  if (f && (out = alloc_doubles(n))) {
+    /* f is constant over each lattice bin, so the fraction crossing inside a
+     * radius's bin is f times the overlap in R; per ln R, divided by the
+     * bin's width in ln R. */
+    for (uint32_t i = 0; i < n; i++) {
+      const double a = edges[i], z = edges[i + 1];
+      double crossed = 0.0;
+      for (uint32_t j = 0; j + 1 < n_lat; j++) {
+        const double l0 = fmax((double)lattice[j], a);
+        const double l1 = fmin((double)lattice[j + 1], z);
+        if (l1 > l0)
+          crossed += (double)f[j] * (l1 - l0);
+      }
+      out[i] = crossed / log(z / a);
+    }
+  }
+
+  free(edges);
+  free(lattice);
+  free(sigma);
+  sif_free_aligned(cov);
+  sif_free_aligned(barrier);
+  sif_free_aligned(collapse);
+  sif_free_aligned(f);
+  return out;
+}
+
+/* The source an option asks for, `fallback` if it names none. */
+static sif_option multiplicity_of(sif_option opt, sif_option fallback) {
+  const sif_option m = opt & SIF__VSF_MULT_MASK;
+  return m == SIF_VSF_MULT_DEFAULT ? fallback : m;
+}
+
+static int check_montecarlo(const sif_vsf_montecarlo_t* mc) {
+  if (!mc || mc->n_paths == 0) {
+    SIF_LOG_ERROR(TAG, "mc: %s (expected n_paths > 0 with SIF_VSF_MULT_MONTECARLO)",
+      mc ? "n_paths = 0" : "NULL");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return SIF_ERR_INVALID;
+  }
+  return SIF_OK;
+}
+
+static int check_walk(const sif_walk_t* walk) {
+  if (!walk) {
+    SIF_LOG_ERROR(TAG, "walk is required");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return SIF_ERR_INVALID;
+  }
+  if ((walk->window & SIF__DELTA_FILTER_MASK) != SIF_DELTA_FILTER_TOP_HAT) {
+    SIF_LOG_ERROR(TAG, "walk: Gaussian window (expected top-hat)");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return SIF_ERR_INVALID;
+  }
+  return SIF_OK;
+}
+
+/* Radii [lo, hi] inside the walk's lattice. */
+static int check_on_lattice(const sif_walk_t* walk, double lo, double hi) {
+  const double lattice_lo = (double)walk->radii[0];
+  const double lattice_hi = (double)walk->radii[walk->n_radii - 1];
+  if (!(lo >= lattice_lo && hi <= lattice_hi)) {
+    SIF_LOG_ERROR(TAG,
+      "Lagrangian radii %g to %g: outside the lattice, %g to %g", lo, hi,
+      lattice_lo, lattice_hi);
+    sif__error_status_set(SIF_ERR_INVALID);
+    return SIF_ERR_INVALID;
+  }
+  return SIF_OK;
+}
+
+/* The lattice sif_size_function_evm builds, which the calibration used too,
+ * and the one the emulator gets from a spectrum. */
+#define LATTICE_R_MIN 0.3
+#define LATTICE_R_MAX 1000.0
+#define LATTICE_DLN_R 0.02
+
+/* A walk on that lattice, stretched to cover r_small to r_large. */
+static sif_walk_t* walk_covering(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, double r_small, double r_large) {
+
+  const double r_min = fmin(LATTICE_R_MIN, 0.9 * r_small);
+  const double r_max = fmax(LATTICE_R_MAX, 1.1 * r_large);
+
+  sif_variance_kernel_t* kernel =
+    sif_variance_kernel_alloc(k, n_points, (sif_real)r_min, (sif_real)r_max,
+      (sif_real)LATTICE_DLN_R, SIF_DELTA_FILTER_TOP_HAT);
+  if (!kernel)
+    return NULL;
+
+  sif_walk_t* walk = sif_walk_pk(kernel, pk);
+  sif_variance_kernel_free(kernel);
+  return walk;
+}
+
+/* --- The SvdW and Vdn size functions --- */
+
+/*
+ * Both models evaluate the Lagrangian abundance
+ *
+ *     dn_L/dln r_L = dF/dln r_L / V(r_L)
+ *
+ * at r_L = r / F, and report it against the Eulerian r. SvdW conserves number
+ * and leaves the amplitude alone; Vdn conserves volume and therefore divides
+ * by V(r) instead of V(r_L). With a constant F the Jacobian dln r_L/dln r is
+ * one, so the two differ by exactly F^3.
+ *
+ * The spectrum comes either as k and pk or as a walk.
+ */
+static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, const sif_walk_t* walk, const sif_real* radii,
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
+  const sif_vsf_montecarlo_t* mc, sif_option opt, bool conserve_volume) {
+
+  const sif_option source = multiplicity_of(opt, SIF_VSF_MULT_ANALYTIC);
+
+  if (check_radii(radii, n_radii) != SIF_OK)
+    return NULL;
+  if (source == SIF_VSF_MULT_MONTECARLO && check_montecarlo(mc) != SIF_OK)
+    return NULL;
+
+  /* The barrier the field must cross is the linear contrast of the threshold
+   * asked for. */
+  const sif_real delta_v = sif_spherical_map_linear(delta_nl, omega_m, opt);
+  if (!(delta_v < 0.0f)) /* outside the expanding branch; already logged */
+    return NULL;
+
+  /* The expansion factor, (1 + delta_NL)^(-1/3): the same mass occupies
+   * 1/(1 + delta_NL) times the volume. */
+  const double factor = pow(1.0 + (double)delta_nl, -1.0 / 3.0);
+
+  sif_real* lagrangian = malloc((size_t)n_radii * sizeof(sif_real));
+  double* r_l = malloc((size_t)n_radii * sizeof(double));
+  if (!lagrangian || !r_l) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the Lagrangian radii");
+    free(lagrangian);
+    free(r_l);
+    return NULL;
+  }
+  for (uint32_t i = 0; i < n_radii; i++) {
+    lagrangian[i] = (sif_real)((double)radii[i] / factor);
+    r_l[i] = (double)lagrangian[i];
+  }
+
+  const barrier_t barrier = {-(double)delta_v, 0.0, 0.0};
+  sif_emu_domain_t domain = {0};
+  sif_walk_t* own_walk = NULL;
+  double* dfdlnr = NULL;
+
+  if (source == SIF_VSF_MULT_ANALYTIC) {
+    if (!walk)
+      dfdlnr = dfdlnr_analytic_pk(
+        k, pk, n_points, lagrangian, n_radii, delta_v, delta_c);
+    else if (check_on_lattice(walk, r_l[0], r_l[n_radii - 1]) == SIF_OK)
+      dfdlnr =
+        dfdlnr_analytic_walk(walk, lagrangian, n_radii, delta_v, delta_c);
+  } else if (source == SIF_VSF_MULT_EMULATOR) {
+    if (!walk)
+      walk = own_walk =
+        walk_covering(k, pk, n_points, r_l[0], r_l[n_radii - 1]);
+    if (walk)
+      dfdlnr = dfdlnr_emulator(
+        walk, &barrier, (double)delta_c, r_l, n_radii, &domain);
+  } else {
+    if (walk) {
+      k = walk->k;
+      pk = walk->pk;
+      n_points = walk->n_k;
+    }
+    dfdlnr = dfdlnr_montecarlo(
+      k, pk, n_points, &barrier, (double)delta_c, r_l, n_radii, mc);
+  }
+
+  sif_size_function_t* out =
+    dfdlnr ? alloc_on_radii(radii, n_radii, opt) : NULL;
+
+  if (out) {
+    const bool per_radius = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
+    const double four_thirds_pi = 4.0 / 3.0 * SIF_PI;
+
+    out->has_domain = source == SIF_VSF_MULT_EMULATOR;
+    out->domain = domain;
+
+    for (uint32_t i = 0; i < n_radii; i++) {
+      const double r_e = (double)radii[i];
+      const double volume_radius = conserve_volume ? r_e : r_l[i];
+      const double volume =
+        four_thirds_pi * volume_radius * volume_radius * volume_radius;
+
+      double value = dfdlnr[i] / volume;
+      if (per_radius)
+        value /= r_e;
+
+      out->vsf[i] = (sif_real)(value > 0.0 ? value : 0.0);
+    }
+  }
+
+  free(lagrangian);
+  free(r_l);
+  free(dfdlnr);
+  sif_walk_free(own_walk);
+  return out;
+}
+
+sif_size_function_t* sif_size_function_svdw(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, const sif_real* radii,
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
+  const sif_vsf_montecarlo_t* mc, sif_option opt) {
+
+  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl,
+    delta_c, omega_m, mc, opt, false);
+}
+
+sif_size_function_t* sif_size_function_svdw_walk(const sif_walk_t* walk,
+  const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
+  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
+
+  if (check_walk(walk) != SIF_OK)
+    return NULL;
+  return size_function(NULL, NULL, 0, walk, radii, n_radii, delta_nl, delta_c,
+    omega_m, mc, opt, false);
+}
+
+sif_size_function_t* sif_size_function_vdn(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, const sif_real* radii,
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
+  const sif_vsf_montecarlo_t* mc, sif_option opt) {
+
+  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl,
+    delta_c, omega_m, mc, opt, true);
+}
+
+sif_size_function_t* sif_size_function_vdn_walk(const sif_walk_t* walk,
+  const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
+  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
+
+  if (check_walk(walk) != SIF_OK)
+    return NULL;
+  return size_function(NULL, NULL, 0, walk, radii, n_radii, delta_nl, delta_c,
+    omega_m, mc, opt, true);
+}
+
+/* --- The EVM size function --- */
+
 /*
  * ln T, the correction to the volume-conserving mapping. A symbolic-regression
  * formula rather than a derived law, so its terms have no individual meaning:
@@ -629,22 +998,25 @@ static double evm_ln_correction(double u, double w, double l, double s) {
 
 sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
   const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real h,
-  sif_real omega_m, sif_option opt) {
+  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
 
-  if (!walk) {
-    SIF_LOG_ERROR(TAG, "walk is required");
+  const sif_option source = multiplicity_of(opt, SIF_VSF_MULT_EMULATOR);
+
+  if (check_walk(walk) != SIF_OK)
+    return NULL;
+  if (check_radii(radii, n_radii) != SIF_OK)
+    return NULL;
+  if (source == SIF_VSF_MULT_ANALYTIC) {
+    SIF_LOG_ERROR(TAG,
+      "multiplicity: analytic (expected the emulator or the Monte Carlo; the "
+      "EVM barrier has no closed-form first crossing)");
     sif__error_status_set(SIF_ERR_INVALID);
     return NULL;
   }
-  if (check_radii(radii, n_radii) != SIF_OK)
+  if (source == SIF_VSF_MULT_MONTECARLO && check_montecarlo(mc) != SIF_OK)
     return NULL;
   if (!(h > 0.0f)) {
     SIF_LOG_ERROR(TAG, "h: %g (expected strictly positive)", (double)h);
-    sif__error_status_set(SIF_ERR_INVALID);
-    return NULL;
-  }
-  if ((walk->window & SIF__DELTA_FILTER_MASK) != SIF_DELTA_FILTER_TOP_HAT) {
-    SIF_LOG_ERROR(TAG, "walk: Gaussian window (expected top-hat)");
     sif__error_status_set(SIF_ERR_INVALID);
     return NULL;
   }
@@ -659,7 +1031,7 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
     sif__error_status_set(SIF_ERR_INVALID);
     return NULL;
   }
-  /* The emulator checks the Lagrangian radii, which are the smaller. */
+  /* The correction reads sigma at the Eulerian radii, the larger. */
   if (!((double)radii[n_radii - 1] <= lattice_hi)) {
     SIF_LOG_ERROR(TAG, "radius %g: beyond the lattice, which ends at %g",
       (double)radii[n_radii - 1], lattice_hi);
@@ -686,58 +1058,62 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
       depth / q, EVM_DELTA_Z99_MIN, EVM_DELTA_Z99_MAX);
   }
 
-  const double alpha =
-    EVM_BARRIER_A * pow(depth, EVM_BARRIER_B) * pow(q, 1.0 - EVM_BARRIER_B);
-  const double beta = EVM_BARRIER_BETA0 * q;
-  const double gamma = EVM_BARRIER_GAMMA0;
+  const barrier_t barrier = {
+    EVM_BARRIER_A * pow(depth, EVM_BARRIER_B) * pow(q, 1.0 - EVM_BARRIER_B),
+    EVM_BARRIER_BETA0 * q, EVM_BARRIER_GAMMA0};
 
   /* The same mass in a volume 1 / (1 + delta_NL) times larger. */
   const double density = 1.0 + (double)delta_nl;
   const double shrink = cbrt(density);
 
-  sif_real* barrier = sif_ep_barrier_smt(walk->sigma, walk->n_radii,
-    (sif_real)alpha, (sif_real)beta, (sif_real)gamma);
-  sif_real* lagrangian = malloc((size_t)n_radii * sizeof(sif_real));
-  sif_real* f = NULL;
-
-  if (barrier && lagrangian) {
-    for (uint32_t i = 0; i < n_radii; i++)
-      lagrangian[i] = (sif_real)((double)radii[i] * shrink);
-
-    /* Not `opt`: its spherical bit is the emulator's output bit. */
-    f = sif_ep_multiplicity_function_emu(
-      walk, barrier, NULL, lagrangian, n_radii, NULL, SIF_EP_EMU_AT_RADII);
-  } else if (barrier) {
+  double* r_l = malloc((size_t)n_radii * sizeof(double));
+  if (!r_l) {
     SIF_LOG_ERROR(TAG, "failed to allocate the Lagrangian radii");
+    return NULL;
   }
+  for (uint32_t i = 0; i < n_radii; i++)
+    r_l[i] = (double)radii[i] * shrink;
 
-  sif_size_function_t* out = f ? alloc_on_radii(radii, n_radii, opt) : NULL;
+  sif_emu_domain_t domain = {0};
+  double* dfdlnr =
+    source == SIF_VSF_MULT_EMULATOR
+      ? dfdlnr_emulator(walk, &barrier, 0.0, r_l, n_radii, &domain)
+      : dfdlnr_montecarlo(walk->k, walk->pk, walk->n_k, &barrier, 0.0, r_l,
+          n_radii, mc);
+
+  sif_size_function_t* out =
+    dfdlnr ? alloc_on_radii(radii, n_radii, opt) : NULL;
 
   if (out) {
     const bool per_radius = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
     const double w = log(density);
     const double l = log(sigma12 / EVM_SIGMA12_Z0);
 
+    out->has_domain = source == SIF_VSF_MULT_EMULATOR;
+    out->domain = domain;
+
     for (uint32_t i = 0; i < n_radii; i++) {
-      /* Past the last radius the emulator resolves f is exactly zero, and ln T
-       * has long since left the range it was fitted over: at nu ~ 40 it is in
-       * the hundreds, which only the Gaussian fall of f holds down. */
-      if (!(f[i] > 0.0f)) {
+      /* Past the last radius the multiplicity resolves it is exactly zero,
+       * and ln T has long since left the range it was fitted over: at nu ~ 40
+       * it is in the hundreds, which only the Gaussian fall of f holds
+       * down. */
+      if (!(dfdlnr[i] > 0.0)) {
         out->vsf[i] = 0.0f;
         continue;
       }
 
       const double r_e = (double)radii[i];
-      const double r_l = r_e * shrink;
       const double sigma = walk_sigma_at(walk, r_e);
-      const double nu = alpha * (1.0 + pow(beta / sigma, gamma)) / sigma;
+      const double nu =
+        barrier.alpha * (1.0 + pow(barrier.beta / sigma, barrier.gamma)) /
+        sigma;
       const double ln_t =
         evm_ln_correction(log(nu) - EVM_LN_NU_PIVOT, w, l, log(sigma));
 
-      /* dn/dln R_L = R_L f / V(R_L), then (1 + delta_NL) for the volume. */
-      double value = (double)f[i] * r_l /
-                     (4.0 / 3.0 * SIF_PI * r_l * r_l * r_l) * density *
-                     exp(ln_t);
+      /* dn/dln R_L = dF/dln R_L / V(R_L), then (1 + delta_NL) for the
+       * volume. */
+      double value = dfdlnr[i] / (4.0 / 3.0 * SIF_PI * r_l[i] * r_l[i] * r_l[i]) *
+                     density * exp(ln_t);
       if (per_radius)
         value /= r_e;
 
@@ -745,33 +1121,15 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
     }
   }
 
-  sif_free_aligned(barrier);
-  sif_free_aligned(f);
-  free(lagrangian);
-
-  return out;
-}
-
-sif_size_function_t* sif_size_function_evm_kernel(
-  const sif_variance_kernel_t* kernel, const sif_real* pk,
-  const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real h,
-  sif_real omega_m, sif_option opt) {
-
-  sif_walk_t* walk = sif_walk_pk(kernel, pk);
-  if (!walk)
-    return NULL;
-
-  sif_size_function_t* out =
-    sif_size_function_evm_walk(walk, radii, n_radii, delta_nl, h, omega_m, opt);
-
-  sif_walk_free(walk);
+  free(r_l);
+  free(dfdlnr);
   return out;
 }
 
 sif_size_function_t* sif_size_function_evm(const sif_real* k,
   const sif_real* pk, uint32_t n_points, const sif_real* radii,
   uint32_t n_radii, sif_real delta_nl, sif_real h, sif_real omega_m,
-  sif_option opt) {
+  const sif_vsf_montecarlo_t* mc, sif_option opt) {
 
   if (check_radii(radii, n_radii) != SIF_OK)
     return NULL;
@@ -784,20 +1142,16 @@ sif_size_function_t* sif_size_function_evm(const sif_real* k,
   const double r_small = (double)radii[0] * cbrt(1.0 + (double)delta_nl);
   const double r_large = (double)radii[n_radii - 1];
   const double radius12 = EVM_SIGMA12_RADIUS_MPC * (double)h;
-  const double r_min = fmin(EVM_LATTICE_R_MIN, 0.9 * fmin(r_small, radius12));
-  const double r_max = fmax(EVM_LATTICE_R_MAX, 1.1 * fmax(r_large, radius12));
 
-  sif_variance_kernel_t* kernel =
-    sif_variance_kernel_alloc(k, n_points, (sif_real)r_min, (sif_real)r_max,
-      (sif_real)EVM_LATTICE_DLN_R, SIF_DELTA_FILTER_TOP_HAT);
-  if (!kernel)
+  sif_walk_t* walk = walk_covering(k, pk, n_points, fmin(r_small, radius12),
+    fmax(r_large, radius12));
+  if (!walk)
     return NULL;
 
-  sif_size_function_t* out =
-    sif_size_function_evm_kernel(
-      kernel, pk, radii, n_radii, delta_nl, h, omega_m, opt);
+  sif_size_function_t* out = sif_size_function_evm_walk(
+    walk, radii, n_radii, delta_nl, h, omega_m, mc, opt);
 
-  sif_variance_kernel_free(kernel);
+  sif_walk_free(walk);
   return out;
 }
 

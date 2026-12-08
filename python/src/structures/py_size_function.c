@@ -139,6 +139,20 @@ static PyObject* sifSizeFunction_get_err(PyObject* self_obj, void* closure) {
   return array;
 }
 
+static PyObject* sifSizeFunction_get_domain(
+  PyObject* self_obj, void* closure) {
+  sifSizeFunctionObject* self = (sifSizeFunctionObject*)self_obj;
+  if (!self->vsf || !self->vsf->has_domain)
+    Py_RETURN_NONE;
+
+  const sif_emu_domain_t* d = &self->vsf->domain;
+  return Py_BuildValue("{s:O,s:I,s:d,s:d,s:d}", "in_domain",
+    d->in_domain ? Py_True : Py_False, "n_bins_outside",
+    (unsigned int)d->n_bins_outside, "nu_origin", (double)d->nu_origin,
+    "first_step_mass", (double)d->first_step_mass, "expected_error",
+    (double)d->expected_error);
+}
+
 static PyGetSetDef sifSizeFunction_getset[] = {
   {"n_bins", sifSizeFunction_get_n_bins, NULL, "Number of radial bins", NULL},
   {"options", sifSizeFunction_get_options, NULL,
@@ -155,6 +169,9 @@ static PyGetSetDef sifSizeFunction_getset[] = {
   {"vsf", sifSizeFunction_get_vsf, NULL, "1D array of VSF values", NULL},
   {"err", sifSizeFunction_get_err, NULL,
     "1D array of Poisson errors.", NULL}, /* ADDED */
+  {"domain", sifSizeFunction_get_domain, NULL,
+    "The emulator's domain report, or None if the emulator was not used.",
+    NULL},
   {NULL}};
 
 PyTypeObject sifSizeFunctionType = {

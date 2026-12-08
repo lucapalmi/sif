@@ -190,6 +190,20 @@ typedef uint32_t sif_option;
 /** @} */
 
 /**
+ * @defgroup opt_vsf_multiplicity Size function multiplicity source
+ * @brief Where a model size function takes its multiplicity function from:
+ * the model's default (analytic for SvdW and Vdn, emulator for EVM), the
+ * analytic formula, the excursion-peak Monte Carlo or its emulator.
+ * @{
+ */
+#define SIF_VSF_MULT_DEFAULT    (0u << 14)
+#define SIF_VSF_MULT_ANALYTIC   (1u << 14)
+#define SIF_VSF_MULT_MONTECARLO (2u << 14)
+#define SIF_VSF_MULT_EMULATOR   (3u << 14)
+#define SIF__VSF_MULT_MASK      (3u << 14)
+/** @} */
+
+/**
  * @defgroup opt_vsf_merge Void size function combination
  * @brief How several size functions are merged into one.
  * @{

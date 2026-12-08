@@ -1,15 +1,14 @@
 # sif
 
-**sif** is a high performance library to study cosmic voids.
+**sif** is a high-performance C library for cosmic voids, with a Python
+interface, **pysif**.
 
-The library is written in C, but it also features a Python interface called **pysif**.
-
-These are some of its many features:
-
-- **exodus:** a spherical void finder for N-body simulations and surveys; fast and reliable
-- **measuring:** functions to measure the size function, velocity and density profiles for any void catalogue
-- **modelling:** functions to compute the [SvdW](https://arxiv.org/abs/astro-ph/0311260), [Vdn](https://arxiv.org/abs/1304.6087) and [excursion-peak](https://arxiv.org/abs/2401.14451) models for void abundances
-
+- **exodus:** a fast spherical void finder for simulations and surveys
+- **measurements:** size functions, and density and velocity profiles, of any
+  void catalogue
+- **models:** the [SvdW](https://arxiv.org/abs/astro-ph/0311260),
+  [Vdn](https://arxiv.org/abs/1304.6087) and
+  [excursion-peak](https://arxiv.org/abs/2401.14451) void abundances
 
 ```{toctree}
 :hidden:
@@ -32,56 +31,56 @@ changelog
 :link: installation
 :link-type: doc
 
-Installing the library
+pip, or a build from source
 :::
 
-:::{grid-item-card} Loading fields
+:::{grid-item-card} Fields
 :link: guide/fields
 :link-type: doc
 
-Every way to create a field, and how to prepare it
+Reading particles and preparing them
 :::
 
 :::{grid-item-card} Catalogues
 :link: guide/catalogues
 :link-type: doc
 
-Reading, writing and handling void catalogues
+Reading, writing and converting voids
 :::
 
 :::{grid-item-card} Running **exodus**
 :link: examples/run_exodus
 :link-type: doc
 
-Template files to run **exodus**
+Complete scripts for a box and a survey
 :::
 
 :::{grid-item-card} Void profiles
 :link: examples/void_profiles
 :link-type: doc
 
-Template files to compute void profiles
+Density and velocity profiles
 :::
 
-:::{grid-item-card} How **exodus** works
+:::{grid-item-card} The **exodus** finder
 :link: guide/exodus
 :link-type: doc
 
-Description of the **exodus** algorithm
+How it works, and every option
 :::
 
 :::{grid-item-card} Python API
 :link: python/index
 :link-type: doc
 
-Python API of the library
+pysif, module by module
 :::
 
 :::{grid-item-card} C API
 :link: api/index
 :link-type: doc
 
-C API of the library
+Every header and function
 :::
 
 ::::

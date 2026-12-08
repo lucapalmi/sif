@@ -32,6 +32,7 @@ _Window = Literal["top_hat", "gaussian"]
 _G = Literal["fitted", "exact"]
 _Method = Literal["b94", "eds", "lcdm"]
 _Units = Literal["ln_r", "r"]
+_Multiplicity = Literal["analytic", "montecarlo", "emulator"]
 _Counts = NDArray[np.uint64]
 
 class _Domain(TypedDict):
@@ -187,21 +188,32 @@ def svdw_multiplicity_function(sigma: ArrayLike, delta_v: float,
         ndarray: One value per sigma.
     """
 
-def size_function_svdw(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
-                       delta_nl: float, delta_c: float, units: _Units = "ln_r",
-                       method: _Method = "b94",
-                       omega_m: float | None = None) -> SizeFunction:
+def size_function_svdw(k: ArrayLike | None = None, pk: ArrayLike | None = None,
+                       radii: ArrayLike | None = None, delta_nl: float = -0.8,
+                       delta_c: float = 1.686, units: _Units = "ln_r",
+                       method: _Method = "b94", omega_m: float | None = None,
+                       *, multiplicity: _Multiplicity = "analytic",
+                       n_paths: int | None = None, seed: int = 0,
+                       kernel: VarianceKernel | None = None,
+                       walk: Walk | None = None) -> SizeFunction:
     """Sheth & van de Weygaert void size function.
 
     Args:
         k: Wavenumbers, positive, ascending.
         pk: Linear power spectrum at k.
-        radii: Eulerian void radii, positive.
+        radii: Eulerian void radii, positive, ascending.
         delta_nl: Non-linear void threshold, in (-1, 0).
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
         omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
+        n_paths: Number of Monte Carlo walks; required by 'montecarlo',
+            ignored otherwise.
+        seed: Monte Carlo random seed.
+        kernel: VarianceKernel with a top-hat window, in place of k; pk is
+            then at kernel.k.
+        walk: Walk from a top-hat VarianceKernel, in place of k and pk.
 
     Returns:
         SizeFunction: One bin per radius.
@@ -447,30 +459,45 @@ def ep_multiplicity_function_emu(walk: Walk, barrier: ArrayLike,
                                  ) -> _RealArray | tuple[_RealArray, _Domain]:
     ...
 
-def size_function_vdn(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
-                      delta_nl: float, delta_c: float, units: _Units = "ln_r",
-                      method: _Method = "b94",
-                      omega_m: float | None = None) -> SizeFunction:
+def size_function_vdn(k: ArrayLike | None = None, pk: ArrayLike | None = None,
+                      radii: ArrayLike | None = None, delta_nl: float = -0.8,
+                      delta_c: float = 1.686, units: _Units = "ln_r",
+                      method: _Method = "b94", omega_m: float | None = None,
+                      *, multiplicity: _Multiplicity = "analytic",
+                      n_paths: int | None = None, seed: int = 0,
+                      kernel: VarianceKernel | None = None,
+                      walk: Walk | None = None) -> SizeFunction:
     """Volume-conserving (Vdn) void size function.
 
     Args:
         k: Wavenumbers, positive, ascending.
         pk: Linear power spectrum at k.
-        radii: Eulerian void radii, positive.
+        radii: Eulerian void radii, positive, ascending.
         delta_nl: Non-linear void threshold, in (-1, 0).
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
         omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
+        n_paths: Number of Monte Carlo walks; required by 'montecarlo',
+            ignored otherwise.
+        seed: Monte Carlo random seed.
+        kernel: VarianceKernel with a top-hat window, in place of k; pk is
+            then at kernel.k.
+        walk: Walk from a top-hat VarianceKernel, in place of k and pk.
 
     Returns:
         SizeFunction: One bin per radius.
     """
 
-def size_function_evm(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
-                      delta_nl: float, h: float, units: _Units = "ln_r",
-                      method: _Method = "b94",
-                      omega_m: float | None = None) -> SizeFunction:
+def size_function_evm(k: ArrayLike | None = None, pk: ArrayLike | None = None,
+                      radii: ArrayLike | None = None, delta_nl: float | None = None,
+                      h: float | None = None, units: _Units = "ln_r",
+                      method: _Method = "b94", omega_m: float | None = None,
+                      *, multiplicity: Literal["emulator", "montecarlo"] = "emulator",
+                      n_paths: int | None = None, seed: int = 0,
+                      kernel: VarianceKernel | None = None,
+                      walk: Walk | None = None) -> SizeFunction:
     """EVM void size function.
 
     Args:
@@ -482,46 +509,13 @@ def size_function_evm(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
         omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
-
-    Returns:
-        SizeFunction: One bin per radius.
-    """
-
-def size_function_evm_kernel(kernel: VarianceKernel, pk: ArrayLike,
-                             radii: ArrayLike, delta_nl: float, h: float,
-                             units: _Units = "ln_r",
-                             method: _Method = "b94",
-                             omega_m: float | None = None) -> SizeFunction:
-    """EVM void size function from a prebuilt VarianceKernel.
-
-    Args:
-        kernel: VarianceKernel with a top-hat window.
-        pk: Linear power spectrum at kernel.k, at the epoch of the voids.
-        radii: Eulerian void radii, positive, ascending.
-        delta_nl: Non-linear void threshold, in (-1, 0).
-        h: Hubble parameter, H0 / (100 km/s/Mpc).
-        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
-
-    Returns:
-        SizeFunction: One bin per radius.
-    """
-
-def size_function_evm_walk(walk: Walk, radii: ArrayLike, delta_nl: float,
-                           h: float, units: _Units = "ln_r",
-                           method: _Method = "b94",
-                           omega_m: float | None = None) -> SizeFunction:
-    """EVM void size function from a prebuilt Walk.
-
-    Args:
-        walk: Walk from a top-hat VarianceKernel, kernel(pk).
-        radii: Eulerian void radii, positive, ascending.
-        delta_nl: Non-linear void threshold, in (-1, 0).
-        h: Hubble parameter, H0 / (100 km/s/Mpc).
-        units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        multiplicity: 'emulator' (default) or 'montecarlo'.
+        n_paths: Number of Monte Carlo walks; required by 'montecarlo',
+            ignored otherwise.
+        seed: Monte Carlo random seed.
+        kernel: VarianceKernel with a top-hat window, in place of k; pk is
+            then at kernel.k.
+        walk: Walk from a top-hat VarianceKernel, in place of k and pk.
 
     Returns:
         SizeFunction: One bin per radius.

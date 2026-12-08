@@ -1,9 +1,6 @@
 # Void profiles
 
-How to compute the radial profiles of a void catalogue.
-
-This page contains practical examples of how to compute the density and
-velocity profiles of a generic void catalogue, in both C and Python.
+Density and velocity profiles of any void catalogue, in Python and C.
 
 :::::{tab-set}
 
@@ -12,25 +9,19 @@ velocity profiles of a generic void catalogue, in both C and Python.
 import numpy as np
 import pysif
 
-# no pysif.system_init() here: reading files and measuring profiles do
-# not need it, only the finders and the grid-based delta statistics do
+# no pysif.system_init(): only the finders and grid statistics need it
 
-# first, load the voids. this can be any catalogue produced by any finder,
-# it's just a list of centres and radii
+# any catalogue, from any finder
 catalogue = pysif.io.read_catalogue_ascii("path/to/voids.txt")
 
-# now the tracers the profiles are measured from. these have to be the
-# whole sample the voids were found in.
-# load the velocities to also obtain the velocity profiles
+# the full tracer sample the voids were found in; velocities for the
+# velocity profiles
 field, box_length = pysif.io.read_gadget(
     "path/to/snapshot", ptype=1, velocities="peculiar", length="mpc"
 )
 
-# fold back into the box any position that lies outside it
 field.wrap(box_length=box_length)
 
-# now the chain mesh, which is used to query the tracers efficiently
-# we use the dedicated function to get the optimal number of cells
 n_cells_mesh = pysif.measure.profiles_suggest_mesh_cells(field.n_particles)
 mesh = pysif.ChainMesh(
     n_cells=n_cells_mesh,
@@ -40,12 +31,10 @@ mesh = pysif.ChainMesh(
     consume_field=True
 )
 
-# now we can compute the profiles
-# 'ext=' is the outer edge of the profile in units of each void's own
-# radius, split in 'n_bins' bins. by default a bin holds the density
-# contrast enclosed within its outer edge (cumulative); with
-# 'differential=True' it holds the contrast of its own shell instead.
-# velocity profiles are only available if the mesh carries velocities
+# ext: outer edge, in void radii, split into n_bins
+# differential: False (default): contrast enclosed within each bin's edge
+#               | True: contrast of each shell
+# compute_velocity: needs a mesh with velocities
 profiles = pysif.measure.profiles(
     catalogue=catalogue,
     mesh=mesh,
@@ -55,8 +44,7 @@ profiles = pysif.measure.profiles(
     differential=True
 )
 
-# we finally save the profiles, together with the catalogue they were
-# measured from
+# profiles and their catalogue, in one file
 pysif.io.write_profiles_ascii("path/to/profiles.txt", profiles, catalogue)
 ```
 ::::
@@ -79,19 +67,15 @@ int main(void) {
   sif_velocity_profiles_t* vel = NULL;
   int status = -1;
 
-  // no sif_system_init() here: reading files and measuring profiles do not
-  // need it, only the finders and the grid-based delta statistics do
+  // no sif_system_init(): only the finders and grid statistics need it
 
-  // first, load the voids. this can be any catalogue produced by any finder,
-  // it's just a list of centres and radii
-  // the NULL takes the columns from the file's header
+  // any catalogue, from any finder; NULL: columns from the header
   catalogue = sif_catalogue_read_ascii("path/to/voids.txt", NULL);
   if (!catalogue)
     goto done;
 
-  // now the tracers the profiles are measured from. these have to be the
-  // whole sample the voids were found in.
-  // load the velocities to also obtain the velocity profiles
+  // the full tracer sample the voids were found in; velocities for the
+  // velocity profiles
   double box_length = 0.0;
   field = sif_field_read_gadget("path/to/snapshot", SIF_GADGET_FORMAT_AUTO,
     SIF_GADGET_PTYPE_1, SIF_GADGET_VELOCITY_PECULIAR, SIF_GADGET_MASS_SKIP,
@@ -99,31 +83,23 @@ int main(void) {
   if (!field)
     goto done;
 
-  // fold back into the box any position that lies outside it
   if (sif_field_wrap_periodic(field, (sif_real)box_length, NULL, NULL, NULL) !=
       SIF_OK)
     goto done;
 
-  // now the chain mesh, which is used to query the tracers efficiently
-  // we use the dedicated function to get the optimal number of cells
   const uint32_t n_cells_mesh =
     sif_profiles_suggest_mesh_cells(field->n_particles);
   mesh = sif_chain_mesh_alloc_consume(
     n_cells_mesh, (sif_real)box_length, field, SIF_MESH_DROP_INDICES);
 
-  // the field is empty now, but it still has to be released
-  sif_field_free(field);
+  sif_field_free(field); // emptied by the mesh, still to be freed
   field = NULL;
   if (!mesh)
     goto done;
 
-  // now we can compute the profiles
-  // 'ext' is the outer edge of the profile in units of each void's own
-  // radius, split in 'n_bins' bins. by default a bin holds the density
-  // contrast enclosed within its outer edge (SIF_PROFILES_CUMULATIVE); with
-  // SIF_PROFILES_DIFFERENTIAL it holds the contrast of its own shell instead.
-  // velocity profiles are only available if the mesh carries velocities;
-  // passing NULL instead of &vel skips them
+  // ext: outer edge, in void radii, split into n_bins
+  // SIF_PROFILES_CUMULATIVE (default) | SIF_PROFILES_DIFFERENTIAL
+  // &vel needs a mesh with velocities; NULL skips them
   const sif_real ext = 3.0f;
   const uint32_t n_bins = 30;
   const sif_option opt = SIF_PBC_PERIODIC | SIF_PROFILES_DIFFERENTIAL |
@@ -131,8 +107,7 @@ int main(void) {
   if (sif_profiles(catalogue, mesh, ext, n_bins, opt, &dens, &vel) != SIF_OK)
     goto done;
 
-  // we finally save the profiles, together with the catalogue they were
-  // measured from
+  // profiles and their catalogue, in one file
   status = sif_profiles_write_ascii("path/to/profiles.txt", dens, vel, catalogue);
 
 done:
@@ -153,9 +128,8 @@ It builds with the same `CMakeLists.txt` as the {doc}`exodus example
 
 ## Weighting the velocity profiles
 
-Each velocity bin is the mean radial velocity of the tracers in its shell.
-What that mean is weighted by depends on two things: the velocity option and
-the mesh the profiles are measured from.
+Each velocity bin is the mean radial velocity in its shell. Its weighting
+depends on the velocity option and on the mesh:
 
 | Mesh built from | Velocity option | Velocity profile |
 |---|---|---|
@@ -163,19 +137,13 @@ the mesh the profiles are measured from.
 | Tracers with masses as weights | weighted | Mass-weighted, $\sum m v / \sum m$ |
 | Tessellation samples | number (the default) | Volume-weighted |
 
-The option is `weighted_velocity=` in Python, and
-`SIF_PROFILES_VELOCITY_NUMBER` / `SIF_PROFILES_VELOCITY_WEIGHTED` in C. On a
-mesh without weights it changes nothing.
-
-Volume weighting comes from the mesh, not from the option. A tessellation
-throws random samples through the box, and each one takes the velocity of
-the nearest tracer. Each sample stands for the same volume, so the plain
-mean over the samples in a shell is the volume-weighted velocity. Leave the
-option on number here: the weighted mean would weight by tracer weights
-again and stop being a volume average.
-
-Densities don't use the option. They are weighted whenever the mesh carries
-weights.
+- The option is `weighted_velocity=` in Python,
+  `SIF_PROFILES_VELOCITY_NUMBER` / `_WEIGHTED` in C; without weights it does
+  nothing.
+- A tessellation fills the box with random samples, each taking the velocity
+  of its nearest tracer. Every sample stands for the same volume, so their
+  plain mean is volume-weighted: keep the option on number.
+- Densities ignore the option: they are weighted whenever the mesh is.
 
 :::::{tab-set}
 

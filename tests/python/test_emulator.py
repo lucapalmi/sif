@@ -209,62 +209,56 @@ def evm_pipeline(kernel, pk, radii, delta_nl):
     return volume_conserving * np.exp(ln_t)
 
 
+def evm(kernel, pk, radii, delta_nl, h, **kw):
+    return M.size_function_evm(pk=pk, radii=radii, delta_nl=delta_nl, h=h,
+                               kernel=kernel, **kw)
+
+
 @pytest.mark.parametrize("delta_nl", [-0.3, -0.5, -0.7])
 @pytest.mark.parametrize("growth", [1.0, 0.6])
 def test_evm_is_the_separate_pipeline(evm_kernel, delta_nl, growth):
     pk = cdm(evm_kernel.k) * growth ** 2
     radii = np.geomspace(6.0, 60.0, 24)
     expected = evm_pipeline(evm_kernel, pk, radii, delta_nl)
-    got = M.size_function_evm_kernel(
-        evm_kernel, pk, radii, delta_nl, H)
+    got = evm(evm_kernel, pk, radii, delta_nl, H)
     # the barrier constants above are rounded to the quoted six figures
     np.testing.assert_allclose(got.vsf, expected, rtol=2e-3)
 
 
-def test_evm_wrapper_is_the_kernel_version(evm_kernel):
+def test_evm_spectrum_kernel_and_walk_agree(evm_kernel):
     pk = cdm(evm_kernel.k)
-    radii = np.geomspace(6.0, 60.0, 12)
-    delta_v = -0.5  # the non-linear threshold
-    wrapped = M.size_function_evm(evm_kernel.k, pk, radii, delta_v, H)
-    direct = M.size_function_evm_kernel(evm_kernel, pk, radii, delta_v, H)
-    np.testing.assert_array_equal(wrapped.vsf, direct.vsf)
-    np.testing.assert_array_equal(wrapped.r_centres, radii.astype(np.float32))
-
-
-def test_evm_walk_is_the_kernel_version(evm_kernel):
-    pk = cdm(evm_kernel.k)
-    walk = evm_kernel(pk)
     radii = np.geomspace(6.0, 60.0, 12)
     for delta_nl in (-0.3, -0.5, -0.7):
-        delta_v = delta_nl  # the non-linear threshold
-        shared = M.size_function_evm_walk(walk, radii, delta_v, H, units="r")
-        direct = M.size_function_evm_kernel(
-            evm_kernel, pk, radii, delta_v, H, units="r")
+        wrapped = M.size_function_evm(evm_kernel.k, pk, radii, delta_nl, H)
+        direct = evm(evm_kernel, pk, radii, delta_nl, H)
+        shared = M.size_function_evm(radii=radii, delta_nl=delta_nl, h=H,
+                                     walk=evm_kernel(pk))
+        np.testing.assert_array_equal(wrapped.vsf, direct.vsf)
         np.testing.assert_array_equal(shared.vsf, direct.vsf)
+    np.testing.assert_array_equal(wrapped.r_centres, radii.astype(np.float32))
 
 
 def test_evm_arguments_reach_the_c_side(evm_kernel):
     pk = cdm(evm_kernel.k)
     radii = np.geomspace(6.0, 60.0, 12)
     delta_v = -0.5  # the non-linear threshold
-    per_ln_r = M.size_function_evm_kernel(evm_kernel, pk, radii, delta_v, H)
-    per_r = M.size_function_evm_kernel(
-        evm_kernel, pk, radii, delta_v, H, units="r")
+    per_ln_r = evm(evm_kernel, pk, radii, delta_v, H)
+    per_r = evm(evm_kernel, pk, radii, delta_v, H, units="r")
     np.testing.assert_allclose(per_r.vsf, per_ln_r.vsf / radii, rtol=1e-5)
 
-    exact = M.size_function_evm_kernel(
-        evm_kernel, pk, radii, delta_v, H, method="eds")
+    exact = evm(evm_kernel, pk, radii, delta_v, H, method="eds")
     assert not np.array_equal(exact.vsf, per_ln_r.vsf)
 
-    other_h = M.size_function_evm_kernel(evm_kernel, pk, radii, delta_v, 0.7)
+    other_h = evm(evm_kernel, pk, radii, delta_v, 0.7)
     assert not np.array_equal(other_h.vsf, per_ln_r.vsf)
+
+    emulator = evm(evm_kernel, pk, radii, delta_v, H, multiplicity="emulator")
+    np.testing.assert_array_equal(emulator.vsf, per_ln_r.vsf)
 
 
 def test_evm_tail_is_zero_not_nan(evm_kernel):
     radii = np.geomspace(6.0, 900.0, 60)
-    vsf = M.size_function_evm_kernel(
-        evm_kernel, cdm(evm_kernel.k), radii,
-        -0.5, H).vsf
+    vsf = evm(evm_kernel, cdm(evm_kernel.k), radii, -0.5, H).vsf
     assert np.isfinite(vsf).all()
     assert vsf[-1] == 0.0 and vsf[0] > 0.0
 
@@ -273,28 +267,81 @@ def test_evm_refusals(evm_kernel):
     pk = cdm(evm_kernel.k)
     radii = np.geomspace(6.0, 60.0, 6)
     with pytest.raises(ValueError, match="delta_nl"):
-        M.size_function_evm_kernel(evm_kernel, pk, radii, 0.5, H)
+        evm(evm_kernel, pk, radii, 0.5, H)
     with pytest.raises(ValueError, match="delta_nl"):
-        M.size_function_evm_kernel(evm_kernel, pk, radii, -1.0, H)
+        evm(evm_kernel, pk, radii, -1.0, H)
     with pytest.raises(ValueError, match="h must"):
         M.size_function_evm(evm_kernel.k, pk, radii, -0.9, 0.0)
+    with pytest.raises(TypeError, match="delta_nl and h"):
+        M.size_function_evm(evm_kernel.k, pk, radii, -0.9)
     with pytest.raises(ValueError, match="one per node"):
-        M.size_function_evm_kernel(evm_kernel, pk[:-1], radii, -0.9, H)
+        evm(evm_kernel, pk[:-1], radii, -0.9, H)
     with pytest.raises(ValueError):
-        M.size_function_evm_kernel(evm_kernel, pk, radii * 100.0, -0.9, H)
+        evm(evm_kernel, pk, radii * 100.0, -0.9, H)
     with pytest.raises(ValueError):
-        M.size_function_evm_kernel(evm_kernel, pk, radii[::-1], -0.9, H)
+        evm(evm_kernel, pk, radii[::-1], -0.9, H)
     with pytest.raises(TypeError):
-        M.size_function_evm_kernel("kernel", pk, radii, -0.9, H)
+        evm("kernel", pk, radii, -0.9, H)
+    with pytest.raises(ValueError):
+        evm(evm_kernel, pk, radii, -0.9, H, multiplicity="analytic")
+    with pytest.raises(ValueError, match="n_paths"):
+        evm(evm_kernel, pk, radii, -0.9, H, multiplicity="montecarlo")
 
     gaussian = M.VarianceKernel(window="gaussian")
     with pytest.raises(ValueError):
-        M.size_function_evm_kernel(
-            gaussian, cdm(gaussian.k), radii, -0.9, H)
+        evm(gaussian, cdm(gaussian.k), radii, -0.9, H)
     with pytest.raises(ValueError):
-        M.size_function_evm_walk(gaussian(cdm(gaussian.k)), radii, -0.9, H)
+        M.size_function_evm(radii=radii, delta_nl=-0.9, h=H,
+                            walk=gaussian(cdm(gaussian.k)))
     with pytest.raises(TypeError):
-        M.size_function_evm_walk(evm_kernel, radii, -0.9, H)
+        M.size_function_evm(radii=radii, delta_nl=-0.9, h=H, walk=evm_kernel)
+    with pytest.raises(ValueError, match="walk"):
+        M.size_function_evm(evm_kernel.k, pk, radii, -0.9, H,
+                            walk=evm_kernel(pk))
+
+
+@pytest.mark.parametrize("model", [M.size_function_svdw, M.size_function_vdn])
+def test_excursion_set_multiplicity_sources(evm_kernel, model):
+    pk = cdm(evm_kernel.k)
+    k = evm_kernel.k
+    radii = np.geomspace(4.0, 32.0, 16)
+    walk = evm_kernel(pk)
+    kw = dict(radii=radii, delta_nl=-0.7, delta_c=1.686)
+
+    analytic = model(k, pk, **kw)
+    assert analytic.domain is None
+    np.testing.assert_array_equal(
+        model(k, pk, multiplicity="analytic", **kw).vsf, analytic.vsf)
+    np.testing.assert_allclose(model(walk=walk, **kw).vsf, analytic.vsf,
+                               rtol=2e-3)
+
+    emulator = model(k, pk, multiplicity="emulator", **kw)
+    np.testing.assert_array_equal(
+        model(pk=pk, kernel=evm_kernel, multiplicity="emulator", **kw).vsf,
+        emulator.vsf)
+    assert set(emulator.domain) == {"in_domain", "n_bins_outside", "nu_origin",
+                                    "first_step_mass", "expected_error"}
+    assert emulator.domain["expected_error"] > 0.0
+
+    mc = model(walk=walk, multiplicity="montecarlo", n_paths=200_000, seed=7,
+               **kw)
+    assert mc.domain is None
+    # the emulator's barrier problem, within the Monte Carlo's ~1% noise
+    assert mc.vsf.sum() == pytest.approx(emulator.vsf.sum(), rel=0.04)
+    np.testing.assert_array_equal(
+        model(k, pk, multiplicity="montecarlo", n_paths=200_000, seed=7,
+              **kw).vsf, mc.vsf)
+
+    with pytest.raises(ValueError, match="n_paths"):
+        model(k, pk, multiplicity="montecarlo", **kw)
+    with pytest.raises(ValueError, match="n_paths"):
+        model(k, pk, multiplicity="montecarlo", n_paths=0, **kw)
+    with pytest.raises(ValueError, match="expected 'analytic'"):
+        model(k, pk, multiplicity="emu", **kw)
+    with pytest.raises(TypeError, match="k and pk"):
+        model(pk=pk, **kw)
+    with pytest.raises(ValueError, match="kernel"):
+        model(k, pk, kernel=evm_kernel, **kw)
 
 
 def test_spherical_map_methods():
@@ -323,10 +370,10 @@ def test_size_function_lcdm(evm_kernel):
     pk = cdm(evm_kernel.k)
     radii = np.geomspace(6.0, 60.0, 12)
     delta_v = -0.5  # the non-linear threshold
-    eds = M.size_function_evm_kernel(evm_kernel, pk, radii, delta_v, H, method="eds")
-    one = M.size_function_evm_kernel(
+    eds = evm(evm_kernel, pk, radii, delta_v, H, method="eds")
+    one = evm(
         evm_kernel, pk, radii, delta_v, H, method="lcdm", omega_m=1.0)
-    lcdm = M.size_function_evm_kernel(
+    lcdm = evm(
         evm_kernel, pk, radii, delta_v, H, method="lcdm", omega_m=0.31858)
     np.testing.assert_allclose(one.vsf, eds.vsf, rtol=1e-5)
     assert not np.array_equal(lcdm.vsf, eds.vsf)

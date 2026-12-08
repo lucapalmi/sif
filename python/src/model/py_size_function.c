@@ -13,13 +13,10 @@
 #include "sif/model/size_function.h"
 #include "structures/py_size_function.h"
 #include <numpy/arrayobject.h>
+#include <math.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
-
-/* Both size functions take the same arguments; only the model differs. */
-typedef sif_size_function_t* (*vsf_fn)(const sif_real*, const sif_real*,
-  uint32_t, const sif_real*, uint32_t, sif_real, sif_real, sif_real,
-  sif_option);
 
 /* Forward-declared: shared with the mapping entry points further down. */
 static int py_sif_spherical_option(const char* method, PyObject* omega_m_obj,
@@ -47,312 +44,253 @@ static int py_sif_vsf_options(const char* units, const char* method,
   return 0;
 }
 
+typedef enum { MODEL_SVDW, MODEL_VDN, MODEL_EVM } vsf_model;
+
+/* multiplicity=, and the Monte Carlo's n_paths= and seed=, which it requires
+ * and every other source ignores. */
+static int py_sif_multiplicity_option(const char* multiplicity,
+  PyObject* n_paths_obj, unsigned long long seed, sif_option* opt,
+  sif_vsf_montecarlo_t* mc) {
+
+  *opt = SIF_VSF_MULT_DEFAULT;
+  mc->n_paths = 0;
+  mc->seed = (uint64_t)seed;
+
+  if (!multiplicity)
+    return 0;
+  if (strcmp(multiplicity, "analytic") == 0) {
+    *opt = SIF_VSF_MULT_ANALYTIC;
+    return 0;
+  }
+  if (strcmp(multiplicity, "emulator") == 0) {
+    *opt = SIF_VSF_MULT_EMULATOR;
+    return 0;
+  }
+  if (strcmp(multiplicity, "montecarlo") != 0) {
+    PyErr_Format(PyExc_ValueError,
+      "multiplicity: '%s' (expected 'analytic', 'montecarlo' or 'emulator')",
+      multiplicity);
+    return -1;
+  }
+
+  *opt = SIF_VSF_MULT_MONTECARLO;
+  if (n_paths_obj == Py_None) {
+    PyErr_SetString(
+      PyExc_ValueError, "n_paths: required by multiplicity='montecarlo'");
+    return -1;
+  }
+  const long long n = PyLong_AsLongLong(n_paths_obj);
+  if (n == -1 && PyErr_Occurred())
+    return -1;
+  if (n <= 0) {
+    PyErr_Format(PyExc_ValueError, "n_paths: %lld (expected positive)", n);
+    return -1;
+  }
+  mc->n_paths = (uint64_t)n;
+  return 0;
+}
+
+/*
+ * The three models take the same arguments but one: delta_c for SvdW and Vdn,
+ * h for EVM. The spectrum comes as k and pk, as a kernel and pk, or as a walk.
+ */
 static PyObject* size_function(
-  PyObject* args, PyObject* kwds, vsf_fn compute, const char* name) {
-  PyObject* k_obj;
-  PyObject* pk_obj;
-  PyObject* radii_obj;
-  double delta_nl = -0.8;
-  double delta_c = 1.686;
+  PyObject* args, PyObject* kwds, vsf_model model, const char* name) {
+  PyObject* k_obj = Py_None;
+  PyObject* pk_obj = Py_None;
+  PyObject* radii_obj = Py_None;
+  const bool evm = model == MODEL_EVM;
+  double delta_nl = evm ? NAN : -0.8;
+  double second = evm ? NAN : 1.686; /* delta_c, or h */
   const char* units = NULL;
   const char* method = NULL;
   PyObject* omega_m_obj = Py_None;
+  const char* multiplicity = NULL;
+  PyObject* n_paths_obj = Py_None;
+  unsigned long long seed = 0;
+  PyObject* kernel_obj = Py_None;
+  PyObject* walk_obj = Py_None;
 
-  static char* kwlist[] = {"k", "pk", "radii", "delta_nl", "delta_c", "units",
-    "method", "omega_m", NULL};
+  static char* kwlist_ex[] = {"k", "pk", "radii", "delta_nl", "delta_c",
+    "units", "method", "omega_m", "multiplicity", "n_paths", "seed", "kernel",
+    "walk", NULL};
+  static char* kwlist_evm[] = {"k", "pk", "radii", "delta_nl", "h", "units",
+    "method", "omega_m", "multiplicity", "n_paths", "seed", "kernel", "walk",
+    NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOO|ddzzO", kwlist, &k_obj,
-        &pk_obj, &radii_obj, &delta_nl, &delta_c, &units, &method,
-        &omega_m_obj)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOddzzO$zOKOO",
+        evm ? kwlist_evm : kwlist_ex, &k_obj, &pk_obj, &radii_obj, &delta_nl,
+        &second, &units, &method, &omega_m_obj, &multiplicity, &n_paths_obj,
+        &seed, &kernel_obj, &walk_obj)) {
     return NULL;
   }
 
-  sif_option options;
-  double omega_m;
-  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0)
+  if (radii_obj == Py_None) {
+    PyErr_SetString(PyExc_TypeError, "radii: required");
     return NULL;
+  }
+  if (evm && (isnan(delta_nl) || isnan(second))) {
+    PyErr_SetString(PyExc_TypeError, "delta_nl and h: required");
+    return NULL;
+  }
+
+  sif_option options, source;
+  double omega_m;
+  sif_vsf_montecarlo_t mc;
+  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0 ||
+      py_sif_multiplicity_option(
+        multiplicity, n_paths_obj, seed, &source, &mc) != 0) {
+    return NULL;
+  }
+  options |= source;
 
   if (!(delta_nl > -1.0 && delta_nl < 0.0)) {
     PyErr_SetString(
       PyExc_ValueError, "delta_nl must lie strictly between -1 and 0");
     return NULL;
   }
-  if (!(delta_c > 0.0)) {
-    PyErr_SetString(PyExc_ValueError, "delta_c must be strictly positive");
+  if (!(second > 0.0)) {
+    PyErr_SetString(PyExc_ValueError,
+      evm ? "h must be strictly positive" : "delta_c must be strictly positive");
     return NULL;
   }
 
-  PyArrayObject* k_arr = py_sif_as_real_array(k_obj, "k");
-  if (!k_arr)
-    return NULL;
-
-  PyArrayObject* pk_arr = py_sif_as_real_array(pk_obj, "pk");
-  if (!pk_arr) {
-    Py_DECREF(k_arr);
+  /* Which spectrum. */
+  const sif_walk_t* walk = NULL;
+  const sif_variance_kernel_t* kernel = NULL;
+  if (walk_obj != Py_None) {
+    if (!PyObject_TypeCheck(walk_obj, &sifWalkType)) {
+      PyErr_SetString(PyExc_TypeError, "walk: expected a Walk");
+      return NULL;
+    }
+    if (k_obj != Py_None || pk_obj != Py_None || kernel_obj != Py_None) {
+      PyErr_SetString(
+        PyExc_ValueError, "walk: given with k, pk or kernel (expected alone)");
+      return NULL;
+    }
+    walk = ((sifWalkObject*)walk_obj)->walk;
+    if (!walk) {
+      PyErr_SetString(PyExc_RuntimeError, "Walk: not initialised");
+      return NULL;
+    }
+  } else if (kernel_obj != Py_None) {
+    if (!PyObject_TypeCheck(kernel_obj, &sifVarianceKernelType)) {
+      PyErr_SetString(PyExc_TypeError, "kernel: expected a VarianceKernel");
+      return NULL;
+    }
+    if (k_obj != Py_None || pk_obj == Py_None) {
+      PyErr_SetString(PyExc_ValueError,
+        "kernel: expected with pk and without k (the kernel has its own)");
+      return NULL;
+    }
+    kernel = ((sifVarianceKernelObject*)kernel_obj)->kernel;
+    if (!kernel) {
+      PyErr_SetString(PyExc_RuntimeError, "VarianceKernel: not initialised");
+      return NULL;
+    }
+  } else if (k_obj == Py_None || pk_obj == Py_None) {
+    PyErr_SetString(
+      PyExc_TypeError, "k and pk: required without kernel or walk");
     return NULL;
   }
 
+  PyArrayObject* k_arr = NULL;
+  PyArrayObject* pk_arr = NULL;
   PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
-  if (!radii_arr) {
-    Py_DECREF(k_arr);
-    Py_DECREF(pk_arr);
+  if (!radii_arr)
     return NULL;
+  if (!walk) {
+    pk_arr = py_sif_as_real_array(pk_obj, "pk");
+    if (!pk_arr)
+      goto fail;
+  }
+  if (!walk && !kernel) {
+    k_arr = py_sif_as_real_array(k_obj, "k");
+    if (!k_arr)
+      goto fail;
+    if (PyArray_SIZE(k_arr) != PyArray_SIZE(pk_arr)) {
+      PyErr_SetString(PyExc_ValueError, "k and pk must have the same length");
+      goto fail;
+    }
+  }
+  if (kernel && PyArray_SIZE(pk_arr) != (npy_intp)kernel->n_k) {
+    PyErr_Format(PyExc_ValueError, "pk: %zd values (expected one per node, %u)",
+      PyArray_SIZE(pk_arr), kernel->n_k);
+    goto fail;
   }
 
-  if (PyArray_SIZE(k_arr) != PyArray_SIZE(pk_arr)) {
-    Py_DECREF(k_arr);
-    Py_DECREF(pk_arr);
-    Py_DECREF(radii_arr);
-    PyErr_SetString(PyExc_ValueError, "k and pk must have the same length");
-    return NULL;
-  }
-
-  const npy_intp n_points = PyArray_SIZE(k_arr);
-  const npy_intp n_radii = PyArray_SIZE(radii_arr);
-
+  const uint32_t n_radii = (uint32_t)PyArray_SIZE(radii_arr);
+  const sif_real* radii = (const sif_real*)PyArray_DATA(radii_arr);
+  const sif_real dnl = (sif_real)delta_nl;
+  const sif_real arg = (sif_real)second;
+  const sif_real om = (sif_real)omega_m;
+  sif_walk_t* own_walk = NULL;
   sif_size_function_t* vsf = NULL;
 
   sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf = compute((const sif_real*)PyArray_DATA(k_arr),
-    (const sif_real*)PyArray_DATA(pk_arr), (uint32_t)n_points,
-    (const sif_real*)PyArray_DATA(radii_arr), (uint32_t)n_radii,
-    (sif_real)delta_nl, (sif_real)delta_c, (sif_real)omega_m, options);
-  PY_SIF_END_ALLOW_THREADS
+  PY_SIF_BEGIN_ALLOW_THREADS
 
-    Py_DECREF(k_arr);
-  Py_DECREF(pk_arr);
-  Py_DECREF(radii_arr);
+  if (kernel)
+    walk = own_walk =
+      sif_walk_pk(kernel, (const sif_real*)PyArray_DATA(pk_arr));
 
-  if (!vsf) {
-    py_sif_raise_failed(PyExc_RuntimeError, "size_function");
-    return NULL;
+  if (walk) {
+    if (model == MODEL_SVDW)
+      vsf = sif_size_function_svdw_walk(
+        walk, radii, n_radii, dnl, arg, om, &mc, options);
+    else if (model == MODEL_VDN)
+      vsf = sif_size_function_vdn_walk(
+        walk, radii, n_radii, dnl, arg, om, &mc, options);
+    else
+      vsf = sif_size_function_evm_walk(
+        walk, radii, n_radii, dnl, arg, om, &mc, options);
+  } else if (!kernel) {
+    const sif_real* k = (const sif_real*)PyArray_DATA(k_arr);
+    const sif_real* pk = (const sif_real*)PyArray_DATA(pk_arr);
+    const uint32_t n_points = (uint32_t)PyArray_SIZE(k_arr);
+    if (model == MODEL_SVDW)
+      vsf = sif_size_function_svdw(
+        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
+    else if (model == MODEL_VDN)
+      vsf = sif_size_function_vdn(
+        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
+    else
+      vsf = sif_size_function_evm(
+        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
   }
 
+  sif_walk_free(own_walk);
+  PY_SIF_END_ALLOW_THREADS
+
+  Py_XDECREF(k_arr);
+  Py_XDECREF(pk_arr);
+  Py_DECREF(radii_arr);
+
+  if (!vsf)
+    return py_sif_raise(sif_error_status(), name);
+
   return py_sif_wrap_size_function(vsf);
+
+fail:
+  Py_XDECREF(k_arr);
+  Py_XDECREF(pk_arr);
+  Py_DECREF(radii_arr);
+  return NULL;
 }
 
 PyObject* py_sif_size_function_svdw(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  return size_function(args, kwds, sif_size_function_svdw, "SvdW");
+  return size_function(args, kwds, MODEL_SVDW, "size_function_svdw");
 }
 
 PyObject* py_sif_size_function_vdn(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  return size_function(args, kwds, sif_size_function_vdn, "Vdn");
-}
-
-/* The checks both EVM entry points make on their common arguments. */
-static int evm_check_scalars(double delta_nl, double h) {
-  if (!(delta_nl > -1.0 && delta_nl < 0.0)) {
-    PyErr_SetString(
-      PyExc_ValueError, "delta_nl must lie strictly between -1 and 0");
-    return -1;
-  }
-  if (!(h > 0.0)) {
-    PyErr_SetString(PyExc_ValueError, "h must be strictly positive");
-    return -1;
-  }
-  return 0;
+  return size_function(args, kwds, MODEL_VDN, "size_function_vdn");
 }
 
 PyObject* py_sif_size_function_evm(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* k_obj;
-  PyObject* pk_obj;
-  PyObject* radii_obj;
-  double delta_nl;
-  double h;
-  const char* units = NULL;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
-
-  static char* kwlist[] = {
-    "k", "pk", "radii", "delta_nl", "h", "units", "method", "omega_m", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOOdd|zzO", kwlist, &k_obj,
-        &pk_obj, &radii_obj, &delta_nl, &h, &units, &method, &omega_m_obj)) {
-    return NULL;
-  }
-
-  sif_option options;
-  double omega_m;
-  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0 ||
-      evm_check_scalars(delta_nl, h) != 0) {
-    return NULL;
-  }
-
-  PyArrayObject* k_arr = py_sif_as_real_array(k_obj, "k");
-  if (!k_arr)
-    return NULL;
-
-  PyArrayObject* pk_arr = py_sif_as_real_array(pk_obj, "pk");
-  if (!pk_arr) {
-    Py_DECREF(k_arr);
-    return NULL;
-  }
-
-  PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
-  if (!radii_arr) {
-    Py_DECREF(k_arr);
-    Py_DECREF(pk_arr);
-    return NULL;
-  }
-
-  if (PyArray_SIZE(k_arr) != PyArray_SIZE(pk_arr)) {
-    Py_DECREF(k_arr);
-    Py_DECREF(pk_arr);
-    Py_DECREF(radii_arr);
-    PyErr_SetString(PyExc_ValueError, "k and pk must have the same length");
-    return NULL;
-  }
-
-  const npy_intp n_points = PyArray_SIZE(k_arr);
-  const npy_intp n_radii = PyArray_SIZE(radii_arr);
-
-  sif_size_function_t* vsf = NULL;
-
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf = sif_size_function_evm(
-    (const sif_real*)PyArray_DATA(k_arr), (const sif_real*)PyArray_DATA(pk_arr),
-    (uint32_t)n_points, (const sif_real*)PyArray_DATA(radii_arr),
-    (uint32_t)n_radii, (sif_real)delta_nl, (sif_real)h, (sif_real)omega_m,
-    options);
-  PY_SIF_END_ALLOW_THREADS
-
-    Py_DECREF(k_arr);
-  Py_DECREF(pk_arr);
-  Py_DECREF(radii_arr);
-
-  if (!vsf)
-    return py_sif_raise(sif_error_status(), "size_function_evm");
-
-  return py_sif_wrap_size_function(vsf);
-}
-
-PyObject* py_sif_size_function_evm_kernel(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* kernel_obj;
-  PyObject* pk_obj;
-  PyObject* radii_obj;
-  double delta_nl;
-  double h;
-  const char* units = NULL;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
-
-  static char* kwlist[] = {"kernel", "pk", "radii", "delta_nl", "h", "units",
-    "method", "omega_m", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!OOdd|zzO", kwlist,
-        &sifVarianceKernelType, &kernel_obj, &pk_obj, &radii_obj, &delta_nl, &h,
-        &units, &method, &omega_m_obj)) {
-    return NULL;
-  }
-
-  const sif_variance_kernel_t* kernel =
-    ((sifVarianceKernelObject*)kernel_obj)->kernel;
-  if (!kernel) {
-    PyErr_SetString(PyExc_RuntimeError, "VarianceKernel: not initialised");
-    return NULL;
-  }
-
-  sif_option options;
-  double omega_m;
-  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0 ||
-      evm_check_scalars(delta_nl, h) != 0) {
-    return NULL;
-  }
-
-  PyArrayObject* pk_arr = py_sif_as_real_array(pk_obj, "pk");
-  if (!pk_arr)
-    return NULL;
-
-  if (PyArray_SIZE(pk_arr) != (npy_intp)kernel->n_k) {
-    PyErr_Format(PyExc_ValueError, "pk: %zd values (expected one per node, %u)",
-      PyArray_SIZE(pk_arr), kernel->n_k);
-    Py_DECREF(pk_arr);
-    return NULL;
-  }
-
-  PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
-  if (!radii_arr) {
-    Py_DECREF(pk_arr);
-    return NULL;
-  }
-
-  const npy_intp n_radii = PyArray_SIZE(radii_arr);
-
-  sif_size_function_t* vsf = NULL;
-
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf =
-    sif_size_function_evm_kernel(kernel, (const sif_real*)PyArray_DATA(pk_arr),
-      (const sif_real*)PyArray_DATA(radii_arr), (uint32_t)n_radii,
-      (sif_real)delta_nl, (sif_real)h, (sif_real)omega_m, options);
-  PY_SIF_END_ALLOW_THREADS
-
-    Py_DECREF(pk_arr);
-  Py_DECREF(radii_arr);
-
-  if (!vsf)
-    return py_sif_raise(sif_error_status(), "size_function_evm");
-
-  return py_sif_wrap_size_function(vsf);
-}
-
-PyObject* py_sif_size_function_evm_walk(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* walk_obj;
-  PyObject* radii_obj;
-  double delta_nl;
-  double h;
-  const char* units = NULL;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
-
-  static char* kwlist[] = {
-    "walk", "radii", "delta_nl", "h", "units", "method", "omega_m", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!Odd|zzO", kwlist,
-        &sifWalkType, &walk_obj, &radii_obj, &delta_nl, &h, &units, &method,
-        &omega_m_obj)) {
-    return NULL;
-  }
-
-  const sif_walk_t* walk = ((sifWalkObject*)walk_obj)->walk;
-  if (!walk) {
-    PyErr_SetString(PyExc_RuntimeError, "Walk: not initialised");
-    return NULL;
-  }
-
-  sif_option options;
-  double omega_m;
-  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0 ||
-      evm_check_scalars(delta_nl, h) != 0) {
-    return NULL;
-  }
-
-  PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
-  if (!radii_arr)
-    return NULL;
-
-  const npy_intp n_radii = PyArray_SIZE(radii_arr);
-
-  sif_size_function_t* vsf = NULL;
-
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf =
-    sif_size_function_evm_walk(walk, (const sif_real*)PyArray_DATA(radii_arr),
-      (uint32_t)n_radii, (sif_real)delta_nl, (sif_real)h, (sif_real)omega_m,
-      options);
-  PY_SIF_END_ALLOW_THREADS
-
-    Py_DECREF(radii_arr);
-
-  if (!vsf)
-    return py_sif_raise(sif_error_status(), "size_function_evm");
-
-  return py_sif_wrap_size_function(vsf);
+  return size_function(args, kwds, MODEL_EVM, "size_function_evm");
 }
 
 PyObject* py_sif_delta_sigma_slope_pk(

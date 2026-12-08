@@ -29,6 +29,11 @@ Current version: v0.5 release 0
   single and void-in-cloud counts from one set of walks
 - Versioned documentation site: the three latest releases, a preview of main,
   and a version switcher
+- Size functions take `multiplicity="analytic"`, `"montecarlo"` or
+  `"emulator"` (`SIF_VSF_MULT_*`); EVM defaults to the emulator
+- Size functions take `kernel=` or `walk=` in place of `k`; C
+  `sif_size_function_svdw_walk()` and `_vdn_walk()`
+- `SizeFunction.domain`: the emulator's domain report
 
 ### Changed
 
@@ -64,6 +69,9 @@ Current version: v0.5 release 0
   once, and lines from concurrent threads no longer interleave
 - pysif's exceptions carry the library's own reason, and are no longer also
   logged
+- C size functions take a `sif_vsf_montecarlo_t*`;
+  `sif_size_function_evm_kernel()` and pysif `size_function_evm_kernel()` and
+  `_evm_walk()` are removed, replaced by `kernel=` and `walk=` (breaking)
 
 ### Fixed
 

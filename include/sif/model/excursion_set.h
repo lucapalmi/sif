@@ -19,6 +19,7 @@
 #include "sif/core/macros.h"
 #include "sif/model/delta_moments.h"
 #include "sif/model/variance_kernel.h"
+#include "sif/structures/size_function.h"
 
 /**
  * @brief Sheth & van de Weygaert multiplicity function f_ln(sigma).
@@ -139,24 +140,8 @@ SIF_NODISCARD sif_real* sif_ep_multiplicity_function(const sif_real* radii,
   const sif_real* collapse, uint64_t n_paths, uint64_t seed, uint64_t* counts,
   sif_option opt);
 
-/**
- * @brief Domain report of sif_ep_multiplicity_function_emu.
- */
-typedef struct {
-  /* Non-zero if the call was inside the trained domain. */
-  int in_domain;
-
-  /* Bins with an input outside the trained range. */
-  uint32_t n_bins_outside;
-
-  /* B / sigma at the largest radius, and the fraction of walks already above
-   * the barrier there. */
-  sif_real nu_origin;
-  sif_real first_step_mass;
-
-  /* Expected relative error. */
-  sif_real expected_error;
-} sif_emu_domain_t;
+/* sif_emu_domain_t, the emulator's domain report, is in
+ * sif/structures/size_function.h. */
 
 /**
  * @brief Emulated excursion-peak multiplicity function.

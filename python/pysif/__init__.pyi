@@ -546,6 +546,9 @@ class SizeFunction:
     @property
     def err(self) -> _RealArray:
         """1D array of Poisson errors."""
+    @property
+    def domain(self) -> dict[str, bool | int | float] | None:
+        """The emulator's domain report, or None if the emulator was not used."""
 
 @final
 class Tessellation:

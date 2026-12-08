@@ -391,9 +391,9 @@ static void test_svdw_vdn_ratio(void) {
     pow(1.0 + (double)dnl, -1.0 / 3.0);
 
   sif_size_function_t* sw =
-    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, SIF_DEFAULT);
+    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
   sif_size_function_t* vdn =
-    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, SIF_DEFAULT);
+    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
 
   CHECK(sw && vdn, "size functions returned NULL");
 
@@ -430,7 +430,7 @@ static void test_svdw_vdn_ratio(void) {
 
   /* The linear convention is the log one over R. */
   sif_size_function_t* per_r =
-    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, SIF_VSF_BIN_LINEAR);
+    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_BIN_LINEAR);
   if (per_r && vdn) {
     double worst = 0.0;
     for (uint32_t i = 0; i < n_r; i++) {
@@ -448,7 +448,7 @@ static void test_svdw_vdn_ratio(void) {
    * must differ -- proving the flag is threaded through -- but only slightly.
    */
   sif_size_function_t* forced =
-    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, SIF_SPHERICAL_EDS);
+    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_SPHERICAL_EDS);
   if (forced && sw) {
     double worst = 0.0;
     int differs = 0;
@@ -518,18 +518,17 @@ static void test_evm(void) {
     k, n_k, 0.3f, 1000.0f, 0.02f, SIF_DELTA_FILTER_TOP_HAT);
   CHECK(kernel != NULL, "kernel returned NULL");
 
-  sif_size_function_t* direct =
-    sif_size_function_evm_kernel(kernel, pk, radii, n_r, dv, h, 1.0f, SIF_DEFAULT);
-  sif_size_function_t* wrapped =
-    sif_size_function_evm(k, pk, n_k, radii, n_r, dv, h, 1.0f, SIF_DEFAULT);
-  sif_size_function_t* per_r = sif_size_function_evm_kernel(
-    kernel, pk, radii, n_r, dv, h, 1.0f, SIF_VSF_BIN_LINEAR);
-  sif_size_function_t* exact = sif_size_function_evm_kernel(
-    kernel, pk, radii, n_r, dv, h, 1.0f, SIF_SPHERICAL_EDS);
-
   sif_walk_t* walk = sif_walk_pk(kernel, pk);
-  sif_size_function_t* shared =
-    sif_size_function_evm_walk(walk, radii, n_r, dv, h, 1.0f, SIF_DEFAULT);
+  sif_size_function_t* direct =
+    sif_size_function_evm_walk(walk, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* wrapped = sif_size_function_evm(
+    k, pk, n_k, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* per_r = sif_size_function_evm_walk(
+    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_BIN_LINEAR);
+  sif_size_function_t* exact = sif_size_function_evm_walk(
+    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_SPHERICAL_EDS);
+  sif_size_function_t* shared = sif_size_function_evm_walk(
+    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
 
   CHECK(direct && wrapped && per_r && exact && shared, "EVM returned NULL");
 
@@ -537,9 +536,9 @@ static void test_evm(void) {
     int differs = 0;
     for (uint32_t i = 0; i < n_r; i++) {
       CHECK(wrapped->vsf[i] == direct->vsf[i],
-        "wrapper and kernel versions differ at R = %g", (double)radii[i]);
+        "wrapper and walk versions differ at R = %g", (double)radii[i]);
       CHECK(shared->vsf[i] == direct->vsf[i],
-        "walk and kernel versions differ at R = %g", (double)radii[i]);
+        "explicit and default emulator differ at R = %g", (double)radii[i]);
       CHECK(isfinite(direct->vsf[i]) && direct->vsf[i] >= 0.0f, "vsf[%u] is %g",
         i, (double)direct->vsf[i]);
 
@@ -556,6 +555,8 @@ static void test_evm(void) {
     CHECK(direct->n_bins == n_r && direct->r_min == radii[0] &&
             direct->r_max == radii[n_r - 1],
       "the size function container is inconsistent");
+    CHECK(direct->has_domain && direct->domain.expected_error > 0.0f,
+      "the emulator's domain report is missing");
   }
 
   /* Each refused rather than evaluated. */
@@ -564,29 +565,41 @@ static void test_evm(void) {
   sif_variance_kernel_t* gaussian = sif_variance_kernel_alloc(
     k, n_k, 0.3f, 1000.0f, 0.02f, SIF_DELTA_FILTER_GAUSSIAN);
 
-  CHECK(!sif_size_function_evm_kernel(NULL, pk, radii, n_r, dv, h, 1.0f, SIF_DEFAULT),
-    "accepted a NULL kernel");
-  CHECK(!sif_size_function_evm_walk(NULL, radii, n_r, dv, h, 1.0f, SIF_DEFAULT),
-    "accepted a NULL walk");
-  CHECK(!sif_size_function_evm_kernel(
-          kernel, pk, descending, 2, dv, h, 1.0f, SIF_DEFAULT),
-    "accepted descending radii");
-  CHECK(
-    !sif_size_function_evm_kernel(kernel, pk, too_large, 2, dv, h, 1.0f, SIF_DEFAULT),
-    "accepted a radius beyond the lattice");
-  CHECK(
-    !sif_size_function_evm_kernel(kernel, pk, radii, n_r, 0.5f, h, 1.0f, SIF_DEFAULT),
-    "accepted a positive delta_nl");
-  CHECK(
-    !sif_size_function_evm_kernel(kernel, pk, radii, n_r, -1.0f, h, 1.0f, SIF_DEFAULT),
-    "accepted delta_nl = -1");
-  CHECK(!sif_size_function_evm_kernel(
-          kernel, pk, radii, n_r, dv, 0.0f, 1.0f, SIF_DEFAULT),
-    "accepted h = 0");
-  CHECK(
-    !sif_size_function_evm_kernel(gaussian, pk, radii, n_r, dv, h, 1.0f, SIF_DEFAULT),
-    "accepted a Gaussian kernel");
+  sif_walk_t* gaussian_walk = sif_walk_pk(gaussian, pk);
+  const sif_vsf_montecarlo_t no_paths = {0, 1};
 
+  CHECK(!sif_size_function_evm_walk(
+          NULL, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a NULL walk");
+  CHECK(!sif_size_function_evm_walk(
+          walk, descending, 2, dv, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted descending radii");
+  CHECK(!sif_size_function_evm_walk(
+          walk, too_large, 2, dv, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a radius beyond the lattice");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, 0.5f, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a positive delta_nl");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, -1.0f, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted delta_nl = -1");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, dv, 0.0f, 1.0f, NULL, SIF_DEFAULT),
+    "accepted h = 0");
+  CHECK(!sif_size_function_evm_walk(
+          gaussian_walk, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a Gaussian walk");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_ANALYTIC),
+    "accepted the analytic multiplicity");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_MONTECARLO),
+    "accepted the Monte Carlo without settings");
+  CHECK(!sif_size_function_evm_walk(
+          walk, radii, n_r, dv, h, 1.0f, &no_paths, SIF_VSF_MULT_MONTECARLO),
+    "accepted the Monte Carlo with no walks");
+
+  sif_walk_free(gaussian_walk);
   sif_variance_kernel_free(gaussian);
   sif_walk_free(walk);
   sif_variance_kernel_free(kernel);
@@ -595,6 +608,161 @@ static void test_evm(void) {
   sif_size_function_free(wrapped);
   sif_size_function_free(per_r);
   sif_size_function_free(exact);
+  free(k);
+  free(pk);
+}
+
+/* Largest relative difference between two size functions over [i0, i1). */
+static double worst_relative(const sif_size_function_t* a,
+  const sif_size_function_t* b, uint32_t i0, uint32_t i1) {
+  double worst = 0.0;
+  for (uint32_t i = i0; i < i1; i++) {
+    const double rel =
+      fabs((double)a->vsf[i] - (double)b->vsf[i]) / (double)b->vsf[i];
+    if (rel > worst)
+      worst = rel;
+  }
+  return worst;
+}
+
+/* Relative difference of the sums over [i0, i1). */
+static double sum_relative(const sif_size_function_t* a,
+  const sif_size_function_t* b, uint32_t i0, uint32_t i1) {
+  double sa = 0.0, sb = 0.0;
+  for (uint32_t i = i0; i < i1; i++) {
+    sa += (double)a->vsf[i];
+    sb += (double)b->vsf[i];
+  }
+  return fabs(sa - sb) / sb;
+}
+
+/*
+ * The three sources of the multiplicity function. The analytic one from a
+ * walk is the one from the spectrum; the emulator and the Monte Carlo solve
+ * the same top-hat problem, so they agree within the Monte Carlo's noise
+ * (about 1% on the sums here).
+ */
+static void test_multiplicity_sources(void) {
+  printf("Multiplicity sources\n");
+
+  enum { n_k = 600, n_r = 16 };
+  sif_real* k = malloc(n_k * sizeof(sif_real));
+  sif_real* pk = malloc(n_k * sizeof(sif_real));
+  sif_real radii[n_r];
+
+  for (uint32_t i = 0; i < n_k; i++) {
+    k[i] =
+      (sif_real)(3.1e-4 * exp(log(100.0 / 3.1e-4) * i / (double)(n_k - 1)));
+    pk[i] = (sif_real)cdm_pk((double)k[i]);
+  }
+  for (uint32_t i = 0; i < n_r; i++)
+    radii[i] = (sif_real)(4.0 * exp(log(8.0) * i / (double)(n_r - 1)));
+
+  const sif_real dnl = -0.7f, dc = 1.686f, h = 0.67f;
+  const sif_vsf_montecarlo_t mc = {200000, 7};
+
+  sif_variance_kernel_t* kernel = sif_variance_kernel_alloc(
+    k, n_k, 0.3f, 1000.0f, 0.02f, SIF_DELTA_FILTER_TOP_HAT);
+  sif_walk_t* walk = kernel ? sif_walk_pk(kernel, pk) : NULL;
+  CHECK(walk != NULL, "walk returned NULL");
+
+  sif_size_function_t* an =
+    sif_size_function_vdn(k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* an_walk = sif_size_function_vdn_walk(
+    walk, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_ANALYTIC);
+  sif_size_function_t* emu = sif_size_function_vdn(
+    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+  sif_size_function_t* emu_walk = sif_size_function_vdn_walk(
+    walk, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+  sif_size_function_t* mc_pk = sif_size_function_vdn(
+    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+  sif_size_function_t* mc_walk = sif_size_function_vdn_walk(
+    walk, radii, n_r, dnl, dc, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+  sif_size_function_t* sw_emu = sif_size_function_svdw(
+    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+
+  CHECK(an && an_walk && emu && emu_walk && mc_pk && mc_walk && sw_emu,
+    "a size function returned NULL");
+
+  if (an && an_walk && emu && emu_walk && mc_pk && mc_walk && sw_emu) {
+    const double walk_vs_pk = worst_relative(an_walk, an, 0, n_r);
+    const double emu_vs_walk = worst_relative(emu, emu_walk, 0, n_r);
+    const double mc_vs_emu = sum_relative(mc_pk, emu, 0, n_r);
+    const double emu_vs_an = sum_relative(emu, an, 0, n_r);
+    printf("    analytic walk vs pk %.2e, emulator pk vs walk %.2e, "
+           "Monte Carlo vs emulator %.2e, emulator vs analytic %.2e\n",
+      walk_vs_pk, emu_vs_walk, mc_vs_emu, emu_vs_an);
+
+    CHECK(walk_vs_pk < 2e-3,
+      "the analytic multiplicity from a walk is %.3e off the spectrum's",
+      walk_vs_pk);
+    CHECK(emu_vs_walk == 0.0,
+      "the emulator from the spectrum is not the emulator from its walk");
+    CHECK(mc_vs_emu < 0.04,
+      "the Monte Carlo is %.3e off the emulator", mc_vs_emu);
+    CHECK(worst_relative(mc_walk, mc_pk, 0, n_r) == 0.0,
+      "the Monte Carlo from a walk is not the one from its spectrum");
+    /* Different physics, but not a different order of magnitude. */
+    CHECK(emu_vs_an > 1e-3 && emu_vs_an < 0.5,
+      "the emulator is %.3e off the sharp-k formula", emu_vs_an);
+
+    CHECK(!an->has_domain && !an_walk->has_domain && !mc_pk->has_domain,
+      "a domain report without the emulator");
+    CHECK(emu->has_domain && emu->domain.expected_error > 0.0f,
+      "the emulator's domain report is missing");
+
+    /* SvdW and Vdn still differ by F^3 with the emulator. */
+    const double f3 = 1.0 / (1.0 + (double)dnl);
+    double worst = 0.0;
+    for (uint32_t i = 0; i < n_r; i++) {
+      const double rel =
+        fabs((double)sw_emu->vsf[i] / (double)emu->vsf[i] - f3) / f3;
+      if (rel > worst)
+        worst = rel;
+    }
+    CHECK(worst < 1e-5, "SvdW/Vdn with the emulator is not F^3 (%.3e)", worst);
+  }
+
+  /* The Monte Carlo with the EVM barrier, against the emulator. */
+  sif_size_function_t* evm_emu = sif_size_function_evm_walk(
+    walk, radii, n_r, -0.5f, h, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* evm_mc = sif_size_function_evm_walk(
+    walk, radii, n_r, -0.5f, h, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+  CHECK(evm_emu && evm_mc, "EVM returned NULL");
+  if (evm_emu && evm_mc) {
+    const double rel = sum_relative(evm_mc, evm_emu, 0, n_r);
+    printf("    EVM: Monte Carlo vs emulator %.2e\n", rel);
+    CHECK(rel < 0.04, "the EVM Monte Carlo is %.3e off the emulator", rel);
+    CHECK(!evm_mc->has_domain, "a domain report without the emulator");
+  }
+
+  /* Refused rather than evaluated. */
+  const sif_vsf_montecarlo_t no_paths = {0, 1};
+  sif_real far[2] = {4.0f, 5000.0f};
+  CHECK(!sif_size_function_svdw(
+          k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_MONTECARLO),
+    "accepted the Monte Carlo without settings");
+  CHECK(!sif_size_function_svdw(k, pk, n_k, radii, n_r, dnl, dc, 1.0f,
+          &no_paths, SIF_VSF_MULT_MONTECARLO),
+    "accepted the Monte Carlo with no walks");
+  CHECK(!sif_size_function_svdw_walk(
+          NULL, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a NULL walk");
+  CHECK(!sif_size_function_svdw_walk(
+          walk, far, 2, dnl, dc, 1.0f, NULL, SIF_DEFAULT),
+    "accepted a radius beyond the lattice");
+
+  sif_size_function_free(an);
+  sif_size_function_free(an_walk);
+  sif_size_function_free(emu);
+  sif_size_function_free(emu_walk);
+  sif_size_function_free(mc_pk);
+  sif_size_function_free(mc_walk);
+  sif_size_function_free(sw_emu);
+  sif_size_function_free(evm_emu);
+  sif_size_function_free(evm_mc);
+  sif_walk_free(walk);
+  sif_variance_kernel_free(kernel);
   free(k);
   free(pk);
 }
@@ -616,6 +784,7 @@ int main(void) {
   test_multiplicity_continuity();
   test_svdw_vdn_ratio();
   test_evm();
+  test_multiplicity_sources();
 
   sif_system_finalise();
 

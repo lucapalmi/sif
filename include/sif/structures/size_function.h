@@ -18,6 +18,25 @@
 #include "sif/core/macros.h"
 
 /**
+ * @brief Domain report of the excursion-peak emulator.
+ */
+typedef struct {
+  /** Non-zero if the call was inside the trained domain. */
+  int in_domain;
+
+  /** Bins with an input outside the trained range. */
+  uint32_t n_bins_outside;
+
+  /** B / sigma at the largest radius, and the fraction of walks already above
+   * the barrier there. */
+  sif_real nu_origin;
+  sif_real first_step_mass;
+
+  /** Expected relative error. */
+  sif_real expected_error;
+} sif_emu_domain_t;
+
+/**
  * @brief Void size function. Released with sif_size_function_free.
  */
 typedef struct {
@@ -41,6 +60,11 @@ typedef struct {
   sif_real* vsf;
   /** Poisson error of #vsf; zero for a model. */
   sif_real* err;
+
+  /** Non-zero for a model whose multiplicity came from the emulator. */
+  int has_domain;
+  /** The emulator's domain report, when #has_domain. */
+  sif_emu_domain_t domain;
 } sif_size_function_t;
 
 /** @brief Closed radius interval. */

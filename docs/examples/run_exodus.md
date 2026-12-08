@@ -1,9 +1,8 @@
 # Running exodus
 
-Complete scripts for a simulation and for a survey, in Python, in C and as a
-configuration of the **sif-exodus** program. Every setting of the finder is
-written out, with the values it takes above it; what they do is explained in
-{doc}`../guide/exodus`.
+Complete scripts for a box and a survey, in Python, C and a sif-exodus
+configuration. Every finder setting is written out at its default; what each
+does is in [Variants and settings](../guide/exodus.md#variants-and-settings).
 
 ## exodus for N-body simulations
 
@@ -106,46 +105,14 @@ mesh = pysif.ChainMesh(
 
 # ---- exodus ----
 
-# the values below are the defaults: the "excursion-set" variant of
-# pysif.finders.exodus(). the other variant is
-#   "lagrangian-excursion-set": overlap_radius="lagrangian"
-#
+# the defaults, i.e. the "excursion-set" variant of pysif.finders.exodus().
+# every option and its values: guide/exodus, "Variants and settings"
 # threshold: density contrast of a void, in (-1, 0)
-#
-# -- candidates and centres --
-# seeds: "cells" (default): every cell below the threshold
-#        | "minima": only the local minima of the smoothed field
-# refine_centres: "none" (default): on the grid nodes
-#        | "newton": between the nodes, one Newton step
-#        | "hill": where the radius is largest; slow, unweighted only
-#
-# -- overlaps --
-# overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
-# overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
-# overlap_rule: "refuse" (default): the candidate is refused
-#        | "displace": a grown void removes the smaller ones it overlaps
-#        | "max-volume": keep the set with most volume; needs
-#          seeds="minima" and overlap_fraction=0
-#
-# -- ordering --
-# ordering: "legacy" (default) | "fast": for equal depths, quicker
-#        | "radius": rescale the whole rung, accept largest first;
-#          overlap_rule="refuse" only
-# deconvolution: "full" (default) | "aliasing" | "none": of the assignment
-#        window
-#
-# -- memory --
-# consume_grid: False (default) | True: leave the grid smoothed, saves an FFT
-# save_memory: False (default) | True: grid on disk, half the memory, slower.
-#        the file's directory:
-#        pysif.set_setting("scratch_directory", "path", persist=False)
-#
-# -- restarts --
-# checkpoint: a path, resumed if it exists | None (default): a new name at
-#        every run | False: no checkpoint
-# keep_checkpoint: False (default) | True: keep it after the run completes
-# prior: None (default) | a Catalogue of voids to add to, e.g.
-#        pysif.io.read_catalogue_hdf5("path/to/large_voids.h5")
+# consume_grid: True leaves the grid smoothed and saves an FFT
+# save_memory: True keeps the grid on disk (directory: the
+#   "scratch_directory" setting)
+# checkpoint: path, resumed if it exists | None: a new name | False: none
+# prior: None | a Catalogue to add to
 threshold = -0.7
 catalogue = pysif.finders.exodus_raw(
     grid=grid,
@@ -291,33 +258,15 @@ int main(void) {
 
   // ---- exodus ----
 
-  // the values below are the defaults: SIF_EXODUS_EXCURSION_SET of
-  // sif_finder_exodus(). the other variant is
-  //   lagrangian-excursion-set: LAGRANGIAN_OVERLAP
-  //
-  // options are flags SIF_FINDER_*, joined with |
-  //
-  // candidates and centres
-  //   SEEDS_CELLS (default): every cell below the threshold
-  //     | SEEDS_MINIMA: only the local minima of the smoothed field
-  //   REFINE_NONE (default): on the grid nodes
-  //     | REFINE_NEWTON: between the nodes, one Newton step
-  //     | REFINE_HILL: where the radius is largest; slow, unweighted only
-  // overlaps
-  //   LAGRANGIAN_OVERLAP: test them on Lagrangian, not measured, radii
-  //   OVERLAP_REFUSE (default): the candidate is refused
-  //     | OVERLAP_DISPLACE: a grown void removes smaller ones it overlaps
-  //     | OVERLAP_MAX_VOLUME: keep the set with most volume; needs
-  //       SEEDS_MINIMA and an overlap fraction of 0
-  // ordering
-  //   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker
-  //     | ORDER_RADIUS: rescale the whole rung, accept largest first;
-  //       OVERLAP_REFUSE only
-  //   deconvolution of the assignment window: full (default)
-  //     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
-  // memory and restarts
-  //   CONSUME_GRID: leave the grid smoothed, saves an FFT
-  //   NO_CHECKPOINT: write none
+  // the defaults, i.e. SIF_EXODUS_EXCURSION_SET of sif_finder_exodus().
+  // options (guide/exodus) are SIF_FINDER_* flags, joined with |:
+  //   seeds           SEEDS_CELLS | SEEDS_MINIMA
+  //   refine_centres  REFINE_NONE | REFINE_NEWTON | REFINE_HILL
+  //   overlap_radius  LAGRANGIAN_OVERLAP for "lagrangian"
+  //   overlap_rule    OVERLAP_REFUSE | OVERLAP_DISPLACE | OVERLAP_MAX_VOLUME
+  //   ordering        ORDER_LEGACY | ORDER_FAST | ORDER_RADIUS
+  //   deconvolution   (full) | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
+  //   CONSUME_GRID leaves the grid smoothed; NO_CHECKPOINT writes none
   const sif_option options = SIF_FINDER_SEEDS_CELLS | SIF_FINDER_REFINE_NONE |
                              SIF_FINDER_OVERLAP_REFUSE |
                              SIF_FINDER_ORDER_LEGACY | SIF_FINDER_CONSUME_GRID;
@@ -432,34 +381,16 @@ finder = {
   -- threshold: density contrast of a void, in (-1, 0)
   threshold = -0.7,
 
-  -- instead of exodus_params, or under it: variant = "excursion-set"
-  -- | "lagrangian-excursion-set". exodus_params overrides it.
-  -- the values below are the defaults, which are "excursion-set"; the
-  -- other variant is
-  --   lagrangian-excursion-set: overlap_radius = "lagrangian"
+  -- variant = "excursion-set" | "lagrangian-excursion-set", and/or
+  -- exodus_params, which overrides it. below: the defaults, which are
+  -- "excursion-set"; every option and its values: guide/exodus
   exodus_params = {
-    -- seeds: "cells" (default): every cell below the threshold
-    --        | "minima": only the local minima of the smoothed field
     seeds = "cells",
-    -- refine_centres: "none" (default): on the grid nodes
-    --        | "newton": between the nodes, one Newton step
-    --        | "hill": where the radius is largest; slow, unweighted only
     refine_centres = "none",
-    -- overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
     overlap_fraction = 0,
-    -- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
     overlap_radius = "eulerian",
-    -- overlap_rule: "refuse" (default): the candidate is refused
-    --        | "displace": a grown void removes smaller ones it overlaps
-    --        | "max-volume": keep the set with most volume; needs
-    --          seeds = "minima" and overlap_fraction = 0
     overlap_rule = "refuse",
-    -- ordering: "legacy" (default) | "fast": for equal depths, quicker
-    --        | "radius": rescale the whole rung, accept largest first;
-    --          overlap_rule = "refuse" only
     ordering = "legacy",
-    -- deconvolution: "full" (default) | "aliasing" | "none": of the
-    --        assignment window
     deconvolution = "full",
   },
 }
@@ -634,28 +565,13 @@ random_mesh = pysif.ChainMesh(
 
 # ---- exodus ----
 
-# the values below are the defaults: the "excursion-set" variant of
-# pysif.finders.exodus_survey(). the other one on a survey is
-#   "lagrangian-excursion-set": overlap_radius="lagrangian"
-#
+# the defaults, i.e. the "excursion-set" variant of
+# pysif.finders.exodus_survey(); options as in guide/exodus, with
+# seeds="cells" only on a survey, for now
 # offset: from survey_box(); the voids come back in the catalogues' frame
-# threshold: density contrast of a void against the randoms, in (-1, 0)
-#
-# seeds: "cells" only, on a survey, for now
-# overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
-# overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
-# ordering: "legacy" (default) | "fast": for equal depths, quicker
-# deconvolution: "full" (default) | "aliasing" | "none": of the assignment
-#        window
-# consume_grid: False (default) | True: leave the grids smoothed
-# save_memory: False (default) | True: grids on disk, half the memory,
-#        slower. the files' directory:
-#        pysif.set_setting("scratch_directory", "path", persist=False)
-# checkpoint: a path, resumed if it exists | None (default): a new name at
-#        every run | False: no checkpoint
-# keep_checkpoint: False (default) | True: keep it after the run completes
-# prior: None (default) | a Catalogue of voids to add to, in comoving
-#        coordinates; one on the sky: prior.to_cartesian(**cosmology)
+# threshold: density contrast against the randoms, in (-1, 0)
+# consume_grid, save_memory, checkpoint: as for a box
+# prior: None | a Catalogue to add to, Cartesian (prior.to_cartesian(...))
 threshold = -0.7
 catalogue = pysif.finders.exodus_survey_raw(
     data_grid=data_grid,
@@ -830,18 +746,9 @@ int main(void) {
 
   // ---- exodus ----
 
-  // the values below are the defaults: SIF_EXODUS_EXCURSION_SET of
-  // sif_finder_exodus_survey(). the other variant on a survey,
-  // lagrangian-excursion-set, adds SIF_FINDER_LAGRANGIAN_OVERLAP
-  //
-  // options are flags SIF_FINDER_*, joined with |. on a survey:
-  //   SEEDS_CELLS only, for now
-  //   LAGRANGIAN_OVERLAP: test overlaps on Lagrangian, not measured, radii
-  //   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker
-  //   deconvolution of the assignment window: full (default)
-  //     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
-  //   CONSUME_GRID: leave the grids smoothed
-  //   NO_CHECKPOINT: write none
+  // the defaults, i.e. SIF_EXODUS_EXCURSION_SET of sif_finder_exodus_survey().
+  // flags as for a box; on a survey: SEEDS_CELLS only, no REFINE_*,
+  // OVERLAP_REFUSE only, ORDER_LEGACY | ORDER_FAST
   const sif_option options = SIF_FINDER_SEEDS_CELLS | SIF_FINDER_ORDER_LEGACY |
                              SIF_FINDER_CONSUME_GRID;
 
@@ -963,20 +870,13 @@ finder = {
   -- threshold: density contrast of a void against the randoms, in (-1, 0)
   threshold = -0.7,
 
-  -- instead of exodus_params, or under it: variant = "excursion-set"
-  -- | "lagrangian-excursion-set". exodus_params overrides it. the values below
-  -- are the defaults, which are "excursion-set"; "lagrangian-excursion-set" is
-  -- overlap_radius = "lagrangian"
+  -- variant and/or exodus_params, as for a box; on a survey
+  -- seeds = "cells" only, and no refine_centres or overlap_rule, for now
   exodus_params = {
-    -- seeds: "cells" only, on a survey, for now
     seeds = "cells",
-    -- overlap_fraction: 0 (default, no overlap) to 1, of the smaller radius
     overlap_fraction = 0,
-    -- overlap_radius: "eulerian" (default) | "lagrangian": the radii tested
     overlap_radius = "eulerian",
-    -- ordering: "legacy" (default) | "fast": for equal depths, quicker
     ordering = "legacy",
-    -- deconvolution: "full" (default) | "aliasing" | "none"
     deconvolution = "full",
   },
 }
