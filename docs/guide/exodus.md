@@ -193,12 +193,15 @@ What a collision does.
 :::
 
 :::{confval} ordering
-Candidates are taken deepest first; this orders those of equal
-depth.
+The order in which the candidates of a rung are accepted.
 
-- `"legacy"` (default): reproduces the catalogues of earlier versions.
-- `"fast"`: by position, with a parallel radix sort, much quicker on millions
-  of candidates.
+- `"legacy"` (default): deepest first, equal depths as earlier versions took
+  them.
+- `"fast"`: deepest first, equal depths by position, with a parallel radix
+  sort; much quicker on millions of candidates.
+- `"radius"`: every candidate of the rung is rescaled first, then they are
+  accepted largest first. It rescales more candidates, and needs the
+  `"refuse"` rule.
 :::
 
 :::{confval} deconvolution
@@ -212,8 +215,8 @@ smoothing.
 :::
 
 On a survey, only `seeds="cells"` on their nodes with the `"refuse"` rule is
-available for now: `refine_centres` and the other overlap rules are for
-periodic boxes, and a crossing past the search is refused rather than followed.
+available for now: `refine_centres`, `ordering="radius"` and the other overlap
+rules are for periodic boxes, and a crossing past the search is refused rather than followed.
 Both variants run on a survey.
 
 ## Choosing the ladder and the grid

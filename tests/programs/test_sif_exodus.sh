@@ -204,6 +204,11 @@ expect_status 0 "exodus_params.ordering"
 grep -q '^    ordering = "fast",$' out.txt ||
   fail "exodus_params.ordering: not in the resolved configuration"
 resolves_to_itself params_fast_resolved.lua "exodus_params.ordering"
+sed 's/  variant = "excursion-set",/  exodus_params = { ordering = "radius", overlap_rule = "displace" },/' template.lua >radius_displace.lua
+run --check radius_displace.lua
+expect_status 2 "ordering = radius with displace"
+expect_error 'finder.exodus_params.ordering: "radius" needs overlap_rule = "refuse"' \
+  "ordering = radius with displace"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { ordering = "legacy" },/' template.lua >order_legacy.lua
 run --check order_legacy.lua
 expect_status 0 "ordering = legacy --check"
@@ -287,6 +292,12 @@ run --check minima_survey.lua
 expect_status 2 "seeds = minima in a survey"
 expect_error "finder.exodus_params.seeds: is for a periodic box" \
   "seeds = minima in a survey"
+sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { ordering = "radius" },/' \
+  survey_template.lua >radius_survey.lua
+run --check radius_survey.lua
+expect_status 2 "ordering = radius in a survey"
+expect_error 'finder.exodus_params.ordering: "radius" is for a periodic box' \
+  "ordering = radius in a survey"
 sed 's/variant = "excursion-set",/variant = "excursion-set", overlap_fraction = 0,/' \
   template.lua >overlap_old.lua
 run --check overlap_old.lua
@@ -956,6 +967,16 @@ grep -q '^#ordering="fast"$' holes_fast.txt ||
   fail "ordering = fast: not recorded"
 [ "$(voids holes_fast.txt | wc -l)" -ge 3 ] ||
   fail "ordering = fast: too few voids"
+
+# The radius order, end to end, recorded with the voids.
+sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { ordering = "radius" },/' \
+  holes.lua >holes_radius.lua
+run -D out=holes_radius.txt holes_radius.lua
+expect_status 0 "ordering = radius"
+grep -q '^#ordering="radius"$' holes_radius.txt ||
+  fail "ordering = radius: not recorded"
+[ "$(voids holes_radius.txt | wc -l)" -ge 3 ] ||
+  fail "ordering = radius: too few voids"
 
 run -D out=nock.txt --no-checkpoint --check holes.lua
 expect_status 0 "--no-checkpoint"

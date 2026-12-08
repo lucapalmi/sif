@@ -96,7 +96,10 @@ finder = {
   --   overlap_fraction = 0,   -- of the smaller radius; 0: no overlap
   --   overlap_radius = "eulerian", -- eulerian | lagrangian: the radii it is on
   --   ordering = "legacy",    -- legacy | fast: equal depths by position, by
-  --                           -- a parallel radix sort, much quicker
+  --                           -- a parallel radix sort, much quicker |
+  --                           -- radius: a rung measured whole, then
+  --                           -- accepted largest first (overlap_rule
+  --                           -- "refuse" only)
   --   seeds = "cells",        -- cells | minima
   --   -- Where candidates that are minima sit: none leaves them on their
   --   -- nodes; newton moves them by one Newton step on the top-hat field;

@@ -182,8 +182,10 @@ static const char* centres_label(uint32_t options) {
 
 /* The candidate ordering a header records, as the ordering keyword names it. */
 static const char* order_label(uint32_t options) {
-  return (options & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_FAST ? "fast"
-                                                                    : "legacy";
+  const uint32_t order = options & SIF__FINDER_ORDER_MASK;
+  return order == SIF_FINDER_ORDER_FAST     ? "fast"
+         : order == SIF_FINDER_ORDER_RADIUS ? "radius"
+                                            : "legacy";
 }
 
 /* The collision rule a header records, as the overlap_rule keyword names it. */

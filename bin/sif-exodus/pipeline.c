@@ -290,7 +290,7 @@ static sif_option centres_option(const exodus_params_t* p) {
  * SIF_FINDER_ORDER_* they name. */
 static sif_option overlap_order_option(const exodus_params_t* p) {
   static const sif_option order[] = {
-    SIF_FINDER_ORDER_LEGACY, SIF_FINDER_ORDER_FAST};
+    SIF_FINDER_ORDER_LEGACY, SIF_FINDER_ORDER_FAST, SIF_FINDER_ORDER_RADIUS};
   return (p->finder.overlap_radius == EXODUS_OVERLAP_LAGRANGIAN
            ? SIF_FINDER_LAGRANGIAN_OVERLAP
            : 0) |
@@ -330,7 +330,7 @@ static void describe_catalogue(
   s |= sif_catalogue_meta_string_set(cat, "overlap_radius",
     p->finder.overlap_radius == EXODUS_OVERLAP_LAGRANGIAN ? "lagrangian"
                                                           : "eulerian");
-  static const char* const orderings[] = {"legacy", "fast"};
+  static const char* const orderings[] = {"legacy", "fast", "radius"};
   s |= sif_catalogue_meta_string_set(
     cat, "ordering", orderings[p->finder.ordering]);
   s |= sif_catalogue_meta_string_set(

@@ -17,6 +17,8 @@ Current version: v0.5 release 0
 - Exodus `overlap_rule="max-volume"`: of a rung's colliding minima, the set
   with the most volume is kept
 - Exodus `ordering="fast"`: candidates sorted by a parallel radix sort
+- Exodus `ordering="radius"`: a rung's candidates are all rescaled, then
+  accepted largest first
 - Spherical-evolution mapping `method="lcdm"` (flat LambdaCDM, given `omega_m`)
 - pysif logs through the `logging` module, under `pysif.<tag>`
 - `sif-exodus`: `run.log_file` (or `--log-file`) writes the log to a file

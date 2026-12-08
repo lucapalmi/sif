@@ -292,7 +292,7 @@ static int overlap_option(const char* name, sif_option* options) {
   return -1;
 }
 
-/* ordering='legacy' (or None) or 'fast'. */
+/* ordering='legacy' (or None), 'fast' or 'radius'. */
 static int ordering_option(const char* name, sif_option* options) {
   if (name == NULL || strcmp(name, "legacy") == 0)
     return 0;
@@ -300,15 +300,21 @@ static int ordering_option(const char* name, sif_option* options) {
     *options |= SIF_FINDER_ORDER_FAST;
     return 0;
   }
+  if (strcmp(name, "radius") == 0) {
+    *options |= SIF_FINDER_ORDER_RADIUS;
+    return 0;
+  }
   PyErr_Format(PyExc_ValueError,
-    "ordering must be 'legacy' or 'fast', not '%s'", name);
+    "ordering must be 'legacy', 'fast' or 'radius', not '%s'", name);
   return -1;
 }
 
 /* What a checkpoint's options say the ordering is, as ordering= names it. */
 static const char* checkpoint_ordering(uint32_t options) {
-  return (options & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_FAST ? "fast"
-                                                                    : "legacy";
+  const uint32_t order = options & SIF__FINDER_ORDER_MASK;
+  return order == SIF_FINDER_ORDER_FAST     ? "fast"
+         : order == SIF_FINDER_ORDER_RADIUS ? "radius"
+                                            : "legacy";
 }
 
 /* overlap_rule='refuse' (or None), 'displace' or 'max-volume'. */

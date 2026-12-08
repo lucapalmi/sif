@@ -671,6 +671,20 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       put_catalogue(p, "exodus, fast order", ordered);
       sif_catalogue_free(ordered);
 
+      /* The radius order, on cells and on minima climbed by the hill. */
+      for (int c = 0; c < 2; c++) {
+        const sif_option opt =
+          SIF_FINDER_ORDER_RADIUS |
+          (c ? SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL : 0);
+        sif_catalogue_t* by_radius = sif_finder_exodus_raw(g, m, radii,
+          n_radii, THRESHOLD, 0.0f, no_ckpt | opt, NULL);
+        CHECK(by_radius && by_radius->n_voids > 0,
+          "exodus found no voids in the radius order");
+        put_catalogue(p, c ? "exodus, radius order, hill" : "exodus, radius order",
+          by_radius);
+        sif_catalogue_free(by_radius);
+      }
+
       /* The rung's colliding minima, the most volume of them kept. */
       sif_catalogue_t* by_volume = sif_finder_exodus_raw(g, m, radii, n_radii,
         THRESHOLD, 0.0f,

@@ -109,14 +109,18 @@ typedef uint32_t sif_option;
 
 /**
  * @name Exodus candidate ordering
- * Order of candidates of equal depth.
+ * Order in which the candidates of a rung are accepted.
  * @{
  */
-/** As the quicksort leaves them, as in 0.5 and before (default). */
+/** By depth; equal depths as the quicksort leaves them, as in 0.5 and before
+ * (default). */
 #define SIF_FINDER_ORDER_LEGACY (0u << 24)
-/** By grid position, with a parallel radix sort. */
-#define SIF_FINDER_ORDER_FAST  (1u << 24)
-#define SIF__FINDER_ORDER_MASK (1u << 24)
+/** By depth; equal depths by grid position, with a parallel radix sort. */
+#define SIF_FINDER_ORDER_FAST (1u << 24)
+/** By measured radius, largest first, once every candidate is measured;
+ * equal radii by depth. Periodic boxes, with SIF_FINDER_OVERLAP_REFUSE. */
+#define SIF_FINDER_ORDER_RADIUS (2u << 24)
+#define SIF__FINDER_ORDER_MASK  (3u << 24)
 /** @} */
 /** @} */
 

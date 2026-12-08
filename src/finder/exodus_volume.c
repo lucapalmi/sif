@@ -26,6 +26,10 @@
  * it, best subset of them chosen as above. Each swap strictly gains, so the
  * swaps end. It finds the chain's answer, and any answer one exchange away;
  * not those that need two kept spheres to go at once.
+ *
+ * SIF_FINDER_ORDER_RADIUS takes the same measured candidates largest first
+ * instead; the driver then accepts each that fits, see
+ * sif__exodus_radius_order().
  */
 
 #include <math.h>
@@ -449,4 +453,35 @@ done:
   free(nbr);
   free(order);
   return status;
+}
+
+/* --- SIF_FINDER_ORDER_RADIUS --- */
+
+typedef struct {
+  sif_real r;
+  uint64_t i;
+} radius_key_t;
+
+static int by_radius_desc(const void* a, const void* b) {
+  const radius_key_t* x = a;
+  const radius_key_t* y = b;
+  if (x->r != y->r)
+    return x->r > y->r ? -1 : 1;
+  return (x->i > y->i) - (x->i < y->i);
+}
+
+int sif__exodus_radius_order(const sif_real* r, uint64_t n, uint64_t* order) {
+  radius_key_t* keys = malloc((n ? n : 1) * sizeof(*keys));
+  if (!keys) {
+    SIF_LOG_ERROR(TAG, "out of memory: radius order of %" PRIu64
+                       " candidates", n);
+    return SIF_ERR_ALLOC;
+  }
+  for (uint64_t i = 0; i < n; i++)
+    keys[i] = (radius_key_t){r[i], i};
+  qsort(keys, n, sizeof(*keys), by_radius_desc);
+  for (uint64_t i = 0; i < n; i++)
+    order[i] = keys[i].i;
+  free(keys);
+  return SIF_OK;
 }

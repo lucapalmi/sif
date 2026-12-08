@@ -141,14 +141,19 @@ def test_refine_centres(field, mesh, mode):
 @pytest.mark.parametrize("seeds", ["cells", "minima"])
 @pytest.mark.parametrize("refine", ["none", "newton", "hill"])
 @pytest.mark.parametrize("overlap_rule", ["refuse", "displace", "max-volume"])
-def test_settings_are_independent(field, mesh, seeds, refine, overlap_rule):
+@pytest.mark.parametrize("ordering", ["legacy", "radius"])
+def test_settings_are_independent(field, mesh, seeds, refine, overlap_rule,
+                                  ordering):
     if overlap_rule == "max-volume" and seeds == "cells":
         pytest.skip("volume needs the minima")
+    if ordering == "radius" and overlap_rule != "refuse":
+        pytest.skip("the radius order needs the refuse rule")
     # Every combination runs, and keeps the overlap it was asked for.
     cat = pysif.finders.exodus_raw(contrast(field), mesh, RADII, -0.3,
                                    checkpoint=False, seeds=seeds,
                                    refine_centres=refine,
-                                   overlap_rule=overlap_rule)
+                                   overlap_rule=overlap_rule,
+                                   ordering=ordering)
     assert cat.n_voids > 0
     c, r = np.asarray(cat.centres, dtype=float), np.asarray(cat.radii, float)
     c = c.T if c.shape[0] == 3 else c
@@ -171,6 +176,14 @@ def test_variant_refusals(field, mesh):
     with pytest.raises(TypeError):
         pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
                                  refine_centres=True)
+    with pytest.raises(ValueError, match="ordering must be 'legacy', 'fast'"):
+        pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
+                                 ordering="size")
+    for rule in ("displace", "max-volume"):
+        with pytest.raises(ValueError, match="SIF_FINDER_ORDER_RADIUS"):
+            pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
+                                     seeds="minima", ordering="radius",
+                                     overlap_rule=rule)
     # What a variant fixes is not taken alongside it.
     for kw in ({"seeds": "minima"}, {"refine_centres": "newton"},
                {"overlap_rule": "displace"}, {"overlap_fraction": 0.5},

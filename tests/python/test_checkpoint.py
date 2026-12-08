@@ -314,6 +314,19 @@ def test_ordering(grid, mesh, tmp_path):
         run(grid, mesh, ordering="quick")
 
 
+def test_radius_ordering(grid, mesh, tmp_path):
+    # The radius order is a run of its own, recorded and resumed as one.
+    path = tmp_path / "radius.ckpt"
+    ref = run(grid, mesh, checkpoint=False, ordering="radius")
+    run(grid, mesh, checkpoint=path, keep_checkpoint=True, ordering="radius")
+    _, info = pysif.finders.read_checkpoint(path)
+    assert info["ordering"] == "radius"
+    with pytest.raises(ValueError, match=r"candidates ordered radius"):
+        run(grid, mesh, checkpoint=path)
+    resumed = run(grid, mesh, checkpoint=path, ordering="radius")
+    np.testing.assert_array_equal(columns(resumed), columns(ref))
+
+
 def test_max_volume_rule(grid, mesh, tmp_path):
     # The rule is a run of its own, recorded and resumed as one; it keeps the
     # voids apart, and is refused where it does not apply.

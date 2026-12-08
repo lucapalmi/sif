@@ -2092,6 +2092,128 @@ static void run_candidate_orders(void) {
   printf("  ok\n");
 }
 
+/*
+ * SIF_FINDER_ORDER_RADIUS. On one rung nothing refuses a candidate before it
+ * is measured, and a candidate measures the same whatever the order, so every
+ * void the depth order keeps was in the radius order's pool too: it is either
+ * kept there as well, or it collides with a void kept there that is at least
+ * as large. And the largest candidate is always kept.
+ */
+static void run_radius_order(void) {
+  printf("radius order\n");
+
+  sif_real* x = malloc(N_P * sizeof(sif_real));
+  sif_real* y = malloc(N_P * sizeof(sif_real));
+  sif_real* z = malloc(N_P * sizeof(sif_real));
+  make_field(x, y, z);
+  sif_field_t* f = sif_field_alloc(N_P);
+  CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
+    "sif_field_assign_positions failed");
+  setup_t s = {sif_grid_alloc(N_GRID, BOX), NULL, f};
+  s.mesh = sif_chain_mesh_alloc(MESH_CELLS, BOX, f, SIF_MESH_DROP_INDICES);
+
+  const sif_real threshold = -0.3f;
+  const sif_option none = SIF_FINDER_NO_CHECKPOINT;
+  const sif_option by_radius = SIF_FINDER_ORDER_RADIUS;
+  const sif_real rung[] = {16.0f};
+
+  const sif_option settings[] = {0, SIF_FINDER_SEEDS_MINIMA,
+    SIF_FINDER_REFINE_NEWTON, SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL};
+  for (size_t k = 0; k < sizeof settings / sizeof settings[0]; k++) {
+    sif_catalogue_t* depth =
+      exodus_x(&s, rung, 1, threshold, none | settings[k], NULL, NULL);
+    sif_catalogue_t* size = exodus_x(
+      &s, rung, 1, threshold, none | by_radius | settings[k], NULL, NULL);
+    CHECK(depth && size && depth->n_voids > 1 && size->n_voids > 1,
+      "settings %zu: too few voids to compare", k);
+    if (!depth || !size)
+      goto next;
+
+    sif_real largest_depth = 0.0f, largest_size = 0.0f;
+    for (uint64_t i = 0; i < depth->n_voids; i++)
+      largest_depth = SIF_REAL_MAX(largest_depth, depth->radii[i]);
+    for (uint64_t j = 0; j < size->n_voids; j++)
+      largest_size = SIF_REAL_MAX(largest_size, size->radii[j]);
+    CHECK(largest_size >= largest_depth,
+      "settings %zu: largest void %g by radius, %g by depth", k,
+      (double)largest_size, (double)largest_depth);
+
+    for (uint64_t i = 0; i < depth->n_voids; i++) {
+      int kept = 0, blocked = 0;
+      for (uint64_t j = 0; j < size->n_voids && !kept; j++) {
+        double d2 = 0.0;
+        const double dx[3] = {depth->cx[i] - size->cx[j],
+          depth->cy[i] - size->cy[j], depth->cz[i] - size->cz[j]};
+        for (int a = 0; a < 3; a++) {
+          const double w = fabs(dx[a]) > 0.5 * BOX ? BOX - fabs(dx[a])
+                                                   : fabs(dx[a]);
+          d2 += w * w;
+        }
+        const double ri = depth->radii[i], rj = size->radii[j];
+        kept = d2 == 0.0 && ri == rj;
+        blocked |= rj >= ri && sqrt(d2) < ri + rj;
+      }
+      CHECK(kept || blocked,
+        "settings %zu: void %llu (r = %g) neither kept by radius nor blocked "
+        "by a larger one",
+        k, (unsigned long long)i, (double)depth->radii[i]);
+    }
+
+  next:
+    sif_catalogue_free(depth);
+    sif_catalogue_free(size);
+  }
+
+  /* What it does not combine with. */
+  const sif_option refused[] = {by_radius | SIF_FINDER_OVERLAP_DISPLACE,
+    by_radius | SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_OVERLAP_MAX_VOLUME,
+    SIF__FINDER_ORDER_MASK};
+  const char* const why[] = {"SIF_FINDER_OVERLAP_DISPLACE",
+    "SIF_FINDER_OVERLAP_MAX_VOLUME", "order bits"};
+  for (size_t k = 0; k < sizeof refused / sizeof refused[0]; k++) {
+    sif_error_clear();
+    sif_catalogue_t* cat =
+      exodus_x(&s, radii, n_radii, threshold, none | refused[k], NULL, NULL);
+    CHECK(!cat && error_has(why[k]) && sif_error_status() == SIF_ERR_INVALID,
+      "refusal %zu was not made: '%s'", k, sif_error_message());
+    sif_catalogue_free(cat);
+  }
+
+  /* Halted part-way and resumed: the order is the run's own. */
+  sif_catalogue_t* whole =
+    exodus_x(&s, radii, n_radii, threshold, none | by_radius, NULL, NULL);
+  const char* path = "test_finders_radius.ckpt";
+  unlink(path);
+  sif__exodus_halt_after_set(3);
+  sif_catalogue_t* halted =
+    exodus_x(&s, radii, n_radii, threshold, by_radius, path, NULL);
+  sif__exodus_halt_after_set(0);
+  CHECK(!halted && file_exists(path), "the halted run left no checkpoint");
+  sif_catalogue_free(halted);
+
+  sif_error_clear();
+  sif_catalogue_t* other =
+    exodus_x(&s, radii, n_radii, threshold, 0, path, NULL);
+  CHECK(!other && error_has("candidates ordered radius"),
+    "a legacy run resumed a radius checkpoint: '%s'", sif_error_message());
+  sif_catalogue_free(other);
+
+  sif_catalogue_t* resumed =
+    exodus_x(&s, radii, n_radii, threshold, by_radius, path, NULL);
+  check_same_catalogue("resumed", resumed, whole);
+  sif_catalogue_free(resumed);
+  sif_catalogue_free(whole);
+  unlink(path);
+
+  sif_chain_mesh_free(s.mesh);
+  sif_grid_free(s.grid);
+  sif_field_free(f);
+  free(x);
+  free(y);
+  free(z);
+  printf("  ok\n");
+}
+
 /* --- SIF_FINDER_OVERLAP_MAX_VOLUME --- */
 
 typedef struct {
@@ -2394,6 +2516,7 @@ int main(void) {
   run_refined_cells();
   run_lagrangian_overlap();
   run_candidate_orders();
+  run_radius_order();
   run_max_volume_rule();
 #endif
   run_save_memory();

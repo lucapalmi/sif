@@ -130,7 +130,7 @@ static exodus_refine_t refine_of(uint32_t options) {
 /* In the order of exodus_overlap_t. */
 static const char* const OVERLAP_RADII[] = {"eulerian", "lagrangian", NULL};
 /* In the order of exodus_ordering_t. */
-static const char* const ORDERINGS[] = {"legacy", "fast", NULL};
+static const char* const ORDERINGS[] = {"legacy", "fast", "radius", NULL};
 /* In the order of exodus_rule_t. */
 static const char* const OVERLAP_RULES[] = {
   "refuse", "displace", "max-volume", NULL};
@@ -141,8 +141,10 @@ static exodus_rule_t overlap_rule_of(uint32_t options) {
 }
 /* The exodus_ordering_t a run's options ask for. */
 static exodus_ordering_t ordering_of(uint32_t options) {
-  return (exodus_ordering_t)((options & SIF__FINDER_ORDER_MASK) /
-                             SIF_FINDER_ORDER_FAST);
+  const uint32_t order = options & SIF__FINDER_ORDER_MASK;
+  return order == SIF_FINDER_ORDER_FAST     ? EXODUS_ORDER_FAST
+         : order == SIF_FINDER_ORDER_RADIUS ? EXODUS_ORDER_RADIUS
+                                            : EXODUS_ORDER_LEGACY;
 }
 static const char* const LOG_LEVELS[] = {
   "trace", "debug", "info", "warning", "error", "none", NULL};
@@ -1559,6 +1561,16 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
            p->finder.overlap_rule != EXODUS_RULE_REFUSE)
     report(r, "finder.exodus_params.overlap_rule",
       "is for a periodic box, for now (expected \"refuse\" in a survey)");
+  else if (p->mode == EXODUS_MODE_SURVEY &&
+           p->finder.ordering == EXODUS_ORDER_RADIUS)
+    report(r, "finder.exodus_params.ordering",
+      "\"radius\" is for a periodic box, for now (expected \"legacy\" or "
+      "\"fast\" in a survey)");
+  else if (p->finder.ordering == EXODUS_ORDER_RADIUS &&
+           p->finder.overlap_rule != EXODUS_RULE_REFUSE)
+    report(r, "finder.exodus_params.ordering",
+      "\"radius\" needs overlap_rule = \"refuse\" (got \"%s\")",
+      OVERLAP_RULES[p->finder.overlap_rule]);
   else if (p->finder.overlap_rule == EXODUS_RULE_MAX_VOLUME &&
            p->finder.seeds != EXODUS_SEEDS_MINIMA)
     report(r, "finder.exodus_params.overlap_rule",

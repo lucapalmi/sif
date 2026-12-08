@@ -104,10 +104,12 @@ typedef enum {
   EXODUS_OVERLAP_LAGRANGIAN
 } exodus_overlap_t;
 
-/* finder.exodus_params.ordering: how the candidates of a rung are ordered. */
+/* finder.exodus_params.ordering: the order the candidates of a rung are
+ * accepted in. */
 typedef enum {
   EXODUS_ORDER_LEGACY,
-  EXODUS_ORDER_FAST
+  EXODUS_ORDER_FAST,
+  EXODUS_ORDER_RADIUS
 } exodus_ordering_t;
 
 /* finder.exodus_params.overlap_rule: what a collision between voids decides. */

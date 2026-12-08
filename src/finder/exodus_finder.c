@@ -105,7 +105,8 @@
  * it overlaps instead of being refused by them, see find_conflicts(); under
  * _MAX_VOLUME the rung measures every candidate the rungs above leave room for,
  * accepting none, and then keeps the colliding ones that hold the most volume,
- * see sif__exodus_volume_select().
+ * see sif__exodus_volume_select(). SIF_FINDER_ORDER_RADIUS measures the same
+ * candidates and then accepts them largest first, each that fits.
  *
  *
  * Which radius two voids collide at
@@ -305,6 +306,8 @@ typedef struct {
    * gone through them all, sif__exodus_volume_select() says which stay.
    */
   int volume;
+  /* SIF_FINDER_ORDER_RADIUS: the same pool, accepted largest first. */
+  int by_radius;
   sif_real *pool_cx, *pool_cy, *pool_cz, *pool_r;
   uint64_t* pool_k; /* the candidate each came from */
   uint8_t* pool_keep;
@@ -614,6 +617,8 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
                   SIF_FINDER_OVERLAP_DISPLACE;
   ctx->volume = (opt & SIF__FINDER_OVERLAP_MASK) ==
                 SIF_FINDER_OVERLAP_MAX_VOLUME;
+  ctx->by_radius =
+    (opt & SIF__FINDER_ORDER_MASK) == SIF_FINDER_ORDER_RADIUS;
   if (ctx->seed_minima || ctx->refine == SIF_FINDER_REFINE_NEWTON) {
     ctx->below = sif_bitmask_alloc(grid->total_cells);
     if (!ctx->below)
@@ -703,8 +708,8 @@ static int accept_void(exodus_ctx_t* ctx, const sif_grid_t* grid, sif_real cx,
   return SIF_OK;
 }
 
-/* Under SIF_FINDER_OVERLAP_MAX_VOLUME: candidate k, measured, kept for the
- * selection at the end of the rung. */
+/* Under SIF_FINDER_OVERLAP_MAX_VOLUME and SIF_FINDER_ORDER_RADIUS: candidate
+ * k, measured, kept for the selection at the end of the rung. */
 static int pool_push(exodus_ctx_t* ctx, uint64_t k, sif_real cx, sif_real cy,
   sif_real cz, sif_real r) {
 
@@ -729,7 +734,7 @@ static int pool_push(exodus_ctx_t* ctx, uint64_t k, sif_real cx, sif_real cy,
     if (gs)
       ctx->pool_keep = gs;
     if (!gx || !gy || !gz || !gr || !gk || !gs) {
-      SIF_LOG_ERROR(TAG, "out of memory: volume pool of %" PRIu64
+      SIF_LOG_ERROR(TAG, "out of memory: pool of %" PRIu64
                          " candidates", cap);
       return SIF_ERR_ALLOC;
     }
@@ -1206,6 +1211,21 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
     return SIF_ERR_INVALID;
   }
 
+  const sif_option order = options & SIF__FINDER_ORDER_MASK;
+  if (order > SIF_FINDER_ORDER_RADIUS) {
+    SIF_LOG_ERROR(TAG, "options: order bits 0x%x (expected "
+                       "SIF_FINDER_ORDER_LEGACY, _FAST or _RADIUS)",
+      (unsigned)order);
+    return SIF_ERR_INVALID;
+  }
+  if (order == SIF_FINDER_ORDER_RADIUS && rule != SIF_FINDER_OVERLAP_REFUSE) {
+    SIF_LOG_ERROR(TAG, "options: SIF_FINDER_ORDER_RADIUS: %s (expected "
+                       "SIF_FINDER_OVERLAP_REFUSE)",
+      rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
+                                          : "SIF_FINDER_OVERLAP_MAX_VOLUME");
+    return SIF_ERR_INVALID;
+  }
+
   if (refine == SIF_FINDER_REFINE_HILL && weighted && !survey) {
     SIF_LOG_ERROR(TAG, "options: SIF_FINDER_REFINE_HILL: weighted tracers "
                        "(expected unweighted ones, for now)");
@@ -1219,7 +1239,8 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
     : rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
     : rule == SIF_FINDER_OVERLAP_MAX_VOLUME
       ? "SIF_FINDER_OVERLAP_MAX_VOLUME"
-      : NULL;
+    : order == SIF_FINDER_ORDER_RADIUS ? "SIF_FINDER_ORDER_RADIUS"
+                                       : NULL;
   if (survey && box_only) {
     SIF_LOG_ERROR(TAG, "options: %s: a survey (expected "
                        "SIF_FINDER_SEEDS_CELLS on their nodes, for now)",
@@ -1695,6 +1716,8 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
       (double)ctx.overlap_scale);
   if (ctx.candidates.order == SIF_CANDIDATE_ORDER_FAST)
     SIF_LOG_TRACE(TAG, "ordering: fast, equal depths by position");
+  if (ctx.by_radius)
+    SIF_LOG_TRACE(TAG, "ordering: by radius, once a rung is measured");
 
   /* Loop invariants: the mean tracer density never changes between radii. */
   const sif_real box_volume =
@@ -2371,7 +2394,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 
         /* It fits beside the rungs above, and nothing of this rung has been
          * accepted yet: whether it stays is the selection's to say. */
-        if (ctx.volume) {
+        if (ctx.volume || ctx.by_radius) {
           status = pool_push(&ctx, ctx.batch_indices[b], res->cx, res->cy,
             res->cz, res->r_scaled);
           if (status != SIF_OK)
@@ -2452,16 +2475,37 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     sif__exodus_template_free(&rtpl);
     sif__exodus_template_free(&otpl);
 
-    /* The rung's voids, all at once: the measured candidates that hold the
-     * most volume together, accepted in the order they were taken. */
-    if (ctx.volume && status == SIF_OK && ctx.n_pool > 0) {
+    /* The rung's voids, all at once. Under SIF_FINDER_OVERLAP_MAX_VOLUME the
+     * measured candidates that hold the most volume together, accepted in the
+     * order they were taken; under SIF_FINDER_ORDER_RADIUS each that fits
+     * beside the voids accepted so far, largest first. The exact test alone
+     * decides there: the mask tests of the commit only ever prove a collision
+     * it would find. */
+    if ((ctx.volume || ctx.by_radius) && status == SIF_OK && ctx.n_pool > 0) {
       const double t_select = wall_s();
-      sif__exodus_volume_stats_t vs;
-      status = sif__exodus_volume_select(ctx.pool_cx, ctx.pool_cy, ctx.pool_cz,
-        ctx.pool_r, ctx.n_pool, grid->box_length, ctx.overlap_scale,
-        ctx.pool_keep, &vs);
-      for (uint64_t p = 0; p < ctx.n_pool && status == SIF_OK; p++) {
-        if (!ctx.pool_keep[p]) {
+      sif__exodus_volume_stats_t vs = {0};
+      uint64_t* order = NULL;
+      if (ctx.volume) {
+        status = sif__exodus_volume_select(ctx.pool_cx, ctx.pool_cy,
+          ctx.pool_cz, ctx.pool_r, ctx.n_pool, grid->box_length,
+          ctx.overlap_scale, ctx.pool_keep, &vs);
+      } else {
+        order = malloc(ctx.n_pool * sizeof(*order));
+        status = order ? sif__exodus_radius_order(ctx.pool_r, ctx.n_pool, order)
+                       : SIF_ERR_ALLOC;
+        if (!order)
+          SIF_LOG_ERROR(TAG, "out of memory: radius order of %" PRIu64
+                             " candidates",
+            ctx.n_pool);
+      }
+      for (uint64_t q = 0; q < ctx.n_pool && status == SIF_OK; q++) {
+        const uint64_t p = order ? order[q] : q;
+        if (ctx.volume ? !ctx.pool_keep[p]
+                       : sif__overlap_exact(ctx.cat, ctx.pool_cx[p],
+                           ctx.pool_cy[p], ctx.pool_cz[p], ctx.pool_r[p],
+                           ctx.max_accepted_r, grid->box_length, ctx.void_cll,
+                           grid->p2_mask, overlap_fraction,
+                           ctx.overlap_scale)) {
           stats.rejected_exact++;
           continue;
         }
@@ -2478,8 +2522,13 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
         if (ratio > MISMATCH_RATIO)
           n_mismatched++;
       }
+      free(order);
       t_commit += wall_s() - t_select;
-      if (status == SIF_OK)
+      if (status == SIF_OK && ctx.by_radius)
+        SIF_LOG_TRACE(TAG, "radius order: %" PRIu64 " measured, %" PRIu64
+                           " kept",
+          ctx.n_pool, stats.accepted);
+      else if (status == SIF_OK)
         SIF_LOG_TRACE(TAG,
           "volume: %" PRIu64 " measured, %" PRIu64 " clusters (largest %" PRIu64
           ", %" PRIu64 " past %u, %" PRIu64 " swaps); R^3 kept %.6g, "

@@ -358,4 +358,13 @@ SIF_NODISCARD int sif__exodus_volume_select(const sif_real* cx,
   sif_real box, sif_real scale, uint8_t* keep,
   sif__exodus_volume_stats_t* stats);
 
+/**
+ * @brief SIF_FINDER_ORDER_RADIUS: the indices 0..n-1 of the radii r, largest
+ * first, equal radii in index order.
+ *
+ * @return SIF_OK, or SIF_ERR_ALLOC.
+ */
+SIF_NODISCARD int sif__exodus_radius_order(
+  const sif_real* r, uint64_t n, uint64_t* order);
+
 #endif /* SIF__FINDER_EXODUS_INTERNAL_H */

@@ -17,7 +17,8 @@ from . import Catalogue, ChainMesh, Field, Grid, _RealArray, _Vec3
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
 _Variant = Literal["excursion-set", "lagrangian-excursion-set"]
 _OverlapRadius = Literal["eulerian", "lagrangian"]
-_Ordering = Literal["legacy", "fast"]
+_Ordering = Literal["legacy", "fast", "radius"]
+_SurveyOrdering = Literal["legacy", "fast"]
 _OverlapRule = Literal["refuse", "displace", "max-volume"]
 _Deconvolution = Literal["full", "aliasing", "none"]
 _Seeds = Literal["cells", "minima"]
@@ -74,8 +75,8 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
             in [0, 1].
         overlap_radius: Radii the overlap is tested on: 'eulerian' (default) or
             'lagrangian'.
-        ordering: Order of equal-depth candidates: 'legacy' (default) or
-            'fast'.
+        ordering: Acceptance order: 'legacy' (default) or 'fast' by depth,
+            or 'radius'.
         seeds: Candidates: 'cells' (default) or 'minima'.
         refine_centres: Centre placement: 'none' (default),
             'newton' or 'hill'.
@@ -134,7 +135,7 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
                       offset: _Vec3, radii: ArrayLike, threshold: float,
                       overlap_fraction: float = 0.0, *,
                       overlap_radius: _OverlapRadius = "eulerian",
-                      ordering: _Ordering = "legacy",
+                      ordering: _SurveyOrdering = "legacy",
                       seeds: _Seeds = "cells",
                       deconvolution: _Deconvolution = "full",
                       consume_grid: bool = False,

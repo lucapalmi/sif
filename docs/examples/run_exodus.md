@@ -129,6 +129,8 @@ mesh = pysif.ChainMesh(
 #
 # -- ordering --
 # ordering: "legacy" (default) | "fast": for equal depths, quicker
+#        | "radius": rescale the whole rung, accept largest first;
+#          overlap_rule="refuse" only
 # deconvolution: "full" (default) | "aliasing" | "none": of the assignment
 #        window
 #
@@ -309,6 +311,8 @@ int main(void) {
   //       SEEDS_MINIMA and an overlap fraction of 0
   // ordering
   //   ORDER_LEGACY (default) | ORDER_FAST: for equal depths, quicker
+  //     | ORDER_RADIUS: rescale the whole rung, accept largest first;
+  //       OVERLAP_REFUSE only
   //   deconvolution of the assignment window: full (default)
   //     | ALIASING_WINDOW | KEEP_CIC_WINDOW (none)
   // memory and restarts
@@ -451,6 +455,8 @@ finder = {
     --          seeds = "minima" and overlap_fraction = 0
     overlap_rule = "refuse",
     -- ordering: "legacy" (default) | "fast": for equal depths, quicker
+    --        | "radius": rescale the whole rung, accept largest first;
+    --          overlap_rule = "refuse" only
     ordering = "legacy",
     -- deconvolution: "full" (default) | "aliasing" | "none": of the
     --        assignment window
