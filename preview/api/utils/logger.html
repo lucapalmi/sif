@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="amber" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>logger.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="random.h" href="random.html" /><link rel="prev" title="crc32.h" href="crc32.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=c2e64331" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="logger.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Utilities</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_UTILS_LOGGER_H"><code class="docutils literal notranslate"><span class="pre">SIF_UTILS_LOGGER_H</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_LOG_LEVEL"><code class="docutils literal notranslate"><span class="pre">SIF_LOG_LEVEL</span></code></a></li>
+<li><a class="reference internal" href="#c.sif__log_impl"><code class="docutils literal notranslate"><span class="pre">sif__log_impl()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif__log_flush"><code class="docutils literal notranslate"><span class="pre">sif__log_flush()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif__log_level"><code class="docutils literal notranslate"><span class="pre">sif__log_level</span></code></a></li>
+<li><a class="reference internal" href="#c.sif__log_captures"><code class="docutils literal notranslate"><span class="pre">sif__log_captures</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_level_get"><code class="docutils literal notranslate"><span class="pre">sif_log_level_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_level_set"><code class="docutils literal notranslate"><span class="pre">sif_log_level_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_record_t"><code class="docutils literal notranslate"><span class="pre">sif_log_record_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_log_record_t.level"><code class="docutils literal notranslate"><span class="pre">level</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_record_t.tag"><code class="docutils literal notranslate"><span class="pre">tag</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_record_t.message"><code class="docutils literal notranslate"><span class="pre">message</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_record_t.length"><code class="docutils literal notranslate"><span class="pre">length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_record_t.thread"><code class="docutils literal notranslate"><span class="pre">thread</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_log_sink_t"><code class="docutils literal notranslate"><span class="pre">sif_log_sink_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_log_sink_t.write"><code class="docutils literal notranslate"><span class="pre">write</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_sink_t.flush"><code class="docutils literal notranslate"><span class="pre">flush</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_sink_t.ctx"><code class="docutils literal notranslate"><span class="pre">ctx</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_log_sink_set"><code class="docutils literal notranslate"><span class="pre">sif_log_sink_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_sink_get"><code class="docutils literal notranslate"><span class="pre">sif_log_sink_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_sink_stream_set"><code class="docutils literal notranslate"><span class="pre">sif_log_sink_stream_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_log_sink_file_set"><code class="docutils literal notranslate"><span class="pre">sif_log_sink_file_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_LOG_TRACE"><code class="docutils literal notranslate"><span class="pre">SIF_LOG_TRACE()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_LOG_FLUSH"><code class="docutils literal notranslate"><span class="pre">SIF_LOG_FLUSH()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif__error_record"><code class="docutils literal notranslate"><span class="pre">sif__error_record()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_error_message"><code class="docutils literal notranslate"><span class="pre">sif_error_message()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_error_errno"><code class="docutils literal notranslate"><span class="pre">sif_error_errno()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_error_status"><code class="docutils literal notranslate"><span class="pre">sif_error_status()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_error_clear"><code class="docutils literal notranslate"><span class="pre">sif_error_clear()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Utilities</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="logger-h">
+<h1><code class="docutils literal notranslate"><span class="pre">logger.h</span></code><a class="headerlink" href="#logger-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/utils/logger.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_UTILS_LOGGER_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_UTILS_LOGGER_H</span></span></span><a class="headerlink" href="#c.SIF_UTILS_LOGGER_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Levelled, tagged logging, log sinks and the per-thread error record.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_LOG_LEVEL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_LOG_LEVEL</span></span></span><a class="headerlink" href="#c.SIF_LOG_LEVEL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Compile-time minimum log level, a SIF_LOG_LEVEL_* constant.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif__log_impl">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__log_impl</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="n"><span class="pre">level</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">tag</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">fmt</span></span>, <span class="p"><span class="pre">...</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif__log_impl" title="Link to this definition">#</a><br /></dt>
+<dd><p>Backs the SIF_LOG_* macros. Not part of the API.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif__log_flush">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__log_flush</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif__log_flush" title="Link to this definition">#</a><br /></dt>
+<dd><p>Backs SIF_LOG_FLUSH(). Not part of the API.</p>
+</dd></dl>
+
+<dl class="c var">
+<dt class="sig sig-object c" id="c.sif__log_level">
+<span class="k"><span class="pre">extern</span></span><span class="w"> </span><span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__log_level</span></span></span><a class="headerlink" href="#c.sif__log_level" title="Link to this definition">#</a><br /></dt>
+<dd><p>Runtime log level. Not part of the API.</p>
+</dd></dl>
+
+<dl class="c var">
+<dt class="sig sig-object c" id="c.sif__log_captures">
+<span class="k"><span class="pre">extern</span></span><span class="w"> </span><span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__log_captures</span></span></span><a class="headerlink" href="#c.sif__log_captures" title="Link to this definition">#</a><br /></dt>
+<dd><p>Number of active log captures. Not part of the API.</p>
+</dd></dl>
+
+<p>Minimum level a message must reach to be logged. Not thread-safe.
+&#64;{</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_level_get">
+<span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_level_get</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_level_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>The runtime level; one of the SIF_LOG_LEVEL_* constants.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_level_set">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_level_set</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="n"><span class="pre">level</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_level_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Set the runtime level, a SIF_LOG_LEVEL_* constant.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>Where logged messages go. A sink must be safe to call from several
+threads; setting one is not thread-safe.
+&#64;{</p>
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_log_record_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_record_t</span></span></span><a class="headerlink" href="#c.sif_log_record_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>One message, as a sink receives it. Valid only during the call.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_record_t.level">
+<span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">level</span></span></span><a class="headerlink" href="#c.sif_log_record_t.level" title="Link to this definition">#</a><br /></dt>
+<dd><p>A SIF_LOG_LEVEL_* constant.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_record_t.tag">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">tag</span></span></span><a class="headerlink" href="#c.sif_log_record_t.tag" title="Link to this definition">#</a><br /></dt>
+<dd><p>Subsystem tag.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_record_t.message">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">message</span></span></span><a class="headerlink" href="#c.sif_log_record_t.message" title="Link to this definition">#</a><br /></dt>
+<dd><p>Formatted message, without level, tag or newline.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_record_t.length">
+<span class="n"><span class="pre">size_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">length</span></span></span><a class="headerlink" href="#c.sif_log_record_t.length" title="Link to this definition">#</a><br /></dt>
+<dd><p>Length of message.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_record_t.thread">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">thread</span></span></span><a class="headerlink" href="#c.sif_log_record_t.thread" title="Link to this definition">#</a><br /></dt>
+<dd><p>OpenMP thread number of the caller.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_log_sink_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_sink_t</span></span></span><a class="headerlink" href="#c.sif_log_sink_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>A log sink.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_sink_t.write">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">write</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">ctx</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_log_record_t" title="sif_log_record_t"><span class="n"><span class="pre">sif_log_record_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">record</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#c.sif_log_sink_t.write" title="Link to this definition">#</a><br /></dt>
+<dd><p>Called for each message; required.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_sink_t.flush">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">(</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">flush</span></span></span><span class="p"><span class="pre">)</span></span><span class="p"><span class="pre">(</span></span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">ctx</span></span><span class="p"><span class="pre">)</span></span><a class="headerlink" href="#c.sif_log_sink_t.flush" title="Link to this definition">#</a><br /></dt>
+<dd><p>Called by SIF_LOG_FLUSH(); may be NULL.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_log_sink_t.ctx">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">ctx</span></span></span><a class="headerlink" href="#c.sif_log_sink_t.ctx" title="Link to this definition">#</a><br /></dt>
+<dd><p>User context passed to both.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_sink_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_sink_set</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_log_sink_t" title="sif_log_sink_t"><span class="n"><span class="pre">sif_log_sink_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">sink</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_sink_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Set the sink.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sink</strong> – Sink, copied; NULL restores the default.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID if <code class="docutils literal notranslate"><span class="pre">sink</span></code> has no write function.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_sink_get">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_sink_get</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_log_sink_t" title="sif_log_sink_t"><span class="n"><span class="pre">sif_log_sink_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_sink_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>Get the current sink.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>out</strong> – Receives the sink.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_sink_stream_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_sink_stream_set</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">FILE</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">stream</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_sink_stream_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Log to a stream.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>stream</strong> – Open stream, owned by the caller.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID if <code class="docutils literal notranslate"><span class="pre">stream</span></code> is NULL.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_log_sink_file_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_sink_file_set</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">path</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_sink_file_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Log to a file, appending, with a timestamp on each line.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>path</strong> – File path.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID for a NULL <code class="docutils literal notranslate"><span class="pre">path,</span></code> or SIF_ERR_IO.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_LOG_TRACE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_LOG_TRACE</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">tag</span></span>, <span class="n"><span class="pre">fmt</span></span>, <span class="p"><span class="pre">...</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_LOG_TRACE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Log a printf-style message under a subsystem tag (<code class="code docutils literal notranslate"><span class="pre">area.domain</span></code>).</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">SIF_LOG_INFO</span><span class="p">(</span><span class="s2">"finder.exodus"</span><span class="p">,</span> <span class="s2">"found %"</span> <span class="n">PRIu64</span> <span class="s2">" voids"</span><span class="p">,</span> <span class="n">n</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>&#64;{</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_LOG_FLUSH">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_LOG_FLUSH</span></span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_LOG_FLUSH" title="Link to this definition">#</a><br /></dt>
+<dd><p>Flush the sink: stdout and stderr for the default one.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif__error_record">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__error_record</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">fmt</span></span>, <span class="p"><span class="pre">...</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif__error_record" title="Link to this definition">#</a><br /></dt>
+<dd><p>Backs a compiled-out SIF_LOG_ERROR(). Not part of the API.</p>
+</dd></dl>
+
+<p>The first error logged on this thread since sif_error_clear().</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sif_error_clear</span><span class="p">();</span>
+</span><span data-line="2"><span class="k">if</span> <span class="p">(</span><span class="n">sif_catalogue_read_hdf5</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="o">==</span> <span class="n">NULL</span><span class="p">)</span>
+</span><span data-line="3">  <span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span> <span class="s2">"</span><span class="si">%s</span><span class="se">\n</span><span class="s2">"</span><span class="p">,</span> <span class="n">sif_error_message</span><span class="p">());</span>
+</span></pre></div>
+</div>
+<p>&#64;{</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_error_message">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_error_message</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_error_message" title="Link to this definition">#</a><br /></dt>
+<dd><p>Message of the recorded error, or “”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>Library-owned buffer, valid until the next error or clear.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_error_errno">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_error_errno</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_error_errno" title="Link to this definition">#</a><br /></dt>
+<dd><p>errno behind the recorded error, or 0.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_error_status">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_error_status</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_error_status" title="Link to this definition">#</a><br /></dt>
+<dd><p>Status code of the recorded error, or SIF_OK if unknown.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_error_clear">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_error_clear</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_error_clear" title="Link to this definition">#</a><br /></dt>
+<dd><p>Forget the recorded error on this thread.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="crc32.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="random.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=1dd76d02"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../../_static/footnotes.js?v=c00ff615"></script></body>
+</html>
