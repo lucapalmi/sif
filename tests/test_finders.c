@@ -816,28 +816,6 @@ static void run_checkpoints(void) {
   sif_catalogue_free(cat);
   unlink(path);
 
-  /* Another Gaussian width: another run. */
-  {
-    const sif_option gauss =
-      SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_GAUSSIAN_GRID;
-    sif_finder_exodus_extras_t extras = {.checkpoint = path, .smoothing = 0.15};
-    sif__exodus_halt_after_set(2);
-    regrid(&s);
-    cat = sif_finder_exodus_raw(
-      s.grid, s.mesh, radii, n_radii, -0.7f, 0.0f, gauss, &extras);
-    sif__exodus_halt_after_set(0);
-    sif_catalogue_free(cat);
-    sif_error_clear();
-    extras.smoothing = 0.2;
-    regrid(&s);
-    cat = sif_finder_exodus_raw(
-      s.grid, s.mesh, radii, n_radii, -0.7f, 0.0f, gauss, &extras);
-    CHECK(!cat && error_has("not this run: smoothing 0.15 (expected 0.2)"),
-      "another smoothing was not refused (%s)", sif_error_message());
-    sif_catalogue_free(cat);
-    unlink(path);
-  }
-
   /* A run stopped without a name for its checkpoint keeps the one it made. */
   sif__exodus_halt_after_set(2);
   cat = exodus_x(&s, radii, n_radii, -0.7f, 0, NULL, NULL);
@@ -986,9 +964,8 @@ static double wrap_delta(double a, double b, double L) {
 /*
  * The scan on fields whose minimum is known: a well, anisotropic and turned
  * off the axes, centred between the nodes -- and across the box face, where
- * the stencil and the centre both wrap. The extra Gaussian the scan smooths
- * with is symmetric, so it moves nothing about a symmetric well. A flat field
- * has one minimum, by the tie rule, and no curvature to place it by.
+ * the stencil and the centre both wrap. A flat field has one minimum, by the
+ * tie rule, and no curvature to place it by.
  */
 static void run_minimum_scan(void) {
   printf("minimum scan\n");
@@ -1038,7 +1015,7 @@ static void run_minimum_scan(void) {
     memcpy(well, g->values, g->total_cells * sizeof(sif_real));
 
     CHECK(sif__finder_scan_refined("finder.exodus", g, mask, below, -0.5f, 0, 1,
-            0, &cands, &offs, &st, 0.0, NULL, NULL) == SIF_OK,
+            0, &cands, &offs, &st) == SIF_OK,
       "well %d: scan failed", c);
     CHECK(cands.count > 1 && st.n_minima == 1 && st.n_fallback == 0,
       "well %d: %llu candidates, %llu minima, %llu left on their node", c,
@@ -1070,27 +1047,12 @@ static void run_minimum_scan(void) {
       "well %d: offset (%g, %g, %g) is off its own node", c, (double)m->dx,
       (double)m->dy, (double)m->dz);
 
-    /* The Gaussian mode on the same field, with no smoothing of its own,
-     * finds the same minimum within its ball and places it the same way. */
-    memcpy(g->values, well, g->total_cells * sizeof(sif_real));
-    CHECK(sif__finder_scan_refined("finder.exodus", g, mask, below, -0.5f, 0,
-            SIF__FINDER_REFINE_MODE_GAUSSIAN, 1, &cands, &offs, &st, 3.0, NULL,
-            NULL) == SIF_OK &&
-            cands.count == 1 && cands.items[0].flat_idx == f &&
-            cands.items[0].refined != 0 &&
-            offs.items[cands.items[0].refined - 1].dx == m->dx &&
-            offs.items[cands.items[0].refined - 1].dy == m->dy &&
-            offs.items[cands.items[0].refined - 1].dz == m->dz,
-      "well %d, Gaussian mode: %llu candidates, refined %u", c,
-      (unsigned long long)cands.count,
-      cands.count ? cands.items[0].refined : 0u);
-
     /* Minima only: the minimum alone, refined to the same centre -- or, not
      * refined, on the node it was found at. */
     const sif_offset_t first = *m;
     memcpy(g->values, well, g->total_cells * sizeof(sif_real));
     CHECK(sif__finder_scan_refined("finder.exodus", g, mask, below, -0.5f, 0, 1,
-            1, &cands, &offs, &st, 0.0, NULL, NULL) == SIF_OK &&
+            1, &cands, &offs, &st) == SIF_OK &&
             cands.count == 1 && cands.items[0].flat_idx == f &&
             cands.items[0].refined != 0 &&
             offs.items[cands.items[0].refined - 1].dx == first.dx,
@@ -1098,7 +1060,7 @@ static void run_minimum_scan(void) {
       (unsigned long long)cands.count);
     memcpy(g->values, well, g->total_cells * sizeof(sif_real));
     CHECK(sif__finder_scan_refined("finder.exodus", g, mask, below, -0.5f, 0, 0,
-            1, &cands, &offs, &st, 0.0, NULL, NULL) == SIF_OK &&
+            1, &cands, &offs, &st) == SIF_OK &&
             cands.count == 1 && cands.items[0].refined == 0 && offs.count == 0,
       "well %d, minima only on the nodes: %llu candidates, %llu offsets", c,
       (unsigned long long)cands.count, (unsigned long long)offs.count);
@@ -1108,7 +1070,7 @@ static void run_minimum_scan(void) {
   for (uint64_t i = 0; i < g->total_cells; i++)
     g->values[i] = -0.9f;
   CHECK(sif__finder_scan_refined("finder.exodus", g, mask, below, -0.5f, 0, 1,
-          0, &cands, &offs, &st, 0.0, NULL, NULL) == SIF_OK &&
+          0, &cands, &offs, &st) == SIF_OK &&
           cands.count == g->total_cells && st.n_minima == 1 &&
           st.n_fallback == 1,
     "flat field: %llu candidates, %llu minima, %llu left on their node",
@@ -1174,9 +1136,10 @@ static double shift_residual(const sif_catalogue_t* a, const sif_catalogue_t* b,
 
 /*
  * Moving every tracer by a fraction of a cell should move every centre by the
- * same. Centres on cells sit on nodes and cannot (nor can unrefined minima);
- * minima refined with the Gaussian are placed between the nodes and should
- * follow the shift more closely. On a Poisson field full of marginal voids.
+ * same. A centre on a node can only move by whole cells, so it misses the
+ * shift by at least the distance to the nearest node of the shifted lattice;
+ * minima refined by a Newton step are placed between the nodes and should
+ * miss by less. On a Poisson field full of marginal voids.
  */
 static void run_grid_shift(void) {
   printf("grid shift\n");
@@ -1200,13 +1163,22 @@ static void run_grid_shift(void) {
       x[3 * np + a * np + i] = (sif_real)v;
     }
 
+  /* What a centre on a node misses the shift by, at the least. */
+  double floor2 = 0.0;
+  for (int a = 0; a < 3; a++) {
+    const double f = shift_cells[a] - round(shift_cells[a]);
+    floor2 += f * f;
+  }
+  const double node_floor = sqrt(floor2);
+
   const struct {
     const char* name;
     sif_option opt;
-    double smoothing;
-  } modes[2] = {{"cells", SIF_FINDER_SEEDS_CELLS, 0.0},
-    {"minima", MINIMA_OPTIONS | SIF_FINDER_REFINE_GAUSSIAN_GRID, 0.15}};
-  sif_catalogue_t* cat[2][2] = {{NULL, NULL}, {NULL, NULL}};
+  } modes[] = {{"cells", SIF_FINDER_SEEDS_CELLS},
+    {"minima", MINIMA_OPTIONS},
+    {"newton", MINIMA_OPTIONS | SIF_FINDER_REFINE_NEWTON}};
+  enum { N_MODES = sizeof modes / sizeof modes[0] };
+  sif_catalogue_t* cat[2][N_MODES] = {{NULL}};
   for (int moved = 0; moved < 2; moved++) {
     const sif_real* p = x + 3 * np * moved;
     sif_field_t* f = sif_field_alloc(np);
@@ -1215,14 +1187,12 @@ static void run_grid_shift(void) {
     sif_grid_t* g = sif_grid_alloc(SHIFT_GRID, BOX);
     sif_chain_mesh_t* mesh =
       sif_chain_mesh_alloc(MESH_CELLS, BOX, f, SIF_MESH_DROP_INDICES);
-    for (int k = 0; k < 2; k++) {
+    for (int k = 0; k < N_MODES; k++) {
       CHECK(sif_grid_assign_cic(g, f) == SIF_OK &&
               sif_grid_to_density_contrast(g) == SIF_OK,
         "grid failed");
-      const sif_finder_exodus_extras_t extras = {
-        .smoothing = modes[k].smoothing};
       cat[moved][k] = sif_finder_exodus_raw(g, mesh, radii, n_radii, -0.7f,
-        0.0f, SIF_FINDER_NO_CHECKPOINT | modes[k].opt, &extras);
+        0.0f, SIF_FINDER_NO_CHECKPOINT | modes[k].opt, NULL);
       CHECK(cat[moved][k] && cat[moved][k]->n_voids >= 20,
         "%s centres%s: %llu voids, too few to measure by", modes[k].name,
         moved ? ", moved" : "",
@@ -1233,22 +1203,43 @@ static void run_grid_shift(void) {
     sif_field_free(f);
   }
 
-  double miss[2] = {1e300, 1e300};
-  for (int k = 0; k < 2; k++) {
+  /* The median miss of every matched void, and of those off the nodes. */
+  double miss[N_MODES], off[N_MODES];
+  uint64_t n_all[N_MODES], n_off[N_MODES];
+  for (int k = 0; k < N_MODES; k++) {
+    miss[k] = off[k] = 1e300;
+    n_all[k] = n_off[k] = 0;
     if (!cat[0][k] || !cat[1][k])
       continue;
-    uint64_t m;
-    miss[k] = shift_residual(cat[0][k], cat[1][k], shift, k == 1, &m);
-    printf("  %-9s %3llu voids, median miss %.3f cells (%llu matched)\n",
+    miss[k] = shift_residual(cat[0][k], cat[1][k], shift, 0, &n_all[k]);
+    off[k] = shift_residual(cat[0][k], cat[1][k], shift, 1, &n_off[k]);
+    printf("  %-7s %3llu voids, median miss %.3f cells (%llu matched, "
+           "%llu off the nodes)\n",
       modes[k].name, (unsigned long long)cat[0][k]->n_voids, miss[k],
-      (unsigned long long)m);
+      (unsigned long long)n_all[k], (unsigned long long)n_off[k]);
   }
-  CHECK(miss[1] < miss[0],
-    "minima missed the shift by a median %.3f cells (cells: %.3f)", miss[1],
-    miss[0]);
+  printf("  on the nodes, at least %.3f cells\n", node_floor);
+
+  /* On the nodes: none placed off them, none closer than the lattice
+   * allows. */
+  for (int k = 0; k < 2; k++)
+    CHECK(n_all[k] >= 20 && n_off[k] == 0 && miss[k] >= node_floor - 1e-6,
+      "%s: %llu of %llu matched off the nodes, median miss %.3f cells "
+      "(at least %.3f on them)",
+      modes[k].name, (unsigned long long)n_off[k],
+      (unsigned long long)n_all[k], miss[k], node_floor);
+
+  /* Newton: nearly every matched minimum placed between the nodes, and the
+   * shift followed well inside what the nodes allow. */
+  CHECK(n_all[2] >= 20 && n_off[2] >= 0.9 * (double)n_all[2] &&
+          miss[2] < 0.8 * node_floor,
+    "newton: %llu of %llu matched off the nodes, median miss %.3f cells "
+    "(nodes: at least %.3f)",
+    (unsigned long long)n_off[2], (unsigned long long)n_all[2], miss[2],
+    node_floor);
 
   for (int a = 0; a < 2; a++)
-    for (int b = 0; b < 2; b++)
+    for (int b = 0; b < N_MODES; b++)
       sif_catalogue_free(cat[a][b]);
   free(x);
   printf("  ok\n");
@@ -2302,29 +2293,15 @@ static void run_max_volume_rule(void) {
     "volume at an overlap of 0.5 was not refused: '%s'", sif_error_message());
   sif_catalogue_free(overlapping);
 
-  /* The Gaussian's width: required with gaussian-grid, refused without. */
-  const struct {
-    sif_option opt;
-    double smoothing;
-    const char* reason;
-  } widths[] = {
-    {SIF_FINDER_REFINE_GAUSSIAN_GRID, 0.0, "smoothing: 0 with"},
-    {SIF_FINDER_REFINE_GAUSSIAN_GRID, 1.5, "smoothing: 1.5 with"},
-    {SIF_FINDER_REFINE_NEWTON, 0.15, "smoothing: 0.15 without"},
-  };
-  for (size_t k = 0; k < sizeof widths / sizeof widths[0]; k++) {
-    sif_error_clear();
-    regrid(&s);
-    const sif_finder_exodus_extras_t extras = {
-      .smoothing = widths[k].smoothing};
-    sif_catalogue_t* cat = sif_finder_exodus_raw(s.grid, s.mesh, radii,
-      n_radii, threshold, 0.0f,
-      none | SIF_FINDER_SEEDS_MINIMA | widths[k].opt, &extras);
-    CHECK(!cat && error_has(widths[k].reason) &&
-            sif_error_status() == SIF_ERR_INVALID,
-      "smoothing case %zu was not refused: '%s'", k, sif_error_message());
-    sif_catalogue_free(cat);
-  }
+  /* Refine bits that name no mode. */
+  sif_error_clear();
+  regrid(&s);
+  sif_catalogue_t* unknown = sif_finder_exodus_raw(s.grid, s.mesh, radii,
+    n_radii, threshold, 0.0f, none | SIF__FINDER_REFINE_MASK, NULL);
+  CHECK(!unknown && error_has("refine bits") &&
+          sif_error_status() == SIF_ERR_INVALID,
+    "unknown refine bits were not refused: '%s'", sif_error_message());
+  sif_catalogue_free(unknown);
 
   const sif_option settings[] = {minima, SIF_FINDER_SEEDS_MINIMA,
     minima | SIF_FINDER_EXTEND_REACH, minima | SIF_FINDER_LAGRANGIAN_OVERLAP};

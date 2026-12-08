@@ -651,17 +651,13 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       static const sif_option seeds[] = {
         SIF_FINDER_SEEDS_CELLS, SIF_FINDER_SEEDS_MINIMA};
       static const sif_option modes[] = {SIF_FINDER_REFINE_NONE,
-        SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_GAUSSIAN_GRID,
-        SIF_FINDER_REFINE_HILL};
-      for (int c = 0; c < 2 * 4 * 2 * 2; c++) {
-        const sif_option mode = modes[(c / 2) % 4];
-        const sif_option opt = seeds[c % 2] | mode |
-                               ((c / 8) % 2 ? SIF_FINDER_EXTEND_REACH : 0) |
-                               ((c / 16) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
-        const sif_finder_exodus_extras_t extras = {
-          .smoothing = mode == SIF_FINDER_REFINE_GAUSSIAN_GRID ? 0.15 : 0.0};
+        SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_HILL};
+      for (int c = 0; c < 2 * 3 * 2 * 2; c++) {
+        const sif_option opt = seeds[c % 2] | modes[(c / 2) % 3] |
+                               ((c / 6) % 2 ? SIF_FINDER_EXTEND_REACH : 0) |
+                               ((c / 12) % 2 ? SIF_FINDER_OVERLAP_DISPLACE : 0);
         sif_catalogue_t* combo = sif_finder_exodus_raw(g, m, radii, n_radii,
-          THRESHOLD, 0.0f, no_ckpt | opt, &extras);
+          THRESHOLD, 0.0f, no_ckpt | opt, NULL);
         CHECK(combo, "exodus failed on settings %d", c);
         char name[48];
         snprintf(name, sizeof(name), "exodus, settings %d", c);

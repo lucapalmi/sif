@@ -298,20 +298,17 @@ static int seeds_option(const char* name, sif_option* options) {
   return 0;
 }
 
-/* refine_centres='none' (or None), 'newton', 'gaussian-grid' or 'hill'. */
+/* refine_centres='none' (or None), 'newton' or 'hill'. */
 static int refine_option(const char* name, sif_option* options) {
   if (name == NULL || strcmp(name, "none") == 0) {
     *options |= SIF_FINDER_REFINE_NONE;
   } else if (strcmp(name, "newton") == 0) {
     *options |= SIF_FINDER_REFINE_NEWTON;
-  } else if (strcmp(name, "gaussian-grid") == 0) {
-    *options |= SIF_FINDER_REFINE_GAUSSIAN_GRID;
   } else if (strcmp(name, "hill") == 0) {
     *options |= SIF_FINDER_REFINE_HILL;
   } else {
     PyErr_Format(PyExc_ValueError,
-      "refine_centres must be 'none', 'newton', 'gaussian-grid' or 'hill', "
-      "not '%s'",
+      "refine_centres must be 'none', 'newton' or 'hill', not '%s'",
       name);
     return -1;
   }
@@ -391,8 +388,6 @@ static const char* checkpoint_refine(uint32_t options) {
   switch (options & SIF__FINDER_REFINE_MASK) {
   case SIF_FINDER_REFINE_NEWTON:
     return "newton";
-  case SIF_FINDER_REFINE_GAUSSIAN_GRID:
-    return "gaussian-grid";
   case SIF_FINDER_REFINE_HILL:
     return "hill";
   default:
@@ -479,7 +474,6 @@ PyObject* py_sif_finder_exodus_raw(
   const char* ordering = NULL;
   const char* seeds = NULL;
   const char* refine_centres = NULL;
-  PyObject* smoothing_obj = Py_None;
   int extend_reach = 0;
   const char* overlap_rule = NULL;
   double search_factor = 1.5;
@@ -492,14 +486,14 @@ PyObject* py_sif_finder_exodus_raw(
 
   static char* kwlist[] = {"grid", "mesh", "radii", "threshold",
     "overlap_fraction", "overlap_radius", "ordering", "seeds",
-    "refine_centres", "smoothing", "extend_reach", "overlap_rule",
+    "refine_centres", "extend_reach", "overlap_rule",
     "search_factor", "deconvolution", "consume_grid", "checkpoint", "prior",
     "keep_checkpoint", "save_memory", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzzOpzdzpOOpp",
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzzpzdzpOOpp",
         kwlist, &sifGridType, &grid_obj, &sifChainMeshType, &mesh_obj,
         &radii_obj, &threshold, &overlap_fraction, &overlap_radius, &ordering,
-        &seeds, &refine_centres, &smoothing_obj,
+        &seeds, &refine_centres,
         &extend_reach, &overlap_rule, &search_factor, &deconvolution,
         &consume_grid, &checkpoint, &prior, &keep_checkpoint, &save_memory))
     return NULL;
@@ -519,17 +513,9 @@ PyObject* py_sif_finder_exodus_raw(
     return NULL;
   options |= window | reach;
 
-  double smoothing = 0.0;
-  if (smoothing_obj != Py_None) {
-    smoothing = PyFloat_AsDouble(smoothing_obj);
-    if (smoothing == -1.0 && PyErr_Occurred())
-      return NULL;
-  }
-
   exodus_extras_t x;
   if (exodus_extras(checkpoint, prior, keep_checkpoint, save_memory, 1, &x) < 0)
     return NULL;
-  x.extras.smoothing = smoothing;
   return run_exodus(
     grid_obj, mesh_obj, radii_obj, threshold, overlap_fraction, options, &x);
 }
@@ -834,7 +820,7 @@ PyObject* py_sif_finder_read_checkpoint(
   PyObject* info = Py_BuildValue(
     "{s:s,s:O,s:N,s:I,s:K,s:K,s:d,s:d,s:s,s:s,s:d,s:O,s:s,s:s,s:s,s:O,s:s,s:I,s:d,"
     "s:s,s:O,"
-    "s:K,s:d,s:K,s:d,s:(ddd),s:d}",
+    "s:K,s:d,s:K,s:d,s:(ddd)}",
     "mode", h.is_survey ? "survey" : "box", "weighted",
     h.is_weighted ? Py_True : Py_False, "radii", radii, "rungs_done",
     (unsigned)h.next_rung, "n_voids", (unsigned long long)h.n_voids, "n_prior",
@@ -859,7 +845,7 @@ PyObject* py_sif_finder_read_checkpoint(
     (unsigned long long)h.n_particles, "total_weight", h.total_weight,
     "n_randoms", (unsigned long long)h.random_n_particles,
     "random_total_weight", h.random_total_weight, "offset", h.offset[0],
-    h.offset[1], h.offset[2], "smoothing", h.smoothing);
+    h.offset[1], h.offset[2]);
   if (!info) {
     Py_DECREF(catalogue);
     return NULL;

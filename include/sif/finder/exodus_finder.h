@@ -37,10 +37,6 @@ typedef struct {
 
   /** Non-zero to keep the grid in a scratch file, halving the memory. */
   int save_memory;
-
-  /** Width of the Gaussian of SIF_FINDER_REFINE_GAUSSIAN_GRID, as a fraction
-   * of the rung radius, in (0, 1]; 0 otherwise. */
-  double smoothing;
 } sif_finder_exodus_extras_t;
 
 /**
@@ -243,12 +239,7 @@ typedef struct {
   /** Assignment scheme (low byte) and interlacing flag (next byte). */
   uint32_t assignment;
   /** Reserved, zero. */
-  uint32_t reserved0;
-  /** Gaussian width of SIF_FINDER_REFINE_GAUSSIAN_GRID, as a fraction of the
-   * rung; 0 otherwise. */
-  double smoothing;
-  /** Reserved, zero. */
-  char reserved[24];
+  char reserved[36];
 } sif_finder_exodus_checkpoint_t;
 
 /** Internal: converts an older checkpoint header to the current options. */

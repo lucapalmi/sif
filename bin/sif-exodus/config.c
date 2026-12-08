@@ -86,7 +86,7 @@ static const char* const FINDER_KEYS[] = {"radii", "radii_units", "threshold",
   "variant", "exodus_params", "overlap_fraction", "search_factor", NULL};
 static const char* const EXODUS_PARAMS_KEYS[] = {"overlap_fraction",
   "overlap_radius", "ordering", "search_factor", "seeds", "refine_centres",
-  "smoothing", "extend_reach", "overlap_rule", "deconvolution", NULL};
+  "extend_reach", "overlap_rule", "deconvolution", NULL};
 static const char* const OUTPUT_KEYS[] = {"path", "format", NULL};
 static const char* const PRIOR_KEYS[] = {"path", "format", "columns", NULL};
 static const char* const RUN_KEYS[] = {"threads", "log_level", "tune_fft",
@@ -120,8 +120,7 @@ static const char* const VARIANTS[] = {
   "excursion-set", "lagrangian-excursion-set", NULL};
 static const char* const SEEDS[] = {"cells", "minima", NULL};
 /* In the order of exodus_refine_t. */
-static const char* const REFINE_MODES[] = {
-  "none", "newton", "gaussian-grid", "hill", NULL};
+static const char* const REFINE_MODES[] = {"none", "newton", "hill", NULL};
 /* The exodus_refine_t a run's options ask for: the SIF_FINDER_REFINE_* values
  * are in the same order. */
 static exodus_refine_t refine_of(uint32_t options) {
@@ -1529,13 +1528,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
       p->finder.seeds = (exodus_seeds_t)which;
     if (get_enum(r, e, path, "refine_centres", REFINE_MODES, &which))
       p->finder.refine_centres = (exodus_refine_t)which;
-    if (get_number(r, e, path, "smoothing", &x)) {
-      if (x > 0.0 && x <= 1.0)
-        p->finder.smoothing = x;
-      else
-        report(r, "finder.exodus_params.smoothing",
-          "must be in (0, 1], got %g", x);
-    }
     bool flag;
     if (get_bool(r, e, path, "extend_reach", &flag))
       p->finder.extend_reach = flag;
@@ -1555,7 +1547,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
       before.finder.search_factor != p->finder.search_factor ||
       before.finder.seeds != p->finder.seeds ||
       before.finder.refine_centres != p->finder.refine_centres ||
-      before.finder.smoothing != p->finder.smoothing ||
       before.finder.extend_reach != p->finder.extend_reach ||
       before.finder.overlap_rule != p->finder.overlap_rule ||
       before.finder.deconvolution != p->finder.deconvolution;
@@ -1569,15 +1560,6 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
            p->finder.refine_centres != EXODUS_REFINE_NONE)
     report(r, "finder.exodus_params.refine_centres",
       "is for a periodic box, for now (expected \"none\" in a survey)");
-  else if (p->finder.refine_centres == EXODUS_REFINE_GAUSSIAN_GRID &&
-           p->finder.smoothing == 0.0)
-    report(r, "finder.exodus_params.smoothing",
-      "missing: refine_centres = \"gaussian-grid\" needs it, in (0, 1]");
-  else if (p->finder.refine_centres != EXODUS_REFINE_GAUSSIAN_GRID &&
-           p->finder.smoothing != 0.0)
-    report(r, "finder.exodus_params.smoothing",
-      "is for refine_centres = \"gaussian-grid\" (got \"%s\")",
-      REFINE_MODES[p->finder.refine_centres]);
   else if (p->mode == EXODUS_MODE_SURVEY && p->finder.extend_reach)
     report(r, "finder.exodus_params.extend_reach",
       "is for a periodic box, for now (expected false in a survey)");
@@ -2241,10 +2223,6 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
     if (p->finder.refine_centres != refine)
       fprintf(out, "    refine_centres = \"%s\",\n",
         REFINE_MODES[p->finder.refine_centres]);
-    if (p->finder.smoothing != 0.0) {
-      format_double(num, sizeof num, p->finder.smoothing);
-      fprintf(out, "    smoothing = %s,\n", num);
-    }
     if (p->finder.extend_reach != ((options & SIF_FINDER_EXTEND_REACH) != 0))
       fprintf(out, "    extend_reach = %s,\n",
         p->finder.extend_reach ? "true" : "false");
@@ -3069,11 +3047,10 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
       SEEDS[p->finder.seeds]);
   else if (refine_of(h.options) != p->finder.refine_centres)
     snprintf(why, sizeof why, "refine_centres %s (this run's: %s)",
-      REFINE_MODES[refine_of(h.options)],
+      refine_of(h.options) <= EXODUS_REFINE_HILL
+        ? REFINE_MODES[refine_of(h.options)]
+        : "unknown",
       REFINE_MODES[p->finder.refine_centres]);
-  else if (h.smoothing != p->finder.smoothing)
-    snprintf(why, sizeof why, "smoothing %g (this run's: %g)", h.smoothing,
-      p->finder.smoothing);
   else if (((h.options & SIF_FINDER_EXTEND_REACH) != 0) !=
            p->finder.extend_reach)
     snprintf(why, sizeof why, "extend_reach %s (this run's: %s)",

@@ -98,11 +98,8 @@ static inline float sif__finder_search_factor(uint32_t opt) {
 #define SIF_FINDER_REFINE_NONE (0u << 19)
 /** One Newton step on the top-hat field. */
 #define SIF_FINDER_REFINE_NEWTON (1u << 19)
-/** At the minimum of the top-hat field smoothed by a Gaussian, within the
- * Gaussian's width; needs sif_finder_exodus_extras_t::smoothing. */
-#define SIF_FINDER_REFINE_GAUSSIAN_GRID (2u << 19)
 /** Moved from the node to where the void's radius is largest. */
-#define SIF_FINDER_REFINE_HILL (3u << 19)
+#define SIF_FINDER_REFINE_HILL (2u << 19)
 #define SIF__FINDER_REFINE_MASK (3u << 19)
 /** @} */
 

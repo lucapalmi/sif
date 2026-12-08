@@ -160,22 +160,11 @@ other cells stay on their nodes.
 - `"none"` (default): on their grid nodes.
 - `"newton"`: one Newton step on the smoothed field around the node, by at most
   one cell.
-- `"gaussian-grid"`: at the minimum of the smoothed field smoothed once more by
-  a Gaussian of {confval}`smoothing` times the rung's radius, looked for within
-  that width of the node, and placed between the nodes by a Newton step there.
-  A candidate whose minimum lies on the edge of that range, or outside the
-  cells below the threshold, stays on its node. It costs one more FFT per
-  rung.
 - `"hill"`: from the node, moved to where the void's radius is largest nearby,
   by at most half that radius. It is much slower, above all with
   `seeds="cells"`, and does not take weighted tracers, for now.
 :::
 
-:::{confval} smoothing
-The width of the Gaussian of `refine_centres="gaussian-grid"`, as a fraction of
-the rung's radius, in (0, 1]. Required with that mode, and refused with any
-other.
-:::
 
 :::{confval} search_factor
 How far the radius of a candidate is searched, as a multiple

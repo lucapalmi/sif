@@ -127,23 +127,19 @@ def test_exodus_takes_variants(field, mesh, tmp_path, variant):
     np.testing.assert_array_equal(cat.centres, raw.centres)
 
 
-@pytest.mark.parametrize("mode, smoothing", [("newton", None),
-                                             ("gaussian-grid", 0.15),
-                                             ("hill", None)])
-def test_refine_centres(field, mesh, mode, smoothing):
+@pytest.mark.parametrize("mode", ["newton", "hill"])
+def test_refine_centres(field, mesh, mode):
     # The keyword reaches the finder: the refined cells' catalogue is another.
     plain = pysif.finders.exodus_raw(contrast(field), mesh, RADII, -0.7,
                                      checkpoint=False)
     cat = pysif.finders.exodus_raw(contrast(field), mesh, RADII, -0.7,
-                                   checkpoint=False, refine_centres=mode,
-                                   smoothing=smoothing)
+                                   checkpoint=False, refine_centres=mode)
     assert cat.n_voids > 0
     assert not np.array_equal(cat.centres, plain.centres)
 
 
 @pytest.mark.parametrize("seeds", ["cells", "minima"])
-@pytest.mark.parametrize("refine", ["none", "newton", "gaussian-grid",
-                                    "hill"])
+@pytest.mark.parametrize("refine", ["none", "newton", "hill"])
 @pytest.mark.parametrize("extend_reach", [False, True])
 @pytest.mark.parametrize("overlap_rule", ["refuse", "displace", "max-volume"])
 def test_settings_are_independent(field, mesh, seeds, refine, extend_reach,
@@ -154,8 +150,6 @@ def test_settings_are_independent(field, mesh, seeds, refine, extend_reach,
     cat = pysif.finders.exodus_raw(contrast(field), mesh, RADII, -0.3,
                                    checkpoint=False, seeds=seeds,
                                    refine_centres=refine,
-                                   smoothing=0.15 if refine == "gaussian-grid"
-                                   else None,
                                    extend_reach=extend_reach,
                                    overlap_rule=overlap_rule)
     assert cat.n_voids > 0
@@ -176,22 +170,13 @@ def test_variant_refusals(field, mesh):
                                  seeds="nodes")
     with pytest.raises(ValueError, match="refine_centres must be 'none'"):
         pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
-                                 refine_centres="gaussian")
-    with pytest.raises(ValueError, match="smoothing: 0 with"):
-        pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
                                  refine_centres="gaussian-grid")
-    with pytest.raises(ValueError, match="smoothing: 1.5 with"):
-        pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
-                                 refine_centres="gaussian-grid", smoothing=1.5)
-    with pytest.raises(ValueError, match="smoothing: 0.15 without"):
-        pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
-                                 refine_centres="newton", smoothing=0.15)
     with pytest.raises(TypeError):
         pysif.finders.exodus_raw(g, mesh, RADII, -0.7, checkpoint=False,
                                  refine_centres=True)
     # What a variant fixes is not taken alongside it.
     for kw in ({"seeds": "minima"}, {"refine_centres": "newton"},
-               {"smoothing": 0.15}, {"extend_reach": True}, {"overlap_rule": "displace"},
+               {"extend_reach": True}, {"overlap_rule": "displace"},
                {"overlap_fraction": 0.5},
                {"deconvolution": "aliasing"}, {"search_factor": 2.0}):
         with pytest.raises(TypeError):

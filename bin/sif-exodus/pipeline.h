@@ -95,7 +95,6 @@ typedef enum { EXODUS_SEEDS_CELLS, EXODUS_SEEDS_MINIMA } exodus_seeds_t;
 typedef enum {
   EXODUS_REFINE_NONE,
   EXODUS_REFINE_NEWTON,
-  EXODUS_REFINE_GAUSSIAN_GRID,
   EXODUS_REFINE_HILL
 } exodus_refine_t;
 
@@ -283,9 +282,6 @@ typedef struct {
     exodus_seeds_t seeds;
     /* Where candidates are placed. */
     exodus_refine_t refine_centres;
-    /* Gaussian width of refine_centres = "gaussian-grid", as a fraction of the
-     * rung; 0 otherwise. */
-    double smoothing;
     /* Whether a crossing past a rung's reach is measured rather than refused. */
     bool extend_reach;
     /* What a collision decides: refused, the smaller displaced, or the most

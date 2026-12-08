@@ -208,27 +208,15 @@ typedef struct {
   uint64_t n_fallback; /**< Minima left on their node, see below. */
 } sif_refine_stats_t;
 
-/** @brief Refinement modes of sif__finder_scan_refined(). */
-#define SIF__FINDER_REFINE_MODE_NONE     0
-#define SIF__FINDER_REFINE_MODE_NEWTON   1
-#define SIF__FINDER_REFINE_MODE_GAUSSIAN 2
-
 /**
  * @brief Collect the same candidates as sif__finder_scan_candidates(), or
  * only the local minima among them under @p minima_only, ordered by depth on
- * the field as given, with the minima placed off their nodes by @p refine.
+ * the field as given, with the minima placed off their nodes under @p refine.
  *
  * Candidates, minima and order all come from the field as given (the top-hat
  * of the rung). A minimum is a candidate strictly below its 26 neighbours,
  * ties going to the lower flat index. Refinement only moves minima, after the
- * order is fixed:
- *
- * - SIF__FINDER_REFINE_MODE_NEWTON: one Newton step on the 27 cells around
- *   the node.
- * - SIF__FINDER_REFINE_MODE_GAUSSIAN: @p resmooth turns the grid into the
- *   smoothed field; the minimum moves to that field's lowest node within
- *   @p ball_cells of its own, which must be a local minimum of it, placed by
- *   one Newton step there, within @p ball_cells of the node.
+ * order is fixed, by one Newton step on the 27 cells around the node.
  *
  * A moved minimum goes to the node nearest its centre, with the rest in its
  * offset and `refined` pointing at it. One whose step fails, or whose centre
@@ -237,27 +225,22 @@ typedef struct {
  * Deterministic: the result depends on neither the thread count nor the
  * schedule.
  *
- * @param grid The field to scan; under the Gaussian mode its values are left
- * holding what @p resmooth made of them.
+ * @param grid The field to scan.
  * @param mask Cells already covered by an accepted void.
  * @param below Scratch of grid->total_cells bits, overwritten.
  * @param survey Unused.
- * @param refine A SIF__FINDER_REFINE_MODE_*; @p offsets is left empty for
- * none.
+ * @param refine Non-zero to refine the minima; @p offsets is left empty
+ * otherwise.
  * @param minima_only Non-zero to keep only the minima as candidates.
  * @param offsets Filled with one entry per minimum.
  * @param stats Filled in, also when the scan fails.
- * @param ball_cells Search radius of the Gaussian mode, in cells.
- * @param resmooth Called once, under the Gaussian mode, to smooth
- * grid->values in place; NULL to search the field as given.
  * @return SIF_OK, where a count of 0 is a legitimate result, SIF_ERR_ALLOC, or
  * SIF_ERR_RANGE for more minima than an index can hold.
  */
 int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   const sif_bitmask_t* mask, sif_bitmask_t* below, sif_real threshold,
   int survey, int refine, int minima_only, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats, double ball_cells,
-  int (*resmooth)(void*), void* resmooth_arg);
+  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats);
 
 /* --- per-radius reporting --- */
 

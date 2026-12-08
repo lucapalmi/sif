@@ -629,101 +629,6 @@ static int refine_newton(const sif_real s[27], const sif_bitmask_t* below,
   return 1;
 }
 
-/* A node offset within the search ball of SIF_FINDER_REFINE_GAUSSIAN_GRID. */
-typedef struct {
-  int32_t d[3];
-} ball_offset_t;
-
-/*
- * Moves a minimum of the top-hat field to the minimum of the smoothed field
- * `g` within `ball` (the nodes within the Gaussian's width of its own), placed
- * between the nodes by one Newton step on g there. The minimum it finds has
- * to be one of g's own, below its 26 neighbours: one on the edge of the ball
- * means g goes on falling past it, and the minimum stays where it is. So does
- * one whose final centre is further than `ball_cells` from the node, or not
- * on a candidate cell.
- *
- * @return 1 for a minimum that moved, 0 for one that stayed.
- */
-static int refine_gaussian(const sif_real* g, const sif_bitmask_t* below,
-  uint32_t n, uint32_t ix, uint32_t iy, uint32_t iz, const ball_offset_t* ball,
-  uint64_t n_ball, double ball_cells, sif_candidate_t* cand,
-  sif_offset_t* off) {
-
-  /* The lowest node of the ball, equal values going to the lower index. */
-  int32_t best[3] = {0, 0, 0};
-  uint64_t best_flat = UINT64_MAX;
-  sif_real best_g = 0.0f;
-  for (uint64_t b = 0; b < n_ball; b++) {
-    const uint32_t x = (uint32_t)(((int64_t)ix + ball[b].d[0]) % n + n) % n;
-    const uint32_t y = (uint32_t)(((int64_t)iy + ball[b].d[1]) % n + n) % n;
-    const uint32_t z = (uint32_t)(((int64_t)iz + ball[b].d[2]) % n + n) % n;
-    const uint64_t flat = ((uint64_t)x * n + y) * n + z;
-    const sif_real v = g[flat];
-    if (best_flat == UINT64_MAX || v < best_g ||
-        (v == best_g && flat < best_flat)) {
-      best_g = v;
-      best_flat = flat;
-      for (int a = 0; a < 3; a++)
-        best[a] = ball[b].d[a];
-    }
-  }
-
-  const uint32_t mx = (uint32_t)(((int64_t)ix + best[0]) % n + n) % n;
-  const uint32_t my = (uint32_t)(((int64_t)iy + best[1]) % n + n) % n;
-  const uint32_t mz = (uint32_t)(((int64_t)iz + best[2]) % n + n) % n;
-  sif_real s[27];
-  uint64_t idx[27];
-  load_stencil(g, n, mx, my, mz, s, idx);
-  if (!is_minimum(s, idx))
-    return 0;
-
-  double d[3] = {0.0, 0.0, 0.0}, depth;
-  if (!newton_step(s, d, &depth))
-    d[0] = d[1] = d[2] = 0.0;
-
-  double r2 = 0.0;
-  for (int a = 0; a < 3; a++) {
-    const double t = (double)best[a] + d[a];
-    r2 += t * t;
-  }
-  if (r2 > ball_cells * ball_cells)
-    return 0;
-
-  const int32_t sx = step_cells(d[0]);
-  const int32_t sy = step_cells(d[1]);
-  const int32_t sz = step_cells(d[2]);
-  const uint32_t jx = (uint32_t)(((int64_t)mx + sx + n) % n);
-  const uint32_t jy = (uint32_t)(((int64_t)my + sy + n) % n);
-  const uint32_t jz = (uint32_t)(((int64_t)mz + sz + n) % n);
-  const uint64_t flat = ((uint64_t)jx * n + jy) * n + jz;
-  if (!sif_bitmask_get(below, flat))
-    return 0;
-
-  cand->flat_idx = flat;
-  off->dx = (sif_real)(d[0] - sx);
-  off->dy = (sif_real)(d[1] - sy);
-  off->dz = (sif_real)(d[2] - sz);
-  return 1;
-}
-
-/* The node offsets within `radius` cells of the origin, origin included. */
-static ball_offset_t* ball_offsets(double radius, uint64_t* count) {
-  const int32_t r = (int32_t)floor(radius);
-  const uint64_t side = 2u * (uint64_t)r + 1u;
-  ball_offset_t* ball = malloc(side * side * side * sizeof(*ball));
-  if (!ball)
-    return NULL;
-  uint64_t k = 0;
-  for (int32_t a = -r; a <= r; a++)
-    for (int32_t b = -r; b <= r; b++)
-      for (int32_t c = -r; c <= r; c++)
-        if ((double)(a * a + b * b + c * c) <= radius * radius)
-          ball[k++] = (ball_offset_t){{a, b, c}};
-  *count = k;
-  return ball;
-}
-
 /* First word of chunk c, clamped: with fewer words than chunks the tail
  * chunks are empty. */
 static inline uint64_t chunk_start(int c, uint64_t chunk, uint64_t n_words) {
@@ -765,8 +670,7 @@ void sif__offset_buffer_free(sif_offset_buffer_t* buf) {
 int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   const sif_bitmask_t* mask, sif_bitmask_t* below, sif_real threshold,
   int survey, int refine, int minima_only, sif_candidate_buffer_t* candidates,
-  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats, double ball_cells,
-  int (*resmooth)(void*), void* resmooth_arg) {
+  sif_offset_buffer_t* offsets, sif_refine_stats_t* stats) {
 
   (void)survey;
   const uint32_t n = grid->n_cells;
@@ -900,22 +804,6 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     return SIF_OK;
   offsets->count = n_minima;
 
-  ball_offset_t* ball = NULL;
-  uint64_t n_ball = 0;
-  if (refine == SIF__FINDER_REFINE_MODE_GAUSSIAN) {
-    if (resmooth) {
-      status = resmooth(resmooth_arg);
-      if (status != SIF_OK)
-        return status;
-      f = grid->values;
-    }
-    ball = ball_offsets(ball_cells, &n_ball);
-    if (!ball) {
-      SIF_LOG_ERROR(tag, "out of memory: search ball of %g cells", ball_cells);
-      return SIF_ERR_ALLOC;
-    }
-  }
-
   sif_offset_t* off = offsets->items;
   uint64_t n_fallback = 0;
 
@@ -926,23 +814,15 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     sif_offset_t* o = &off[cand[k].refined - 1];
     uint32_t ix, iy, iz;
     sif__unflatten_index(grid, cand[k].flat_idx, &ix, &iy, &iz);
-    int moved;
-    if (refine == SIF__FINDER_REFINE_MODE_GAUSSIAN) {
-      moved = refine_gaussian(f, below, n, ix, iy, iz, ball, n_ball,
-        ball_cells, &cand[k], o);
-    } else {
-      sif_real s[27];
-      uint64_t idx[27];
-      load_stencil(f, n, ix, iy, iz, s, idx);
-      moved = refine_newton(s, below, n, ix, iy, iz, &cand[k], o);
-    }
-    if (!moved) {
+    sif_real s[27];
+    uint64_t idx[27];
+    load_stencil(f, n, ix, iy, iz, s, idx);
+    if (!refine_newton(s, below, n, ix, iy, iz, &cand[k], o)) {
       cand[k].refined = 0;
       n_fallback++;
     }
   }
 
-  free(ball);
   stats->n_fallback = n_fallback;
   return SIF_OK;
 }

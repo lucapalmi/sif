@@ -116,7 +116,6 @@ int sif__exodus_checkpoint_write(const char* path,
   header->byte_order = BYTE_ORDER_MARK;
   header->is_double = (sizeof(sif_real) == 8) ? 1u : 0u;
   header->n_voids = cat->n_voids;
-  header->reserved0 = 0;
   memset(header->reserved, 0, sizeof(header->reserved));
   header->crc32 = file_crc(header, radii, cat);
 
@@ -174,9 +173,6 @@ static const char* centres_label(uint32_t options) {
   switch (refine) {
   case SIF_FINDER_REFINE_NEWTON:
     return minima ? "minima, newton" : "every cell, minima newton";
-  case SIF_FINDER_REFINE_GAUSSIAN_GRID:
-    return minima ? "minima, gaussian-grid"
-                  : "every cell, minima gaussian-grid";
   case SIF_FINDER_REFINE_HILL:
     return minima ? "minima, hill" : "every cell, hill";
   default:
@@ -405,8 +401,6 @@ int sif__exodus_checkpoint_match(const char* path,
       (SIF__FINDER_SEEDS_MASK | SIF__FINDER_REFINE_MASK))
     MISMATCH("centres %s (this run's: %s)", centres_label(got->options),
       centres_label(want->options));
-  if (got->smoothing != want->smoothing)
-    MISMATCH("smoothing %g (expected %g)", got->smoothing, want->smoothing);
   if ((got->options ^ want->options) & SIF_FINDER_EXTEND_REACH)
     MISMATCH("reach %s (this run's: %s)",
       (got->options & SIF_FINDER_EXTEND_REACH) ? "extended" : "fixed",
@@ -590,8 +584,6 @@ int sif__file_info_checkpoint(sif_file_info_t* info) {
   sif__file_info_meta_real(
     info, f, 0, "search_factor", (double)sif__finder_search_factor(h.options));
   sif__file_info_meta_string(info, f, 0, "centres", centres_label(h.options));
-  if (h.smoothing != 0.0)
-    sif__file_info_meta_real(info, f, 0, "smoothing", h.smoothing);
   sif__file_info_meta_int(
     info, f, 0, "extend_reach", (h.options & SIF_FINDER_EXTEND_REACH) != 0);
   sif__file_info_meta_string(

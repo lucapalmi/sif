@@ -310,7 +310,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 /** @brief The argument checks a box and a survey run share, each logging
  * what it refuses: SIF_OK, SIF_ERR_INVALID or SIF_ERR_UNSUPPORTED. */
 SIF_NODISCARD int sif__exodus_check_seeds(sif_option options, int survey,
-  int weighted, sif_real overlap_fraction, double smoothing);
+  int weighted, sif_real overlap_fraction);
 SIF_NODISCARD int sif__exodus_check_extras(
   const sif_finder_exodus_extras_t* extras, sif_option options,
   const sif_real offset[3], sif_real box_length);

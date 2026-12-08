@@ -168,24 +168,16 @@ expect_status 0 "exodus_params without a variant"
 grep -q '^  variant = "excursion-set",$' out.txt &&
   grep -q '^    seeds = "minima",$' out.txt ||
   fail "exodus_params without a variant: not resolved from the default one"
-sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "gaussian-grid", smoothing = 0.15 },/' template.lua >params_refine.lua
+sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "newton" },/' template.lua >params_refine.lua
 run --check params_refine.lua
 expect_status 0 "exodus_params.refine_centres"
-grep -q '^    refine_centres = "gaussian-grid",$' out.txt &&
-  grep -q '^    smoothing = 0.15,$' out.txt ||
-  fail "exodus_params.refine_centres, smoothing: not in the resolved configuration"
+grep -q '^    refine_centres = "newton",$' out.txt ||
+  fail "exodus_params.refine_centres: not in the resolved configuration"
 resolves_to_itself params_refine_resolved.lua "exodus_params.refine_centres"
-sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "gaussian-grid" },/' template.lua >no_smoothing.lua
-run --check no_smoothing.lua
-expect_status 2 "gaussian-grid without smoothing"
-expect_error "finder.exodus_params.smoothing: missing" "gaussian-grid without smoothing"
-sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "newton", smoothing = 0.15 },/' template.lua >stray_smoothing.lua
-run --check stray_smoothing.lua
-expect_status 2 "smoothing without gaussian-grid"
-expect_error "finder.exodus_params.smoothing: is for refine_centres" "smoothing without gaussian-grid"
-sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "gaussian-grid", smoothing = 1.5 },/' template.lua >big_smoothing.lua
-run --check big_smoothing.lua
-expect_status 2 "smoothing = 1.5"
+sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "gaussian-grid" },/' template.lua >refine_gaussian.lua
+run --check refine_gaussian.lua
+expect_status 2 "refine_centres = gaussian-grid"
+expect_error "finder.exodus_params.refine_centres: must be one of" "refine_centres = gaussian-grid"
 sed 's/  variant = "excursion-set",/  exodus_params = { overlap_radius = "lagrangian" },/' template.lua >params_lagrangian.lua
 run --check params_lagrangian.lua
 expect_status 0 "exodus_params.overlap_radius"

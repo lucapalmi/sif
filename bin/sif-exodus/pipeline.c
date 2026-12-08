@@ -299,8 +299,7 @@ static sif_option grid_option(const exodus_params_t* p) {
  * SIF_FINDER_OVERLAP_DISPLACE the finder settings ask for. */
 static sif_option centres_option(const exodus_params_t* p) {
   static const sif_option refine[] = {SIF_FINDER_REFINE_NONE,
-    SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_GAUSSIAN_GRID,
-    SIF_FINDER_REFINE_HILL};
+    SIF_FINDER_REFINE_NEWTON, SIF_FINDER_REFINE_HILL};
   static const sif_option rules[] = {SIF_FINDER_OVERLAP_REFUSE,
     SIF_FINDER_OVERLAP_DISPLACE, SIF_FINDER_OVERLAP_MAX_VOLUME};
   return (p->finder.seeds == EXODUS_SEEDS_MINIMA ? SIF_FINDER_SEEDS_MINIMA
@@ -360,12 +359,9 @@ static void describe_catalogue(
   s |= sif_catalogue_meta_real_set(cat, "search_factor", p->finder.search_factor);
   s |= sif_catalogue_meta_string_set(
     cat, "seeds", p->finder.seeds == EXODUS_SEEDS_MINIMA ? "minima" : "cells");
-  static const char* const refine[] = {
-    "none", "newton", "gaussian-grid", "hill"};
+  static const char* const refine[] = {"none", "newton", "hill"};
   s |= sif_catalogue_meta_string_set(
     cat, "refine_centres", refine[p->finder.refine_centres]);
-  if (p->finder.refine_centres == EXODUS_REFINE_GAUSSIAN_GRID)
-    s |= sif_catalogue_meta_real_set(cat, "smoothing", p->finder.smoothing);
   s |= sif_catalogue_meta_int_set(cat, "extend_reach", p->finder.extend_reach);
   static const char* const rules[] = {"refuse", "displace", "max-volume"};
   s |= sif_catalogue_meta_string_set(
@@ -679,8 +675,7 @@ int pipeline_box(const exodus_params_t* p) {
   const sif_finder_exodus_extras_t extras = {.checkpoint = p->checkpoint,
     .prior = prior,
     .keep_checkpoint = 1,
-    .save_memory = p->save_memory,
-    .smoothing = p->finder.smoothing};
+    .save_memory = p->save_memory};
   cat = sif_finder_exodus_raw(grid, mesh, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
     SIF_FINDER_CONSUME_GRID | search | centres_option(p) | overlap_order_option(p) |
@@ -1124,8 +1119,7 @@ int pipeline_survey(const exodus_params_t* p) {
   const sif_finder_exodus_extras_t extras = {.checkpoint = p->checkpoint,
     .prior = prior,
     .keep_checkpoint = 1,
-    .save_memory = p->save_memory,
-    .smoothing = p->finder.smoothing};
+    .save_memory = p->save_memory};
   cat = sif_finder_exodus_survey_raw(data_grid, random_grid, data_mesh,
     random_mesh, offset, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,

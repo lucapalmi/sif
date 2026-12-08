@@ -240,22 +240,6 @@ def test_old_refinement_refused(grid, mesh, tmp_path, options):
         pysif.finders.read_checkpoint(path)
 
 
-def test_smoothing_checkpoint(grid, mesh, tmp_path):
-    # The Gaussian's width is part of the run.
-    path = tmp_path / "gauss.ckpt"
-    kw = {"seeds": "minima", "refine_centres": "gaussian-grid"}
-    cat = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
-              smoothing=0.15, **kw)
-    _, info = pysif.finders.read_checkpoint(path)
-    assert info["refine_centres"] == "gaussian-grid"
-    assert info["smoothing"] == 0.15
-    with pytest.raises(ValueError, match=r"not this run: smoothing 0.15"):
-        run(grid, mesh, checkpoint=path, smoothing=0.2, **kw)
-    again = run(grid, mesh, checkpoint=path, keep_checkpoint=True,
-                smoothing=0.15, **kw)
-    np.testing.assert_array_equal(columns(again), columns(cat))
-
-
 @pytest.mark.parametrize("kw, message", [
     ({"extend_reach": True}, "not this run: reach fixed"),
     ({"overlap_rule": "displace"}, "not this run: overlap rule refuse")])
