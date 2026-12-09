@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>delta_moments.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="profiles.h" href="profiles.html" /><link rel="prev" title="delta_distribution.h" href="delta_distribution.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="delta_moments.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Measurements</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_MEASURE_DELTA_MOMENTS_H"><code class="docutils literal notranslate"><span class="pre">SIF_MEASURE_DELTA_MOMENTS_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_delta_moments_grid"><code class="docutils literal notranslate"><span class="pre">sif_delta_moments_grid()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Measurements</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="delta-moments-h">
+<h1><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code><a class="headerlink" href="#delta-moments-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/measure/delta_moments.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_MEASURE_DELTA_MOMENTS_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_MEASURE_DELTA_MOMENTS_H</span></span></span><a class="headerlink" href="#c.SIF_MEASURE_DELTA_MOMENTS_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Spectral moments of a gridded density field.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_delta_moments_grid">
+<a class="reference internal" href="../structures/delta_moments.html#c.sif_delta_moments_t" title="sif_delta_moments_t"><span class="n"><span class="pre">sif_delta_moments_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_delta_moments_grid</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="n"><span class="pre">order</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_tracers</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">seed</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_delta_moments_grid" title="Link to this definition">#</a><br /></dt>
+<dd><p>Spectral moments of a density contrast grid.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Density contrast grid; not modified</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, from 2 cell lengths to half the box</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>order</strong> – Highest moment order, at most #SIF_MAX_MOMENT_ORDER</p></li>
+<li><p><strong>n_tracers</strong> – Tracer count, for the shot-noise subtraction; 0 for none</p></li>
+<li><p><strong>seed</strong> – Seed of the phase shuffle; unused without one</p></li>
+<li><p><strong>opt</strong> – SIF_DELTA_SHUFFLE_*, SIF_DELTA_FILTER_*,
+SIF_DELTA_KEEP_CIC_WINDOW</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Moment set, released with sif_delta_moments_free, or NULL on
+invalid input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="delta_distribution.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="profiles.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../../_static/footnotes.js?v=c00ff615"></script></body>
+</html>

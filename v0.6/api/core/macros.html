@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>macros.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="settings.h" href="settings.html" /><link rel="prev" title="Core" href="index.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="macros.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Core</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_CORE_MACROS_H"><code class="docutils literal notranslate"><span class="pre">SIF_CORE_MACROS_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_option"><code class="docutils literal notranslate"><span class="pre">sif_option</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF_DEFAULT</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PBC_PERIODIC"><code class="docutils literal notranslate"><span class="pre">SIF_PBC_PERIODIC</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_CONSUME_GRID"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_CONSUME_GRID</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_KEEP_CIC_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_KEEP_CIC_WINDOW</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_ALIASING_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_ALIASING_WINDOW</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_NO_CHECKPOINT"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_NO_CHECKPOINT</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_SEEDS_CELLS"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_SEEDS_CELLS</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_SEEDS_MINIMA"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_SEEDS_MINIMA</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_REFINE_NONE"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_NONE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_REFINE_NEWTON"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_NEWTON</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_REFINE_HILL"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_HILL</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_OVERLAP_REFUSE"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_OVERLAP_REFUSE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_OVERLAP_DISPLACE"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_OVERLAP_DISPLACE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_OVERLAP_MAX_VOLUME"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_OVERLAP_MAX_VOLUME</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_LAGRANGIAN_OVERLAP"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_LAGRANGIAN_OVERLAP</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_ORDER_LEGACY"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_ORDER_LEGACY</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_ORDER_FAST"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_ORDER_FAST</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_ORDER_RADIUS"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_ORDER_RADIUS</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_MESH_DROP_INDICES"><code class="docutils literal notranslate"><span class="pre">SIF_MESH_DROP_INDICES</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_MESH_NO_CANONICAL"><code class="docutils literal notranslate"><span class="pre">SIF_MESH_NO_CANONICAL</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PROFILES_CUMULATIVE"><code class="docutils literal notranslate"><span class="pre">SIF_PROFILES_CUMULATIVE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PROFILES_VELOCITY_NUMBER"><code class="docutils literal notranslate"><span class="pre">SIF_PROFILES_VELOCITY_NUMBER</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_SPHERICAL_B94"><code class="docutils literal notranslate"><span class="pre">SIF_SPHERICAL_B94</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_EP_EMU_AT_RADII"><code class="docutils literal notranslate"><span class="pre">SIF_EP_EMU_AT_RADII</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_VSF_BIN_LN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_BIN_LN</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_VSF_MULT_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MULT_DEFAULT</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_VSF_MERGE_MEAN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MERGE_MEAN</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DELTA_SHUFFLE_NONE"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_SHUFFLE_NONE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DELTA_KEEP_CIC_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_KEEP_CIC_WINDOW</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DELTA_ALIASING_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_ALIASING_WINDOW</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DELTA_FILTER_TOP_HAT"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_FILTER_TOP_HAT</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_BBKS_G_FITTED"><code class="docutils literal notranslate"><span class="pre">SIF_BBKS_G_FITTED</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_real"><code class="docutils literal notranslate"><span class="pre">sif_real</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PI"><code class="docutils literal notranslate"><span class="pre">SIF_PI</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_CACHE_LINE"><code class="docutils literal notranslate"><span class="pre">SIF_CACHE_LINE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PRAGMA_HELPER"><code class="docutils literal notranslate"><span class="pre">SIF_PRAGMA_HELPER()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_NODISCARD"><code class="docutils literal notranslate"><span class="pre">SIF_NODISCARD</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PURE_FUNCTION"><code class="docutils literal notranslate"><span class="pre">SIF_PURE_FUNCTION</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_HOT_LOOP"><code class="docutils literal notranslate"><span class="pre">SIF_HOT_LOOP</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ALWAYS_INLINE"><code class="docutils literal notranslate"><span class="pre">SIF_ALWAYS_INLINE</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ALIGN_T"><code class="docutils literal notranslate"><span class="pre">SIF_ALIGN_T</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_THREAD_LOCAL"><code class="docutils literal notranslate"><span class="pre">SIF_THREAD_LOCAL</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_PRINTF_LIKE"><code class="docutils literal notranslate"><span class="pre">SIF_PRINTF_LIKE()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_DEPRECATED"><code class="docutils literal notranslate"><span class="pre">SIF_DEPRECATED()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_POPCOUNT_U64"><code class="docutils literal notranslate"><span class="pre">SIF_POPCOUNT_U64()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_OK"><code class="docutils literal notranslate"><span class="pre">SIF_OK</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ERR_IO"><code class="docutils literal notranslate"><span class="pre">SIF_ERR_IO</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ERR_UNSUPPORTED"><code class="docutils literal notranslate"><span class="pre">SIF_ERR_UNSUPPORTED</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ERR_UNINITIALISED"><code class="docutils literal notranslate"><span class="pre">SIF_ERR_UNINITIALISED</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ASSERT"><code class="docutils literal notranslate"><span class="pre">SIF_ASSERT()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ATOMIC_LOAD_U64"><code class="docutils literal notranslate"><span class="pre">SIF_ATOMIC_LOAD_U64()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_ATOMIC_ADD_INT"><code class="docutils literal notranslate"><span class="pre">SIF_ATOMIC_ADD_INT()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_LOG_LEVEL_TRACE"><code class="docutils literal notranslate"><span class="pre">SIF_LOG_LEVEL_TRACE</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Core</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="macros-h">
+<h1><code class="docutils literal notranslate"><span class="pre">macros.h</span></code><a class="headerlink" href="#macros-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/core/macros.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_CORE_MACROS_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_CORE_MACROS_H</span></span></span><a class="headerlink" href="#c.SIF_CORE_MACROS_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>Option flags, the scalar type, status codes, compiler hints,
+assertions, atomics and log levels.</p>
+</dd></dl>
+
+<dl class="c type">
+<dt class="sig sig-object c" id="c.sif_option">
+<span class="k"><span class="pre">type</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_option</span></span></span><a class="headerlink" href="#c.sif_option" title="Link to this definition">#</a><br /></dt>
+<dd><p>Option flags, combined with <code class="code docutils literal notranslate"><span class="pre">|</span></code>; the zero member of each family is
+its default.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DEFAULT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DEFAULT</span></span></span><a class="headerlink" href="#c.SIF_DEFAULT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Every option at its default.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PBC_PERIODIC">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PBC_PERIODIC</span></span></span><a class="headerlink" href="#c.SIF_PBC_PERIODIC" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether the box wraps at its faces.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>Options of sif_finder_spherical() and the exodus finders.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_CONSUME_GRID">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_CONSUME_GRID</span></span></span><a class="headerlink" href="#c.SIF_FINDER_CONSUME_GRID" title="Link to this definition">#</a><br /></dt>
+<dd><p>Leave the grid smoothed at the last radius instead of restoring it.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_KEEP_CIC_WINDOW">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_KEEP_CIC_WINDOW</span></span></span><a class="headerlink" href="#c.SIF_FINDER_KEEP_CIC_WINDOW" title="Link to this definition">#</a><br /></dt>
+<dd><p>Do not deconvolve the grid’s assignment window.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_ALIASING_WINDOW">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_ALIASING_WINDOW</span></span></span><a class="headerlink" href="#c.SIF_FINDER_ALIASING_WINDOW" title="Link to this definition">#</a><br /></dt>
+<dd><p>Deconvolve the assignment window allowing for aliasing.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_NO_CHECKPOINT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_NO_CHECKPOINT</span></span></span><a class="headerlink" href="#c.SIF_FINDER_NO_CHECKPOINT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Write no exodus checkpoint.</p>
+</dd></dl>
+
+<p>Which points are exodus void candidates, on the top-hat field.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_SEEDS_CELLS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_SEEDS_CELLS</span></span></span><a class="headerlink" href="#c.SIF_FINDER_SEEDS_CELLS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Every cell below the threshold (default).</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_SEEDS_MINIMA">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_SEEDS_MINIMA</span></span></span><a class="headerlink" href="#c.SIF_FINDER_SEEDS_MINIMA" title="Link to this definition">#</a><br /></dt>
+<dd><p>Local minima below the threshold; periodic boxes only.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>Where exodus candidates that are local minima of the top-hat field are
+placed; periodic boxes only.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_REFINE_NONE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_REFINE_NONE</span></span></span><a class="headerlink" href="#c.SIF_FINDER_REFINE_NONE" title="Link to this definition">#</a><br /></dt>
+<dd><p>On their grid nodes (default).</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_REFINE_NEWTON">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_REFINE_NEWTON</span></span></span><a class="headerlink" href="#c.SIF_FINDER_REFINE_NEWTON" title="Link to this definition">#</a><br /></dt>
+<dd><p>One Newton step on the top-hat field.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_REFINE_HILL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_REFINE_HILL</span></span></span><a class="headerlink" href="#c.SIF_FINDER_REFINE_HILL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Moved from the node to where the void’s radius is largest.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>What happens to a candidate that overlaps accepted voids too much.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_OVERLAP_REFUSE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_OVERLAP_REFUSE</span></span></span><a class="headerlink" href="#c.SIF_FINDER_OVERLAP_REFUSE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Refuse the candidate (default).</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_OVERLAP_DISPLACE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_OVERLAP_DISPLACE</span></span></span><a class="headerlink" href="#c.SIF_FINDER_OVERLAP_DISPLACE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Let a larger void displace smaller ones; periodic boxes only.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_OVERLAP_MAX_VOLUME">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_OVERLAP_MAX_VOLUME</span></span></span><a class="headerlink" href="#c.SIF_FINDER_OVERLAP_MAX_VOLUME" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Keep, per rung, the non-overlapping set of largest total R^3; needs</dt><dd><ul class="simple">
+<li><p>SIF_FINDER_SEEDS_MINIMA, zero overlap and a periodic box.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_LAGRANGIAN_OVERLAP">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_LAGRANGIAN_OVERLAP</span></span></span><a class="headerlink" href="#c.SIF_FINDER_LAGRANGIAN_OVERLAP" title="Link to this definition">#</a><br /></dt>
+<dd><p>Test overlap on Lagrangian radii, R (1 + threshold)^(1/3).</p>
+</dd></dl>
+
+<p>Order in which the candidates of a rung are accepted.
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_ORDER_LEGACY">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_ORDER_LEGACY</span></span></span><a class="headerlink" href="#c.SIF_FINDER_ORDER_LEGACY" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>By depth; equal depths as the quicksort leaves them, as in 0.5 and before</dt><dd><ul class="simple">
+<li><p>(default).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_ORDER_FAST">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_ORDER_FAST</span></span></span><a class="headerlink" href="#c.SIF_FINDER_ORDER_FAST" title="Link to this definition">#</a><br /></dt>
+<dd><p>By depth; equal depths by grid position, with a parallel radix sort.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_ORDER_RADIUS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_ORDER_RADIUS</span></span></span><a class="headerlink" href="#c.SIF_FINDER_ORDER_RADIUS" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>By measured radius, largest first, once every candidate is measured;</dt><dd><ul class="simple">
+<li><p>equal radii by depth. Periodic boxes, with SIF_FINDER_OVERLAP_REFUSE.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>&#64;}</p>
+<p>Options of sif_chain_mesh_alloc().
+&#64;{</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_MESH_DROP_INDICES">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_MESH_DROP_INDICES</span></span></span><a class="headerlink" href="#c.SIF_MESH_DROP_INDICES" title="Link to this definition">#</a><br /></dt>
+<dd><p>Release sif_chain_mesh_t::original_indices after construction.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_MESH_NO_CANONICAL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_MESH_NO_CANONICAL</span></span></span><a class="headerlink" href="#c.SIF_MESH_NO_CANONICAL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Do not sort cells into a deterministic order.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PROFILES_CUMULATIVE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PROFILES_CUMULATIVE</span></span></span><a class="headerlink" href="#c.SIF_PROFILES_CUMULATIVE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Enclosed contrast within each bin’s outer edge, or shell contrast.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PROFILES_VELOCITY_NUMBER">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PROFILES_VELOCITY_NUMBER</span></span></span><a class="headerlink" href="#c.SIF_PROFILES_VELOCITY_NUMBER" title="Link to this definition">#</a><br /></dt>
+<dd><p>Mean radial velocity per tracer, or per unit weight.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_SPHERICAL_B94">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_SPHERICAL_B94</span></span></span><a class="headerlink" href="#c.SIF_SPHERICAL_B94" title="Link to this definition">#</a><br /></dt>
+<dd><p>Linear to non-linear contrast mapping: Bernardeau (1994) fit,
+Einstein-de Sitter, or flat LambdaCDM.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_EP_EMU_AT_RADII">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_EP_EMU_AT_RADII</span></span></span><a class="headerlink" href="#c.SIF_EP_EMU_AT_RADII" title="Link to this definition">#</a><br /></dt>
+<dd><p>Evaluate at the radii, or averaged over the bins between them.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_VSF_BIN_LN">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_BIN_LN</span></span></span><a class="headerlink" href="#c.SIF_VSF_BIN_LN" title="Link to this definition">#</a><br /></dt>
+<dd><p>Spacing of the radius bins.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_VSF_MULT_DEFAULT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_MULT_DEFAULT</span></span></span><a class="headerlink" href="#c.SIF_VSF_MULT_DEFAULT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Where a model size function takes its multiplicity function from:
+the model’s default (analytic for SvdW and Vdn, emulator for EVM), the
+analytic formula, the excursion-peak Monte Carlo or its emulator.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_VSF_MERGE_MEAN">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_MERGE_MEAN</span></span></span><a class="headerlink" href="#c.SIF_VSF_MERGE_MEAN" title="Link to this definition">#</a><br /></dt>
+<dd><p>How several size functions are merged into one.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DELTA_SHUFFLE_NONE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DELTA_SHUFFLE_NONE</span></span></span><a class="headerlink" href="#c.SIF_DELTA_SHUFFLE_NONE" title="Link to this definition">#</a><br /></dt>
+<dd><p>None, randomised phases, or randomised phases and Rayleigh
+amplitudes.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DELTA_KEEP_CIC_WINDOW">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DELTA_KEEP_CIC_WINDOW</span></span></span><a class="headerlink" href="#c.SIF_DELTA_KEEP_CIC_WINDOW" title="Link to this definition">#</a><br /></dt>
+<dd><p>Do not deconvolve the grid’s assignment window.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DELTA_ALIASING_WINDOW">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DELTA_ALIASING_WINDOW</span></span></span><a class="headerlink" href="#c.SIF_DELTA_ALIASING_WINDOW" title="Link to this definition">#</a><br /></dt>
+<dd><p>Deconvolve the assignment window allowing for aliasing.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DELTA_FILTER_TOP_HAT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DELTA_FILTER_TOP_HAT</span></span></span><a class="headerlink" href="#c.SIF_DELTA_FILTER_TOP_HAT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Top-hat or Gaussian window for PDFs and spectral moments.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_BBKS_G_FITTED">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_BBKS_G_FITTED</span></span></span><a class="headerlink" href="#c.SIF_BBKS_G_FITTED" title="Link to this definition">#</a><br /></dt>
+<dd><p>Fitted or exact G(gamma, w).
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<p>Floating-point type: double with SIF_USE_DOUBLE, else float.</p>
+<p>printf conversion that round-trips a sif_real.</p>
+<dl class="c type">
+<dt class="sig sig-object c" id="c.sif_real">
+<span class="k"><span class="pre">type</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_real</span></span></span><a class="headerlink" href="#c.sif_real" title="Link to this definition">#</a><br /></dt>
+<dd><p>scanf conversion for a sif_real.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PI">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PI</span></span></span><a class="headerlink" href="#c.SIF_PI" title="Link to this definition">#</a><br /></dt>
+<dd><p>Pi at sif_real precision.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_CACHE_LINE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_CACHE_LINE</span></span></span><a class="headerlink" href="#c.SIF_CACHE_LINE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Cache-line size in bytes, a power of two.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PRAGMA_HELPER">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PRAGMA_HELPER</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">x</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_PRAGMA_HELPER" title="Link to this definition">#</a><br /></dt>
+<dd><p>Emits a _Pragma from a macro argument.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_NODISCARD">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_NODISCARD</span></span></span><a class="headerlink" href="#c.SIF_NODISCARD" title="Link to this definition">#</a><br /></dt>
+<dd><p>Warn if the return value is discarded.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PURE_FUNCTION">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PURE_FUNCTION</span></span></span><a class="headerlink" href="#c.SIF_PURE_FUNCTION" title="Link to this definition">#</a><br /></dt>
+<dd><p>No side effects; result depends only on the arguments and memory.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_HOT_LOOP">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_HOT_LOOP</span></span></span><a class="headerlink" href="#c.SIF_HOT_LOOP" title="Link to this definition">#</a><br /></dt>
+<dd><p>Hint that a function sits on a hot path.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ALWAYS_INLINE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ALWAYS_INLINE</span></span></span><a class="headerlink" href="#c.SIF_ALWAYS_INLINE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Force inlining.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ALIGN_T">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ALIGN_T</span></span></span><a class="headerlink" href="#c.SIF_ALIGN_T" title="Link to this definition">#</a><br /></dt>
+<dd><p>Align an object on a cache line.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_THREAD_LOCAL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_THREAD_LOCAL</span></span></span><a class="headerlink" href="#c.SIF_THREAD_LOCAL" title="Link to this definition">#</a><br /></dt>
+<dd><p>One instance of a static object per thread.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_PRINTF_LIKE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_PRINTF_LIKE</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">f</span></span>, <span class="n"><span class="pre">a</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_PRINTF_LIKE" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>printf format checking: format argument <code class="docutils literal notranslate"><span class="pre">f,</span></code> variadic ones</dt><dd><ul class="simple">
+<li><p>from <code class="docutils literal notranslate"><span class="pre">a</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_DEPRECATED">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_DEPRECATED</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">msg</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_DEPRECATED" title="Link to this definition">#</a><br /></dt>
+<dd><p>Mark a function deprecated, with message <code class="docutils literal notranslate"><span class="pre">msg</span></code>.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_POPCOUNT_U64">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_POPCOUNT_U64</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">x</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_POPCOUNT_U64" title="Link to this definition">#</a><br /></dt>
+<dd><p>Population count and trailing-zero count.
+&#64;{</p>
+</dd></dl>
+
+<p>Set bits in a 64-bit word.</p>
+<p>Trailing zeros in a 32-bit word; undefined for 0.</p>
+<p>Trailing zeros in a 64-bit word; undefined for 0.</p>
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_OK">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_OK</span></span></span><a class="headerlink" href="#c.SIF_OK" title="Link to this definition">#</a><br /></dt>
+<dd><p>SIF_OK, or a negative SIF_ERR_* code.
+&#64;{</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ERR_IO">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ERR_IO</span></span></span><a class="headerlink" href="#c.SIF_ERR_IO" title="Link to this definition">#</a><br /></dt>
+<dd><p>File could not be opened, read, written or validated.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ERR_UNSUPPORTED">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ERR_UNSUPPORTED</span></span></span><a class="headerlink" href="#c.SIF_ERR_UNSUPPORTED" title="Link to this definition">#</a><br /></dt>
+<dd><p>Feature not available in this build.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ERR_UNINITIALISED">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ERR_UNINITIALISED</span></span></span><a class="headerlink" href="#c.SIF_ERR_UNINITIALISED" title="Link to this definition">#</a><br /></dt>
+<dd><p>sif_system_init() has not been called.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ASSERT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ASSERT</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">cond</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_ASSERT" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Assertion, enabled only with SIF_DEBUG_CHECKS; <code class="docutils literal notranslate"><span class="pre">cond</span></code> must have</dt><dd><ul class="simple">
+<li><p>no side effects.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ATOMIC_LOAD_U64">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ATOMIC_LOAD_U64</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">p</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_ATOMIC_LOAD_U64" title="Link to this definition">#</a><br /></dt>
+<dd><p>Relaxed atomic operations; SIF_HAS_ATOMIC_BUILTINS is 0 without them.
+&#64;{</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_ATOMIC_ADD_INT">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_ATOMIC_ADD_INT</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">p</span></span>, <span class="n"><span class="pre">v</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.SIF_ATOMIC_ADD_INT" title="Link to this definition">#</a><br /></dt>
+<dd><p>Add <code class="docutils literal notranslate"><span class="pre">v</span></code> to the int at <code class="docutils literal notranslate"><span class="pre">p</span></code>.</p>
+</dd></dl>
+
+<p>&#64;}</p>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_LOG_LEVEL_TRACE">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_LOG_LEVEL_TRACE</span></span></span><a class="headerlink" href="#c.SIF_LOG_LEVEL_TRACE" title="Link to this definition">#</a><br /></dt>
+<dd><p>Verbosity threshold, set through sif_config_t::log_level.
+&#64;{</p>
+</dd></dl>
+
+<p>&#64;}</p>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Core</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="settings.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../../_static/footnotes.js?v=c00ff615"></script></body>
+</html>

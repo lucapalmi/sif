@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>exodus_finder.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="spherical_finder.h" href="spherical_finder.html" /><link rel="prev" title="Finders" href="index.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="exodus_finder.h"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="index.html">Finders</a><ul class="current">
+<li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#c.SIF_FINDER_EXODUS_FINDER_H"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_EXODUS_FINDER_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_extras_t"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_extras_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_finder_exodus_extras_t.checkpoint"><code class="docutils literal notranslate"><span class="pre">checkpoint</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_extras_t.prior"><code class="docutils literal notranslate"><span class="pre">prior</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_extras_t.keep_checkpoint"><code class="docutils literal notranslate"><span class="pre">keep_checkpoint</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_extras_t.save_memory"><code class="docutils literal notranslate"><span class="pre">save_memory</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_exodus_variant_t"><code class="docutils literal notranslate"><span class="pre">sif_exodus_variant_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_exodus_variant_t.SIF_EXODUS_EXCURSION_SET"><code class="docutils literal notranslate"><span class="pre">SIF_EXODUS_EXCURSION_SET</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_exodus_variant_t.SIF_EXODUS_LAGRANGIAN_EXCURSION_SET"><code class="docutils literal notranslate"><span class="pre">SIF_EXODUS_LAGRANGIAN_EXCURSION_SET</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_preset"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_preset()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_variant_name"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_variant_name()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_variant_from_name"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_variant_from_name()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_raw"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_raw()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_survey"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_survey()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_survey_raw"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_survey_raw()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_CHECKPOINT_MAGIC"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_CHECKPOINT_MAGIC</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_CHECKPOINT_VERSION"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_CHECKPOINT_VERSION</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_checkpoint_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.magic"><code class="docutils literal notranslate"><span class="pre">magic</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.version"><code class="docutils literal notranslate"><span class="pre">version</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.byte_order"><code class="docutils literal notranslate"><span class="pre">byte_order</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.is_double"><code class="docutils literal notranslate"><span class="pre">is_double</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.is_survey"><code class="docutils literal notranslate"><span class="pre">is_survey</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.is_weighted"><code class="docutils literal notranslate"><span class="pre">is_weighted</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.n_radii"><code class="docutils literal notranslate"><span class="pre">n_radii</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.next_rung"><code class="docutils literal notranslate"><span class="pre">next_rung</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.grid_n_cells"><code class="docutils literal notranslate"><span class="pre">grid_n_cells</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.n_particles"><code class="docutils literal notranslate"><span class="pre">n_particles</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.total_weight"><code class="docutils literal notranslate"><span class="pre">total_weight</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.random_n_particles"><code class="docutils literal notranslate"><span class="pre">random_n_particles</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.random_total_weight"><code class="docutils literal notranslate"><span class="pre">random_total_weight</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.offset"><code class="docutils literal notranslate"><span class="pre">offset</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.n_prior"><code class="docutils literal notranslate"><span class="pre">n_prior</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.prior_crc32"><code class="docutils literal notranslate"><span class="pre">prior_crc32</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.crc32"><code class="docutils literal notranslate"><span class="pre">crc32</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.n_voids"><code class="docutils literal notranslate"><span class="pre">n_voids</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.n_mismatched"><code class="docutils literal notranslate"><span class="pre">n_mismatched</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.assignment"><code class="docutils literal notranslate"><span class="pre">assignment</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t.reserved"><code class="docutils literal notranslate"><span class="pre">reserved</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif__finder_checkpoint_upgrade"><code class="docutils literal notranslate"><span class="pre">sif__finder_checkpoint_upgrade()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_read"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_checkpoint_read()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_exodus_survey_box"><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_survey_box()</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_MESH_PARTICLES_PER_CELL"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_MESH_PARTICLES_PER_CELL</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_FINDER_MESH_MAX_CELLS"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_MESH_MAX_CELLS</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">sif_finder_suggest_mesh_cells()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_units_t"><code class="docutils literal notranslate"><span class="pre">sif_finder_units_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_finder_units_t.SIF_FINDER_UNITS_PHYSICAL"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_UNITS_PHYSICAL</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_units_t.SIF_FINDER_UNITS_MPS"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_UNITS_MPS</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_finder_fft_cells"><code class="docutils literal notranslate"><span class="pre">sif_finder_fft_cells()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_finder_grid_cells_from_size"><code class="docutils literal notranslate"><span class="pre">sif_finder_grid_cells_from_size()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">C API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Finders</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/apitree.py. Edits here are overwritten on the
+     next build; change the header's comments instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="exodus-finder-h">
+<h1><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code><a class="headerlink" href="#exodus-finder-h" title="Link to this heading">#</a></h1>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sif/finder/exodus_finder.h&gt;</span>
+</span></pre></div>
+</div>
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_EXODUS_FINDER_H">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_EXODUS_FINDER_H</span></span></span><a class="headerlink" href="#c.SIF_FINDER_EXODUS_FINDER_H" title="Link to this definition">#</a><br /></dt>
+<dd><p>The exodus void finder, for periodic boxes and surveys.</p>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_extras_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_extras_t</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_extras_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Optional settings of an exodus run. Zeroed, or NULL, for none.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_extras_t.checkpoint">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">checkpoint</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_extras_t.checkpoint" title="Link to this definition">#</a><br /></dt>
+<dd><p>Checkpoint file, resumed if it exists; NULL for an automatic name.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_extras_t.prior">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">prior</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_extras_t.prior" title="Link to this definition">#</a><br /></dt>
+<dd><p>Voids to start from, in the caller’s frame; NULL for none.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_extras_t.keep_checkpoint">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">keep_checkpoint</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_extras_t.keep_checkpoint" title="Link to this definition">#</a><br /></dt>
+<dd><p>Non-zero to keep the checkpoint after a successful run.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_extras_t.save_memory">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">save_memory</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_extras_t.save_memory" title="Link to this definition">#</a><br /></dt>
+<dd><p>Non-zero to keep the grid in a scratch file, halving the memory.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_exodus_variant_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></span><a class="headerlink" href="#c.sif_exodus_variant_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Variants of the exodus finder.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_exodus_variant_t.SIF_EXODUS_EXCURSION_SET">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_EXODUS_EXCURSION_SET</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><a class="headerlink" href="#c.sif_exodus_variant_t.SIF_EXODUS_EXCURSION_SET" title="Link to this definition">#</a><br /></dt>
+<dd><p>Excursion-set voids: no overlap of the measured radii (default).</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_exodus_variant_t.SIF_EXODUS_LAGRANGIAN_EXCURSION_SET">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_EXODUS_LAGRANGIAN_EXCURSION_SET</span></span></span><a class="headerlink" href="#c.sif_exodus_variant_t.SIF_EXODUS_LAGRANGIAN_EXCURSION_SET" title="Link to this definition">#</a><br /></dt>
+<dd><p>Excursion-set voids with no overlap of the Lagrangian radii.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_preset">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_preset</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_exodus_variant_t" title="sif_exodus_variant_t"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">variant</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">overlap_fraction</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_preset" title="Link to this definition">#</a><br /></dt>
+<dd><p>Settings of a variant, for sif_finder_exodus_raw.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>variant</strong> – Variant</p></li>
+<li><p><strong>overlap_fraction</strong> – <strong>[out]</strong> Overlap fraction</p></li>
+<li><p><strong>opt</strong> – <strong>[out]</strong> Finder options</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_variant_name">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_variant_name</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_exodus_variant_t" title="sif_exodus_variant_t"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">variant</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_variant_name" title="Link to this definition">#</a><br /></dt>
+<dd><p>Name of a variant: “excursion-set” or “lagrangian-excursion-set”.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>variant</strong> – Variant</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The name, or NULL on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_variant_from_name">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_variant_from_name</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">name</span></span>, <a class="reference internal" href="#c.sif_exodus_variant_t" title="sif_exodus_variant_t"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">variant</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_variant_from_name" title="Link to this definition">#</a><br /></dt>
+<dd><p>Variant of a name.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>name</strong> – Name, as sif_finder_exodus_variant_name</p></li>
+<li><p><strong>variant</strong> – <strong>[out]</strong> Variant</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID for an unknown name.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus">
+<a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">threshold</span></span>, <a class="reference internal" href="#c.sif_exodus_variant_t" title="sif_exodus_variant_t"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">variant</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_finder_exodus_extras_t" title="sif_finder_exodus_extras_t"><span class="n"><span class="pre">sif_finder_exodus_extras_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">extras</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus" title="Link to this definition">#</a><br /></dt>
+<dd><p>Exodus void finder on a periodic box.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Density contrast grid; smoothed in place and restored
+(grid-&gt;values may move)</p></li>
+<li><p><strong>mesh</strong> – Chain mesh of the tracers, over the same box</p></li>
+<li><p><strong>radii</strong> – Radius ladder, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold, in (-1, 0)</p></li>
+<li><p><strong>variant</strong> – Variant</p></li>
+<li><p><strong>extras</strong> – Optional settings; NULL for none</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Catalogue, released with sif_catalogue_free, or NULL on invalid
+input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_raw">
+<a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_raw</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">threshold</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">overlap_fraction</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_finder_exodus_extras_t" title="sif_finder_exodus_extras_t"><span class="n"><span class="pre">sif_finder_exodus_extras_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">extras</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_raw" title="Link to this definition">#</a><br /></dt>
+<dd><p>Exodus void finder on a periodic box, with every setting explicit.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>grid</strong> – Density contrast grid; smoothed in place and restored
+(grid-&gt;values may move)</p></li>
+<li><p><strong>mesh</strong> – Chain mesh of the tracers, over the same box</p></li>
+<li><p><strong>radii</strong> – Radius ladder, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold, in (-1, 0)</p></li>
+<li><p><strong>overlap_fraction</strong> – Allowed overlap, as a fraction of the smaller
+radius, in [0, 1]</p></li>
+<li><p><strong>opt</strong> – SIF_FINDER_* options</p></li>
+<li><p><strong>extras</strong> – Optional settings; NULL for none</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Catalogue, released with sif_catalogue_free, or NULL on invalid
+input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_survey">
+<a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_survey</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">data_grid</span></span>, <a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">data_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">offset</span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">threshold</span></span>, <a class="reference internal" href="#c.sif_exodus_variant_t" title="sif_exodus_variant_t"><span class="n"><span class="pre">sif_exodus_variant_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">variant</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_finder_exodus_extras_t" title="sif_finder_exodus_extras_t"><span class="n"><span class="pre">sif_finder_exodus_extras_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">extras</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_survey" title="Link to this definition">#</a><br /></dt>
+<dd><p>Exodus void finder on a survey.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data_grid</strong> – Density grid of the data (not a contrast); smoothed in
+place and restored (values may move)</p></li>
+<li><p><strong>random_grid</strong> – Density grid of the randoms, on the same cells</p></li>
+<li><p><strong>data_mesh</strong> – Chain mesh of the data, over the same box</p></li>
+<li><p><strong>random_mesh</strong> – Chain mesh of the randoms, over the same box</p></li>
+<li><p><strong>offset</strong> – Offset from sif_finder_exodus_survey_box; NULL for none</p></li>
+<li><p><strong>radii</strong> – Radius ladder, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold, in (-1, 0)</p></li>
+<li><p><strong>variant</strong> – Variant</p></li>
+<li><p><strong>extras</strong> – Optional settings; NULL for none</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Catalogue with footprint columns, in the caller’s frame, released
+with sif_catalogue_free, or NULL on invalid input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_survey_raw">
+<a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_survey_raw</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">data_grid</span></span>, <a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">data_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">offset</span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">threshold</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">overlap_fraction</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_finder_exodus_extras_t" title="sif_finder_exodus_extras_t"><span class="n"><span class="pre">sif_finder_exodus_extras_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">extras</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_survey_raw" title="Link to this definition">#</a><br /></dt>
+<dd><p>Exodus void finder on a survey, with every setting explicit.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data_grid</strong> – Density grid of the data (not a contrast); smoothed in
+place and restored (values may move)</p></li>
+<li><p><strong>random_grid</strong> – Density grid of the randoms, on the same cells</p></li>
+<li><p><strong>data_mesh</strong> – Chain mesh of the data, over the same box</p></li>
+<li><p><strong>random_mesh</strong> – Chain mesh of the randoms, over the same box</p></li>
+<li><p><strong>offset</strong> – Offset from sif_finder_exodus_survey_box; NULL for none</p></li>
+<li><p><strong>radii</strong> – Radius ladder, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold, in (-1, 0)</p></li>
+<li><p><strong>overlap_fraction</strong> – Allowed overlap, as a fraction of the smaller
+radius, in [0, 1]</p></li>
+<li><p><strong>opt</strong> – SIF_FINDER_* options</p></li>
+<li><p><strong>extras</strong> – Optional settings; NULL for none</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Catalogue with footprint columns, in the caller’s frame, released
+with sif_catalogue_free, or NULL on invalid input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_CHECKPOINT_MAGIC">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_CHECKPOINT_MAGIC</span></span></span><a class="headerlink" href="#c.SIF_FINDER_CHECKPOINT_MAGIC" title="Link to this definition">#</a><br /></dt>
+<dd><p>Magic number of an exodus checkpoint.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_CHECKPOINT_VERSION">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_CHECKPOINT_VERSION</span></span></span><a class="headerlink" href="#c.SIF_FINDER_CHECKPOINT_VERSION" title="Link to this definition">#</a><br /></dt>
+<dd><p>Checkpoint format version.</p>
+</dd></dl>
+
+<dl class="c struct">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_checkpoint_t</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Header of an exodus checkpoint, 192 bytes.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.magic">
+<span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">magic</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">4</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.magic" title="Link to this definition">#</a><br /></dt>
+<dd><p>#SIF_FINDER_CHECKPOINT_MAGIC.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.version">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">version</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.version" title="Link to this definition">#</a><br /></dt>
+<dd><p>#SIF_FINDER_CHECKPOINT_VERSION.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.byte_order">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">byte_order</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.byte_order" title="Link to this definition">#</a><br /></dt>
+<dd><p>0x01020304 in the writer’s byte order.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.is_double">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">is_double</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.is_double" title="Link to this definition">#</a><br /></dt>
+<dd><p>1 if written with a 64-bit sif_real.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.is_survey">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">is_survey</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.is_survey" title="Link to this definition">#</a><br /></dt>
+<dd><p>1 for sif_finder_exodus_survey_raw(), 0 for a periodic box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.is_weighted">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">is_weighted</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.is_weighted" title="Link to this definition">#</a><br /></dt>
+<dd><p>1 if the (data) mesh carries weights.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.options">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">options</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.options" title="Link to this definition">#</a><br /></dt>
+<dd><p>Finder options of the run.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.n_radii">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_radii</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.n_radii" title="Link to this definition">#</a><br /></dt>
+<dd><p>Rungs on the ladder.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.next_rung">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">next_rung</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.next_rung" title="Link to this definition">#</a><br /></dt>
+<dd><p>Rungs done.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.grid_n_cells">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">grid_n_cells</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.grid_n_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Grid cells per side.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.box_length">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">box_length</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.box_length" title="Link to this definition">#</a><br /></dt>
+<dd><p>Box side length.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.n_particles">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_particles</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.n_particles" title="Link to this definition">#</a><br /></dt>
+<dd><p>Tracers in the (data) mesh.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.total_weight">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">total_weight</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.total_weight" title="Link to this definition">#</a><br /></dt>
+<dd><p>Total weight of the (data) mesh.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.random_n_particles">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">random_n_particles</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.random_n_particles" title="Link to this definition">#</a><br /></dt>
+<dd><p>Tracers in the random mesh; 0 for a box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.random_total_weight">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">random_total_weight</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.random_total_weight" title="Link to this definition">#</a><br /></dt>
+<dd><p>Total weight of the random mesh; 0 for a box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.offset">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">offset</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.offset" title="Link to this definition">#</a><br /></dt>
+<dd><p>Survey offset; zero for a box.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.n_prior">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_prior</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.n_prior" title="Link to this definition">#</a><br /></dt>
+<dd><p>Number of prior voids.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.prior_crc32">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">prior_crc32</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.prior_crc32" title="Link to this definition">#</a><br /></dt>
+<dd><p>CRC32 of the prior catalogue; 0 without one.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.crc32">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">crc32</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.crc32" title="Link to this definition">#</a><br /></dt>
+<dd><p>CRC32 of the file, with this field zero.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.n_voids">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_voids</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.n_voids" title="Link to this definition">#</a><br /></dt>
+<dd><p>Voids saved.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.n_mismatched">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_mismatched</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.n_mismatched" title="Link to this definition">#</a><br /></dt>
+<dd><p>Voids larger than twice the rung that found them.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.assignment">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">assignment</span></span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.assignment" title="Link to this definition">#</a><br /></dt>
+<dd><p>Assignment scheme (low byte) and interlacing flag (next byte).</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_t.reserved">
+<span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">reserved</span></span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">36</span></span><span class="p"><span class="pre">]</span></span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_t.reserved" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reserved, zero.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif__finder_checkpoint_upgrade">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif__finder_checkpoint_upgrade</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t" title="sif_finder_exodus_checkpoint_t"><span class="n"><span class="pre">sif_finder_exodus_checkpoint_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">h</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif__finder_checkpoint_upgrade" title="Link to this definition">#</a><br /></dt>
+<dd><p>Internal: converts an older checkpoint header to the current options.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_checkpoint_read">
+<a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_checkpoint_read</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">filepath</span></span>, <a class="reference internal" href="#c.sif_finder_exodus_checkpoint_t" title="sif_finder_exodus_checkpoint_t"><span class="n"><span class="pre">sif_finder_exodus_checkpoint_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">header</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_checkpoint_read" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reads an exodus checkpoint.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Checkpoint file</p></li>
+<li><p><strong>header</strong> – <strong>[out]</strong> Header; NULL to skip</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Voids found so far, in the caller’s frame, released with
+sif_catalogue_free, or NULL on failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_exodus_survey_box">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_exodus_survey_box</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/field.html#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">data</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/field.html#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">randoms</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">offset</span></span><span class="p"><span class="pre">[</span></span><span class="m"><span class="pre">3</span></span><span class="p"><span class="pre">]</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">box_length</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_exodus_survey_box" title="Link to this definition">#</a><br /></dt>
+<dd><p>Box and offset for the survey finder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>data</strong> – Data, in Cartesian coordinates; not modified</p></li>
+<li><p><strong>randoms</strong> – Randoms, in the same frame; not modified</p></li>
+<li><p><strong>radii</strong> – Radius ladder of the run, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>offset</strong> – <strong>[out]</strong> Offset to add to every position</p></li>
+<li><p><strong>box_length</strong> – <strong>[out]</strong> Side length of the box</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_MESH_PARTICLES_PER_CELL">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_MESH_PARTICLES_PER_CELL</span></span></span><a class="headerlink" href="#c.SIF_FINDER_MESH_PARTICLES_PER_CELL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Tracers per mesh cell of sif_finder_suggest_mesh_cells.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_FINDER_MESH_MAX_CELLS">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_MESH_MAX_CELLS</span></span></span><a class="headerlink" href="#c.SIF_FINDER_MESH_MAX_CELLS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Largest mesh resolution sif_finder_suggest_mesh_cells returns.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_suggest_mesh_cells">
+<span class="k"><span class="pre">static</span></span><span class="w"> </span><span class="k"><span class="pre">inline</span></span><span class="w"> </span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_suggest_mesh_cells</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">max_radius</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">volume</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_suggest_mesh_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Chain-mesh resolution for the exodus finder.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_particles</strong> – Number of tracers</p></li>
+<li><p><strong>box_length</strong> – Side length of the box</p></li>
+<li><p><strong>max_radius</strong> – Largest radius of the ladder; 0 to ignore</p></li>
+<li><p><strong>volume</strong> – Volume the tracers occupy; 0 for the whole box</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cells per side, or 0 on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_finder_units_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_units_t</span></span></span><a class="headerlink" href="#c.sif_finder_units_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Unit of a length.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_finder_units_t.SIF_FINDER_UNITS_PHYSICAL">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_UNITS_PHYSICAL</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">0</span></span><a class="headerlink" href="#c.sif_finder_units_t.SIF_FINDER_UNITS_PHYSICAL" title="Link to this definition">#</a><br /></dt>
+<dd><p>Box units.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_finder_units_t.SIF_FINDER_UNITS_MPS">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_FINDER_UNITS_MPS</span></span></span><a class="headerlink" href="#c.sif_finder_units_t.SIF_FINDER_UNITS_MPS" title="Link to this definition">#</a><br /></dt>
+<dd><p>Mean tracer separation, (volume / n_particles)^(1/3).</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_fft_cells">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_fft_cells</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_fft_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Smallest grid size at least n that FFTW transforms fast.</p>
+<p>Even, with no prime factor above 7 but for at most one 11 or 13.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> – Cells per side wanted, positive</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cells per side, or 0 on invalid input or past UINT32_MAX.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_grid_cells_from_size">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_grid_cells_from_size</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cell_size</span></span>, <a class="reference internal" href="#c.sif_finder_units_t" title="sif_finder_units_t"><span class="n"><span class="pre">sif_finder_units_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">units</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">volume</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_grid_cells_from_size" title="Link to this definition">#</a><br /></dt>
+<dd><p>Grid resolution for a given cell size: the smallest
+sif_finder_fft_cells() size whose cells are no larger than cell_size.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n_particles</strong> – Number of tracers; read only for SIF_FINDER_UNITS_MPS</p></li>
+<li><p><strong>box_length</strong> – Side length of the box</p></li>
+<li><p><strong>cell_size</strong> – Cell size, in units, positive</p></li>
+<li><p><strong>units</strong> – SIF_FINDER_UNITS_PHYSICAL or SIF_FINDER_UNITS_MPS</p></li>
+<li><p><strong>volume</strong> – Volume the tracers occupy, 0 for the whole box; read only for
+SIF_FINDER_UNITS_MPS</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cells per side, or 0 on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">Finders</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="spherical_finder.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../../_static/documentation_options.js?v=8fa8b3e9"></script>
+      <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../../_static/footnotes.js?v=c00ff615"></script></body>
+</html>

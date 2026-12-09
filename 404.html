@@ -6,7 +6,7 @@
 <script>
 (function () {
   var base = "/sif/";
-  var known = ["v0.5", "preview", "_versions"];
+  var known = ["v0.6", "v0.5", "preview", "_versions"];
   var path = location.pathname;
   if (path.indexOf(base) !== 0) return;
   var rest = path.slice(base.length);
@@ -15,7 +15,7 @@
     if (known.indexOf(first) >= 0) return;
     rest = rest.slice(first.length + 1);
   }
-  location.replace(base + "v0.5" + "/" + rest + location.hash);
+  location.replace(base + "v0.6" + "/" + rest + location.hash);
 })();
 </script>
 </head>

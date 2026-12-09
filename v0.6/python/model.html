@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif.model - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="pysif.io" href="io.html" /><link rel="prev" title="pysif.measure" href="measure.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7700bcde" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="pysif.model"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#pysif.model.VarianceKernel"><code class="docutils literal notranslate"><span class="pre">VarianceKernel</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.model.VarianceKernel.dln_r"><code class="docutils literal notranslate"><span class="pre">dln_r</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.VarianceKernel.k"><code class="docutils literal notranslate"><span class="pre">k</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.VarianceKernel.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.VarianceKernel.window"><code class="docutils literal notranslate"><span class="pre">window</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.model.Walk"><code class="docutils literal notranslate"><span class="pre">Walk</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.model.Walk.deriv_variance"><code class="docutils literal notranslate"><span class="pre">deriv_variance</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.k"><code class="docutils literal notranslate"><span class="pre">k</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.n_radii"><code class="docutils literal notranslate"><span class="pre">n_radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.pk"><code class="docutils literal notranslate"><span class="pre">pk</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.sigma"><code class="docutils literal notranslate"><span class="pre">sigma</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.Walk.window"><code class="docutils literal notranslate"><span class="pre">window</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.model.bbks_g"><code class="docutils literal notranslate"><span class="pre">bbks_g()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.bbks_number_density_cumulative"><code class="docutils literal notranslate"><span class="pre">bbks_number_density_cumulative()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.bbks_number_density_differential"><code class="docutils literal notranslate"><span class="pre">bbks_number_density_differential()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.comoving_distance"><code class="docutils literal notranslate"><span class="pre">comoving_distance()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.delta_covariance_pk"><code class="docutils literal notranslate"><span class="pre">delta_covariance_pk()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.delta_moments_pk"><code class="docutils literal notranslate"><span class="pre">delta_moments_pk()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.delta_sigma_slope_pk"><code class="docutils literal notranslate"><span class="pre">delta_sigma_slope_pk()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.ep_barrier_smt"><code class="docutils literal notranslate"><span class="pre">ep_barrier_smt()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.ep_first_crossing_counts"><code class="docutils literal notranslate"><span class="pre">ep_first_crossing_counts()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.ep_first_crossing_joint_counts"><code class="docutils literal notranslate"><span class="pre">ep_first_crossing_joint_counts()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.ep_multiplicity_function"><code class="docutils literal notranslate"><span class="pre">ep_multiplicity_function()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.ep_multiplicity_function_emu"><code class="docutils literal notranslate"><span class="pre">ep_multiplicity_function_emu()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.size_function_bbks"><code class="docutils literal notranslate"><span class="pre">size_function_bbks()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.size_function_evm"><code class="docutils literal notranslate"><span class="pre">size_function_evm()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.size_function_svdw"><code class="docutils literal notranslate"><span class="pre">size_function_svdw()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.size_function_vdn"><code class="docutils literal notranslate"><span class="pre">size_function_vdn()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.spherical_map_linear"><code class="docutils literal notranslate"><span class="pre">spherical_map_linear()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.spherical_map_nonlinear"><code class="docutils literal notranslate"><span class="pre">spherical_map_nonlinear()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.svdw_multiplicity_function"><code class="docutils literal notranslate"><span class="pre">svdw_multiplicity_function()</span></code></a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">Python API Reference</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <!-- Generated by docs/_ext/pytree.py. Edits here are overwritten on the
+     next build; change the module's docstrings instead. -->
+<section class="tex2jax_ignore mathjax_ignore" id="pysif-model">
+<h1><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code><a class="headerlink" href="#pysif-model" title="Link to this heading">#</a></h1>
+<p>Analytic and semi-analytic predictions.</p>
+<p id="module-pysif.model">Theoretical predictions.</p>
+<p>Size functions from the BBKS peak statistics, the SvdW and Vdn
+excursion-set models, and the excursion-set first-crossing
+problem in both its Monte Carlo and emulated forms. Also the
+spectral moments and covariance of a model power spectrum, the
+variance kernel the emulator takes its walk from, and
+the spherical-evolution map between linear and non-linear
+density contrast.</p>
+<p>These return the same containers pysif.measure fills, so a
+prediction and a measurement can be compared directly.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.model.VarianceKernel">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">VarianceKernel</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.5</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">400.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dln_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.02</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.VarianceKernel" title="Link to this definition">#</a></dt>
+<dd><p>Variance of the smoothed field and of its slope, as a linear map from
+P(k). kernel(pk) returns a Walk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumber nodes, positive, ascending, at least 4; None for 600
+log-spaced from 1e-4 to 100 h/Mpc.</p></li>
+<li><p><strong>r_min</strong> – Smallest lattice radius, in Mpc/h.</p></li>
+<li><p><strong>r_max</strong> – Largest lattice radius, in Mpc/h.</p></li>
+<li><p><strong>dln_r</strong> – Lattice spacing in ln R.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+</ul>
+</dd>
+</dl>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.VarianceKernel.dln_r">
+<span class="sig-name descname"><span class="pre">dln_r</span></span><a class="headerlink" href="#pysif.model.VarianceKernel.dln_r" title="Link to this definition">#</a></dt>
+<dd><p>Lattice spacing in ln R</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.VarianceKernel.k">
+<span class="sig-name descname"><span class="pre">k</span></span><a class="headerlink" href="#pysif.model.VarianceKernel.k" title="Link to this definition">#</a></dt>
+<dd><p>Wavenumber nodes, ascending</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.VarianceKernel.radii">
+<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.model.VarianceKernel.radii" title="Link to this definition">#</a></dt>
+<dd><p>Radius lattice, ascending, in Mpc/h</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.VarianceKernel.window">
+<span class="sig-name descname"><span class="pre">window</span></span><a class="headerlink" href="#pysif.model.VarianceKernel.window" title="Link to this definition">#</a></dt>
+<dd><p>‘top_hat’ or ‘gaussian’</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.model.Walk">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">Walk</span></span><a class="headerlink" href="#pysif.model.Walk" title="Link to this definition">#</a></dt>
+<dd><p>Variance of the smoothed field and of its slope on a
+VarianceKernel’s lattice, for one power spectrum. Returned by
+kernel(pk); not constructed directly.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.deriv_variance">
+<span class="sig-name descname"><span class="pre">deriv_variance</span></span><a class="headerlink" href="#pysif.model.Walk.deriv_variance" title="Link to this definition">#</a></dt>
+<dd><p>&lt;(d delta / dS)^2&gt;, S = sigma^2, at each lattice radius (float64)</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.k">
+<span class="sig-name descname"><span class="pre">k</span></span><a class="headerlink" href="#pysif.model.Walk.k" title="Link to this definition">#</a></dt>
+<dd><p>Wavenumber nodes</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.n_radii">
+<span class="sig-name descname"><span class="pre">n_radii</span></span><a class="headerlink" href="#pysif.model.Walk.n_radii" title="Link to this definition">#</a></dt>
+<dd><p>Number of lattice radii</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.pk">
+<span class="sig-name descname"><span class="pre">pk</span></span><a class="headerlink" href="#pysif.model.Walk.pk" title="Link to this definition">#</a></dt>
+<dd><p>Power spectrum at the kernel’s nodes</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.radii">
+<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.model.Walk.radii" title="Link to this definition">#</a></dt>
+<dd><p>Radius lattice, ascending, in Mpc/h</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.sigma">
+<span class="sig-name descname"><span class="pre">sigma</span></span><a class="headerlink" href="#pysif.model.Walk.sigma" title="Link to this definition">#</a></dt>
+<dd><p>sigma(R) at each lattice radius</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.model.Walk.window">
+<span class="sig-name descname"><span class="pre">window</span></span><a class="headerlink" href="#pysif.model.Walk.window" title="Link to this definition">#</a></dt>
+<dd><p>‘top_hat’ or ‘gaussian’</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.bbks_g">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">bbks_g</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'fitted'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.bbks_g" title="Link to this definition">#</a></dt>
+<dd><p>The BBKS G function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>gamma</strong> – Spectral parameter, in (0, 1).</p></li>
+<li><p><strong>w</strong> – Peak-height variable, gamma * nu.</p></li>
+<li><p><strong>g</strong> – ‘fitted’ (default) or ‘exact’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>G(gamma, w).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.bbks_number_density_cumulative">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">bbks_number_density_cumulative</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">moments</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'fitted'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.bbks_number_density_cumulative" title="Link to this definition">#</a></dt>
+<dd><p>Number density of maxima above a threshold, per radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>moments</strong> – DeltaMoments of order &gt;= 2.</p></li>
+<li><p><strong>delta</strong> – Density-contrast threshold; only its magnitude is used.</p></li>
+<li><p><strong>g</strong> – ‘fitted’ (default) or ‘exact’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One value per radius of moments.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.bbks_number_density_differential">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">bbks_number_density_differential</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">nu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_star</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'fitted'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.bbks_number_density_differential" title="Link to this definition">#</a></dt>
+<dd><p>Differential number density of maxima, per unit volume and unit nu.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>nu</strong> – Peak heights, in units of sigma_0.</p></li>
+<li><p><strong>gamma</strong> – Spectral parameter, one per nu, in (0, 1).</p></li>
+<li><p><strong>r_star</strong> – Coherence scale, one per nu, positive.</p></li>
+<li><p><strong>g</strong> – ‘fitted’ (default) or ‘exact’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One value per nu.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.comoving_distance">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">comoving_distance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.comoving_distance" title="Link to this definition">#</a></dt>
+<dd><p>Line-of-sight comoving distance, in Mpc/h.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>z</strong> – Redshift, or an array of them; at least 0.</p></li>
+<li><p><strong>omega_m</strong> – Matter density today.</p></li>
+<li><p><strong>omega_de</strong> – Dark-energy density today; None for a flat model.</p></li>
+<li><p><strong>omega_r</strong> – Radiation density today.</p></li>
+<li><p><strong>w0</strong> – Dark-energy equation of state today.</p></li>
+<li><p><strong>wa</strong> – Its evolution, w(a) = w0 + wa (1 - a).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Distance, shaped like z.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> or ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.delta_covariance_pk">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">delta_covariance_pk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.delta_covariance_pk" title="Link to this definition">#</a></dt>
+<dd><p>Covariance of the smoothed field between every pair of radii.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Power spectrum at k, non-negative.</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, positive.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>(cov, sigma, high_k_fraction, deriv_variance). cov is the packed
+lower triangle, S(i, j) at i * (i + 1) / 2 + j for j &lt;= i; sigma is the
+square root of its diagonal; high_k_fraction is the fraction of each
+diagonal element from above k[-1] / 2; deriv_variance is
+&lt;(d delta / dS)^2&gt;, S = sigma^2. One value per radius for the
+last three.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.delta_moments_pk">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">delta_moments_pk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.delta_moments_pk" title="Link to this definition">#</a></dt>
+<dd><p>Spectral moments from a tabulated power spectrum.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Power spectrum at k.</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, positive.</p></li>
+<li><p><strong>order</strong> – Highest moment order.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The moments sigma_0 to sigma_order.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="measure.html#pysif.measure.DeltaMoments" title="pysif.measure.DeltaMoments">DeltaMoments</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.delta_sigma_slope_pk">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">delta_sigma_slope_pk</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.delta_sigma_slope_pk" title="Link to this definition">#</a></dt>
+<dd><p>Logarithmic slope dln(sigma)/dln(R) from a tabulated power spectrum.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Power spectrum at k.</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, positive.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One value per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.ep_barrier_smt">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">ep_barrier_smt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sigma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">alpha</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">beta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">gamma</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.ep_barrier_smt" title="Link to this definition">#</a></dt>
+<dd><p>Sheth-Mo-Tormen moving barrier, alpha * (1 + (beta / sigma)**gamma).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sigma</strong> – R.m.s. density contrast, positive.</p></li>
+<li><p><strong>alpha</strong> – Amplitude, positive.</p></li>
+<li><p><strong>beta</strong> – Scale, in units of sigma, positive.</p></li>
+<li><p><strong>gamma</strong> – Slope.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One value per sigma.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.ep_first_crossing_counts">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">ep_first_crossing_counts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">barrier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collapse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_collapse_counts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.ep_first_crossing_counts" title="Link to this definition">#</a></dt>
+<dd><p>First-crossing counts of correlated random walks, per radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>radii</strong> – Smoothing radii, positive, ascending.</p></li>
+<li><p><strong>cov</strong> – Covariance between radii, packed lower triangle
+(delta_covariance_pk).</p></li>
+<li><p><strong>barrier</strong> – Void barrier, one value per radius, positive.</p></li>
+<li><p><strong>n_paths</strong> – Number of walks.</p></li>
+<li><p><strong>seed</strong> – Random seed.</p></li>
+<li><p><strong>collapse</strong> – Collapse barrier, a number or one value per radius; None for
+a single barrier.</p></li>
+<li><p><strong>return_collapse_counts</strong> – Also return the walks that reached collapse
+first, per radius.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Counts, one per radius; (counts, collapse_counts) with
+return_collapse_counts.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.ep_first_crossing_joint_counts">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">ep_first_crossing_joint_counts</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">barrier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collapse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.ep_first_crossing_joint_counts" title="Link to this definition">#</a></dt>
+<dd><p>All first-crossing counts of one walk ensemble.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>radii</strong> – Smoothing radii, positive, ascending.</p></li>
+<li><p><strong>cov</strong> – Covariance between radii, packed lower triangle
+(delta_covariance_pk).</p></li>
+<li><p><strong>barrier</strong> – Void barrier, one value per radius, positive.</p></li>
+<li><p><strong>n_paths</strong> – Number of walks.</p></li>
+<li><p><strong>seed</strong> – Random seed.</p></li>
+<li><p><strong>collapse</strong> – Collapse barrier, a number or one value per radius; None for
+a single barrier.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Counts per radius, under ‘single’, ‘vic’ and ‘cloud’ (walks that
+reached collapse first), and the same on every second radius under
+‘single_2h’, ‘vic_2h’ and ‘cloud_2h’.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.ep_multiplicity_function">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">ep_multiplicity_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cov</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">barrier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_counts</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collapse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.ep_multiplicity_function" title="Link to this definition">#</a></dt>
+<dd><p>Monte Carlo excursion-set multiplicity function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>radii</strong> – Smoothing radii, positive, ascending.</p></li>
+<li><p><strong>cov</strong> – Covariance between radii, packed lower triangle
+(delta_covariance_pk).</p></li>
+<li><p><strong>barrier</strong> – Void barrier, one value per radius, positive.</p></li>
+<li><p><strong>n_paths</strong> – Number of walks.</p></li>
+<li><p><strong>seed</strong> – Random seed.</p></li>
+<li><p><strong>return_counts</strong> – Also return the first-crossing counts.</p></li>
+<li><p><strong>collapse</strong> – Collapse barrier, a number or one value per radius; None for
+a single barrier.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>len(radii) - 1 values, one per bin between consecutive radii;
+(values, counts) with return_counts.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.ep_multiplicity_function_emu">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">ep_multiplicity_function_emu</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">walk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">barrier</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">collapse</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">binned</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">return_domain</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.ep_multiplicity_function_emu" title="Link to this definition">#</a></dt>
+<dd><p>Emulated excursion-peak multiplicity function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>walk</strong> – Walk from a VarianceKernel, kernel(pk).</p></li>
+<li><p><strong>barrier</strong> – Void barrier, one value per lattice radius, positive.</p></li>
+<li><p><strong>radii</strong> – Output radii, ascending, within the walk’s lattice.</p></li>
+<li><p><strong>collapse</strong> – Collapse barrier, a number or one value per lattice radius;
+None for a single barrier.</p></li>
+<li><p><strong>binned</strong> – Return averages over the bins between consecutive radii.</p></li>
+<li><p><strong>return_domain</strong> – Also return the domain report.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>len(radii) values (len(radii) - 1 if binned); (values, domain)
+with return_domain.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.size_function_bbks">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">size_function_bbks</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">moments</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln_r'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">g</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'fitted'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.size_function_bbks" title="Link to this definition">#</a></dt>
+<dd><p>BBKS size function, at the radii of the moments.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>moments</strong> – DeltaMoments of order &gt;= 2, radii strictly increasing.</p></li>
+<li><p><strong>delta</strong> – Density-contrast threshold; only its magnitude is used.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ (default) for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>g</strong> – ‘fitted’ (default) or ‘exact’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One bin per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.size_function_evm">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">size_function_evm</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_nl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">h</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln_r'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'b94'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">multiplicity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'emulator'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">walk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.size_function_evm" title="Link to this definition">#</a></dt>
+<dd><p>EVM void size function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending, at least 4.</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k, at the epoch of the voids.</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, ascending.</p></li>
+<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0).</p></li>
+<li><p><strong>h</strong> – Hubble parameter, H0 / (100 km/s/Mpc).</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ (default) for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>method</strong> – Spherical-evolution mapping: ‘b94’ (default), ‘eds’ or ‘lcdm’.</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; required by ‘lcdm’ only.</p></li>
+<li><p><strong>multiplicity</strong> – ‘emulator’ (default) or ‘montecarlo’.</p></li>
+<li><p><strong>n_paths</strong> – Number of Monte Carlo walks; required by ‘montecarlo’,
+ignored otherwise.</p></li>
+<li><p><strong>seed</strong> – Monte Carlo random seed.</p></li>
+<li><p><strong>kernel</strong> – VarianceKernel with a top-hat window, in place of k; pk is
+then at kernel.k.</p></li>
+<li><p><strong>walk</strong> – Walk from a top-hat VarianceKernel, in place of k and pk.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One bin per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.size_function_svdw">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">size_function_svdw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_nl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_c</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.686</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln_r'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'b94'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">multiplicity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'analytic'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">walk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.size_function_svdw" title="Link to this definition">#</a></dt>
+<dd><p>Sheth &amp; van de Weygaert void size function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k.</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, ascending.</p></li>
+<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0).</p></li>
+<li><p><strong>delta_c</strong> – Collapse barrier, positive.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ (default) for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>method</strong> – Spherical-evolution mapping: ‘b94’ (default), ‘eds’ or ‘lcdm’.</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; required by ‘lcdm’ only.</p></li>
+<li><p><strong>multiplicity</strong> – ‘analytic’ (default), ‘montecarlo’ or ‘emulator’.</p></li>
+<li><p><strong>n_paths</strong> – Number of Monte Carlo walks; required by ‘montecarlo’,
+ignored otherwise.</p></li>
+<li><p><strong>seed</strong> – Monte Carlo random seed.</p></li>
+<li><p><strong>kernel</strong> – VarianceKernel with a top-hat window, in place of k; pk is
+then at kernel.k.</p></li>
+<li><p><strong>walk</strong> – Walk from a top-hat VarianceKernel, in place of k and pk.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One bin per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.size_function_vdn">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">size_function_vdn</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_nl</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-0.8</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_c</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">1.686</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln_r'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'b94'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">multiplicity</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'analytic'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_paths</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kernel</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">walk</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.size_function_vdn" title="Link to this definition">#</a></dt>
+<dd><p>Volume-conserving (Vdn) void size function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k.</p></li>
+<li><p><strong>radii</strong> – Eulerian void radii, positive, ascending.</p></li>
+<li><p><strong>delta_nl</strong> – Non-linear void threshold, in (-1, 0).</p></li>
+<li><p><strong>delta_c</strong> – Collapse barrier, positive.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ (default) for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>method</strong> – Spherical-evolution mapping: ‘b94’ (default), ‘eds’ or ‘lcdm’.</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; required by ‘lcdm’ only.</p></li>
+<li><p><strong>multiplicity</strong> – ‘analytic’ (default), ‘montecarlo’ or ‘emulator’.</p></li>
+<li><p><strong>n_paths</strong> – Number of Monte Carlo walks; required by ‘montecarlo’,
+ignored otherwise.</p></li>
+<li><p><strong>seed</strong> – Monte Carlo random seed.</p></li>
+<li><p><strong>kernel</strong> – VarianceKernel with a top-hat window, in place of k; pk is
+then at kernel.k.</p></li>
+<li><p><strong>walk</strong> – Walk from a top-hat VarianceKernel, in place of k and pk.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One bin per radius.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.spherical_map_linear">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">spherical_map_linear</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta_nonlinear</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'b94'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.spherical_map_linear" title="Link to this definition">#</a></dt>
+<dd><p>Linear density contrast of a void from its non-linear one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>delta_nonlinear</strong> – Non-linear density contrast, in (-1, 0).</p></li>
+<li><p><strong>method</strong> – Spherical-evolution mapping: ‘b94’ (default), ‘eds’ or ‘lcdm’.</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; required by ‘lcdm’ only.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Linear contrast, negative.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.spherical_map_nonlinear">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">spherical_map_nonlinear</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">delta_linear</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'b94'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_m</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.spherical_map_nonlinear" title="Link to this definition">#</a></dt>
+<dd><p>Non-linear density contrast of a void from its linear one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>delta_linear</strong> – Linear density contrast, negative.</p></li>
+<li><p><strong>method</strong> – Spherical-evolution mapping: ‘b94’ (default), ‘eds’ or ‘lcdm’.</p></li>
+<li><p><strong>omega_m</strong> – Omega_m at the epoch of the voids; required by ‘lcdm’ only.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Non-linear contrast, in (-1, 0).</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.svdw_multiplicity_function">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">svdw_multiplicity_function</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">sigma</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_v</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_c</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.svdw_multiplicity_function" title="Link to this definition">#</a></dt>
+<dd><p>Sheth &amp; van de Weygaert multiplicity function f_ln(sigma).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>sigma</strong> – R.m.s. density contrast, positive.</p></li>
+<li><p><strong>delta_v</strong> – Void barrier, negative.</p></li>
+<li><p><strong>delta_c</strong> – Collapse barrier, positive.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One value per sigma.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="measure.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="io.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=8fa8b3e9"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../_static/footnotes.js?v=c00ff615"></script></body>
+</html>
