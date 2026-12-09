@@ -47,6 +47,8 @@ Current version: v0.5 release 0
 
 ### Changed
 
+- Survey exodus transforms each rung only on grid rows that hold observed cells:
+  13% faster on a 416^3 mock, catalogue unchanged
 - `grid_cells_from_size()` and sif-exodus's automatic grid round up to an
   FFT-friendly size (a 415^3 survey ran 4x slower than 416^3)
 - Survey exodus measures a crossing past its rung's reach, as a box does,

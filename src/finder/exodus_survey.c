@@ -14,6 +14,7 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include "sif/core/macros.h"
@@ -296,6 +297,22 @@ static void survey_void_footprint(const sif_bitmask_t* occupied, uint32_t n,
   *inside = n_in ? (sif_real)((double)occ_in / (double)n_in) : 0.0f;
   if (shell)
     *shell = n_sh ? (sif_real)((double)occ_sh / (double)n_sh) : 0.0f;
+}
+
+uint8_t* sif__exodus_survey_rows(const sif_bitmask_t* occupied, uint32_t n) {
+  uint8_t* rows = malloc((size_t)n * n);
+  if (!rows) {
+    SIF_LOG_ERROR(TAG, "failed to allocate %u^2 row flags", n);
+    return NULL;
+  }
+#pragma omp parallel for schedule(static)
+  for (uint64_t r = 0; r < (uint64_t)n * n; r++) {
+    uint8_t any = 0;
+    for (uint32_t z = 0; z < n && !any; z++)
+      any = (uint8_t)sif_bitmask_get(occupied, r * n + z);
+    rows[r] = any;
+  }
+  return rows;
 }
 
 sif_real sif__exodus_survey_sphere_footprint(const sif_bitmask_t* occupied,

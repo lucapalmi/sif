@@ -54,6 +54,7 @@ typedef fftw_plan sif_real_fftw_plan;
 #  define real_fftw_execute_dft_c2r             fftw_execute_dft_c2r
 #  define real_fftw_alignment_of                fftw_alignment_of
 #  define real_fftw_forget_wisdom               fftw_forget_wisdom
+#  define real_fftw_plan_many_dft_c2r fftw_plan_many_dft_c2r
 
 /**
  * @brief Basename of the wisdom file.
@@ -91,6 +92,7 @@ typedef fftwf_plan sif_real_fftw_plan;
 #  define real_fftw_execute_dft_c2r           fftwf_execute_dft_c2r
 #  define real_fftw_alignment_of              fftwf_alignment_of
 #  define real_fftw_forget_wisdom             fftwf_forget_wisdom
+#  define real_fftw_plan_many_dft_c2r fftwf_plan_many_dft_c2r
 
 /** @brief Basename of the wisdom file; see the double-precision branch. */
 #  define SIF__FFT_WISDOM_FILE                "sif-f32.wisdom"
@@ -133,6 +135,17 @@ typedef struct {
   sif_real_fftw_plan pencil_forward;
   sif_real_fftw_plan pencil_backward;
   sif_real_fftw_plan plane_c2r;
+
+  /* The pruned backward transform's plane stage, see
+   * sif__fft_grid_backward_rows(): the y pass over a plane's kz columns into a
+   * buffer of rows padded to row_stride modes, then the z pass over blocks of
+   * SIF__FFT_ROW_BLOCK rows (row_block, NULL when n_cells is less) and over
+   * the n_cells % SIF__FFT_ROW_BLOCK left (row_tail, NULL when none). NULL
+   * until planned. */
+  sif_real_fftw_plan row_ycols;
+  sif_real_fftw_plan row_block;
+  sif_real_fftw_plan row_tail;
+  uint32_t row_stride;
 
   /**
    * Planner quality, resolved once from the manager and used for **both**
@@ -517,5 +530,27 @@ int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
  * missing
  */
 sif_real* sif__fft_grid_backward(sif_fft_workspace_t* ws);
+
+/** @brief Rows of the z pass transformed together in
+ * sif__fft_grid_backward_rows(). */
+#define SIF__FFT_ROW_BLOCK 16
+
+/**
+ * @brief sif__fft_grid_backward() on the rows it is asked for only.
+ *
+ * A row is the line of n_cells cells along z at one (x, y). Each block of
+ * SIF__FFT_ROW_BLOCK rows of a plane with any row asked for is transformed
+ * whole; every other cell is set to 0. The same values as
+ * sif__fft_grid_backward() to rounding, not bit for bit: the plane stage runs
+ * as two 1D passes rather than one 2D plan.
+ *
+ * @param ws The fft workspace
+ * @param rows n_cells^2 flags, rows[x * n_cells + y] nonzero for a row wanted
+ *
+ * @return The buffer, as sif__fft_grid_backward(), or NULL if the backward
+ * stage is missing or a buffer could not be allocated
+ */
+sif_real* sif__fft_grid_backward_rows(sif_fft_workspace_t* ws,
+  const uint8_t* rows);
 
 #endif /* SIF__MATH_FFT_H */

@@ -301,6 +301,10 @@ SIF_NODISCARD int sif__exodus_survey_occupancy(sif_bitmask_t** occupied,
 void sif__exodus_survey_contrast(sif_real* data, const sif_real* randoms,
   const sif_bitmask_t* occupied, sif_real alpha, uint64_t n_cells_total);
 
+/** @brief The (x, y) rows of an n^3 grid holding an occupied cell: n^2
+ * flags, x-major, to free(); NULL on allocation failure. */
+uint8_t* sif__exodus_survey_rows(const sif_bitmask_t* occupied, uint32_t n);
+
 /** @brief The fraction of the sphere of radius r at c that falls on observed
  * nodes of a grid of n cells of length l, in a box of side box. */
 sif_real sif__exodus_survey_sphere_footprint(const sif_bitmask_t* occupied,

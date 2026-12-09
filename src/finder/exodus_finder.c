@@ -366,6 +366,9 @@ typedef struct {
   const sif_chain_mesh_t* random_mesh; /* borrowed, never freed */
   sif_fft_workspace_t* random_ws;
   sif_bitmask_t* occupied;
+  /* The (x, y) rows along z holding an observed cell, n^2 flags: all a
+   * rung's transforms have to get right (sif__fft_grid_backward_rows()). */
+  uint8_t* rows;
 } exodus_ctx_t;
 
 /* The node the rung's k-th candidate sits on. */
@@ -487,6 +490,8 @@ static void ctx_release(exodus_ctx_t* ctx, sif_grid_t* grid) {
 
   sif_bitmask_free(ctx->occupied);
   ctx->occupied = NULL;
+  free(ctx->rows);
+  ctx->rows = NULL;
 
   if (ctx->scratch) {
     for (int t = 0; t < ctx->n_threads; t++)
@@ -655,8 +660,10 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
 
   /* The occupancy reads the random mesh only, so it goes first: nothing a
    * failure here leaves behind has touched either grid. */
-  if (survey && sif__exodus_survey_occupancy(
-                  &ctx->occupied, ctx->random_mesh, grid) != SIF_OK)
+  if (survey && (sif__exodus_survey_occupancy(
+                   &ctx->occupied, ctx->random_mesh, grid) != SIF_OK ||
+                  !(ctx->rows = sif__exodus_survey_rows(
+                      ctx->occupied, grid->n_cells))))
     return SIF_ERR_ALLOC;
 
   /* The radii are sorted descending, so the last is the smallest. */
@@ -1804,18 +1811,31 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     /* Every rescaling this rung asks for, whatever becomes of it. */
     rescale_report_t rescale = {0};
 
+    /* A survey's rungs transform only the rows holding observed cells: the
+     * contrast overwrites the rest as unobserved, and the randoms are read
+     * nowhere else. */
     status = sif__fft_apply_filter(
       ctx.fft_ws, SIF__FILTER_TOP_HAT, radius, grid->box_length);
     if (status != SIF_OK)
       break;
-    grid->values = sif__fft_grid_backward(ctx.fft_ws);
+    grid->values = survey ? sif__fft_grid_backward_rows(ctx.fft_ws, ctx.rows)
+                          : sif__fft_grid_backward(ctx.fft_ws);
+    if (!grid->values) {
+      status = SIF_ERR_ALLOC;
+      break;
+    }
 
     if (survey) {
       status = sif__fft_apply_filter(
         ctx.random_ws, SIF__FILTER_TOP_HAT, radius, grid->box_length);
       if (status != SIF_OK)
         break;
-      random_grid->values = sif__fft_grid_backward(ctx.random_ws);
+      random_grid->values =
+        sif__fft_grid_backward_rows(ctx.random_ws, ctx.rows);
+      if (!random_grid->values) {
+        status = SIF_ERR_ALLOC;
+        break;
+      }
       sif__exodus_survey_contrast(grid->values, random_grid->values,
         ctx.occupied, survey_alpha, grid->total_cells);
     }

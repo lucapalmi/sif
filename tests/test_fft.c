@@ -124,6 +124,92 @@ static void test_roundtrip(uint32_t n) {
   printf("  ok\n");
 }
 
+/*
+ * The pruned backward transform against the full one, on a top-hat smoothed
+ * random field: every row of a block holding a wanted row agrees to rounding,
+ * every other cell is 0. The rows: a ball, one stray row, and planes with
+ * none. Sizes below, at and off a multiple of the block, odd and even.
+ */
+static void test_backward_rows(uint32_t n, int tuned) {
+  printf("pruned backward, n=%u%s\n", n, tuned ? ", tuned" : "");
+
+  sif_fft_manager_t* mgr = sif__fft_manager_init(!tuned, NULL);
+  sif_grid_t* grid = sif_grid_alloc(n, 100.0f);
+  const uint64_t total = (uint64_t)n * n * n;
+  sif_real* full = malloc(total * sizeof(sif_real));
+  uint8_t* rows = calloc((size_t)n * n, 1);
+  CHECK(mgr && grid && full && rows, "allocation failed");
+  if (!mgr || !grid || !full || !rows)
+    goto done;
+
+  for (uint32_t x = 0; x < n; x++)
+    for (uint32_t y = 0; y < n; y++) {
+      const double dx = (x + 0.5) / n - 0.45, dy = (y + 0.5) / n - 0.55;
+      rows[(uint64_t)x * n + y] = dx * dx + dy * dy < 0.09;
+    }
+  rows[(uint64_t)(n / 8) * n + n - 1] = 1;
+
+  fill_random(grid->values, total, 777);
+  sif_fft_workspace_t* ws = sif__fft_workspace_alloc(mgr, n);
+  CHECK(ws != NULL, "workspace alloc failed");
+  if (!ws)
+    goto done;
+  CHECK(sif__fft_grid_forward(ws, grid) == SIF_OK &&
+          sif__fft_workspace_init_backward(ws, mgr) == SIF_OK,
+    "forward failed");
+
+  CHECK(sif__fft_apply_filter(ws, SIF__FILTER_TOP_HAT, 9.0f, 100.0f) == SIF_OK,
+    "filter failed");
+  const sif_real* out = sif__fft_grid_backward(ws);
+  CHECK(out != NULL, "backward returned NULL");
+  if (out)
+    memcpy(full, out, total * sizeof(sif_real));
+
+  CHECK(sif__fft_apply_filter(ws, SIF__FILTER_TOP_HAT, 9.0f, 100.0f) == SIF_OK,
+    "filter failed");
+  out = sif__fft_grid_backward_rows(ws, rows);
+  CHECK(out != NULL, "pruned backward returned NULL");
+
+  if (out) {
+    double scale = 0.0, err = 0.0;
+    uint64_t kept = 0, wrong_zero = 0;
+    for (uint64_t i = 0; i < total; i++)
+      scale = fmax(scale, fabs((double)full[i]));
+    for (uint32_t x = 0; x < n; x++)
+      for (uint32_t y = 0; y < n; y++) {
+        const uint32_t b0 = y / SIF__FFT_ROW_BLOCK * SIF__FFT_ROW_BLOCK;
+        int in_block = 0;
+        for (uint32_t yy = b0; yy < b0 + SIF__FFT_ROW_BLOCK && yy < n; yy++)
+          in_block |= rows[(uint64_t)x * n + yy];
+        const uint64_t r = ((uint64_t)x * n + y) * n;
+        for (uint32_t z = 0; z < n; z++) {
+          if (in_block) {
+            err = fmax(err, fabs((double)out[r + z] - (double)full[r + z]));
+            kept++;
+          } else if (out[r + z] != 0.0f) {
+            wrong_zero++;
+          }
+        }
+      }
+    CHECK(err <= 1e-5 * scale, "max error %.3g against a field of %.3g", err,
+      scale);
+    CHECK(wrong_zero == 0, "%llu skipped cells are not 0",
+      (unsigned long long)wrong_zero);
+    CHECK(kept > 0 && kept < total, "kept %llu of %llu cells",
+      (unsigned long long)kept, (unsigned long long)total);
+    printf("  kept %.0f%% of the cells, max error %.2g of %.2g\n",
+      100.0 * (double)kept / (double)total, err, scale);
+  }
+  sif__fft_workspace_free(ws);
+
+done:
+  free(full);
+  free(rows);
+  sif_grid_free(grid);
+  sif__fft_manager_finalise(mgr);
+  printf("  ok\n");
+}
+
 /* A constant field is its own top-hat smoothing: W(k=0)=1 and every other
  * mode is zero. */
 static void test_tophat_preserves_constant(uint32_t n) {
@@ -553,6 +639,12 @@ int main(void) {
   test_tuning_cap_and_wisdom();
   test_window_factors(16);
   test_window_factors(15);
+  test_backward_rows(12, 0);
+  test_backward_rows(16, 0);
+  test_backward_rows(33, 0);
+  test_backward_rows(40, 0);
+  test_backward_rows(64, 0);
+  test_backward_rows(40, 1);
 
   printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "PASSED", failures,
     failures == 1 ? "" : "s");

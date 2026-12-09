@@ -226,6 +226,10 @@ static sif_fft_workspace_t* fft_workspace_new(
   ws->pencil_forward = NULL;
   ws->plane_c2r = NULL;
   ws->pencil_backward = NULL;
+  ws->row_ycols = NULL;
+  ws->row_block = NULL;
+  ws->row_tail = NULL;
+  ws->row_stride = 0;
   ws->stream = NULL;
 
   const uint64_t complex_cells = fft_complex_count(n_cells);
@@ -493,6 +497,9 @@ void sif__fft_workspace_free(sif_fft_workspace_t* ws) {
   fft_destroy_plan(&ws->pencil_forward);
   fft_destroy_plan(&ws->plane_c2r);
   fft_destroy_plan(&ws->pencil_backward);
+  fft_destroy_plan(&ws->row_ycols);
+  fft_destroy_plan(&ws->row_block);
+  fft_destroy_plan(&ws->row_tail);
   if (ws->delta_k)
     real_fftw_free(ws->delta_k);
   if (ws->delta_k_cpy)
@@ -908,6 +915,179 @@ sif_real* sif__fft_grid_backward(sif_fft_workspace_t* ws) {
   }
 
   SIF_LOG_TRACE(TAG, "backward fft on cubic grid executed");
+  return data;
+}
+
+/*
+ * The pruned plane stage's plans, at the workspace's planner quality and on
+ * scratch buffers of their own, as fft_plan_stage() does. Rows of the y pass's
+ * output are padded to a multiple of 8 modes, 64 bytes or more, so every row
+ * starts aligned; and a block of SIF__FFT_ROW_BLOCK real rows is 16 n reals,
+ * aligned for any n. Plans told to expect unaligned rows ran at half speed.
+ */
+static int fft_plan_rows(sif_fft_workspace_t* ws) {
+  const uint32_t n = ws->n_cells;
+  const uint32_t h = n / 2 + 1;
+  const uint32_t hp = (h + 7u) & ~7u;
+  const int len[1] = {(int)n};
+  const unsigned int flags = ws->plan_flags;
+  const uint32_t tail = n % SIF__FFT_ROW_BLOCK;
+
+  sif_real_complex* in =
+    real_fftw_malloc(fft_plane_modes(n) * sizeof(sif_real_complex));
+  sif_real_complex* mid =
+    real_fftw_malloc((uint64_t)n * hp * sizeof(sif_real_complex));
+  sif_real* out = real_fftw_malloc(fft_plane_reals(n) * sizeof(sif_real));
+
+  char* before = NULL;
+  if (fft_is_tuned(ws))
+    before = real_fftw_export_wisdom_to_string();
+
+  int status = SIF_ERR_ALLOC;
+  if (in && mid && out) {
+    real_fftw_plan_with_nthreads(1);
+    /* The y pass reads the spectrum's planes in place, aligned as the plane
+     * plans are. */
+    ws->row_ycols = real_fftw_plan_many_dft(1, len, (int)h, in, NULL, (int)h,
+      1, mid, NULL, (int)hp, 1, FFTW_BACKWARD,
+      flags | fft_plane_alignment_flag(n));
+    /* A grid of fewer rows than a block has only the tail. */
+    const int blocks = n >= SIF__FFT_ROW_BLOCK;
+    if (blocks)
+      ws->row_block = real_fftw_plan_many_dft_c2r(1, len, SIF__FFT_ROW_BLOCK,
+        mid, NULL, 1, (int)hp, out, NULL, 1, (int)n, flags);
+    if (tail)
+      ws->row_tail = real_fftw_plan_many_dft_c2r(1, len, (int)tail, mid, NULL,
+        1, (int)hp, out, NULL, 1, (int)n, flags);
+    if (ws->row_ycols && (!blocks || ws->row_block) &&
+        (!tail || ws->row_tail)) {
+      ws->row_stride = hp;
+      status = SIF_OK;
+    }
+  }
+
+  if (status == SIF_OK && before) {
+    char* after = real_fftw_export_wisdom_to_string();
+    if (after && strcmp(before, after) != 0)
+      fft_save_wisdom(ws->mgr);
+    free(after);
+  }
+  free(before);
+  real_fftw_free(in);
+  real_fftw_free(mid);
+  real_fftw_free(out);
+
+  if (status != SIF_OK) {
+    fft_destroy_plan(&ws->row_ycols);
+    fft_destroy_plan(&ws->row_block);
+    fft_destroy_plan(&ws->row_tail);
+    SIF_LOG_ERROR(TAG, "failed to create the row plans for %u^3", n);
+  }
+  return status;
+}
+
+sif_real* sif__fft_grid_backward_rows(sif_fft_workspace_t* ws,
+  const uint8_t* rows) {
+  if (!ws || !ws->plane_c2r || !ws->delta_k_cpy || !rows) {
+    SIF_LOG_ERROR(TAG, "the backward stage is not initialised");
+    return NULL;
+  }
+  if (!ws->row_ycols && fft_plan_rows(ws) != SIF_OK)
+    return NULL;
+
+  if (fft_pencils(ws, ws->delta_k_cpy, ws->pencil_backward) != SIF_OK)
+    return NULL;
+
+  const uint32_t n = ws->n_cells;
+  const uint32_t hp = ws->row_stride;
+  const uint64_t plane_reals = fft_plane_reals(n);
+  const uint64_t plane_modes = fft_plane_modes(n);
+  const uint32_t n_blocks = (n + SIF__FFT_ROW_BLOCK - 1) / SIF__FFT_ROW_BLOCK;
+  const sif_real norm = 1.0f / (sif_real)((uint64_t)n * n * n);
+  sif_real_complex* spectrum = ws->delta_k_cpy;
+  sif_real* data = (sif_real*)ws->delta_k_cpy;
+  int failed = 0;
+
+  /* As sif__fft_grid_backward(): a chunk of planes, one a thread, read into
+   * buffers of the threads' own before any is written back over the
+   * spectrum. */
+#pragma omp parallel
+  {
+    const uint32_t team = (uint32_t)omp_get_num_threads();
+    const uint32_t me = (uint32_t)omp_get_thread_num();
+    sif_real_complex* mid =
+      real_fftw_malloc((uint64_t)n * hp * sizeof(sif_real_complex));
+    sif_real* plane = real_fftw_malloc(plane_reals * sizeof(sif_real));
+    uint8_t* block = malloc(n_blocks);
+    if (!mid || !plane || !block) {
+#pragma omp atomic write
+      failed = 1;
+    }
+
+#pragma omp barrier
+
+    if (!failed) {
+      for (uint32_t x0 = 0; x0 < n; x0 += team) {
+        const uint32_t x = x0 + me;
+        int any = 0;
+        if (x < n) {
+          const uint8_t* r = rows + (uint64_t)x * n;
+          for (uint32_t b = 0; b < n_blocks; b++) {
+            block[b] = 0;
+            const uint32_t y1 = (b + 1) * SIF__FFT_ROW_BLOCK < n
+                                  ? (b + 1) * SIF__FFT_ROW_BLOCK
+                                  : n;
+            for (uint32_t y = b * SIF__FFT_ROW_BLOCK; y < y1 && !block[b]; y++)
+              block[b] = r[y] != 0;
+            any |= block[b];
+          }
+          if (any) {
+            real_fftw_execute_dft(
+              ws->row_ycols, spectrum + x * plane_modes, mid);
+            for (uint32_t b = 0; b < n_blocks; b++) {
+              if (!block[b])
+                continue;
+              const uint64_t y = (uint64_t)b * SIF__FFT_ROW_BLOCK;
+              real_fftw_execute_dft_c2r(
+                y + SIF__FFT_ROW_BLOCK <= n ? ws->row_block : ws->row_tail,
+                mid + y * hp, plane + y * n);
+            }
+          }
+        }
+
+#pragma omp barrier
+
+        if (x < n) {
+          sif_real* out = data + x * plane_reals;
+          for (uint32_t b = 0; b < n_blocks; b++) {
+            const uint64_t i0 = (uint64_t)b * SIF__FFT_ROW_BLOCK * n;
+            const uint64_t i_end = (uint64_t)(b + 1) * SIF__FFT_ROW_BLOCK * n;
+            const uint64_t i1 = i_end < plane_reals ? i_end : plane_reals;
+            if (any && block[b]) {
+              for (uint64_t i = i0; i < i1; i++)
+                out[i] = plane[i] * norm;
+            } else {
+              memset(out + i0, 0, (i1 - i0) * sizeof(sif_real));
+            }
+          }
+        }
+
+#pragma omp barrier
+      }
+    }
+
+    real_fftw_free(mid);
+    real_fftw_free(plane);
+    free(block);
+  }
+
+  if (failed) {
+    SIF_LOG_ERROR(TAG,
+      "failed to allocate the plane buffers for a %u^3 transform", n);
+    return NULL;
+  }
+
+  SIF_LOG_TRACE(TAG, "pruned backward fft on cubic grid executed");
   return data;
 }
 
