@@ -162,7 +162,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
+<li><a class="reference internal" href="#v0-6-0-10-12-2026">v0.6.0 &#8211; 10/12/2026</a><ul>
 <li><a class="reference internal" href="#added">Added</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 <li><a class="reference internal" href="#fixed">Fixed</a></li>
@@ -247,17 +247,16 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
-<p>Current version: v0.5 release 0</p>
-<section id="unreleased">
-<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
+<p>Current version: v0.6 release 0</p>
+<section id="v0-6-0-10-12-2026">
+<h2>v0.6.0 – 10/12/2026<a class="headerlink" href="#v0-6-0-10-12-2026" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_fft_cells()</span></code> / <code class="docutils literal notranslate"><span class="pre">finders.fft_cells()</span></code>: the next grid size FFTW is
 fast on; the finders warn on a size with a slow prime factor</p></li>
 <li><p>Survey exodus takes every box setting: minima seeds, <code class="docutils literal notranslate"><span class="pre">newton</span></code> and <code class="docutils literal notranslate"><span class="pre">hill</span></code>
-refinement, <code class="docutils literal notranslate"><span class="pre">displace</span></code> and <code class="docutils literal notranslate"><span class="pre">max-volume</span></code> rules, <code class="docutils literal notranslate"><span class="pre">radius</span></code> ordering; a survey
-<code class="docutils literal notranslate"><span class="pre">hill</span></code> climb never leaves a void less observed than its seed</p></li>
+refinement, <code class="docutils literal notranslate"><span class="pre">displace</span></code> and <code class="docutils literal notranslate"><span class="pre">max-volume</span></code> rules, <code class="docutils literal notranslate"><span class="pre">radius</span></code> ordering</p></li>
 <li><p>pysif <code class="docutils literal notranslate"><span class="pre">exodus_survey_raw()</span></code>: <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> and <code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_effective_volume()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.survey_effective_volume()</span></code>: the
 volume a void of radius R can be centred in and keep a given footprint</p></li>
@@ -270,8 +269,8 @@ and lists the problems</p></li>
 <li><p>Exodus variant <code class="docutils literal notranslate"><span class="pre">&quot;lagrangian-excursion-set&quot;</span></code>
 (<code class="docutils literal notranslate"><span class="pre">overlap_radius=&quot;lagrangian&quot;</span></code>): voids kept apart on their Lagrangian radii</p></li>
 <li><p>Exodus <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> modes <code class="docutils literal notranslate"><span class="pre">&quot;newton&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;hill&quot;</span></code></p></li>
-<li><p>Exodus <code class="docutils literal notranslate"><span class="pre">overlap_rule=&quot;max-volume&quot;</span></code>: of a rung’s colliding minima, the set
-with the most volume is kept</p></li>
+<li><p>Exodus <code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;displace&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;max-volume&quot;</span></code> (of a
+rung’s colliding minima, the set with the most volume is kept)</p></li>
 <li><p>Exodus <code class="docutils literal notranslate"><span class="pre">ordering=&quot;fast&quot;</span></code>: candidates sorted by a parallel radix sort</p></li>
 <li><p>Exodus <code class="docutils literal notranslate"><span class="pre">ordering=&quot;radius&quot;</span></code>: a rung’s candidates are all rescaled, then
 accepted largest first</p></li>
@@ -295,24 +294,15 @@ and a version switcher</p></li>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
 <ul class="simple">
-<li><p>Survey exodus transforms each rung only on grid rows that hold observed cells:
-13% faster on a 416^3 mock, catalogue unchanged</p></li>
+<li><p>Survey exodus transforms each rung only on grid rows that hold observed cells.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">grid_cells_from_size()</span></code> and sif-exodus’s automatic grid round up to an
-FFT-friendly size (a 415^3 survey ran 4x slower than 416^3)</p></li>
-<li><p>Survey exodus measures a crossing past its rung’s reach, as a box does,
-instead of dropping the candidate</p></li>
-<li><p>Exodus settings are independent of each other: <code class="docutils literal notranslate"><span class="pre">seeds=&quot;minima&quot;</span></code> is the minima
-alone, and <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> and <code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code> set the rest (breaking)</p></li>
-<li><p>Exodus in a box always measures a crossing past a rung’s search instead of
-refusing it; <code class="docutils literal notranslate"><span class="pre">search_factor</span></code> is removed, fixed at 1.5, also from
-<code class="docutils literal notranslate"><span class="pre">survey_box()</span></code>; checkpoints are version 5 (breaking)</p></li>
+FFT-friendly size.</p></li>
+<li><p>Exodus always measures a crossing past a rung’s search instead of
+refusing it; a box checkpoint from 0.5 cannot be resumed (breaking)</p></li>
 <li><p>Exodus <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> takes a mode instead of a bool;
 <code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_CENTRES</span></code> is now <code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_*</span></code> (breaking)</p></li>
-<li><p>Exodus minima and the candidates’ order come from the top-hat field;
-<code class="docutils literal notranslate"><span class="pre">refine_centres=&quot;gaussian&quot;</span></code> is replaced by <code class="docutils literal notranslate"><span class="pre">&quot;newton&quot;</span></code>;
-checkpoints are version 4 (breaking)</p></li>
-<li><p>The Exodus <code class="docutils literal notranslate"><span class="pre">excursion-peak</span></code> variant is removed for now; its settings remain
-available in <code class="docutils literal notranslate"><span class="pre">exodus_raw()</span></code> (breaking)</p></li>
+<li><p>Exodus minima and the candidates’ order come from the top-hat field, with no
+further Gaussian smoothing (breaking)</p></li>
 <li><p>The size functions take the non-linear threshold, <code class="docutils literal notranslate"><span class="pre">delta_nl</span></code>, instead of the
 linear <code class="docutils literal notranslate"><span class="pre">delta_v</span></code> (breaking)</p></li>
 <li><p>Spherical-evolution <code class="docutils literal notranslate"><span class="pre">method=&quot;exact&quot;</span></code> is now <code class="docutils literal notranslate"><span class="pre">&quot;eds&quot;</span></code>; the C mapping and
@@ -326,7 +316,7 @@ go to <code class="docutils literal notranslate"><span class="pre">sif-inspect</
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_fits_check()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_hdf5_check()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_gadget_check()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">sif_field_check_xfield()</span></code> and <code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_checkpoint_check()</span></code> are
 replaced by <code class="docutils literal notranslate"><span class="pre">sif_file_check()</span></code> (breaking)</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pysif.system_init()</span></code> no longer takes <code class="docutils literal notranslate"><span class="pre">log_level</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.init()</span></code> and <code class="docutils literal notranslate"><span class="pre">system_init()</span></code> no longer take <code class="docutils literal notranslate"><span class="pre">log_level</span></code> (breaking)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_bitmask_clear_all()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_timer_start()</span></code> and <code class="docutils literal notranslate"><span class="pre">sif_timer_stop()</span></code> return
 a status (breaking)</p></li>
 <li><p>Logging: tags are <code class="docutils literal notranslate"><span class="pre">area.domain</span></code> (<code class="docutils literal notranslate"><span class="pre">io.hdf5</span></code>), repeated warnings are given
@@ -587,7 +577,7 @@ settings accessors need them.</p></li>
 <code class="docutils literal notranslate"><span class="pre">SIF_ERR_UNINITIALISED</span></code>) instead of silently doing nothing, and
 <code class="docutils literal notranslate"><span class="pre">pysif.set_setting()</span></code> raises.</p></li>
 <li><p>Without <code class="docutils literal notranslate"><span class="pre">sif_system_init()</span></code>, the library uses OpenMP’s own thread count.</p></li>
-<li><p>Improved error messages for Field, Grid, ChainMesh and Catalog</p></li>
+<li><p>Improved error messages for Field, Grid, ChainMesh and Catalogue</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_field_refresh_bounds()</span></code> and <code class="docutils literal notranslate"><span class="pre">sif_field_sort_morton()</span></code> refuse a field
 with a non-finite position, naming the first</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_field_wrap_periodic()</span></code> takes a third counter, <code class="docutils literal notranslate"><span class="pre">n_nonfinite</span></code>, for the
