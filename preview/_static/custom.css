@@ -18,13 +18,7 @@ body {
  * Shibuya flips modes with a class on <html> (.light / .dark), not a
  * data-theme attribute, and names its background --sy-c-background. These
  * blocks used to target data-theme and --sy-c-bg, and never applied. */
-/* Accent: shibuya's orange scale (conf.py), with a softer solid step in both
- * modes and, in light mode, a darker text step: #ff7d07 as text on white is
- * about 2.6:1, #c2570c about 4.5:1. Dark mode keeps the scale's peach text. */
 html.light {
-  --orange-9: #ff7d07;
-  --orange-10: #f06e00;
-  --orange-11: #c2570c;
   --head-bg: #eef1f5;
   --sy-c-text: #334155;
   --sy-c-heading: #0f172a;
@@ -32,14 +26,13 @@ html.light {
 }
 
 html.dark {
-  --orange-9: #ff7d07;
-  --orange-10: #ff8f2e;
   --head-bg: #080b12;
   --sy-c-background: #0f1420;        /* deep slate instead of pure black */
   --sy-c-background-dropback: #0b0f18;
   --sy-c-surface: #161c2a;
   --sy-c-text: #cbd5e1;
   --sy-c-heading: #f1f5f9;
+  --sy-c-link: var(--accent-11);     /* the theme's step is too dim on slate */
   --sy-c-divider: #1f2737;
   --sy-c-border: #273044;
 }

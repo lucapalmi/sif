@@ -36,12 +36,37 @@
 
   function addStyle() {
     var css =
-      "#sif-versions{position:fixed;right:1rem;bottom:1rem;z-index:1000;" +
-      "font:13px/1.4 system-ui,sans-serif;background:rgba(40,44,52,.92);" +
-      "color:#fff;border-radius:6px;padding:.35rem .6rem;" +
-      "box-shadow:0 2px 8px rgba(0,0,0,.25)}" +
-      "#sif-versions select{margin-left:.4rem;font:inherit;border-radius:4px;" +
-      "border:0;padding:.1rem .3rem}" +
+      "#sif-versions{position:relative;margin:0 auto 0 .75rem;" +
+      "font-size:.8rem;line-height:1.4;font-weight:500}" +
+      "#sif-versions.floating{position:fixed;right:1rem;bottom:1rem;z-index:1000;margin:0}" +
+      "#sif-versions button{display:flex;align-items:center;gap:.4rem;cursor:pointer;" +
+      "font:inherit;color:var(--sy-c-text,#334155);" +
+      "background:var(--sy-c-background,#fff);" +
+      "border:1px solid var(--sy-c-border,#d5dae2);border-radius:999px;" +
+      "padding:.2rem .6rem .2rem .75rem;transition:border-color .15s,color .15s}" +
+      "#sif-versions button:hover,#sif-versions button[aria-expanded=true]{" +
+      "color:var(--accent-11,#8145b5);border-color:var(--accent-8,#be93e4)}" +
+      "#sif-versions :focus-visible{outline:2px solid var(--accent-8,#be93e4);" +
+      "outline-offset:2px}" +
+      "#sif-versions svg{width:.75em;height:.75em;transition:transform .15s}" +
+      "#sif-versions [aria-expanded=true] svg{transform:rotate(180deg)}" +
+      "#sif-versions ul{position:absolute;left:0;top:calc(100% + .4rem);z-index:30;" +
+      "min-width:11rem;margin:0;padding:.3rem;list-style:none;" +
+      "background:var(--sy-c-background,#fff);" +
+      "border:1px solid var(--sy-c-border,#d5dae2);border-radius:10px;" +
+      "box-shadow:0 8px 28px rgb(0 0 0/.16)}" +
+      "#sif-versions.floating ul{left:auto;right:0;top:auto;bottom:calc(100% + .4rem)}" +
+      "#sif-versions ul[hidden]{display:none}" +
+      "#sif-versions li{margin:0}" +
+      "#sif-versions a{display:flex;justify-content:space-between;align-items:center;" +
+      "gap:1rem;padding:.4rem .6rem;border-radius:7px;text-decoration:none;" +
+      "color:var(--sy-c-text,#334155)}" +
+      "#sif-versions a:hover{background:var(--accent-a3,#f7edfe)}" +
+      "#sif-versions a[aria-current]{color:var(--accent-11,#8145b5);font-weight:650}" +
+      "#sif-versions small{font-size:.68rem;font-weight:500;padding:.05rem .45rem;" +
+      "border-radius:999px;background:var(--accent-a3,#f7edfe);" +
+      "color:var(--accent-11,#8145b5)}" +
+      "@media print{#sif-versions{display:none}}" +
       "#sif-banner{font:14px/1.5 system-ui,sans-serif;padding:.5rem 1rem;" +
       "text-align:center;background:#fff3cd;color:#664d03;" +
       "border-bottom:1px solid #e9d8a6}" +
@@ -81,26 +106,79 @@
     document.body.insertBefore(b, document.body.firstChild);
   }
 
+  // A button in the header, beside the site's name, that opens the list; in
+  // the corner of the window on a page with no such header.
   function switcher(data) {
-    var box = el("div", { id: "sif-versions" }, "Version");
-    var select = el("select", { "aria-label": "Documentation version" });
-    var listed = false;
-    data.versions.forEach(function (v) {
-      var o = el("option", { value: v.name }, v.label);
-      if (v.name === current) {
-        o.selected = true;
-        listed = true;
-      }
-      select.appendChild(o);
+    var box = el("div", { id: "sif-versions" });
+    var button = el("button", {
+      type: "button",
+      "aria-label": "Documentation version: " + current,
+      "aria-expanded": "false",
+      "aria-controls": "sif-versions-list"
     });
-    if (!listed) {
-      var o = el("option", { value: current }, current);
-      o.selected = true;
-      select.insertBefore(o, select.firstChild);
+    button.appendChild(el("span", {}, current));
+    button.insertAdjacentHTML("beforeend",
+      '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" ' +
+      'stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ' +
+      'aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>');
+    var list = el("ul", { id: "sif-versions-list", hidden: "" });
+
+    function show(open) {
+      list.hidden = !open;
+      button.setAttribute("aria-expanded", String(open));
     }
-    select.addEventListener("change", function () { go(select.value); });
-    box.appendChild(select);
-    document.body.appendChild(box);
+
+    var versions = data.versions.slice();
+    if (!versions.some(function (v) { return v.name === current; }))
+      versions.unshift({ name: current, label: current });
+    versions.forEach(function (v) {
+      // "v0.6 (latest)": the name, and the rest as a badge
+      var parts = /^(.*?)(?: \((.*)\))?$/.exec(v.label);
+      var a = el("a", { href: root + v.name + "/" + page }, parts[1]);
+      if (parts[2]) a.appendChild(el("small", {}, parts[2]));
+      if (v.name === current) a.setAttribute("aria-current", "true");
+      a.addEventListener("click", function (e) {
+        if (e.metaKey || e.ctrlKey || e.shiftKey) return;
+        e.preventDefault();
+        show(false);
+        if (v.name !== current) go(v.name);
+      });
+      var li = el("li", {});
+      li.appendChild(a);
+      list.appendChild(li);
+    });
+
+    button.addEventListener("click", function () { show(list.hidden); });
+    document.addEventListener("click", function (e) {
+      if (!box.contains(e.target)) show(false);
+    });
+    box.addEventListener("focusout", function (e) {
+      if (e.relatedTarget && !box.contains(e.relatedTarget)) show(false);
+    });
+    box.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") {
+        show(false);
+        button.focus();
+      } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        show(true);
+        var links = Array.prototype.slice.call(list.querySelectorAll("a"));
+        var i = links.indexOf(document.activeElement);
+        var step = e.key === "ArrowDown" ? 1 : -1;
+        if (i < 0) i = step > 0 ? -1 : 0;
+        links[(i + step + links.length) % links.length].focus();
+      }
+    });
+
+    box.appendChild(button);
+    box.appendChild(list);
+    var brand = document.querySelector(".sy-head-brand");
+    if (brand) {
+      brand.insertAdjacentElement("afterend", box);
+    } else {
+      box.className = "floating";
+      document.body.appendChild(box);
+    }
   }
 
   function start() {
