@@ -53,7 +53,8 @@ field.wrap(box_length=box_length)
 
 # ---- grid ----
 
-# cells per side: a number, or from the size of a cell:
+# cells per side: a number, or from the size of a cell, rounded up to a size
+# the FFT is fast on (a number of your own: pysif.finders.fft_cells(n)):
 #   units: "mps" (default, mean particle separations) | "physical" (Mpc/h)
 #   volume: the volume the particles fill; None (default) is the whole box
 # n_cells = pysif.finders.grid_cells_from_size(
@@ -202,7 +203,8 @@ int main(void) {
 
   // ---- grid ----
 
-  // cells per side: a number, or from the size of a cell:
+  // cells per side: a number, or from the size of a cell, rounded up to a
+  // size the FFT is fast on (a number of your own: sif_finder_fft_cells(n)):
   //   sif_finder_grid_cells_from_size(field->n_particles, box_length, 1.0f,
   //     SIF_FINDER_UNITS_MPS, 0)
   //   units:  SIF_FINDER_UNITS_MPS (mean separations) | _PHYSICAL (Mpc/h)
@@ -515,8 +517,9 @@ randoms.translate(offset)
 
 # ---- grids ----
 
-# cells per side: a number, or from the size of a cell. the smallest radius
-# should span two cells, and must span one:
+# cells per side: a number, or from the size of a cell, rounded up to a size
+# the FFT is fast on (a number of your own: pysif.finders.fft_cells(n)). the
+# smallest radius should span two cells, and must span one:
 #   units: "mps" (default, mean separations) | "physical" (Mpc/h)
 # n_cells = pysif.finders.grid_cells_from_size(
 #     n_particles=data.n_particles, box_length=box_length,
@@ -566,8 +569,7 @@ random_mesh = pysif.ChainMesh(
 # ---- exodus ----
 
 # the defaults, i.e. the "excursion-set" variant of
-# pysif.finders.exodus_survey(); options as in guide/exodus, with
-# seeds="cells" only on a survey, for now
+# pysif.finders.exodus_survey(); options as in guide/exodus
 # offset: from survey_box(); the voids come back in the catalogues' frame
 # threshold: density contrast against the randoms, in (-1, 0)
 # consume_grid, save_memory, checkpoint: as for a box
@@ -582,8 +584,10 @@ catalogue = pysif.finders.exodus_survey_raw(
     radii=radii,
     threshold=threshold,
     seeds="cells",
+    refine_centres="none",
     overlap_fraction=0.0,
     overlap_radius="eulerian",
+    overlap_rule="refuse",
     ordering="legacy",
     deconvolution="full",
     consume_grid=True,
@@ -723,7 +727,8 @@ int main(void) {
   // ---- grids ----
 
   // cells per side: the smallest radius should span two cells, and must
-  // span one. a number, or
+  // span one. a number (sif_finder_fft_cells(n) rounds it up to a size the
+  // FFT is fast on), or, so rounded already,
   //   sif_finder_grid_cells_from_size(data->n_particles, box_length, 1.0f,
   //     SIF_FINDER_UNITS_MPS, footprint_volume)
   const uint32_t n_cells = 512;
@@ -768,8 +773,7 @@ int main(void) {
   // ---- exodus ----
 
   // the defaults, i.e. SIF_EXODUS_EXCURSION_SET of sif_finder_exodus_survey().
-  // flags as for a box; on a survey: SEEDS_CELLS only, no REFINE_*,
-  // OVERLAP_REFUSE only, ORDER_LEGACY | ORDER_FAST
+  // flags as for a box
   const sif_option options = SIF_FINDER_SEEDS_CELLS | SIF_FINDER_ORDER_LEGACY |
                              SIF_FINDER_CONSUME_GRID;
 
@@ -906,12 +910,13 @@ finder = {
   -- threshold: density contrast of a void against the randoms, in (-1, 0)
   threshold = -0.7,
 
-  -- variant and/or exodus_params, as for a box; on a survey
-  -- seeds = "cells" only, and no refine_centres or overlap_rule, for now
+  -- variant and/or exodus_params, as for a box
   exodus_params = {
     seeds = "cells",
+    refine_centres = "none",
     overlap_fraction = 0,
     overlap_radius = "eulerian",
+    overlap_rule = "refuse",
     ordering = "legacy",
     deconvolution = "full",
   },

@@ -294,7 +294,7 @@ typedef struct {
   int climb; /* SIF_FINDER_REFINE_HILL */
 
   /* Whether a crossing past the reach is measured with the reach extended:
-   * in a box; a survey refuses it, for now. Under SIF_FINDER_OVERLAP_DISPLACE
+   * always, in a box and in a survey. Under SIF_FINDER_OVERLAP_DISPLACE
    * a void displaces the smaller ones it overlaps instead of being refused. */
   int extend_reach;
   int displace;
@@ -612,7 +612,7 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   ctx->seed_minima = (opt & SIF_FINDER_SEEDS_MINIMA) != 0;
   ctx->refine = opt & SIF__FINDER_REFINE_MASK;
   ctx->climb = ctx->refine == SIF_FINDER_REFINE_HILL;
-  ctx->extend_reach = random_mesh == NULL;
+  ctx->extend_reach = 1;
   ctx->displace = (opt & SIF__FINDER_OVERLAP_MASK) ==
                   SIF_FINDER_OVERLAP_DISPLACE;
   ctx->volume = (opt & SIF__FINDER_OVERLAP_MASK) ==
@@ -662,6 +662,7 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   /* The radii are sorted descending, so the last is the smallest. */
   const sif_real min_radius = ctx->sorted_radii[n_radii - 1];
 
+  sif__finder_check_grid_cells(TAG, grid->n_cells);
   int status = ctx_init_grid(&ctx->fft_ws, grid, min_radius, opt, save_memory);
   if (status != SIF_OK || !survey)
     return status;
@@ -1175,9 +1176,7 @@ int sif__exodus_check_weights(const sif_chain_mesh_t* mesh) {
 /* --- Driver --- */
 
 /* Whether this build can run the settings in `options` on this kind of run:
- * all in a box, but for the climb on weighted tracers; only
- * SIF_FINDER_SEEDS_CELLS on their nodes and the rules of 0.4 in a survey, for
- * now. */
+ * all of them, but for the climb on a box's weighted tracers. */
 int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
   sif_real overlap_fraction) {
   const sif_option refine = options & SIF__FINDER_REFINE_MASK;
@@ -1232,21 +1231,6 @@ int sif__exodus_check_seeds(sif_option options, int survey, int weighted,
     return SIF_ERR_UNSUPPORTED;
   }
 
-  const char* box_only =
-    (options & SIF_FINDER_SEEDS_MINIMA)    ? "SIF_FINDER_SEEDS_MINIMA"
-    : refine == SIF_FINDER_REFINE_NEWTON   ? "SIF_FINDER_REFINE_NEWTON"
-    : refine                               ? "SIF_FINDER_REFINE_HILL"
-    : rule == SIF_FINDER_OVERLAP_DISPLACE ? "SIF_FINDER_OVERLAP_DISPLACE"
-    : rule == SIF_FINDER_OVERLAP_MAX_VOLUME
-      ? "SIF_FINDER_OVERLAP_MAX_VOLUME"
-    : order == SIF_FINDER_ORDER_RADIUS ? "SIF_FINDER_ORDER_RADIUS"
-                                       : NULL;
-  if (survey && box_only) {
-    SIF_LOG_ERROR(TAG, "options: %s: a survey (expected "
-                       "SIF_FINDER_SEEDS_CELLS on their nodes, for now)",
-      box_only);
-    return SIF_ERR_INVALID;
-  }
   return SIF_OK;
 }
 
@@ -1760,7 +1744,8 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
    * Past the reach. A candidate whose crossing lies past its rung's reach is
    * a void the larger rungs missed, and every one of them has already run, so
    * nothing later would measure it: it is measured here and stands or falls
-   * by the overlap test like any other. A survey refuses it, for now. The
+   * by the overlap test like any other, in a box and in a survey alike (the
+   * survey's margin covers the top level, see survey_check_margin()). The
    * reach is extended level by level (see EXT_GROWTH), from the bottom
    * of the ladder to the top rung's reach; the levels are the same for every
    * rung, so they are built once. Level k measures [ext_rmin[k],
@@ -1769,8 +1754,10 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   uint32_t n_ext = 0;
   sif_real ext_reach[EXT_MAX_LEVELS], ext_rmin[EXT_MAX_LEVELS];
   mesh_template_t etpl[EXT_MAX_LEVELS], eotpl[EXT_MAX_LEVELS];
+  mesh_template_t ertpl[EXT_MAX_LEVELS]; /* the randoms', in a survey */
   memset(etpl, 0, sizeof(etpl));
   memset(eotpl, 0, sizeof(eotpl));
+  memset(ertpl, 0, sizeof(ertpl));
   if (ctx.extend_reach && status == SIF_OK) {
     const sif_real r_ext = sif__exodus_max_search_radius(
       ctx.sorted_radii, n_radii, grid->cell_length);
@@ -1788,7 +1775,10 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
         (k ? ext_reach[k - 1] : ext_reach[0] / EXT_GROWTH) / EXT_SLACK;
       status = sif__exodus_template_build(&etpl[k], ctx.mesh->n_cells,
         ctx.mesh->cell_length, ext_rmin[k], ext_reach[k]);
-      if (status == SIF_OK && ctx.climb)
+      if (status == SIF_OK && survey)
+        status = sif__exodus_template_build(&ertpl[k], random_mesh->n_cells,
+          random_mesh->cell_length, ext_rmin[k], ext_reach[k]);
+      if (status == SIF_OK && ctx.climb && !survey)
         status = sif__exodus_template_build(&eotpl[k], ctx.mesh->n_cells,
           ctx.mesh->cell_length, ext_rmin[k],
           (1.0f + SIF__EXODUS_CLIMB_REACH) * ext_reach[k]);
@@ -1932,7 +1922,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     /* The climb's shell reaches past the reach by how far a centre may move,
      * which the rescaling's template does not. */
     mesh_template_t otpl = {0};
-    if (ctx.climb) {
+    if (ctx.climb && !survey) {
       status = sif__exodus_template_build(&otpl, ctx.mesh->n_cells,
         ctx.mesh->cell_length, rmin,
         (1.0f + SIF__EXODUS_CLIMB_REACH) * r_search);
@@ -2143,14 +2133,25 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
           e < n_ext && r_scaled < 0.0f && reason == RESCALE_BEYOND_SEARCH;
           e++) {
           reason = RESCALE_OK;
-          r_scaled =
-            weighted ? sif__exodus_find_radius_weighted(ctx.mesh, cx, cy, cz,
-                         ext_reach[e], threshold, vol_factor, mass_factor,
-                         &ctx.scratch[tid], ext_rmin[e], &etpl[e],
-                         resolve_window, &reason)
-                     : sif__exodus_find_radius(ctx.mesh, cx, cy, cz,
-                         ext_reach[e], threshold, vol_factor, &ctx.scratch[tid],
-                         ext_rmin[e], &etpl[e], resolve_window, &reason);
+          if (survey) {
+            const mesh_query_t dq =
+              survey_query(ctx.mesh, &etpl[e], cx, cy, cz);
+            const mesh_query_t rq =
+              survey_query(random_mesh, &ertpl[e], cx, cy, cz);
+            r_scaled = sif__exodus_find_radius_survey(&dq, &rq, ext_reach[e],
+              survey_K, &ctx.scratch[tid], ext_rmin[e], resolve_window,
+              &reason);
+          } else {
+            r_scaled =
+              weighted ? sif__exodus_find_radius_weighted(ctx.mesh, cx, cy, cz,
+                           ext_reach[e], threshold, vol_factor, mass_factor,
+                           &ctx.scratch[tid], ext_rmin[e], &etpl[e],
+                           resolve_window, &reason)
+                       : sif__exodus_find_radius(ctx.mesh, cx, cy, cz,
+                           ext_reach[e], threshold, vol_factor,
+                           &ctx.scratch[tid], ext_rmin[e], &etpl[e],
+                           resolve_window, &reason);
+          }
         }
 
         if (r_scaled < 0.0f) {
@@ -2195,6 +2196,12 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
               .rmin = ext_rmin[e],
               .K2 = K * K,
               .window = resolve_window,
+              .random_mesh = random_mesh,
+              .rtpl = &ertpl[e],
+              .K = survey_K,
+              .occupied = ctx.occupied,
+              .grid_n = grid->n_cells,
+              .grid_l = grid->cell_length,
               .ext = e + 1 < n_ext ? &levels[e + 1] : NULL};
           const exodus_climb_t oc = {.mesh = ctx.mesh,
             .tpl = &tpl,
@@ -2205,6 +2212,12 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
             .rmin = rmin,
             .K2 = K * K,
             .window = resolve_window,
+            .random_mesh = random_mesh,
+            .rtpl = &rtpl,
+            .K = survey_K,
+            .occupied = ctx.occupied,
+            .grid_n = grid->n_cells,
+            .grid_l = grid->cell_length,
             .ext = ext0 < n_ext ? &levels[ext0] : NULL};
 
           sif_real co[3] = {res->cx, res->cy, res->cz};
@@ -2581,6 +2594,8 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     sif__exodus_template_free(&etpl[k]);
   for (uint32_t k = 0; k < n_ext; k++)
     sif__exodus_template_free(&eotpl[k]);
+  for (uint32_t k = 0; k < n_ext; k++)
+    sif__exodus_template_free(&ertpl[k]);
 
   /* Restored after a failure too: the caller gets back the grid they gave,
    * not the last rung's smoothing of it. */
@@ -2647,6 +2662,24 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 }
 
 /*
+ * Even as well, for the real-to-complex transform's halved axis. A survey
+ * grid's size is a free choice -- the box around a survey is padding -- and on
+ * a 415^3 grid (5 x 83) a survey run took four times as long as on 416^3.
+ */
+uint32_t sif_finder_fft_cells(uint32_t n) {
+  if (n == 0) {
+    SIF_LOG_ERROR(TAG, "n: 0, expected positive");
+    return 0;
+  }
+  for (uint64_t m = (uint64_t)n + (n & 1u); m <= UINT32_MAX; m += 2)
+    if (sif__finder_fft_smooth(m))
+      return (uint32_t)m;
+  SIF_LOG_ERROR(TAG, "n: %" PRIu32 ", no FFT-friendly size up to %" PRIu32,
+    n, UINT32_MAX);
+  return 0;
+}
+
+/*
  * box / cell, rounded up -- except that a ratio within GRID_CELLS_SLACK of an
  * integer is taken as that integer. A cell meant to divide the box rarely
  * does so exactly once it has been through sif_real: 1 mps on a 256^3 box is
@@ -2709,7 +2742,7 @@ uint32_t sif_finder_grid_cells_from_size(uint64_t n_particles,
     return 0;
   }
 
-  return n < 1.0 ? 1u : (uint32_t)n;
+  return sif_finder_fft_cells(n < 1.0 ? 1u : (uint32_t)n);
 }
 
 #undef GRID_CELLS_SLACK

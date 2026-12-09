@@ -116,6 +116,13 @@ int sif__finder_check_args(const char* tag, const sif_real* radii,
 int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
   const sif_grid_t* grid, sif_real min_radius, sif_option opt);
 
+/** Whether n is of a form FFTW is fast on, see sif_finder_fft_cells(). */
+int sif__finder_fft_smooth(uint64_t n);
+
+/** Warns when a grid of n cells per side has a prime factor FFTW is slow on,
+ * naming the sif_finder_fft_cells() size above it. */
+void sif__finder_check_grid_cells(const char* tag, uint32_t n);
+
 /* --- candidate scanning, shared by every finder --- */
 
 /** @brief One candidate cell: its depth and where it sits in the grid. */
@@ -228,7 +235,8 @@ typedef struct {
  * @param grid The field to scan.
  * @param mask Cells already covered by an accepted void.
  * @param below Scratch of grid->total_cells bits, overwritten.
- * @param survey Unused.
+ * @param survey Non-zero on a survey's field: a minimum whose 27 cells reach
+ * unobserved space stays on its node.
  * @param refine Non-zero to refine the minima; @p offsets is left empty
  * otherwise.
  * @param minima_only Non-zero to keep only the minima as candidates.

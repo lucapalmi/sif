@@ -148,6 +148,26 @@ PyObject* py_sif_finder_grid_cells_from_size(
   return PyLong_FromUnsignedLong(n_cells);
 }
 
+PyObject* py_sif_finder_fft_cells(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+
+  long long n;
+  static char* kwlist[] = {"n", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "L", kwlist, &n))
+    return NULL;
+  if (n <= 0 || n > (long long)UINT32_MAX) {
+    PyErr_Format(PyExc_ValueError, "n: %lld, expected in [1, %lu]", n,
+      (unsigned long)UINT32_MAX);
+    return NULL;
+  }
+
+  sif_error_clear();
+  const uint32_t cells = sif_finder_fft_cells((uint32_t)n);
+  if (cells == 0)
+    return py_sif_raise(SIF_ERR_INVALID, "fft_cells");
+  return PyLong_FromUnsignedLong(cells);
+}
+
 /* The radii argument as a contiguous sif_real array; NULL with an exception
  * set. */
 static PyArrayObject* radii_from_object(PyObject* radii_obj) {
@@ -635,6 +655,8 @@ PyObject* py_sif_finder_exodus_survey_raw(
   const char* overlap_radius = NULL;
   const char* ordering = NULL;
   const char* seeds = NULL;
+  const char* refine_centres = NULL;
+  const char* overlap_rule = NULL;
   const char* deconvolution = NULL;
   int consume_grid = 0;
   PyObject* checkpoint = Py_None;
@@ -644,20 +666,24 @@ PyObject* py_sif_finder_exodus_survey_raw(
 
   static char* kwlist[] = {"data_grid", "random_grid", "data_mesh",
     "random_mesh", "offset", "radii", "threshold", "overlap_fraction",
-    "overlap_radius", "ordering", "seeds", "deconvolution", "consume_grid",
-    "checkpoint", "prior", "keep_checkpoint", "save_memory", NULL};
+    "overlap_radius", "ordering", "seeds", "refine_centres", "overlap_rule",
+    "deconvolution", "consume_grid", "checkpoint", "prior", "keep_checkpoint",
+    "save_memory", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|d$zzzzpOOpp",
-        kwlist, &sifGridType, &data_grid_obj, &sifGridType, &random_grid_obj,
-        &sifChainMeshType, &data_mesh_obj, &sifChainMeshType, &random_mesh_obj,
-        &o[0], &o[1], &o[2], &radii_obj, &threshold, &overlap_fraction,
-        &overlap_radius, &ordering, &seeds, &deconvolution,
-        &consume_grid, &checkpoint, &prior, &keep_checkpoint, &save_memory))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds,
+        "O!O!O!O!(ddd)Od|d$zzzzzzpOOpp", kwlist, &sifGridType, &data_grid_obj,
+        &sifGridType, &random_grid_obj, &sifChainMeshType, &data_mesh_obj,
+        &sifChainMeshType, &random_mesh_obj, &o[0], &o[1], &o[2], &radii_obj,
+        &threshold, &overlap_fraction, &overlap_radius, &ordering, &seeds,
+        &refine_centres, &overlap_rule, &deconvolution, &consume_grid,
+        &checkpoint, &prior, &keep_checkpoint, &save_memory))
     return NULL;
 
   sif_option options = consume_grid ? SIF_FINDER_CONSUME_GRID : 0;
   sif_option window = 0;
   if (seeds_option(seeds, &options) < 0 ||
+      refine_option(refine_centres, &options) < 0 ||
+      overlap_rule_option(overlap_rule, &options) < 0 ||
       overlap_option(overlap_radius, &options) < 0 ||
       ordering_option(ordering, &options) < 0 ||
       py_sif_parse_deconvolution(deconvolution, SIF_FINDER_KEEP_CIC_WINDOW,

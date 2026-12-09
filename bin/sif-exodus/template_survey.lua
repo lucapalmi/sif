@@ -91,10 +91,21 @@ finder = {
   --   overlap_fraction = 0,   -- of the smaller radius; 0: no overlap
   --   overlap_radius = "eulerian", -- eulerian | lagrangian: the radii it is on
   --   ordering = "legacy",    -- legacy | fast: equal depths by position, by
-  --                           -- a parallel radix sort, much quicker
-  --   seeds = "cells",        -- cells: minima, like refine_centres and the
-  --                           -- other overlap_rule values, is for periodic
-  --                           -- boxes, for now
+  --                           -- a parallel radix sort, much quicker |
+  --                           -- radius: a rung measured whole, then
+  --                           -- accepted largest first (overlap_rule
+  --                           -- "refuse" only)
+  --   seeds = "cells",        -- cells | minima
+  --   -- Where candidates that are minima sit: none leaves them on their
+  --   -- nodes; newton moves them by one Newton step on the top-hat field;
+  --   -- hill moves every candidate to where the void's radius is largest,
+  --   -- by at most half of it.
+  --   refine_centres = "none",
+  --   -- What an overlap decides: refuse refuses the candidate; displace
+  --   -- refuses it only for a larger void, and takes out the smaller ones it
+  --   -- overlaps; max-volume keeps, of the rung's colliding candidates, the
+  --   -- set with the most volume (needs seeds = "minima", overlap_fraction = 0).
+  --   overlap_rule = "refuse",
   --   -- How the grid's assignment window is undone before smoothing: full
   --   -- divides it out (boosting aliasing and shot noise near the grid
   --   -- scale); aliasing divides out the window with its aliases (least

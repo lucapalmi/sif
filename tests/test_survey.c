@@ -230,103 +230,117 @@ static void run_case(const char* label, int selection, uint64_t n_randoms) {
   memcpy(data_before, data.grid->values, cells * sizeof(sif_real));
   memcpy(rand_before, rand.grid->values, cells * sizeof(sif_real));
 
-  /* Only legacy centres in a survey, for now: refused before anything is
-   * touched. */
-  sif_error_clear();
-  sif_catalogue_t* refused =
-    sif_finder_exodus_survey_raw(data.grid, rand.grid, data.mesh, rand.mesh,
-      NULL, radii, n_radii, -0.7f, 0.0f, SIF_FINDER_SEEDS_MINIMA, NULL);
-  CHECK(!refused && sif_error_status() == SIF_ERR_INVALID,
-    "%s: minima centres in a survey were not refused", label);
-  sif_catalogue_free(refused);
+  /* Every setting the box takes, each against the same carved holes. */
+  static const struct {
+    const char* name;
+    sif_option opt;
+  } settings[] = {
+    {"default", SIF_DEFAULT},
+    {"minima", SIF_FINDER_SEEDS_MINIMA},
+    {"newton", SIF_FINDER_REFINE_NEWTON},
+    {"minima+newton", SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_NEWTON},
+    {"hill", SIF_FINDER_REFINE_HILL},
+    {"minima+hill", SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_REFINE_HILL},
+    {"displace", SIF_FINDER_OVERLAP_DISPLACE},
+    {"minima+max-volume",
+      SIF_FINDER_SEEDS_MINIMA | SIF_FINDER_OVERLAP_MAX_VOLUME},
+    {"radius order", SIF_FINDER_ORDER_RADIUS},
+  };
+  const char* const case_label = label;
+  for (size_t k = 0; k < sizeof(settings) / sizeof(settings[0]); k++) {
+    char run_label[128];
+    snprintf(run_label, sizeof(run_label), "%s, %s", case_label,
+      settings[k].name);
+    label = run_label;
 
-  sif_error_clear();
-  refused =
-    sif_finder_exodus_survey_raw(data.grid, rand.grid, data.mesh, rand.mesh,
-      NULL, radii, n_radii, -0.7f, 0.0f, SIF_FINDER_REFINE_NEWTON, NULL);
-  CHECK(!refused && sif_error_status() == SIF_ERR_INVALID,
-    "%s: refined cells in a survey were not refused", label);
-  sif_catalogue_free(refused);
+    sif_catalogue_t* cat = sif_finder_exodus_survey_raw(data.grid, rand.grid,
+      data.mesh, rand.mesh, NULL, radii, n_radii, -0.7f, 0.0f, settings[k].opt,
+      NULL);
 
-  sif_catalogue_t* cat = sif_finder_exodus_survey_raw(data.grid, rand.grid,
-    data.mesh, rand.mesh, NULL, radii, n_radii, -0.7f, 0.0f, SIF_DEFAULT, NULL);
+    CHECK(cat != NULL, "%s: the survey finder returned NULL", label);
+    if (cat) {
+      CHECK(cat->footprint && cat->footprint_shell,
+        "%s: the catalogue carries no footprint columns", label);
 
-  CHECK(cat != NULL, "%s: the survey finder returned NULL", label);
-  if (cat) {
-    CHECK(cat->footprint && cat->footprint_shell,
-      "%s: the catalogue carries no footprint columns", label);
+      /* Every void found is one that was carved: the selection gradient must
+       * not show up as voids of its own. */
+      CHECK(cat->n_voids == N_INNER || cat->n_voids == N_INNER + 1,
+        "%s: found %llu voids, expected the %d inner ones and perhaps the edge "
+        "one",
+        label, (unsigned long long)cat->n_voids, N_INNER);
 
-    /* Every void found is one that was carved: the selection gradient must
-     * not show up as voids of its own. */
-    CHECK(cat->n_voids == N_INNER || cat->n_voids == N_INNER + 1,
-      "%s: found %llu voids, expected the %d inner ones and perhaps the edge "
-      "one",
-      label, (unsigned long long)cat->n_voids, N_INNER);
+      for (int h = 0; h < N_INNER; h++) {
+        double d;
+        const int64_t i = nearest(cat, &inner[h], &d);
+        CHECK(i >= 0 && d <= 2.0 * CELL,
+          "%s: inner hole %d not recovered (nearest void %.1f away)", label, h,
+          d);
+        if (i < 0 || d > 2.0 * CELL)
+          continue;
 
-    for (int h = 0; h < N_INNER; h++) {
+        const double r = (double)cat->radii[i];
+        CHECK(r >= 0.9 * inner[h].r && r <= 1.5 * inner[h].r,
+          "%s: inner hole %d has r = %.2f, expected within [%.1f, %.1f]", label,
+          h, r, 0.9 * inner[h].r, 1.5 * inner[h].r);
+
+        if (cat->footprint) {
+          CHECK(cat->footprint[i] == 1.0f && cat->footprint_shell[i] > 0.99f,
+            "%s: inner hole %d is fully observed but reads %.3f / %.3f", label, h,
+            (double)cat->footprint[i], (double)cat->footprint_shell[i]);
+        }
+      }
+
+      /* The edge void, if it was kept, is centred on it and reports that part
+       * of it was never observed. */
+      for (uint64_t i = 0; i < cat->n_voids && cat->footprint; i++) {
+        const sif_real f = cat->footprint[i], fs = cat->footprint_shell[i];
+        CHECK(f >= 0.0f && f <= 1.0f && fs >= 0.0f && fs <= 1.0f,
+          "%s: void %llu has footprint %.3f / %.3f, outside [0, 1]", label,
+          (unsigned long long)i, (double)f, (double)fs);
+      }
+
+      /* A climb may shift the edge void by a fraction of a cell, but not run
+       * it out of the footprint: unguarded it ended 15 Mpc/h out, at a
+       * footprint of 0.50. */
+      const int hill = (settings[k].opt & SIF__FINDER_REFINE_MASK) ==
+                       SIF_FINDER_REFINE_HILL;
+      const double edge_tol = (hill ? 2.25 : 2.0) * CELL;
       double d;
-      const int64_t i = nearest(cat, &inner[h], &d);
-      CHECK(i >= 0 && d <= 2.0 * CELL,
-        "%s: inner hole %d not recovered (nearest void %.1f away)", label, h,
-        d);
-      if (i < 0 || d > 2.0 * CELL)
-        continue;
-
-      const double r = (double)cat->radii[i];
-      CHECK(r >= 0.9 * inner[h].r && r <= 1.5 * inner[h].r,
-        "%s: inner hole %d has r = %.2f, expected within [%.1f, %.1f]", label,
-        h, r, 0.9 * inner[h].r, 1.5 * inner[h].r);
-
-      if (cat->footprint) {
-        CHECK(cat->footprint[i] == 1.0f && cat->footprint_shell[i] > 0.99f,
-          "%s: inner hole %d is fully observed but reads %.3f / %.3f", label, h,
-          (double)cat->footprint[i], (double)cat->footprint_shell[i]);
+      const int64_t e = nearest(cat, &edge, &d);
+      if (e >= 0 && d <= edge_tol && cat->footprint) {
+        printf("  edge void: r = %.2f, footprint %.3f, shell %.3f\n",
+          (double)cat->radii[e], (double)cat->footprint[e],
+          (double)cat->footprint_shell[e]);
+        CHECK(cat->footprint[e] < 0.99f && cat->footprint[e] > 0.55f,
+          "%s: the edge void reads a footprint of %.3f", label,
+          (double)cat->footprint[e]);
+        CHECK(cat->footprint_shell[e] < cat->footprint[e],
+          "%s: the edge void's shell (%.3f) should be less observed than its "
+          "sphere (%.3f)",
+          label, (double)cat->footprint_shell[e], (double)cat->footprint[e]);
+      } else {
+        CHECK(cat->n_voids == N_INNER,
+          "%s: an extra void that is not the edge one", label);
       }
     }
 
-    /* The edge void, if it was kept, is centred on it and reports that part
-     * of it was never observed. */
-    for (uint64_t i = 0; i < cat->n_voids && cat->footprint; i++) {
-      const sif_real f = cat->footprint[i], fs = cat->footprint_shell[i];
-      CHECK(f >= 0.0f && f <= 1.0f && fs >= 0.0f && fs <= 1.0f,
-        "%s: void %llu has footprint %.3f / %.3f, outside [0, 1]", label,
-        (unsigned long long)i, (double)f, (double)fs);
+    /* Both grids come back as they went in, up to the FFT round trip. */
+    double worst_d = 0.0, worst_r = 0.0, scale_d = 0.0, scale_r = 0.0;
+    for (uint64_t c = 0; c < cells; c++) {
+      worst_d =
+        fmax(worst_d, fabs((double)data.grid->values[c] - data_before[c]));
+      worst_r =
+        fmax(worst_r, fabs((double)rand.grid->values[c] - rand_before[c]));
+      scale_d = fmax(scale_d, fabs((double)data_before[c]));
+      scale_r = fmax(scale_r, fabs((double)rand_before[c]));
     }
+    CHECK(worst_d <= 1e-3 * scale_d && worst_r <= 1e-3 * scale_r,
+      "%s: grids not restored (worst drift %.3g of %.3g, %.3g of %.3g)", label,
+      worst_d, scale_d, worst_r, scale_r);
 
-    double d;
-    const int64_t e = nearest(cat, &edge, &d);
-    if (e >= 0 && d <= 2.0 * CELL && cat->footprint) {
-      printf("  edge void: r = %.2f, footprint %.3f, shell %.3f\n",
-        (double)cat->radii[e], (double)cat->footprint[e],
-        (double)cat->footprint_shell[e]);
-      CHECK(cat->footprint[e] < 0.99f && cat->footprint[e] > 0.3f,
-        "%s: the edge void reads a footprint of %.3f", label,
-        (double)cat->footprint[e]);
-      CHECK(cat->footprint_shell[e] < cat->footprint[e],
-        "%s: the edge void's shell (%.3f) should be less observed than its "
-        "sphere (%.3f)",
-        label, (double)cat->footprint_shell[e], (double)cat->footprint[e]);
-    } else {
-      CHECK(cat->n_voids == N_INNER,
-        "%s: an extra void that is not the edge one", label);
-    }
+    sif_catalogue_free(cat);
   }
-
-  /* Both grids come back as they went in, up to the FFT round trip. */
-  double worst_d = 0.0, worst_r = 0.0, scale_d = 0.0, scale_r = 0.0;
-  for (uint64_t c = 0; c < cells; c++) {
-    worst_d =
-      fmax(worst_d, fabs((double)data.grid->values[c] - data_before[c]));
-    worst_r =
-      fmax(worst_r, fabs((double)rand.grid->values[c] - rand_before[c]));
-    scale_d = fmax(scale_d, fabs((double)data_before[c]));
-    scale_r = fmax(scale_r, fabs((double)rand_before[c]));
-  }
-  CHECK(worst_d <= 1e-3 * scale_d && worst_r <= 1e-3 * scale_r,
-    "%s: grids not restored (worst drift %.3g of %.3g, %.3g of %.3g)", label,
-    worst_d, scale_d, worst_r, scale_r);
-
-  sif_catalogue_free(cat);
+  label = case_label;
   free(data_before);
   free(rand_before);
   release(&data);

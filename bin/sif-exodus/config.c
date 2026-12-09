@@ -1550,23 +1550,7 @@ static void read_finder(reader_t* r, int root, exodus_config_t* c) {
   }
   lua_settop(L, e - 1);
 
-  if (p->mode == EXODUS_MODE_SURVEY && p->finder.seeds != EXODUS_SEEDS_CELLS)
-    report(r, "finder.exodus_params.seeds",
-      "is for a periodic box, for now (expected \"cells\" in a survey)");
-  else if (p->mode == EXODUS_MODE_SURVEY &&
-           p->finder.refine_centres != EXODUS_REFINE_NONE)
-    report(r, "finder.exodus_params.refine_centres",
-      "is for a periodic box, for now (expected \"none\" in a survey)");
-  else if (p->mode == EXODUS_MODE_SURVEY &&
-           p->finder.overlap_rule != EXODUS_RULE_REFUSE)
-    report(r, "finder.exodus_params.overlap_rule",
-      "is for a periodic box, for now (expected \"refuse\" in a survey)");
-  else if (p->mode == EXODUS_MODE_SURVEY &&
-           p->finder.ordering == EXODUS_ORDER_RADIUS)
-    report(r, "finder.exodus_params.ordering",
-      "\"radius\" is for a periodic box, for now (expected \"legacy\" or "
-      "\"fast\" in a survey)");
-  else if (p->finder.ordering == EXODUS_ORDER_RADIUS &&
+  if (p->finder.ordering == EXODUS_ORDER_RADIUS &&
            p->finder.overlap_rule != EXODUS_RULE_REFUSE)
     report(r, "finder.exodus_params.ordering",
       "\"radius\" needs overlap_rule = \"refuse\" (got \"%s\")",

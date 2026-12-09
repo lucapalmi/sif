@@ -7,6 +7,12 @@ Current version: v0.5 release 0
 
 ### Added
 
+- `sif_finder_fft_cells()` / `finders.fft_cells()`: the next grid size FFTW is
+  fast on; the finders warn on a size with a slow prime factor
+- Survey exodus takes every box setting: minima seeds, `newton` and `hill`
+  refinement, `displace` and `max-volume` rules, `radius` ordering; a survey
+  `hill` climb never leaves a void less observed than its seed
+- pysif `exodus_survey_raw()`: `refine_centres` and `overlap_rule`
 - `sif_survey_effective_volume()` / `measure.survey_effective_volume()`: the
   volume a void of radius R can be centred in and keep a given footprint
 - `sif_size_function_survey()` / `measure.size_function_survey()`: a survey's
@@ -41,6 +47,10 @@ Current version: v0.5 release 0
 
 ### Changed
 
+- `grid_cells_from_size()` and sif-exodus's automatic grid round up to an
+  FFT-friendly size (a 415^3 survey ran 4x slower than 416^3)
+- Survey exodus measures a crossing past its rung's reach, as a box does,
+  instead of dropping the candidate
 - Exodus settings are independent of each other: `seeds="minima"` is the minima
   alone, and `refine_centres` and `overlap_rule` set the rest (breaking)
 - Exodus in a box always measures a crossing past a rung's search instead of

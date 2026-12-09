@@ -344,7 +344,19 @@ typedef enum {
 } sif_finder_units_t;
 
 /**
- * @brief Grid resolution for a given cell size.
+ * @brief Smallest grid size at least n that FFTW transforms fast.
+ *
+ * Even, with no prime factor above 7 but for at most one 11 or 13.
+ *
+ * @param n Cells per side wanted, positive
+ *
+ * @return Cells per side, or 0 on invalid input or past UINT32_MAX.
+ */
+SIF_NODISCARD uint32_t sif_finder_fft_cells(uint32_t n);
+
+/**
+ * @brief Grid resolution for a given cell size: the smallest
+ * sif_finder_fft_cells() size whose cells are no larger than cell_size.
  *
  * @param n_particles Number of tracers; read only for SIF_FINDER_UNITS_MPS
  * @param box_length Side length of the box

@@ -1377,9 +1377,32 @@ static void run_refusals(void) {
   printf("  ok\n");
 }
 
+/* FFT-friendly sizes: the next even 2^a 3^b 5^c 7^d with at most one 11 or
+ * 13, the size itself when it already is one. */
+static void run_fft_cells(void) {
+  printf("fft cells\n");
+
+  const uint32_t cases[][2] = {{1, 2}, {2, 2}, {3, 4}, {33, 36}, {256, 256},
+    {405, 416}, {415, 416}, {417, 420}, {421, 432}, {439, 440}, {449, 450},
+    {1000, 1000}, {1001, 1008}, {2147, 2156}, {11 * 13 * 2, 288}};
+  for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); i++) {
+    const uint32_t got = sif_finder_fft_cells(cases[i][0]);
+    CHECK(got == cases[i][1], "%u: %u cells, expected %u", cases[i][0], got,
+      cases[i][1]);
+  }
+
+  sif_error_clear();
+  CHECK(sif_finder_fft_cells(0) == 0 && error_has("n: 0"),
+    "0: '%s', expected a refusal", sif_error_message());
+  CHECK(sif_finder_fft_cells(UINT32_MAX) == 0, "UINT32_MAX: not refused");
+
+  printf("  ok\n");
+}
+
 /*
  * Cell size to grid cells: rounded up, except where the size divides the box
- * and float rounding alone would push the count one over.
+ * and float rounding alone would push the count one over, then on to the
+ * next FFT-friendly size.
  */
 static void run_grid_cells(void) {
   printf("grid cells\n");
@@ -1392,10 +1415,11 @@ static void run_grid_cells(void) {
     sif_real volume;
   } cases[] = {
     {0, 200.0f, 6.25f, SIF_FINDER_UNITS_PHYSICAL, 32},
-    {0, 200.0f, 6.0f, SIF_FINDER_UNITS_PHYSICAL, 34}, /* 33.3, up */
-    /* 1000 / 11 rounds down in float, and 1000 over it is 11.0000003 */
-    {0, 1000.0f, 1000.0f / 11.0f, SIF_FINDER_UNITS_PHYSICAL, 11},
-    {0, 200.0f, 500.0f, SIF_FINDER_UNITS_PHYSICAL, 1},
+    /* 33.3, up to 34 = 2 x 17, and on to the FFT-friendly 36 */
+    {0, 200.0f, 6.0f, SIF_FINDER_UNITS_PHYSICAL, 36},
+    /* 1000 / 22 rounds down in float, and 1000 over it is 22.0000007 */
+    {0, 1000.0f, 1000.0f / 22.0f, SIF_FINDER_UNITS_PHYSICAL, 22},
+    {0, 200.0f, 500.0f, SIF_FINDER_UNITS_PHYSICAL, 2},
     {256ull * 256 * 256, 1000.0f, 1.0f, SIF_FINDER_UNITS_MPS, 256},
     {256ull * 256 * 256, 1000.0f, 0.5f, SIF_FINDER_UNITS_MPS, 512},
     {1000ull * 1000 * 1000, 2000.0f, 1.0f, SIF_FINDER_UNITS_MPS, 1000},
@@ -2510,6 +2534,7 @@ int main(void) {
   run_grid_shift();
 #endif
   run_refusals();
+  run_fft_cells();
   run_grid_cells();
 #if !SIF_TEST_INSTRUMENTED
   run_variants();

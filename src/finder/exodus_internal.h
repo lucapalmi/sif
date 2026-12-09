@@ -211,9 +211,18 @@ void sif__exodus_template_free(mesh_template_t* tpl);
 typedef struct exodus_climb {
   const sif_chain_mesh_t* mesh;
   const mesh_template_t* tpl;  /* the rescaling's, for full rescalings */
-  const mesh_template_t* otpl; /* the climb's, for gathers */
+  const mesh_template_t* otpl; /* the climb's, for gathers; box only */
   sif_real r_search, threshold, vol_factor, rmin, K2;
   uint32_t window;
+  /* A survey's: the randoms and their rescaling template, K = (1 +
+   * threshold) alpha, and the observed nodes of the grid (n cells of length
+   * l) a centre has to stay on. random_mesh is NULL in a box. */
+  const sif_chain_mesh_t* random_mesh;
+  const mesh_template_t* rtpl;
+  sif_real K;
+  const sif_bitmask_t* occupied;
+  uint32_t grid_n;
+  sif_real grid_l;
   /* The next level of the extended reach, for a void whose crossing lies past
    * this one's; NULL at the top. */
   const struct exodus_climb* ext;
@@ -291,6 +300,11 @@ SIF_NODISCARD int sif__exodus_survey_occupancy(sif_bitmask_t** occupied,
 /** @brief The scanned field, written over the smoothed data. */
 void sif__exodus_survey_contrast(sif_real* data, const sif_real* randoms,
   const sif_bitmask_t* occupied, sif_real alpha, uint64_t n_cells_total);
+
+/** @brief The fraction of the sphere of radius r at c that falls on observed
+ * nodes of a grid of n cells of length l, in a box of side box. */
+sif_real sif__exodus_survey_sphere_footprint(const sif_bitmask_t* occupied,
+  uint32_t n, sif_real l, sif_real box, const sif_real c[3], sif_real r);
 
 /** @brief Every void's footprint, once the catalogue is final. SIF_OK or
  * SIF_ERR_ALLOC. */

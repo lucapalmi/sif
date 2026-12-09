@@ -243,24 +243,23 @@ void sif__exodus_survey_contrast(sif_real* data, const sif_real* randoms,
  * than whole cells. The spacing is half a cell for small voids and a
  * sixteenth of the diameter for large ones, which caps the work at about 32k
  * points a void whatever its size. A point outside the box is outside the
- * footprint.
+ * footprint. With shell NULL only the sphere is measured.
  */
-static void survey_void_footprint(const sif_bitmask_t* occupied,
-  const sif_grid_t* grid, sif_real cx, sif_real cy, sif_real cz, sif_real r,
+static void survey_void_footprint(const sif_bitmask_t* occupied, uint32_t n,
+  sif_real l, sif_real box, sif_real cx, sif_real cy, sif_real cz, sif_real r,
   sif_real* inside, sif_real* shell) {
 
-  const uint32_t n = grid->n_cells;
-  const sif_real l = grid->cell_length;
   const sif_real inv_l = 1.0f / l;
-  const sif_real box = grid->box_length;
 
   sif_real h = 0.125f * r;
   if (h < 0.5f * l)
     h = 0.5f * l;
 
-  const int32_t half = (int32_t)(2.0f * r / h) + 1;
+  /* Without a shell to measure, the cube stops at the sphere. */
+  const sif_real reach = shell ? 2.0f : 1.0f;
+  const int32_t half = (int32_t)(reach * r / h) + 1;
   const sif_real r2 = r * r;
-  const sif_real r2_out = 4.0f * r2;
+  const sif_real r2_out = reach * reach * r2;
 
   uint64_t n_in = 0, occ_in = 0, n_sh = 0, occ_sh = 0;
 
@@ -295,7 +294,16 @@ static void survey_void_footprint(const sif_bitmask_t* occupied,
   }
 
   *inside = n_in ? (sif_real)((double)occ_in / (double)n_in) : 0.0f;
-  *shell = n_sh ? (sif_real)((double)occ_sh / (double)n_sh) : 0.0f;
+  if (shell)
+    *shell = n_sh ? (sif_real)((double)occ_sh / (double)n_sh) : 0.0f;
+}
+
+sif_real sif__exodus_survey_sphere_footprint(const sif_bitmask_t* occupied,
+  uint32_t n, sif_real l, sif_real box, const sif_real c[3], sif_real r) {
+  sif_real inside;
+  survey_void_footprint(
+    occupied, n, l, box, c[0], c[1], c[2], r, &inside, NULL);
+  return inside;
 }
 
 /* Every void's footprint, once the catalogue is final. */
@@ -307,8 +315,9 @@ int sif__exodus_survey_footprint(
 
 #pragma omp parallel for schedule(dynamic, 16)
   for (uint64_t i = 0; i < cat->n_voids; i++) {
-    survey_void_footprint(occupied, grid, cat->cx[i], cat->cy[i], cat->cz[i],
-      cat->radii[i], &cat->footprint[i], &cat->footprint_shell[i]);
+    survey_void_footprint(occupied, grid->n_cells, grid->cell_length,
+      grid->box_length, cat->cx[i], cat->cy[i], cat->cz[i], cat->radii[i],
+      &cat->footprint[i], &cat->footprint_shell[i]);
   }
 
   return SIF_OK;

@@ -64,29 +64,13 @@ static double seconds_since(sif_timer_t* timer) {
  * room for a top-hat to be anything but a cell or two. */
 #define GRID_MIN_CELLS 16
 
-/* The smallest n >= target that FFTW transforms fastest: even, for the
- * real-to-complex transform's halved axis, with no prime factor above 5. */
-static uint32_t fft_friendly(uint32_t target) {
-  for (uint32_t n = target + (target & 1u);; n += 2) {
-    uint32_t m = n;
-    while (m % 2 == 0)
-      m /= 2;
-    while (m % 3 == 0)
-      m /= 3;
-    while (m % 5 == 0)
-      m /= 5;
-    if (m == 1)
-      return n;
-  }
-}
-
 /* GRID_CELLS_PER_SEPARATION cells per mean tracer separation, box / N^(1/3).
  * The finder wants its smallest radius to span two cells at least, so on this
  * grid a ladder starts at two separations. */
 uint32_t pipeline_default_grid_cells(uint64_t n_tracers) {
   const double target =
     ceil(GRID_CELLS_PER_SEPARATION * cbrt((double)n_tracers));
-  return fft_friendly(
+  return sif_finder_fft_cells(
     target > GRID_MIN_CELLS ? (uint32_t)target : GRID_MIN_CELLS);
 }
 
@@ -714,8 +698,8 @@ static int survey_geometry(const exodus_params_t* p, const sif_field_t* data,
   if (n == 0) {
     const double target =
       fmax(ceil(GRID_CELLS_PER_SEPARATION * *box / mps), fewest);
-    n =
-      fft_friendly(target > GRID_MIN_CELLS ? (uint32_t)target : GRID_MIN_CELLS);
+    n = sif_finder_fft_cells(
+      target > GRID_MIN_CELLS ? (uint32_t)target : GRID_MIN_CELLS);
   }
 
   const double cell = (double)*box / n;

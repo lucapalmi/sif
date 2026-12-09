@@ -1588,15 +1588,61 @@ static inline sif_real opt_wrap(sif_real x, sif_real box) {
   return x;
 }
 
-/* A trial the store cannot answer: a full rescaling at ref + t. */
+/* Whether a survey centre at x sits on an observed node of the grid: the
+ * survey finder's rule for every centre, which also keeps a climb inside the
+ * margin survey_check_margin() promises. */
+static int opt_observed(const exodus_climb_t* oc, const sif_real x[3]) {
+  const uint32_t n = oc->grid_n;
+  uint32_t node[3];
+  for (int a = 0; a < 3; a++)
+    node[a] = (uint32_t)(x[a] / oc->grid_l + 0.5f) % n;
+  return sif_bitmask_get(
+    oc->occupied, ((uint64_t)node[0] * n + node[1]) * n + node[2]);
+}
+
+/* What keeps a survey climb from drifting out of the footprint. Near an edge
+ * R(x) rises outwards: a sphere that takes in unobserved space has less data
+ * to weigh against its randoms, so its crossing lies further out. A climb
+ * therefore only goes where a sphere of the seed's radius r is at least as
+ * observed as at the seed (`floor`); inside the footprint, where floor is 1,
+ * that keeps it whole. NULL in a box. */
+typedef struct opt_guard {
+  sif_real r, floor;
+} opt_guard_t;
+
+static int opt_guarded(const exodus_climb_t* oc, const opt_guard_t* g,
+  const sif_real ref[3], const sif_real t[3]) {
+  if (!g)
+    return 1;
+  const sif_real box = oc->mesh->box_length;
+  const sif_real x[3] = {opt_wrap(ref[0] + t[0], box),
+    opt_wrap(ref[1] + t[1], box), opt_wrap(ref[2] + t[2], box)};
+  return sif__exodus_survey_sphere_footprint(
+           oc->occupied, oc->grid_n, oc->grid_l, box, x, g->r) >= g->floor;
+}
+
+/* A trial the store cannot answer, and every trial in a survey: a full
+ * rescaling at ref + t. */
 static sif_real opt_rescale(
   const exodus_climb_t* oc, radial_scratch_t* s, const sif_real ref[3],
   const sif_real t[3]) {
   const sif_real box = oc->mesh->box_length;
+  const sif_real x[3] = {opt_wrap(ref[0] + t[0], box),
+    opt_wrap(ref[1] + t[1], box), opt_wrap(ref[2] + t[2], box)};
   uint8_t why;
-  const sif_real r = sif__exodus_find_radius(oc->mesh, opt_wrap(ref[0] + t[0], box),
-    opt_wrap(ref[1] + t[1], box), opt_wrap(ref[2] + t[2], box), oc->r_search,
-    oc->threshold, oc->vol_factor, s, oc->rmin, oc->tpl, oc->window, &why);
+  sif_real r;
+  if (oc->random_mesh) {
+    if (!opt_observed(oc, x))
+      return OPT_NONE;
+    const mesh_query_t dq = survey_query(oc->mesh, oc->tpl, x[0], x[1], x[2]);
+    const mesh_query_t rq =
+      survey_query(oc->random_mesh, oc->rtpl, x[0], x[1], x[2]);
+    r = sif__exodus_find_radius_survey(
+      &dq, &rq, oc->r_search, oc->K, s, oc->rmin, oc->window, &why);
+  } else {
+    r = sif__exodus_find_radius(oc->mesh, x[0], x[1], x[2], oc->r_search,
+      oc->threshold, oc->vol_factor, s, oc->rmin, oc->tpl, oc->window, &why);
+  }
   if (r >= 0.0f)
     return r;
   return why == RESCALE_BEYOND_SEARCH ? OPT_BEYOND : OPT_NONE;
@@ -1605,9 +1651,17 @@ static sif_real opt_rescale(
 /* The radius at ref + t if it beats `best`, OPT_NONE if it does not, or
  * OPT_BEYOND: the band first, widened while the crossing escapes it, then a
  * full rescaling if the store runs out. */
-static sif_real opt_trial(const exodus_climb_t* oc, radial_scratch_t* s,
-  const opt_store_t* st, const sif_real ref[3], const sif_real t[3],
-  sif_real best, sif_real h) {
+static sif_real opt_trial(const exodus_climb_t* oc, const opt_guard_t* g,
+  radial_scratch_t* s, const opt_store_t* st, const sif_real ref[3],
+  const sif_real t[3], sif_real best, sif_real h) {
+  /* The store counts tracers against a volume, the box's test; a survey's
+   * weighs the data against the randoms, so it rescales every trial. */
+  if (oc->random_mesh) {
+    const sif_real r = opt_rescale(oc, s, ref, t);
+    if (!(r == OPT_BEYOND || r > best) || !opt_guarded(oc, g, ref, t))
+      return OPT_NONE;
+    return r;
+  }
   for (;;) {
     const sif_real v = opt_eval(s, st, t, best, h, oc->K2);
     if (v == OPT_ESCAPE) {
@@ -1633,8 +1687,8 @@ static sif_real opt_trial(const exodus_climb_t* oc, radial_scratch_t* s,
  * The climb carries on with the reach extended a level at a time along
  * oc->ext, gathering its shell again for each.
  */
-static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r0,
-  radial_scratch_t* s) {
+static sif_real climb_centre(const exodus_climb_t* oc, const opt_guard_t* g,
+  sif_real c[3], sif_real r0, radial_scratch_t* s) {
 
   const sif_real box = oc->mesh->box_length;
   const sif_real step_min = OPT_STEP_MIN * r0;
@@ -1649,14 +1703,23 @@ static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r
   sif_real step = OPT_STEP0 * r0;
   int moved = 0;
   uint32_t gathers = 0;
-  int need_gather = 1;
-  opt_store_t st;
+  /* A survey climbs on full rescalings alone (see opt_trial()): no store to
+   * gather, and no surface dipole to read off it. */
+  const int survey = oc->random_mesh != NULL;
+  int need_gather = !survey;
+  opt_store_t st = {0};
 
   while (step >= step_min) {
     const sif_real tau = SIF_REAL_SQRT(t[0] * t[0] + t[1] * t[1] + t[2] * t[2]);
 
+    if (survey && tau > 2.0f * step) {
+      for (int a = 0; a < 3; a++)
+        ref[a] = opt_wrap(ref[a] + t[a], box);
+      t[0] = t[1] = t[2] = 0.0f;
+    }
+
     /* Keep the reference close to the climb, so bands stay thin. */
-    if (!need_gather && tau > 2.0f * step) {
+    if (!survey && !need_gather && tau > 2.0f * step) {
       if (st.r_in + tau <= best - 3.0f * step &&
           st.r_out - tau >= best + 8.0f * step) {
         if (opt_recentre(s, &st, t, tau) != SIF_OK)
@@ -1691,10 +1754,10 @@ static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r
     sif_real v = OPT_NONE;
     int won = 0;
     sif_real u[3];
-    if (opt_direction(s, &st, t, best, OPT_SURFACE * best, u)) {
+    if (!survey && opt_direction(s, &st, t, best, OPT_SURFACE * best, u)) {
       for (int a = 0; a < 3; a++)
         tr[a] = t[a] + step * u[a];
-      v = opt_trial(o, s, &st, ref, tr, best, h);
+      v = opt_trial(o, g, s, &st, ref, tr, best, h);
       won = v > best || v == OPT_BEYOND;
     }
     if (won && v != OPT_BEYOND) {
@@ -1712,7 +1775,7 @@ static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r
       for (int d = 0; d < 6 && v != OPT_BEYOND; d++) {
         sif_real tt[3] = {t[0], t[1], t[2]};
         tt[d >> 1] += (d & 1) ? -step : step;
-        const sif_real vv = opt_trial(o, s, &st, ref, tt, best, h);
+        const sif_real vv = opt_trial(o, g, s, &st, ref, tt, best, h);
         if (vv == OPT_BEYOND) {
           v = vv;
           tr[0] = tt[0];
@@ -1750,11 +1813,11 @@ static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r
       t[0] = t[1] = t[2] = 0.0f;
       best = ve;
       moved = 1;
-      need_gather = 1;
+      need_gather = !survey;
       continue;
     }
     if (ve != OPT_BEYOND) {
-      need_gather = 1; /* the store was gathered for the old reach */
+      need_gather = !survey; /* the store was gathered for the old reach */
       step *= 0.5f;
       continue;
     }
@@ -1799,8 +1862,9 @@ static sif_real climb_centre(const exodus_climb_t* oc, sif_real c[3], sif_real r
 /* The radius at c shifted by OPT_SEARCH_DIST of `best` along each of the 26
  * directions to a cube's faces, edges and corners: the highest in *top, its
  * direction in `dir`. 0 if none has a crossing the search can use. */
-static int opt_probe(const exodus_climb_t* oc, radial_scratch_t* s,
-  const sif_real c[3], sif_real best, sif_real dir[3], sif_real* top) {
+static int opt_probe(const exodus_climb_t* oc, const opt_guard_t* g,
+  radial_scratch_t* s, const sif_real c[3], sif_real best, sif_real dir[3],
+  sif_real* top) {
 
   const exodus_climb_t* o = oc;
   while (best > o->r_search && o->ext)
@@ -1808,11 +1872,12 @@ static int opt_probe(const exodus_climb_t* oc, radial_scratch_t* s,
 
   /* Inside the band a probe can reach: down to the floor less the shift, out
    * to the radius plus the shift. */
-  opt_store_t st;
+  opt_store_t st = {0};
   st.r_in = (OPT_SEARCH_FLOOR - OPT_SEARCH_DIST) * best * 0.9f;
   st.r_out = SIF_REAL_MIN(best + SIF__EXODUS_CLIMB_HEADROOM * best,
     o->r_search + SIF__EXODUS_CLIMB_REACH * best);
-  if (opt_gather(o->mesh, o->otpl, c[0], c[1], c[2], s, &st) != SIF_OK)
+  if (!o->random_mesh &&
+      opt_gather(o->mesh, o->otpl, c[0], c[1], c[2], s, &st) != SIF_OK)
     return 0;
 
   const sif_real shift = OPT_SEARCH_DIST * best;
@@ -1829,7 +1894,7 @@ static int opt_probe(const exodus_climb_t* oc, radial_scratch_t* s,
         const sif_real u[3] = {i * inv, j * inv, k * inv};
         const sif_real t[3] = {shift * u[0], shift * u[1], shift * u[2]};
         const sif_real v =
-          opt_trial(o, s, &st, c, t, floor_r, best - floor_r);
+          opt_trial(o, g, s, &st, c, t, floor_r, best - floor_r);
         if (v > *top) {
           *top = v;
           dir[0] = u[0];
@@ -1868,13 +1933,21 @@ sif_real sif__exodus_hill(const exodus_climb_t* oc, sif_real c[3],
 
   const sif_real box = oc->mesh->box_length;
   const sif_real c0[3] = {c[0], c[1], c[2]};
-  sif_real best = climb_centre(oc, c, r0, s);
+  opt_guard_t guard;
+  const opt_guard_t* g = NULL;
+  if (oc->random_mesh) {
+    guard.r = r0;
+    guard.floor = sif__exodus_survey_sphere_footprint(
+      oc->occupied, oc->grid_n, oc->grid_l, box, c0, r0);
+    g = &guard;
+  }
+  sif_real best = climb_centre(oc, g, c, r0, s);
   if (best < 0.0f)
     return best;
 
   for (int round = 0; round < OPT_SEARCH_ROUNDS; round++) {
     sif_real dir[3], v;
-    if (!opt_probe(oc, s, c, best, dir, &v))
+    if (!opt_probe(oc, g, s, c, best, dir, &v))
       break;
 
     sif_real at[3];
@@ -1886,7 +1959,7 @@ sif_real sif__exodus_hill(const exodus_climb_t* oc, sif_real c[3],
      * the probe's own estimate, and one that ran past the top of the ladder
      * loses nothing the void already has. */
     const sif_real start[3] = {at[0], at[1], at[2]};
-    const sif_real r = climb_centre(oc, at, v, s);
+    const sif_real r = climb_centre(oc, g, at, v, s);
     if (r < 0.0f || !(r > best * OPT_SEARCH_GAIN) ||
         (at[0] == start[0] && at[1] == start[1] && at[2] == start[2]))
       break;

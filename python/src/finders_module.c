@@ -105,7 +105,7 @@ static PyMethodDef finders_methods[] = {
     "exodus_survey_raw(data_grid, random_grid, data_mesh, random_mesh, "
     "offset, radii, threshold, overlap_fraction=0.0, *, "
     "overlap_radius='eulerian', ordering='legacy', seeds='cells', "
-    "deconvolution='full', "
+    "refine_centres='none', overlap_rule='refuse', deconvolution='full', "
     "consume_grid=False, checkpoint=None, prior=None, keep_checkpoint=False, "
     "save_memory=False)\n"
     "--\n\n"
@@ -127,9 +127,13 @@ static PyMethodDef finders_methods[] = {
     "    overlap_radius: Radii the overlap is tested on: 'eulerian' "
     "(default) or\n"
     "        'lagrangian'.\n"
-    "    ordering: Order of equal-depth candidates: 'legacy' (default) or\n"
-    "        'fast'.\n"
+    "    ordering: Acceptance order: 'legacy' (default) or 'fast' by depth,\n"
+    "        or 'radius'.\n"
     "    seeds: Candidates: 'cells' (default) or 'minima'.\n"
+    "    refine_centres: Centre placement: 'none' (default),\n"
+    "        'newton' or 'hill'.\n"
+    "    overlap_rule: Collision rule: 'refuse' (default), 'displace' or\n"
+    "        'max-volume'.\n"
     "    deconvolution: Assignment-window deconvolution: 'full' (default),\n"
     "        'aliasing' or 'none'.\n"
     "    consume_grid: Do not restore the grids.\n"
@@ -190,12 +194,24 @@ static PyMethodDef finders_methods[] = {
     "Returns:\n"
     "    Catalogue: The voids."},
 
+  {"fft_cells", (PyCFunction)py_sif_finder_fft_cells,
+    METH_VARARGS | METH_KEYWORDS,
+    "fft_cells(n)\n"
+    "--\n\n"
+    "Smallest grid size at least n that FFTW transforms fast: even, with no\n"
+    "prime factor above 7 but for at most one 11 or 13.\n\n"
+    "Args:\n"
+    "    n: Cells per side wanted, positive.\n\n"
+    "Returns:\n"
+    "    int: Cells per side."},
+
   {"grid_cells_from_size", (PyCFunction)py_sif_finder_grid_cells_from_size,
     METH_VARARGS | METH_KEYWORDS,
     "grid_cells_from_size(n_particles, box_length, cell_size, units=\"mps\", "
     "volume=None)\n"
     "--\n\n"
-    "Grid resolution for a given cell size.\n\n"
+    "Grid resolution for a given cell size: the smallest fft_cells() size\n"
+    "whose cells are no larger than cell_size.\n\n"
     "Args:\n"
     "    n_particles: Number of tracers; read only for units=\"mps\".\n"
     "    box_length: Side length of the box.\n"

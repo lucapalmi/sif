@@ -42,6 +42,12 @@ expect_error() {
   grep -qF -- "$1" err.txt || { fail "$2: no \"$1\" in"; cat err.txt; }
 }
 
+# The setting itself passes: the survey template's inputs do not exist here,
+# so the check fails on them, but nothing is said about $1.
+expect_accepted() {
+  ! grep -qF -- "$1" err.txt || { fail "$2: refused"; cat err.txt; }
+}
+
 # --- the command line -----------------------------------------------------
 
 run --version
@@ -257,8 +263,7 @@ expect_error "finder.exodus_params.seeds: must be one of" "seeds = nodes"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { refine_centres = "newton" },/' \
   survey_template.lua >refine_survey.lua
 run --check refine_survey.lua
-expect_status 2 "refine_centres in a survey"
-expect_error "finder.exodus_params.refine_centres: is for a periodic box" "refine_centres in a survey"
+expect_accepted "finder.exodus_params.refine_centres" "refine_centres in a survey"
 
 sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = "hill" },/' template.lua >refine_climb.lua
 run --check refine_climb.lua
@@ -280,8 +285,7 @@ expect_error "finder.exodus_params.extend_reach: removed:" "removed settings"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { overlap_rule = "displace" },/' \
   survey_template.lua >displace_survey.lua
 run --check displace_survey.lua
-expect_status 2 "displace in a survey"
-expect_error "finder.exodus_params.overlap_rule: is for a periodic box" "displace in a survey"
+expect_accepted "finder.exodus_params.overlap_rule" "displace in a survey"
 
 sed 's/  variant = "excursion-set",/  exodus_params = { refine_centres = true },/' template.lua >refine_bool.lua
 run --check refine_bool.lua
@@ -289,15 +293,11 @@ expect_status 2 "refine_centres = true"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { seeds = "minima" },/' \
   survey_template.lua >minima_survey.lua
 run --check minima_survey.lua
-expect_status 2 "seeds = minima in a survey"
-expect_error "finder.exodus_params.seeds: is for a periodic box" \
-  "seeds = minima in a survey"
+expect_accepted "finder.exodus_params.seeds" "seeds = minima in a survey"
 sed 's/variant = "excursion-set",/variant = "excursion-set", exodus_params = { ordering = "radius" },/' \
   survey_template.lua >radius_survey.lua
 run --check radius_survey.lua
-expect_status 2 "ordering = radius in a survey"
-expect_error 'finder.exodus_params.ordering: "radius" is for a periodic box' \
-  "ordering = radius in a survey"
+expect_accepted "finder.exodus_params.ordering" "ordering = radius in a survey"
 sed 's/variant = "excursion-set",/variant = "excursion-set", overlap_fraction = 0,/' \
   template.lua >overlap_old.lua
 run --check overlap_old.lua

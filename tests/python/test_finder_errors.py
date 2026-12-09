@@ -88,7 +88,15 @@ def test_grid_cells_from_size():
     # One cell per mean separation is the default unit.
     assert pysif.finders.grid_cells_from_size(256**3, 1000.0, 1.0) == 256
     assert pysif.finders.grid_cells_from_size(256**3, 1000.0, 0.5, units="mps") == 512
-    assert pysif.finders.grid_cells_from_size(0, 200.0, 6.0, units="physical") == 34
+    assert pysif.finders.grid_cells_from_size(0, 200.0, 6.0, units="physical") == 36
+
+
+def test_fft_cells():
+    assert pysif.finders.fft_cells(415) == 416
+    assert pysif.finders.fft_cells(n=512) == 512
+    for n in (0, -3, 2**32):
+        with pytest.raises(ValueError, match="n: "):
+            pysif.finders.fft_cells(n)
 
 
 @pytest.mark.parametrize("args, kwargs, error, message", [

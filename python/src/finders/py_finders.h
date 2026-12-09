@@ -25,6 +25,8 @@ PyObject* py_sif_finder_survey_box(
   PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* py_sif_finder_grid_cells_from_size(
   PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* py_sif_finder_fft_cells(
+  PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* py_sif_finder_read_checkpoint(
   PyObject* self, PyObject* args, PyObject* kwds);
 

@@ -18,7 +18,6 @@ _Path = str | bytes | PathLike[str] | PathLike[bytes]
 _Variant = Literal["excursion-set", "lagrangian-excursion-set"]
 _OverlapRadius = Literal["eulerian", "lagrangian"]
 _Ordering = Literal["legacy", "fast", "radius"]
-_SurveyOrdering = Literal["legacy", "fast"]
 _OverlapRule = Literal["refuse", "displace", "max-volume"]
 _Deconvolution = Literal["full", "aliasing", "none"]
 _Seeds = Literal["cells", "minima"]
@@ -135,8 +134,10 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
                       offset: _Vec3, radii: ArrayLike, threshold: float,
                       overlap_fraction: float = 0.0, *,
                       overlap_radius: _OverlapRadius = "eulerian",
-                      ordering: _SurveyOrdering = "legacy",
+                      ordering: _Ordering = "legacy",
                       seeds: _Seeds = "cells",
+                      refine_centres: _RefineCentres | None = "none",
+                      overlap_rule: _OverlapRule = "refuse",
                       deconvolution: _Deconvolution = "full",
                       consume_grid: bool = False,
                       checkpoint: _Path | Literal[False] | None = None,
@@ -160,9 +161,13 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
             in [0, 1].
         overlap_radius: Radii the overlap is tested on: 'eulerian' (default) or
             'lagrangian'.
-        ordering: Order of equal-depth candidates: 'legacy' (default) or
-            'fast'.
+        ordering: Acceptance order: 'legacy' (default) or 'fast' by depth,
+            or 'radius'.
         seeds: Candidates: 'cells' (default) or 'minima'.
+        refine_centres: Centre placement: 'none' (default),
+            'newton' or 'hill'.
+        overlap_rule: Collision rule: 'refuse' (default), 'displace' or
+            'max-volume'.
         deconvolution: Assignment-window deconvolution: 'full' (default),
             'aliasing' or 'none'.
         consume_grid: Do not restore the grids.
@@ -224,11 +229,23 @@ def spherical(grid: Grid, radii: ArrayLike, threshold: float,
         Catalogue: The voids.
     """
 
+def fft_cells(n: int) -> int:
+    """Smallest grid size at least n that FFTW transforms fast: even, with no
+    prime factor above 7 but for at most one 11 or 13.
+
+    Args:
+        n: Cells per side wanted, positive.
+
+    Returns:
+        int: Cells per side.
+    """
+
 def grid_cells_from_size(n_particles: int, box_length: float,
                          cell_size: float,
                          units: Literal["mps", "physical"] = "mps",
                          volume: float | None = None) -> int:
-    """Grid resolution for a given cell size.
+    """Grid resolution for a given cell size: the smallest fft_cells() size
+    whose cells are no larger than cell_size.
 
     Args:
         n_particles: Number of tracers; read only for units="mps".

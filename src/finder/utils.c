@@ -7,12 +7,14 @@
 #include "utils.h"
 
 #include "sif/core/macros.h"
+#include "sif/finder/exodus_finder.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "sif/utils/sort.h"
 
 #include "core/system_internal.h"
 
+#include <inttypes.h>
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
@@ -384,6 +386,36 @@ int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
   return status;
 }
 
+/* Whether n is of the form FFTW is fastest on, 2^a 3^b 5^c 7^d 11^e 13^f with
+ * e + f at most 1 (FFTW manual, "Complex DFTs"); parity aside. */
+int sif__finder_fft_smooth(uint64_t n) {
+  if (n == 0)
+    return 0;
+  static const uint32_t small[] = {2, 3, 5, 7};
+  for (int i = 0; i < 4; i++)
+    while (n % small[i] == 0)
+      n /= small[i];
+  return n == 1 || n == 11 || n == 13;
+}
+
+void sif__finder_check_grid_cells(const char* tag, uint32_t n) {
+  if (sif__finder_fft_smooth(n))
+    return;
+  uint64_t m = n, p = 1;
+  for (uint64_t d = 2; d * d <= m; d++)
+    while (m % d == 0) {
+      p = d;
+      m /= d;
+    }
+  if (m > 1)
+    p = m;
+  SIF_LOG_WARNING(tag,
+    "grid: %" PRIu32 " cells per side has the prime factor %" PRIu64
+    ", which FFTW is slow on (expected 2, 3, 5, 7 and one 11 or 13): %" PRIu32
+    " would be faster, see sif_finder_fft_cells()",
+    n, p, sif_finder_fft_cells(n));
+}
+
 /* --- 3. Candidate scanning --- */
 
 void sif__candidate_buffer_free(sif_candidate_buffer_t* buf) {
@@ -605,8 +637,14 @@ static SIF_ALWAYS_INLINE int32_t step_cells(double d) {
  * @return 1 for a minimum that moved, 0 for one that stayed.
  */
 static int refine_newton(const sif_real s[27], const sif_bitmask_t* below,
-  uint32_t n, uint32_t ix, uint32_t iy, uint32_t iz, sif_candidate_t* cand,
-  sif_offset_t* off) {
+  uint32_t n, uint32_t ix, uint32_t iy, uint32_t iz, int survey,
+  sif_candidate_t* cand, sif_offset_t* off) {
+
+  /* A stencil that reaches unobserved space has no curvature to fit there. */
+  if (survey)
+    for (int i = 0; i < 27; i++)
+      if (s[i] >= SIF__FINDER_UNOBSERVED)
+        return 0;
 
   double d[3], depth;
   if (!newton_step(s, d, &depth))
@@ -672,7 +710,6 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   int survey, int refine, int minima_only, sif_candidate_buffer_t* candidates,
   sif_offset_buffer_t* offsets, sif_refine_stats_t* stats) {
 
-  (void)survey;
   const uint32_t n = grid->n_cells;
   const uint64_t total_cells = grid->total_cells;
   const sif_real* f = grid->values;
@@ -817,7 +854,7 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     sif_real s[27];
     uint64_t idx[27];
     load_stencil(f, n, ix, iy, iz, s, idx);
-    if (!refine_newton(s, below, n, ix, iy, iz, &cand[k], o)) {
+    if (!refine_newton(s, below, n, ix, iy, iz, survey, &cand[k], o)) {
       cand[k].refined = 0;
       n_fallback++;
     }
