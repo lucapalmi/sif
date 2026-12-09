@@ -1,17 +1,16 @@
 # Changelog
 
-Current version: v0.5 release 0
+Current version: v0.6 release 0
 
 
-## Unreleased
+## v0.6.0 -- 10/12/2026
 
 ### Added
 
 - `sif_finder_fft_cells()` / `finders.fft_cells()`: the next grid size FFTW is
   fast on; the finders warn on a size with a slow prime factor
 - Survey exodus takes every box setting: minima seeds, `newton` and `hill`
-  refinement, `displace` and `max-volume` rules, `radius` ordering; a survey
-  `hill` climb never leaves a void less observed than its seed
+  refinement, `displace` and `max-volume` rules, `radius` ordering
 - pysif `exodus_survey_raw()`: `refine_centres` and `overlap_rule`
 - `sif_survey_effective_volume()` / `measure.survey_effective_volume()`: the
   volume a void of radius R can be centred in and keep a given footprint
@@ -24,8 +23,8 @@ Current version: v0.5 release 0
 - Exodus variant `"lagrangian-excursion-set"`
   (`overlap_radius="lagrangian"`): voids kept apart on their Lagrangian radii
 - Exodus `refine_centres` modes `"newton"` and `"hill"`
-- Exodus `overlap_rule="max-volume"`: of a rung's colliding minima, the set
-  with the most volume is kept
+- Exodus `overlap_rule`: `"refuse"`, `"displace"` or `"max-volume"` (of a
+  rung's colliding minima, the set with the most volume is kept)
 - Exodus `ordering="fast"`: candidates sorted by a parallel radix sort
 - Exodus `ordering="radius"`: a rung's candidates are all rescaled, then
   accepted largest first
@@ -47,24 +46,15 @@ Current version: v0.5 release 0
 
 ### Changed
 
-- Survey exodus transforms each rung only on grid rows that hold observed cells:
-  13% faster on a 416^3 mock, catalogue unchanged
+- Survey exodus transforms each rung only on grid rows that hold observed cells.
 - `grid_cells_from_size()` and sif-exodus's automatic grid round up to an
-  FFT-friendly size (a 415^3 survey ran 4x slower than 416^3)
-- Survey exodus measures a crossing past its rung's reach, as a box does,
-  instead of dropping the candidate
-- Exodus settings are independent of each other: `seeds="minima"` is the minima
-  alone, and `refine_centres` and `overlap_rule` set the rest (breaking)
-- Exodus in a box always measures a crossing past a rung's search instead of
-  refusing it; `search_factor` is removed, fixed at 1.5, also from
-  `survey_box()`; checkpoints are version 5 (breaking)
+  FFT-friendly size.
+- Exodus always measures a crossing past a rung's search instead of
+  refusing it; a box checkpoint from 0.5 cannot be resumed (breaking)
 - Exodus `refine_centres` takes a mode instead of a bool;
   `SIF_FINDER_REFINE_CENTRES` is now `SIF_FINDER_REFINE_*` (breaking)
-- Exodus minima and the candidates' order come from the top-hat field;
-  `refine_centres="gaussian"` is replaced by `"newton"`;
-  checkpoints are version 4 (breaking)
-- The Exodus `excursion-peak` variant is removed for now; its settings remain
-  available in `exodus_raw()` (breaking)
+- Exodus minima and the candidates' order come from the top-hat field, with no
+  further Gaussian smoothing (breaking)
 - The size functions take the non-linear threshold, `delta_nl`, instead of the
   linear `delta_v` (breaking)
 - Spherical-evolution `method="exact"` is now `"eds"`; the C mapping and
@@ -78,7 +68,7 @@ Current version: v0.5 release 0
 - `sif_fits_check()`, `sif_hdf5_check()`, `sif_gadget_check()`,
   `sif_field_check_xfield()` and `sif_finder_exodus_checkpoint_check()` are
   replaced by `sif_file_check()` (breaking)
-- `pysif.system_init()` no longer takes `log_level` (breaking)
+- `pysif.init()` and `system_init()` no longer take `log_level` (breaking)
 - `sif_bitmask_clear_all()`, `sif_timer_start()` and `sif_timer_stop()` return
   a status (breaking)
 - Logging: tags are `area.domain` (`io.hdf5`), repeated warnings are given
@@ -301,7 +291,7 @@ Current version: v0.5 release 0
   `SIF_ERR_UNINITIALISED`) instead of silently doing nothing, and
   `pysif.set_setting()` raises. 
 - Without `sif_system_init()`, the library uses OpenMP's own thread count.
-- Improved error messages for Field, Grid, ChainMesh and Catalog
+- Improved error messages for Field, Grid, ChainMesh and Catalogue
 - `sif_field_refresh_bounds()` and `sif_field_sort_morton()` refuse a field
   with a non-finite position, naming the first
 - `sif_field_wrap_periodic()` takes a third counter, `n_nonfinite`, for the
