@@ -221,6 +221,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_finder_units_t.SIF_FINDER_UNITS_MPS"><code class="docutils literal notranslate"><span class="pre">SIF_FINDER_UNITS_MPS</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#c.sif_finder_fft_cells"><code class="docutils literal notranslate"><span class="pre">sif_finder_fft_cells()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_finder_grid_cells_from_size"><code class="docutils literal notranslate"><span class="pre">sif_finder_grid_cells_from_size()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -733,9 +734,27 @@ sif_catalogue_free, or NULL on failure.</p>
 </dd></dl>
 
 <dl class="c function">
+<dt class="sig sig-object c" id="c.sif_finder_fft_cells">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_fft_cells</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_fft_cells" title="Link to this definition">#</a><br /></dt>
+<dd><p>Smallest grid size at least n that FFTW transforms fast.</p>
+<p>Even, with no prime factor above 7 but for at most one 11 or 13.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>n</strong> – Cells per side wanted, positive</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cells per side, or 0 on invalid input or past UINT32_MAX.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
 <dt class="sig sig-object c" id="c.sif_finder_grid_cells_from_size">
 <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_finder_grid_cells_from_size</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_particles</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">cell_size</span></span>, <a class="reference internal" href="#c.sif_finder_units_t" title="sif_finder_units_t"><span class="n"><span class="pre">sif_finder_units_t</span></span></a><span class="w"> </span><span class="n"><span class="pre">units</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">volume</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_finder_grid_cells_from_size" title="Link to this definition">#</a><br /></dt>
-<dd><p>Grid resolution for a given cell size.</p>
+<dd><p>Grid resolution for a given cell size: the smallest
+sif_finder_fft_cells() size whose cells are no larger than cell_size.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

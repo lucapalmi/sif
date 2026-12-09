@@ -164,6 +164,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#c.SIF_MEASURE_SURVEY_VOLUME_H"><code class="docutils literal notranslate"><span class="pre">SIF_MEASURE_SURVEY_VOLUME_H</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_survey_volume"><code class="docutils literal notranslate"><span class="pre">sif_survey_volume()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_survey_effective_volume"><code class="docutils literal notranslate"><span class="pre">sif_survey_effective_volume()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -225,6 +226,33 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>randoms</strong> – Random catalogue, in Cartesian coordinates; not modified</p></li>
 <li><p><strong>observer</strong> – Observer position; NULL for the origin</p></li>
 <li><p><strong>volume</strong> – <strong>[out]</strong> Volume, in the cube of the position units</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+allocation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_survey_effective_volume">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_survey_effective_volume</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">min_footprint</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">subcell</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">volumes</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_survey_effective_volume" title="Link to this definition">#</a><br /></dt>
+<dd><p>Effective volume of a survey for voids of each radius: the observed
+cells whose sphere has at least min_footprint of its volume inside the
+footprint.</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>random_mesh</strong> – Chain mesh of the randoms, as given to the survey finder</p></li>
+<li><p><strong>grid</strong> – The grid the survey finder ran on; only its geometry is read</p></li>
+<li><p><strong>radii</strong> – Void radii, positive, below the survey box’s padding</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1</p></li>
+<li><p><strong>subcell</strong> – Void centres tried per cell along each axis, 1 to 8; the
+cost grows as its cube</p></li>
+<li><p><strong>volumes</strong> – <strong>[out]</strong> n_radii volumes, in the cube of the position units</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

@@ -253,6 +253,16 @@ data-aria-dark="Switch to auto color mode">
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_fft_cells()</span></code> / <code class="docutils literal notranslate"><span class="pre">finders.fft_cells()</span></code>: the next grid size FFTW is
+fast on; the finders warn on a size with a slow prime factor</p></li>
+<li><p>Survey exodus takes every box setting: minima seeds, <code class="docutils literal notranslate"><span class="pre">newton</span></code> and <code class="docutils literal notranslate"><span class="pre">hill</span></code>
+refinement, <code class="docutils literal notranslate"><span class="pre">displace</span></code> and <code class="docutils literal notranslate"><span class="pre">max-volume</span></code> rules, <code class="docutils literal notranslate"><span class="pre">radius</span></code> ordering; a survey
+<code class="docutils literal notranslate"><span class="pre">hill</span></code> climb never leaves a void less observed than its seed</p></li>
+<li><p>pysif <code class="docutils literal notranslate"><span class="pre">exodus_survey_raw()</span></code>: <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> and <code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_effective_volume()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.survey_effective_volume()</span></code>: the
+volume a void of radius R can be centred in and keep a given footprint</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_survey()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_survey()</span></code>: a survey’s
+size function, each void weighted by that volume</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-inspect</span> <span class="pre">FILE</span></code> describes any file sif reads; <code class="docutils literal notranslate"><span class="pre">--check</span></code> reads all of it
 and lists the problems</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_file_info_read()</span></code> and <code class="docutils literal notranslate"><span class="pre">sif_file_check()</span></code>; pysif <code class="docutils literal notranslate"><span class="pre">io.describe()</span></code>,
@@ -285,6 +295,12 @@ and a version switcher</p></li>
 <section id="changed">
 <h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p>Survey exodus transforms each rung only on grid rows that hold observed cells:
+13% faster on a 416^3 mock, catalogue unchanged</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">grid_cells_from_size()</span></code> and sif-exodus’s automatic grid round up to an
+FFT-friendly size (a 415^3 survey ran 4x slower than 416^3)</p></li>
+<li><p>Survey exodus measures a crossing past its rung’s reach, as a box does,
+instead of dropping the candidate</p></li>
 <li><p>Exodus settings are independent of each other: <code class="docutils literal notranslate"><span class="pre">seeds=&quot;minima&quot;</span></code> is the minima
 alone, and <code class="docutils literal notranslate"><span class="pre">refine_centres</span></code> and <code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code> set the rest (breaking)</p></li>
 <li><p>Exodus in a box always measures a crossing past a rung’s search instead of

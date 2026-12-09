@@ -166,6 +166,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.finders.exodus_raw"><code class="docutils literal notranslate"><span class="pre">exodus_raw()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finders.exodus_survey"><code class="docutils literal notranslate"><span class="pre">exodus_survey()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finders.exodus_survey_raw"><code class="docutils literal notranslate"><span class="pre">exodus_survey_raw()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.finders.fft_cells"><code class="docutils literal notranslate"><span class="pre">fft_cells()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finders.grid_cells_from_size"><code class="docutils literal notranslate"><span class="pre">grid_cells_from_size()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finders.read_checkpoint"><code class="docutils literal notranslate"><span class="pre">read_checkpoint()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finders.spherical"><code class="docutils literal notranslate"><span class="pre">spherical()</span></code></a></li>
@@ -321,7 +322,7 @@ prior voids first.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.finders.exodus_survey_raw">
-<span class="sig-prename descclassname"><span class="pre">pysif.finders.</span></span><span class="sig-name descname"><span class="pre">exodus_survey_raw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'eulerian'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ordering</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'legacy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cells'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consume_grid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finders.exodus_survey_raw" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.finders.</span></span><span class="sig-name descname"><span class="pre">exodus_survey_raw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">data_grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_fraction</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_radius</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'eulerian'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">ordering</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'legacy'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seeds</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'cells'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">refine_centres</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">overlap_rule</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'refuse'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">consume_grid</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">prior</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_checkpoint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">save_memory</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finders.exodus_survey_raw" title="Link to this definition">#</a></dt>
 <dd><p>Exodus void finder on a survey, with every setting explicit.</p>
 <p>Requires pysif.system_init().</p>
 <dl class="field-list simple">
@@ -339,9 +340,13 @@ and restored.</p></li>
 in [0, 1].</p></li>
 <li><p><strong>overlap_radius</strong> – Radii the overlap is tested on: ‘eulerian’ (default) or
 ‘lagrangian’.</p></li>
-<li><p><strong>ordering</strong> – Order of equal-depth candidates: ‘legacy’ (default) or
-‘fast’.</p></li>
+<li><p><strong>ordering</strong> – Acceptance order: ‘legacy’ (default) or ‘fast’ by depth,
+or ‘radius’.</p></li>
 <li><p><strong>seeds</strong> – Candidates: ‘cells’ (default) or ‘minima’.</p></li>
+<li><p><strong>refine_centres</strong> – Centre placement: ‘none’ (default),
+‘newton’ or ‘hill’.</p></li>
+<li><p><strong>overlap_rule</strong> – Collision rule: ‘refuse’ (default), ‘displace’ or
+‘max-volume’.</p></li>
 <li><p><strong>deconvolution</strong> – Assignment-window deconvolution: ‘full’ (default),
 ‘aliasing’ or ‘none’.</p></li>
 <li><p><strong>consume_grid</strong> – Do not restore the grids.</p></li>
@@ -364,9 +369,28 @@ prior voids first.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.finders.fft_cells">
+<span class="sig-prename descclassname"><span class="pre">pysif.finders.</span></span><span class="sig-name descname"><span class="pre">fft_cells</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finders.fft_cells" title="Link to this definition">#</a></dt>
+<dd><p>Smallest grid size at least n that FFTW transforms fast: even, with no
+prime factor above 7 but for at most one 11 or 13.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>n</strong> – Cells per side wanted, positive.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Cells per side.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.finders.grid_cells_from_size">
 <span class="sig-prename descclassname"><span class="pre">pysif.finders.</span></span><span class="sig-name descname"><span class="pre">grid_cells_from_size</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">n_particles</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cell_size</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mps'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">volume</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finders.grid_cells_from_size" title="Link to this definition">#</a></dt>
-<dd><p>Grid resolution for a given cell size.</p>
+<dd><p>Grid resolution for a given cell size: the smallest fft_cells() size
+whose cells are no larger than cell_size.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

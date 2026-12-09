@@ -204,6 +204,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.measure.profiles_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">profiles_suggest_mesh_cells()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.size_function_catalogue"><code class="docutils literal notranslate"><span class="pre">size_function_catalogue()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.size_function_combine"><code class="docutils literal notranslate"><span class="pre">size_function_combine()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_survey"><code class="docutils literal notranslate"><span class="pre">size_function_survey()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.survey_effective_volume"><code class="docutils literal notranslate"><span class="pre">survey_effective_volume()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.survey_volume"><code class="docutils literal notranslate"><span class="pre">survey_volume()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -596,6 +598,63 @@ ranges.</p></li>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_survey">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_survey</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subcell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_survey" title="Link to this definition">#</a></dt>
+<dd><p>Void size function of a survey catalogue: voids with at least
+min_footprint inside the footprint, each weighted by the effective
+volume at its radius.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Catalogue from the survey finder, with footprints.</p></li>
+<li><p><strong>random_mesh</strong> – ChainMesh of the randoms, as given to the survey finder.</p></li>
+<li><p><strong>grid</strong> – The Grid the survey finder ran on; only its geometry is read.</p></li>
+<li><p><strong>n_bins</strong> – Number of radius bins.</p></li>
+<li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1.</p></li>
+<li><p><strong>subcell</strong> – Void centres tried per cell along each axis for the
+effective volume, 1 to 8; the cost grows as its cube.</p></li>
+<li><p><strong>bins</strong> – ‘ln’ (default) for bins uniform in ln R, ‘linear’ for
+uniform in R.</p></li>
+<li><p><strong>r_min</strong> – Smallest radius; 0 or less for the kept voids’ smallest.</p></li>
+<li><p><strong>r_max</strong> – Largest radius; 0 or less for the kept voids’ largest.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The size function.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.survey_effective_volume">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">survey_effective_volume</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subcell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.survey_effective_volume" title="Link to this definition">#</a></dt>
+<dd><p>Effective volume of a survey for voids of each radius: the observed
+cells whose sphere has at least min_footprint of its volume inside the
+footprint.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>random_mesh</strong> – ChainMesh of the randoms, as given to the survey finder.</p></li>
+<li><p><strong>grid</strong> – The Grid the survey finder ran on; only its geometry is read.</p></li>
+<li><p><strong>radii</strong> – Void radii, positive, below the survey box’s padding.</p></li>
+<li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1.</p></li>
+<li><p><strong>subcell</strong> – Void centres tried per cell along each axis, 1 to 8; the
+cost grows as its cube.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One volume per radius, in the cube of the position units.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
 </dd>
 </dl>
 </dd></dl>

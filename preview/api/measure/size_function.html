@@ -164,6 +164,7 @@ data-aria-dark="Switch to auto color mode">
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#c.SIF_MEASURE_SIZE_FUNCTION_H"><code class="docutils literal notranslate"><span class="pre">SIF_MEASURE_SIZE_FUNCTION_H</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_catalogue"><code class="docutils literal notranslate"><span class="pre">sif_size_function_catalogue()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_survey"><code class="docutils literal notranslate"><span class="pre">sif_size_function_survey()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_combine"><code class="docutils literal notranslate"><span class="pre">sif_size_function_combine()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -229,6 +230,35 @@ data-aria-dark="Switch to auto color mode">
 <li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR</p></li>
 <li><p><strong>r_min_in</strong> – Smallest radius; 0 or less for the catalogue’s smallest</p></li>
 <li><p><strong>r_max_in</strong> – Largest radius; 0 or less for the catalogue’s largest</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Size function, released with sif_size_function_free, or NULL on
+invalid input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_survey">
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_survey</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/catalogue.html#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">cat</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/chain_mesh.html#c.sif_chain_mesh_t" title="sif_chain_mesh_t"><span class="n"><span class="pre">sif_chain_mesh_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">random_mesh</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/grid.html#c.sif_grid_t" title="sif_grid_t"><span class="n"><span class="pre">sif_grid_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">grid</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_bins</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">min_footprint</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">subcell</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">r_min_in</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">r_max_in</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_survey" title="Link to this definition">#</a><br /></dt>
+<dd><p>Void size function of a survey catalogue: voids with at least
+min_footprint inside the footprint, each weighted by the effective volume
+at its radius (sif_survey_effective_volume).</p>
+<p>Requires sif_system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>cat</strong> – Catalogue from the survey finder, with footprints</p></li>
+<li><p><strong>random_mesh</strong> – Chain mesh of the randoms, as given to the survey finder</p></li>
+<li><p><strong>grid</strong> – The grid the survey finder ran on; only its geometry is read</p></li>
+<li><p><strong>n_bins</strong> – Number of radius bins, at least 1</p></li>
+<li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1</p></li>
+<li><p><strong>subcell</strong> – Void centres tried per cell along each axis for the
+effective volume, 1 to 8; the cost grows as its cube</p></li>
+<li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR</p></li>
+<li><p><strong>r_min_in</strong> – Smallest radius; 0 or less for the kept voids’ smallest</p></li>
+<li><p><strong>r_max_in</strong> – Largest radius; 0 or less for the kept voids’ largest</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
