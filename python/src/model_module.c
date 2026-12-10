@@ -40,6 +40,25 @@ static PyMethodDef model_methods[] = {
     "Returns:\n"
     "    DeltaMoments: The moments sigma_0 to sigma_order."},
 
+  {"radius_from_peak_height", (PyCFunction)py_sif_radius_from_peak_height,
+    METH_VARARGS | METH_KEYWORDS,
+    "radius_from_peak_height(k, pk, delta_linear, nu, window='top_hat', "
+    "radii=None)"
+    "\n"
+    "--\n\n"
+    "Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.\n\n"
+    "Args:\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: Linear power spectrum at k.\n"
+    "    delta_linear: Linear density contrast, non-zero; only its magnitude\n"
+    "        is used.\n"
+    "    nu: Peak height, or an array of them; positive.\n"
+    "    window: 'top_hat' (default) or 'gaussian'.\n"
+    "    radii: Radii bracketing the search, ascending, at least 2; None for\n"
+    "        200 log-spaced radii from 0.1 to 200.\n\n"
+    "Returns:\n"
+    "    float or ndarray: Radius, shaped like nu, in the inverse units of k."},
+
   {"bbks_g", (PyCFunction)py_sif_bbks_g, METH_VARARGS | METH_KEYWORDS,
     "bbks_g(gamma, w, g='fitted')"
     "\n"

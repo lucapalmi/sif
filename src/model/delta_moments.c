@@ -55,6 +55,14 @@
  */
 #define ALIAS_WARN_LEVEL 0.1
 
+/* Radii searched by sif_radius_from_peak_height, log spaced: the grid brackets
+ * each root, and the bracket is then refined to PEAK_TOL in ln R. */
+#define PEAK_R_MIN    0.1
+#define PEAK_R_MAX    200.0
+#define PEAK_N_GRID   200
+#define PEAK_TOL      1e-7
+#define PEAK_MAX_ITER 60
+
 static int validate_order(uint8_t order) {
   if (order > SIF_MAX_MOMENT_ORDER) {
     SIF_LOG_ERROR(TAG, "moment order %u exceeds the maximum of %d", order,
@@ -101,6 +109,47 @@ static int validate_pk_table(
   return SIF_OK;
 }
 
+/*
+ * Integrals of k^(2j+2) P(k) W^2(kR) for j < n_moments, as a trapezoid in log k
+ * (the factor k of the change of variable included, 1 / 2 pi^2 not). high gets
+ * the part from above half the last tabulated k.
+ */
+static void moment_integrals(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, bool gaussian, double R, uint8_t n_moments, double* total,
+  double* high) {
+
+  const double k_high = 0.5 * (double)k[n_points - 1];
+  double prev[SIF_MAX_MOMENT_ORDER + 1] = {0.0};
+
+  for (uint8_t j = 0; j < n_moments; j++)
+    total[j] = high[j] = 0.0;
+
+  for (uint32_t i = 0; i < n_points; i++) {
+    const double ki = (double)k[i];
+    const double w = window(gaussian, ki * R);
+
+    /* k^2 * P(k) * W^2, times the k from d(ln k); the k^(2j) weight is
+     * folded in one order at a time below. */
+    const double base = ki * ki * ki * (double)pk[i] * w * w;
+    const double dlnk = i > 0 ? log(ki) - log((double)k[i - 1]) : 0.0;
+
+    double k2j = 1.0;
+    for (uint8_t j = 0; j < n_moments; j++) {
+      const double f = base * k2j;
+
+      if (i > 0) {
+        const double piece = 0.5 * (f + prev[j]) * dlnk;
+        total[j] += piece;
+        if (ki > k_high)
+          high[j] += piece;
+      }
+
+      prev[j] = f;
+      k2j *= ki * ki;
+    }
+  }
+}
+
 sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
   uint32_t n_points, const sif_real* radii, uint32_t n_radii, uint8_t order,
   sif_option opt) {
@@ -143,41 +192,15 @@ sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
    * way and a linear-k trapezoid would badly under-resolve the low-k decade.
    * The change of variable contributes the extra factor of k. */
   const double prefactor = 1.0 / (2.0 * SIF_PI * SIF_PI);
-  const double k_high = 0.5 * (double)k[n_points - 1];
   const uint8_t n_moments = m->n_moments;
 
 #pragma omp parallel for schedule(static)
   for (uint32_t r = 0; r < n_radii; r++) {
     const double R = (double)radii[r];
 
-    double total[SIF_MAX_MOMENT_ORDER + 1] = {0.0};
-    double high[SIF_MAX_MOMENT_ORDER + 1] = {0.0};
-    double prev[SIF_MAX_MOMENT_ORDER + 1] = {0.0};
-
-    for (uint32_t i = 0; i < n_points; i++) {
-      const double ki = (double)k[i];
-      const double w = window(gaussian, ki * R);
-
-      /* k^2 * P(k) * W^2, times the k from d(ln k); the k^(2j) weight is
-       * folded in one order at a time below. */
-      const double base = ki * ki * ki * (double)pk[i] * w * w;
-      const double dlnk = i > 0 ? log(ki) - log((double)k[i - 1]) : 0.0;
-
-      double k2j = 1.0;
-      for (uint8_t j = 0; j < n_moments; j++) {
-        const double f = base * k2j;
-
-        if (i > 0) {
-          const double piece = 0.5 * (f + prev[j]) * dlnk;
-          total[j] += piece;
-          if (ki > k_high)
-            high[j] += piece;
-        }
-
-        prev[j] = f;
-        k2j *= ki * ki;
-      }
-    }
+    double total[SIF_MAX_MOMENT_ORDER + 1];
+    double high[SIF_MAX_MOMENT_ORDER + 1];
+    moment_integrals(k, pk, n_points, gaussian, R, n_moments, total, high);
 
     for (uint8_t j = 0; j < n_moments; j++) {
       const double s = total[j] * prefactor;
@@ -216,6 +239,172 @@ sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
   }
 
   return m;
+}
+
+/* --- Radius of a peak height --- */
+
+/* sigma_0(R), as sif_delta_moments_pk computes it before rounding. */
+static double sigma_at(const sif_real* k, const sif_real* pk, uint32_t n_points,
+  bool gaussian, double R, double* high_k_fraction) {
+
+  double total, high;
+  moment_integrals(k, pk, n_points, gaussian, R, 1, &total, &high);
+
+  if (high_k_fraction)
+    *high_k_fraction = total > 0.0 ? high / total : 0.0;
+
+  return total > 0.0 ? sqrt(total / (2.0 * SIF_PI * SIF_PI)) : 0.0;
+}
+
+/* Root of ln sigma(R) = ln target in [lo, hi] (in ln R), by the Illinois
+ * variant of regula falsi. f_lo >= 0 >= f_hi are the values at the ends. */
+static double refine_radius(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, bool gaussian, double target, double lo, double hi,
+  double f_lo, double f_hi) {
+
+  double x = 0.5 * (lo + hi);
+  int side = 0;
+
+  for (int it = 0; it < PEAK_MAX_ITER; it++) {
+    const double previous = x;
+    x = (f_lo != f_hi) ? lo - f_lo * (hi - lo) / (f_hi - f_lo)
+                       : 0.5 * (lo + hi);
+    if (it > 0 && fabs(x - previous) < PEAK_TOL)
+      break;
+
+    const double s = sigma_at(k, pk, n_points, gaussian, exp(x), NULL);
+    const double f = log(s / target);
+
+    if (f > 0.0) {
+      lo = x;
+      f_lo = f;
+      if (side == -1)
+        f_hi *= 0.5;
+      side = -1;
+    } else if (f < 0.0) {
+      hi = x;
+      f_hi = f;
+      if (side == 1)
+        f_lo *= 0.5;
+      side = 1;
+    } else {
+      break;
+    }
+  }
+
+  return exp(x);
+}
+
+int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, sif_real delta_linear, const sif_real* nu, uint32_t n_nu,
+  const sif_real* radii, uint32_t n_radii, sif_real* r_out, sif_option opt) {
+
+  if (!nu || n_nu == 0 || !r_out) {
+    SIF_LOG_ERROR(TAG, "invalid arguments to sif_radius_from_peak_height");
+    return SIF_ERR_INVALID;
+  }
+
+  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+    return SIF_ERR_INVALID;
+
+  const double delta = fabs((double)delta_linear);
+  if (!(delta > 0.0) || !isfinite(delta)) {
+    SIF_LOG_ERROR(TAG, "delta_linear is %g, must be finite and non-zero",
+      (double)delta_linear);
+    return SIF_ERR_INVALID;
+  }
+
+  for (uint32_t i = 0; i < n_nu; i++) {
+    if (!(nu[i] > 0.0f) || !isfinite(nu[i])) {
+      SIF_LOG_ERROR(TAG, "nu[%u] is %g, must be finite and strictly positive",
+        i, (double)nu[i]);
+      return SIF_ERR_INVALID;
+    }
+  }
+
+  if (radii) {
+    if (n_radii < 2) {
+      SIF_LOG_ERROR(TAG, "the search grid needs at least two radii");
+      return SIF_ERR_INVALID;
+    }
+    for (uint32_t i = 0; i < n_radii; i++) {
+      if (!(radii[i] > 0.0f) || !isfinite(radii[i]) ||
+          (i > 0 && !(radii[i] > radii[i - 1]))) {
+        SIF_LOG_ERROR(TAG,
+          "radii[%u] is %g; the search grid must be positive and strictly "
+          "increasing",
+          i, (double)radii[i]);
+        return SIF_ERR_INVALID;
+      }
+    }
+  }
+
+  const bool gaussian =
+    (opt & SIF__DELTA_FILTER_MASK) == SIF_DELTA_FILTER_GAUSSIAN;
+
+  /* ln R and sigma on the search grid, in one block. */
+  const uint32_t n_grid = radii ? n_radii : PEAK_N_GRID;
+  double* x = malloc(2 * (size_t)n_grid * sizeof(double));
+  if (!x) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the search grid");
+    return SIF_ERR_ALLOC;
+  }
+  double* sigma = x + n_grid;
+
+  const double x_min = log(PEAK_R_MIN);
+  const double step = (log(PEAK_R_MAX) - x_min) / (PEAK_N_GRID - 1);
+
+#pragma omp parallel for schedule(static)
+  for (uint32_t g = 0; g < n_grid; g++) {
+    x[g] = radii ? log((double)radii[g]) : x_min + step * g;
+    sigma[g] = sigma_at(k, pk, n_points, gaussian, exp(x[g]), NULL);
+  }
+
+  /* All targets are checked before any radius is written. */
+  const double s_max = sigma[0], s_min = sigma[n_grid - 1];
+  for (uint32_t i = 0; i < n_nu; i++) {
+    const double target = delta / (double)nu[i];
+    if (!(s_min > 0.0 && target <= s_max && target >= s_min)) {
+      SIF_LOG_ERROR(TAG,
+        "nu = %g: no radius in [%g, %g] (expected sigma in [%g, %g], found "
+        "%g)",
+        (double)nu[i], exp(x[0]), exp(x[n_grid - 1]), s_min, s_max, target);
+      free(x);
+      return SIF_ERR_RANGE;
+    }
+  }
+
+#pragma omp parallel for schedule(dynamic) if (n_nu > 1)
+  for (uint32_t i = 0; i < n_nu; i++) {
+    const double target = delta / (double)nu[i];
+
+    /* First grid interval holding the target; the range check above makes
+     * sure there is one. */
+    uint32_t g = 0;
+    while (g + 2 < n_grid && sigma[g + 1] > target)
+      g++;
+
+    r_out[i] = (sif_real)refine_radius(k, pk, n_points, gaussian, target, x[g],
+      x[g + 1], log(sigma[g] / target), log(sigma[g + 1] / target));
+  }
+
+  free(x);
+
+  sif_log_tally_t high_k = {0};
+  for (uint32_t i = 0; i < n_nu; i++) {
+    double fraction;
+    sigma_at(k, pk, n_points, gaussian, (double)r_out[i], &fraction);
+    if (fraction > HIGH_K_WARN_LEVEL)
+      sif__log_tally_add(&high_k, (double)r_out[i], fraction);
+  }
+  if (high_k.n)
+    SIF_LOG_WARNING(TAG,
+      "radius from peak height: up to %.1f%% of sigma^2 from the top half of "
+      "the tabulated k range at %u of %u radii, R from %g to %g; the table is "
+      "truncating the moment",
+      100.0 * high_k.worst, high_k.n, n_nu, high_k.r_min, high_k.r_max);
+
+  return SIF_OK;
 }
 
 /* --- Logarithmic slope of sigma --- */
@@ -633,4 +822,9 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
 #undef HIGH_K_WARN_LEVEL
 #undef ALIAS_MIN_SAMPLES
 #undef ALIAS_WARN_LEVEL
+#undef PEAK_R_MIN
+#undef PEAK_R_MAX
+#undef PEAK_N_GRID
+#undef PEAK_TOL
+#undef PEAK_MAX_ITER
 #undef COV_K_BLOCK

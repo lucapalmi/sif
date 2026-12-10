@@ -80,6 +80,31 @@ def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
         DeltaMoments: The moments sigma_0 to sigma_order.
     """
 
+@overload
+def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
+                            nu: float, window: _Window = "top_hat",
+                            radii: ArrayLike | None = None) -> float:
+    """Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        delta_linear: Linear density contrast, non-zero; only its magnitude
+            is used.
+        nu: Peak height, or an array of them; positive.
+        window: 'top_hat' (default) or 'gaussian'.
+        radii: Radii bracketing the search, ascending, at least 2; None for
+            200 log-spaced radii from 0.1 to 200.
+
+    Returns:
+        float or ndarray: Radius, shaped like nu, in the inverse units of k.
+    """
+@overload
+def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
+                            nu: ArrayLike,
+                            window: _Window = "top_hat",
+                            radii: ArrayLike | None = None) -> _RealArray: ...
+
 def bbks_g(gamma: float, w: float, g: _G = "fitted") -> float:
     """The BBKS G function.
 

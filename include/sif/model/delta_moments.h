@@ -50,6 +50,30 @@ SIF_NODISCARD sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k,
   uint32_t n_radii, uint8_t order, sif_option opt);
 
 /**
+ * @brief Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.
+ *
+ * @param k Wavenumbers, positive, strictly increasing
+ * @param pk Linear power spectrum at k
+ * @param n_points Length of k and pk, at least 2
+ * @param delta_linear Linear density contrast, non-zero; only its magnitude is
+ * used
+ * @param nu Peak heights, positive
+ * @param n_nu Length of nu
+ * @param radii Radii bracketing the search, positive, strictly increasing, in
+ * the inverse units of k; NULL for 200 log-spaced radii from 0.1 to 200
+ * @param n_radii Length of radii, at least 2; ignored when radii is NULL
+ * @param[out] r_out n_nu radii
+ * @param opt SIF_DELTA_FILTER_TOP_HAT (default) or SIF_DELTA_FILTER_GAUSSIAN
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if a peak
+ * height has no radius in the range, SIF_ERR_ALLOC; r_out is then not written.
+ */
+SIF_NODISCARD int sif_radius_from_peak_height(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, sif_real delta_linear,
+  const sif_real* nu, uint32_t n_nu, const sif_real* radii, uint32_t n_radii,
+  sif_real* r_out, sif_option opt);
+
+/**
  * @brief Logarithmic slope dln(sigma)/dln(R) of the r.m.s. density contrast.
  *
  * @param k Wavenumbers, positive, strictly increasing

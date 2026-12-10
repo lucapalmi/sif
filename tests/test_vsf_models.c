@@ -767,6 +767,82 @@ static void test_multiplicity_sources(void) {
   free(pk);
 }
 
+/*
+ * For P(k) ~ k^n, sigma(R) = sigma(R0) (R / R0)^-(3+n)/2, so the radius of a
+ * peak height is known from one sigma.
+ */
+static void test_radius_from_peak_height(void) {
+  printf("radius from peak height\n");
+
+  sif_real* k = malloc(N_K * sizeof(sif_real));
+  sif_real* pk = malloc(N_K * sizeof(sif_real));
+  power_law(k, pk, -2.0);
+
+  const sif_real r0 = 8.0f, delta = -2.7f;
+  const sif_option windows[2] = {
+    SIF_DELTA_FILTER_TOP_HAT, SIF_DELTA_FILTER_GAUSSIAN};
+
+  for (int w = 0; w < 2; w++) {
+    sif_delta_moments_t* m =
+      sif_delta_moments_pk(k, pk, N_K, &r0, 1, 0, windows[w]);
+    CHECK(m != NULL, "no moments");
+    if (!m)
+      continue;
+    const double s0 = sif_delta_moments_sigma(m, 0)[0];
+
+    const double want[4] = {0.5, 8.0, 31.0, 150.0};
+    sif_real nu[4], got[4];
+    for (int i = 0; i < 4; i++)
+      nu[i] = (sif_real)(fabs(delta) / (s0 * pow(want[i] / r0, -0.5)));
+
+    CHECK(sif_radius_from_peak_height(
+            k, pk, N_K, delta, nu, 4, NULL, 0, got, windows[w]) == SIF_OK,
+      "refused valid peak heights");
+    for (int i = 0; i < 4; i++)
+      CHECK(fabs(got[i] / want[i] - 1.0) < 2e-3, "window %d: R = %g, not %g", w,
+        (double)got[i], want[i]);
+
+    sif_delta_moments_free(m);
+  }
+
+  const sif_real zero = 0.0f, huge = 1e6f, one = 1.0f;
+  sif_real r = -1.0f;
+  CHECK(sif_radius_from_peak_height(
+          k, pk, N_K, delta, &zero, 1, NULL, 0, &r, SIF_DEFAULT) == SIF_ERR_INVALID,
+    "accepted nu = 0");
+  CHECK(sif_radius_from_peak_height(
+          k, pk, N_K, 0.0f, &one, 1, NULL, 0, &r, SIF_DEFAULT) == SIF_ERR_INVALID,
+    "accepted delta = 0");
+  CHECK(sif_radius_from_peak_height(
+          k, pk, N_K, delta, &huge, 1, NULL, 0, &r, SIF_DEFAULT) == SIF_ERR_RANGE,
+    "accepted a radius below the range");
+  CHECK(r == -1.0f, "wrote a radius on failure");
+
+  /* A caller's grid bounds the search. */
+  const sif_real grid[3] = {1.0f, 10.0f, 50.0f}, bad[2] = {10.0f, 1.0f};
+  sif_real nu_in, a = 0.0f, b = 0.0f;
+  sif_delta_moments_t* m =
+    sif_delta_moments_pk(k, pk, N_K, &r0, 1, 0, SIF_DEFAULT);
+  CHECK(m != NULL, "no moments");
+  if (m) {
+    nu_in = (sif_real)(fabs(delta) / sif_delta_moments_sigma(m, 0)[0]);
+    CHECK(sif_radius_from_peak_height(
+            k, pk, N_K, delta, &nu_in, 1, grid, 3, &a, SIF_DEFAULT) == SIF_OK &&
+            fabs(a / r0 - 1.0) < 1e-5,
+      "own grid: R = %g, not %g", (double)a, (double)r0);
+    CHECK(sif_radius_from_peak_height(k, pk, N_K, delta, &nu_in, 1, grid + 1, 2,
+            &b, SIF_DEFAULT) == SIF_ERR_RANGE,
+      "found a radius outside the grid");
+    CHECK(sif_radius_from_peak_height(k, pk, N_K, delta, &nu_in, 1, bad, 2, &b,
+            SIF_DEFAULT) == SIF_ERR_INVALID,
+      "accepted a descending grid");
+    sif_delta_moments_free(m);
+  }
+
+  free(k);
+  free(pk);
+}
+
 int main(void) {
   sif_fft_config_t fftcfg = {.skip_tuning = true};
   sif_config_t cfg = {.fft_config = &fftcfg,
@@ -785,6 +861,7 @@ int main(void) {
   test_svdw_vdn_ratio();
   test_evm();
   test_multiplicity_sources();
+  test_radius_from_peak_height();
 
   sif_system_finalise();
 
