@@ -191,6 +191,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.model.ep_first_crossing_joint_counts"><code class="docutils literal notranslate"><span class="pre">ep_first_crossing_joint_counts()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.model.ep_multiplicity_function"><code class="docutils literal notranslate"><span class="pre">ep_multiplicity_function()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.model.ep_multiplicity_function_emu"><code class="docutils literal notranslate"><span class="pre">ep_multiplicity_function_emu()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.radius_from_peak_height"><code class="docutils literal notranslate"><span class="pre">radius_from_peak_height()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.model.sigma"><code class="docutils literal notranslate"><span class="pre">sigma()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.model.size_function_bbks"><code class="docutils literal notranslate"><span class="pre">size_function_bbks()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.model.size_function_evm"><code class="docutils literal notranslate"><span class="pre">size_function_evm()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.model.size_function_svdw"><code class="docutils literal notranslate"><span class="pre">size_function_svdw()</span></code></a></li>
@@ -629,6 +631,54 @@ with return_domain.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.radius_from_peak_height">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">radius_from_peak_height</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">delta_linear</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">nu</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.radius_from_peak_height" title="Link to this definition">#</a></dt>
+<dd><p>Smoothing radius of a peak height: sigma(R) = abs(delta_linear) / nu.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k.</p></li>
+<li><p><strong>delta_linear</strong> – Linear density contrast, non-zero; only its magnitude
+is used.</p></li>
+<li><p><strong>nu</strong> – Peak height, or an array of them; positive.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+<li><p><strong>radii</strong> – Radii bracketing the search, ascending, at least 2; None for
+200 log-spaced radii from 0.1 to 200.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Radius, shaped like nu, in the inverse units of k.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> or ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.model.sigma">
+<span class="sig-prename descclassname"><span class="pre">pysif.model.</span></span><span class="sig-name descname"><span class="pre">sigma</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.model.sigma" title="Link to this definition">#</a></dt>
+<dd><p>R.m.s. density contrast sigma(R) of a tabulated power spectrum.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – Power spectrum at k.</p></li>
+<li><p><strong>radii</strong> – Smoothing radius, or an array of them; positive.</p></li>
+<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>sigma, shaped like radii.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> or ndarray</p>
 </dd>
 </dl>
 </dd></dl>

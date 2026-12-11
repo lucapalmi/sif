@@ -166,6 +166,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.SIF_COV_INDEX"><code class="docutils literal notranslate"><span class="pre">SIF_COV_INDEX()</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_COV_SIZE"><code class="docutils literal notranslate"><span class="pre">SIF_COV_SIZE()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_delta_moments_pk"><code class="docutils literal notranslate"><span class="pre">sif_delta_moments_pk()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_sigma_pk"><code class="docutils literal notranslate"><span class="pre">sif_sigma_pk()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_radius_from_peak_height"><code class="docutils literal notranslate"><span class="pre">sif_radius_from_peak_height()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_delta_sigma_slope_pk"><code class="docutils literal notranslate"><span class="pre">sif_delta_sigma_slope_pk()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_delta_covariance_pk"><code class="docutils literal notranslate"><span class="pre">sif_delta_covariance_pk()</span></code></a></li>
 </ul>
@@ -250,6 +252,57 @@ tabulated power spectrum.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Moment set, or NULL on invalid input or failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_sigma_pk">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_sigma_pk</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">sigma_out</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_sigma_pk" title="Link to this definition">#</a><br /></dt>
+<dd><p>R.m.s. density contrast sigma(R) of a tabulated power spectrum.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
+<li><p><strong>pk</strong> – Power spectrum at k</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
+<li><p><strong>radii</strong> – Smoothing radii, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
+<li><p><strong>sigma_out</strong> – <strong>[out]</strong> n_radii values</p></li>
+<li><p><strong>opt</strong> – SIF_DELTA_FILTER_TOP_HAT (default) or SIF_DELTA_FILTER_GAUSSIAN</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input; sigma_out is then not
+written.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_radius_from_peak_height">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_radius_from_peak_height</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta_linear</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">nu</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_nu</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">r_out</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_radius_from_peak_height" title="Link to this definition">#</a><br /></dt>
+<dd><p>Smoothing radius of a peak height: sigma(R) = abs(delta_linear) / nu.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
+<li><p><strong>delta_linear</strong> – Linear density contrast, non-zero; only its magnitude is
+used</p></li>
+<li><p><strong>nu</strong> – Peak heights, positive</p></li>
+<li><p><strong>n_nu</strong> – Length of nu</p></li>
+<li><p><strong>radii</strong> – Radii bracketing the search, positive, strictly increasing, in
+the inverse units of k; NULL for 200 log-spaced radii from 0.1 to 200</p></li>
+<li><p><strong>n_radii</strong> – Length of radii, at least 2; ignored when radii is NULL</p></li>
+<li><p><strong>r_out</strong> – <strong>[out]</strong> n_nu radii</p></li>
+<li><p><strong>opt</strong> – SIF_DELTA_FILTER_TOP_HAT (default) or SIF_DELTA_FILTER_GAUSSIAN</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if a peak
+height has no radius in the range, SIF_ERR_ALLOC; r_out is then not written.</p>
 </dd>
 </dl>
 </dd></dl>
