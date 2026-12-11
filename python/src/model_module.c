@@ -59,7 +59,7 @@ static PyMethodDef model_methods[] = {
     "radii=None)"
     "\n"
     "--\n\n"
-    "Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.\n\n"
+    "Smoothing radius of a peak height: sigma(R) = abs(delta_linear) / nu.\n\n"
     "Args:\n"
     "    k: Wavenumbers, positive, ascending.\n"
     "    pk: Linear power spectrum at k.\n"

@@ -102,7 +102,7 @@ def sigma(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
 def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
                             nu: float, window: _Window = "top_hat",
                             radii: ArrayLike | None = None) -> float:
-    """Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.
+    """Smoothing radius of a peak height: sigma(R) = abs(delta_linear) / nu.
 
     Args:
         k: Wavenumbers, positive, ascending.

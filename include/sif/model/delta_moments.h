@@ -68,7 +68,7 @@ SIF_NODISCARD int sif_sigma_pk(const sif_real* k, const sif_real* pk,
   sif_real* sigma_out, sif_option opt);
 
 /**
- * @brief Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.
+ * @brief Smoothing radius of a peak height: sigma(R) = abs(delta_linear) / nu.
  *
  * @param k Wavenumbers, positive, strictly increasing
  * @param pk Linear power spectrum at k

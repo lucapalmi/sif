@@ -367,8 +367,7 @@ int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
     SIF_LOG_WARNING(tag,
       "the smallest radius is %g, under %.0f cells of %g; deconvolving the "
       "%s window multiplies the Nyquist corner by %.3g, more than the top-hat "
-      "there suppresses. Refine the grid, drop that radius, or pass "
-      "SIF_FINDER_KEEP_CIC_WINDOW",
+      "there suppresses. Refine the grid or drop that radius",
       (double)min_radius, (double)FINDER_MIN_CELLS_PER_RADIUS,
       (double)grid->cell_length, window_name(order),
       sif__fft_window_corner_gain(order, mode, interlaced));

@@ -167,8 +167,45 @@ jobs:
             git -C site push --quiet origin gh-pages
           fi
 
-      - uses: actions/upload-pages-artifact@v5
+      - id: artifact
+        uses: actions/upload-pages-artifact@v5
         with:
           path: site
-      - id: deploy
-        uses: actions/deploy-pages@v5
+      # Not actions/deploy-pages: it names the deployment after GITHUB_SHA, and
+      # Pages ignores, while reporting success, a second deployment of the same
+      # name. A release tag on a commit already pushed to main is just that.
+      # The gh-pages commit names the site's contents instead.
+      - name: Deploy
+        id: deploy
+        uses: actions/github-script@v9
+        env:
+          ARTIFACT_ID: ${{ steps.artifact.outputs.artifact_id }}
+        with:
+          script: |
+            const { stdout } = await exec.getExecOutput(
+              "git", ["-C", "site", "rev-parse", "HEAD"]);
+            const pages = `/repos/${process.env.GITHUB_REPOSITORY}/pages/deployments`;
+            const { data } = await github.request(`POST ${pages}`, {
+              artifact_id: Number(process.env.ARTIFACT_ID),
+              pages_build_version: stdout.trim(),
+              oidc_token: await core.getIDToken(),
+            });
+            core.setOutput("page_url", data.page_url);
+
+            for (let i = 0; i < 120; i++) {
+              await new Promise((done) => setTimeout(done, 5000));
+              let status;
+              try {
+                ({ status } = (await github.request(
+                  `GET ${pages}/${stdout.trim()}`)).data);
+              } catch (error) {
+                status = `no answer (${error.status})`;
+              }
+              core.info(`deployment: ${status}`);
+              if (status === "succeed") return;
+              if (/failed|cancelled|lost/.test(status ?? "")) {
+                core.setFailed(`deployment: ${status}`);
+                return;
+              }
+            }
+            core.setFailed("deployment: no result within 10 minutes");

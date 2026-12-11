@@ -11,6 +11,11 @@ Current version: v0.6 release 0
 - `sif_radius_from_peak_height()` / `model.radius_from_peak_height()`: the
   radius where sigma(R) = |delta_linear| / nu
 
+### Changed
+
+- The finders' warning on radii under two cells no longer suggests keeping the
+  assignment window
+
 ## v0.6.0 -- 10/12/2026
 
 ### Added
