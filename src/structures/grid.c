@@ -111,7 +111,6 @@ sif_grid_t* sif_grid_alloc(uint32_t n_cells, sif_real box_length) {
     return NULL;
   }
 
-  SIF_LOG_TRACE(TAG, "cubic grid initialised");
   return grid;
 }
 
@@ -123,8 +122,6 @@ void sif_grid_free(sif_grid_t* grid) {
    * struct still has to be released. */
   sif_free_aligned(grid->values);
   free(grid);
-
-  SIF_LOG_TRACE(TAG, "cubic grid destroyed");
 }
 
 /* --- CIC construction --- */
@@ -717,12 +714,6 @@ static int grid_compute_cic(sif_grid_t* grid, const sif_real* xs,
 
   const uint32_t base_width = N / n_slabs;
 
-  SIF_LOG_TRACE(TAG,
-    "binning %" PRIu64 " particles in %" PRIu64 " tile(s) of %" PRIu64
-    " (%.2f GiB of sort scratch)",
-    n_particles, (n_particles + tile_n - 1) / tile_n, tile_n,
-    (double)(tile_n * sizeof(uint64_t)) / (1024.0 * 1024.0 * 1024.0));
-
   for (uint64_t lo = 0; lo < n_particles; lo += tile_n) {
     const uint64_t hi = (lo + tile_n > n_particles) ? n_particles : lo + tile_n;
 
@@ -741,7 +732,6 @@ static int grid_compute_cic(sif_grid_t* grid, const sif_real* xs,
   free(counts);
   grid_slabs_free(slabs, n_slabs);
 
-  SIF_LOG_TRACE(TAG, "assignment completed");
   return SIF_OK;
 }
 
@@ -1019,8 +1009,6 @@ static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
       status = SIF_ERR_ALLOC;
   }
 
-  if (status == SIF_OK)
-    SIF_LOG_TRACE(TAG, "interlaced assignment completed");
   return status;
 }
 
@@ -1110,8 +1098,6 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
         SIF_LOG_INFO(TAG, "%s: cached grid loaded", final_path);
         return SIF_OK;
       }
-
-      SIF_LOG_TRACE(TAG, "grid is not cached. starting assignment");
     }
   }
 
@@ -1124,8 +1110,8 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   grid->content = SIF_GRID_DENSITY;
   grid->assignment = scheme;
   grid->interlaced = (uint32_t)interlace;
-  SIF_LOG_TRACE(TAG, "%s%s assignment onto %u^3", interlace ? "interlaced " : "",
-    scheme_name(scheme), grid->n_cells);
+  SIF_LOG_DEBUG(TAG, "%u^3 grid: %" PRIu64 " particles, %s%s", grid->n_cells,
+    field->n_particles, scheme_name(scheme), interlace ? ", interlaced" : "");
 
   /* final_path stays empty when the cache is off, or on when the directory
    * could not be resolved -- both mean there is nothing to write. */
@@ -1149,7 +1135,7 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   sif__log_demote_end();
   if (written == SIF_OK) {
     if (rename(tmp_path, final_path) == 0) {
-      SIF_LOG_TRACE(TAG, "%s: grid cached", final_path);
+      SIF_LOG_DEBUG(TAG, "%s: grid cached", final_path);
     } else {
       SIF_LOG_WARNING(TAG,
         "%s: grid computed but not cached: cannot rename %s into place: %s",

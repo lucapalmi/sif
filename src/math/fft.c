@@ -111,10 +111,8 @@ static unsigned int fft_resolve_plan_flags(
   if (gib <= cap_gib)
     return mgr->flags;
 
-  SIF_LOG_INFO(TAG,
-    "a %u^3 spectrum is %.1f GiB, over the %g GiB fft_tuning_max_gib ceiling; "
-    "planning both transforms with FFTW_ESTIMATE. Tuning at this size costs "
-    "far more in planning than it returns over a run",
+  SIF_LOG_DEBUG(TAG,
+    "%u^3 grid: not tuned: spectrum of %.1f GiB (fft_tuning_max_gib = %g)",
     n_cells, gib, cap_gib);
 
   return FFTW_ESTIMATE;
@@ -148,7 +146,7 @@ static void fft_load_wisdom(const sif_fft_manager_t* mgr) {
   fft_wisdom_path(mgr->wisdom_dir, path, sizeof(path));
 
   if (real_fftw_import_wisdom_from_filename(path) != 0)
-    SIF_LOG_INFO(TAG, "%s: wisdom loaded", path);
+    SIF_LOG_DEBUG(TAG, "%s: wisdom loaded", path);
 }
 
 /*
@@ -200,7 +198,7 @@ static void fft_save_wisdom(const sif_fft_manager_t* mgr) {
     return;
   }
 
-  SIF_LOG_TRACE(TAG, "wisdom saved to %s", final_path);
+  SIF_LOG_DEBUG(TAG, "%s: wisdom saved", final_path);
 }
 
 /* A workspace with or without its spectrum buffer; see
@@ -369,7 +367,7 @@ static int fft_plan_stage(sif_fft_workspace_t* ws, int forward) {
     return status;
   }
 
-  SIF_LOG_TRACE(TAG, "%s plans created (%s)",
+  SIF_LOG_DEBUG(TAG, "%u^3 grid: %s plans %s", n,
     forward ? "forward" : "backward", fft_is_tuned(ws) ? "tuned" : "estimated");
   return SIF_OK;
 }
@@ -740,7 +738,6 @@ int sif__fft_apply_filter_smoothed(sif_fft_workspace_t* ws,
   if (filter == SIF__FILTER_NONE) {
     if (src != ws->delta_k_cpy)
       memcpy(ws->delta_k_cpy, src, complex_cells * sizeof(sif_real_complex));
-    SIF_LOG_TRACE(TAG, "no filter applied");
     return SIF_OK;
   }
 
@@ -787,9 +784,6 @@ int sif__fft_apply_filter_smoothed(sif_fft_workspace_t* ws,
   }
 
   free(lut);
-
-  SIF_LOG_TRACE(TAG, "%s smoothing applied",
-    filter == SIF__FILTER_TOP_HAT ? "top hat" : "gaussian");
 
   return SIF_OK;
 }
@@ -842,10 +836,7 @@ int sif__fft_grid_forward(sif_fft_workspace_t* ws, const sif_grid_t* grid) {
     real_fftw_execute_dft_r2c(
       ws->plane_r2c, in + x * plane_reals, ws->delta_k + x * plane_modes);
 
-  const int status = fft_pencils(ws, ws->delta_k, ws->pencil_forward);
-  if (status == SIF_OK)
-    SIF_LOG_TRACE(TAG, "forward fft on cubic grid executed");
-  return status;
+  return fft_pencils(ws, ws->delta_k, ws->pencil_forward);
 }
 
 sif_real* sif__fft_grid_backward(sif_fft_workspace_t* ws) {
@@ -914,7 +905,6 @@ sif_real* sif__fft_grid_backward(sif_fft_workspace_t* ws) {
     return NULL;
   }
 
-  SIF_LOG_TRACE(TAG, "backward fft on cubic grid executed");
   return data;
 }
 
@@ -1087,7 +1077,6 @@ sif_real* sif__fft_grid_backward_rows(sif_fft_workspace_t* ws,
     return NULL;
   }
 
-  SIF_LOG_TRACE(TAG, "pruned backward fft on cubic grid executed");
   return data;
 }
 
@@ -1242,10 +1231,6 @@ int sif__fft_set_window_correction(sif_fft_workspace_t* ws, int order,
   if (!ws->window_axis && !ws->window_wsa)
     return SIF_ERR_ALLOC;
 
-  SIF_LOG_TRACE(TAG,
-    "filtering will correct a window of order %d (%s%s)", order,
-    mode == SIF__WINDOW_ALIASING ? "aliasing-aware" : "full",
-    interlaced ? ", interlaced" : "");
   return SIF_OK;
 }
 
@@ -1288,7 +1273,6 @@ int sif__fft_deconvolve_window(sif_fft_workspace_t* ws, int order,
   free(axis);
   free(wsa);
 
-  SIF_LOG_TRACE(TAG, "window of order %d deconvolved", order);
   return SIF_OK;
 }
 
@@ -1443,7 +1427,7 @@ int sif__fft_randomise_phases(
     }
   }
 
-  SIF_LOG_TRACE(TAG, "phases randomised (%s amplitudes)",
+  SIF_LOG_DEBUG(TAG, "phases randomised (%s amplitudes)",
     resample_amplitudes ? "resampled" : "preserved");
   return SIF_OK;
 }

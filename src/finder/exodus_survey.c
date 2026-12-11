@@ -193,10 +193,13 @@ int sif__exodus_survey_occupancy(sif_bitmask_t** occupied,
     return SIF_ERR_ALLOC;
 
   const uint64_t observed = sif_bitmask_count_set(occ);
-  SIF_LOG_TRACE(TAG,
-    "footprint: %.3g randoms per grid cell, closed over %d^3 cells: %" PRIu64
-    " cells reached by a random, %" PRIu64 " observed",
-    lambda, 2 * k + 1, marked, observed);
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "footprint");
+  SIF__LOG_ENTRY(&block, "randoms per cell", "%.3g", lambda);
+  SIF__LOG_ENTRY(&block, "closed over", "%d^3 cells", 2 * k + 1);
+  SIF__LOG_ENTRY(&block, "cells", "%" PRIu64 " with a random, %" PRIu64
+                 " observed", marked, observed);
+  SIF__LOG_BLOCK(DEBUG, TAG, &block);
 
   if (lambda * window < CLOSING_MIN_RANDOMS)
     SIF_LOG_WARNING(TAG,
@@ -720,11 +723,15 @@ int sif_finder_exodus_survey_box(const sif_field_t* data,
 
   *box_length = L;
 
-  SIF_LOG_INFO(TAG,
-    "survey box: %g across (extent %g, margin %g per side), offset (%g, %g, "
-    "%g)",
-    (double)L, (double)extent, 0.5 * (double)(L - extent), (double)offset[0],
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "survey box");
+  SIF__LOG_ENTRY(&block, "side", "%g", (double)L);
+  SIF__LOG_ENTRY(&block, "survey extent", "%g", (double)extent);
+  SIF__LOG_ENTRY(
+    &block, "margin", "%g per side", 0.5 * (double)(L - extent));
+  SIF__LOG_ENTRY(&block, "offset", "(%g, %g, %g)", (double)offset[0],
     (double)offset[1], (double)offset[2]);
+  SIF__LOG_BLOCK(INFO, TAG, &block);
 
   return SIF_OK;
 }

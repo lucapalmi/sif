@@ -537,7 +537,7 @@ static void ctx_release(exodus_ctx_t* ctx, sif_grid_t* grid) {
  * the grid goes to disk instead of being transformed, and each smoothing
  * transforms it afresh (sif__fft_workspace_stream()). */
 static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
-  sif_real min_radius, sif_option opt, int save_memory) {
+  sif_option opt, int save_memory) {
 
   sif_system_state_t* state = sif__system_state();
   if (!state) {
@@ -566,8 +566,7 @@ static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
 
   /* Before the first filter and after the transform, which is the only window
    * in which the assignment window is separable from the smoothing one. */
-  if (sif__finder_deconvolve_window(TAG, *ws_out, grid, min_radius, opt) !=
-      SIF_OK)
+  if (sif__finder_deconvolve_window(TAG, *ws_out, grid, opt) != SIF_OK)
     return SIF_ERR_INVALID;
 
   sif_free_aligned(grid->values);
@@ -670,12 +669,13 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   const sif_real min_radius = ctx->sorted_radii[n_radii - 1];
 
   sif__finder_check_grid_cells(TAG, grid->n_cells);
-  int status = ctx_init_grid(&ctx->fft_ws, grid, min_radius, opt, save_memory);
+  sif__finder_check_min_radius(TAG, grid, min_radius, opt);
+  int status = ctx_init_grid(&ctx->fft_ws, grid, opt, save_memory);
   if (status != SIF_OK || !survey)
     return status;
 
   status =
-    ctx_init_grid(&ctx->random_ws, random_grid, min_radius, opt, save_memory);
+    ctx_init_grid(&ctx->random_ws, random_grid, opt, save_memory);
 
   /* The data grid is already inside its workspace by now. Transform it back,
    * so that ctx_release() hands the caller the grid they gave rather than an
@@ -1590,9 +1590,6 @@ static int run_start(checkpoint_t* ck, run_start_t* start,
       ck->active = 1;
       ck->on_disk = 1;
       ck->progress = 1;
-      SIF_LOG_INFO(TAG,
-        "checkpoint: %s: resuming with %u of %u rungs done, %" PRIu64 " voids",
-        named, got.next_rung, n_radii, got.n_voids);
     }
     sif_free_aligned(sorted);
     return status;
@@ -1611,7 +1608,6 @@ static int run_start(checkpoint_t* ck, run_start_t* start,
   if (status == SIF_OK) {
     ck->active = 1;
     ck->on_disk = 1;
-    SIF_LOG_INFO(TAG, "checkpoint: %s", ck->path);
   }
 
   /* Only a checkpoint the caller asked for by name is worth failing over. */
@@ -1654,6 +1650,159 @@ static void checkpoint_finish(const checkpoint_t* ck, int status) {
       TAG, "checkpoint: %s: cannot remove: %s", ck->path, strerror(errno));
 }
 
+/* The opening block: what the run is of, and where it starts. */
+static void log_run(const sif_grid_t* grid, const sif_chain_mesh_t* mesh,
+  const sif_chain_mesh_t* random_mesh, const sif_real* radii, uint32_t n_radii,
+  sif_real threshold, const checkpoint_t* ck, const run_start_t* start) {
+
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "exodus: %s run", random_mesh ? "survey" : "box");
+  SIF__LOG_ENTRY(&block, "tracers", "%" PRIu64 "%s", mesh->n_particles,
+    mesh->weights ? ", weighted" : "");
+  if (random_mesh)
+    SIF__LOG_ENTRY(&block, "randoms", "%" PRIu64 "%s", random_mesh->n_particles,
+      random_mesh->weights ? ", weighted" : "");
+  sif__finder_log_setup(&block, grid, radii, n_radii, threshold);
+  SIF__LOG_ENTRY(&block, "checkpoint", "%s", ck->active ? ck->path : "none");
+  if (start->first_rung > 0)
+    SIF__LOG_ENTRY(&block, "resumed", "%u of %u rungs done, %" PRIu64 " voids",
+      start->first_rung, n_radii, start->voids->n_voids);
+  else if (start->voids->n_voids > 0)
+    SIF__LOG_ENTRY(&block, "prior voids", "%" PRIu64, start->voids->n_voids);
+
+  SIF__LOG_BLOCK(INFO, TAG, &block);
+  SIF_LOG_FLUSH();
+}
+
+/* How the run is set, at DEBUG. */
+static void log_settings(const sif_grid_t* grid, const sif_chain_mesh_t* mesh,
+  const sif_chain_mesh_t* random_mesh, sif_real threshold,
+  sif_real overlap_fraction, sif_option options) {
+
+  const uint32_t refine = options & SIF__FINDER_REFINE_MASK;
+  const uint32_t rule = options & SIF__FINDER_OVERLAP_MASK;
+  const uint32_t order = options & SIF__FINDER_ORDER_MASK;
+
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "settings");
+  SIF__LOG_ENTRY(&block, "seeds", "%s",
+    (options & SIF_FINDER_SEEDS_MINIMA) ? "minima" : "cells");
+  SIF__LOG_ENTRY(&block, "refine centres", "%s",
+    refine == SIF_FINDER_REFINE_NEWTON ? "newton"
+    : refine == SIF_FINDER_REFINE_HILL ? "hill"
+                                       : "none");
+  SIF__LOG_ENTRY(&block, "ordering", "%s",
+    order == SIF_FINDER_ORDER_FAST     ? "fast"
+    : order == SIF_FINDER_ORDER_RADIUS ? "radius"
+                                       : "legacy");
+  SIF__LOG_ENTRY(&block, "overlap rule", "%s",
+    rule == SIF_FINDER_OVERLAP_DISPLACE     ? "displace"
+    : rule == SIF_FINDER_OVERLAP_MAX_VOLUME ? "max-volume"
+                                            : "refuse");
+  SIF__LOG_ENTRY(&block, "overlap fraction", "%g", (double)overlap_fraction);
+  if (options & SIF_FINDER_LAGRANGIAN_OVERLAP)
+    SIF__LOG_ENTRY(&block, "overlap radius", "lagrangian, %.4f of the measured",
+      cbrt(1.0 + (double)threshold));
+  else
+    SIF__LOG_ENTRY(&block, "overlap radius", "eulerian");
+  SIF__LOG_ENTRY(&block, "deconvolution", "%s",
+    (options & SIF_FINDER_KEEP_CIC_WINDOW)   ? "none"
+    : (options & SIF_FINDER_ALIASING_WINDOW) ? "aliasing"
+                                             : "full");
+  SIF__LOG_ENTRY(&block, "box", "%g", (double)grid->box_length);
+  SIF__LOG_ENTRY(&block, "mesh", "%u^3", mesh->n_cells);
+  if (random_mesh)
+    SIF__LOG_ENTRY(&block, "randoms' mesh", "%u^3", random_mesh->n_cells);
+  if (mesh->weights)
+    SIF__LOG_ENTRY(&block, "tracer weight", "%.6g", mesh->total_weight);
+  if (random_mesh)
+    SIF__LOG_ENTRY(&block, "data / randoms", "%.6g",
+      mesh->total_weight / random_mesh->total_weight);
+  SIF__LOG_BLOCK(DEBUG, TAG, &block);
+}
+
+/* What a rung did, for log_rung(). */
+typedef struct {
+  sif_real radius;
+  uint32_t rung, n_radii;
+  const sif_finder_radius_stats_t* stats;
+  const rescale_report_t* rescale;
+  const sif_refine_stats_t* refine;         /* NULL: no minima looked for */
+  const sif__exodus_volume_stats_t* volume; /* NULL: no selection */
+  uint64_t n_refined;                       /* accepted off their node */
+  uint64_t n_mismatched;                    /* see MISMATCH_RATIO */
+  double ratio_sum;                         /* of the accepted, r / R */
+  sif_real ratio_min, ratio_max;
+  double t_smooth, t_scan, t_evaluate, t_commit;
+  uint64_t n_batches;
+} rung_report_t;
+
+/* A rung's details, under its row of the table, at TRACE. */
+static void log_rung(const rung_report_t* r) {
+  const rescale_report_t* m = r->rescale;
+  const uint64_t accepted = r->stats->accepted;
+  char line[512];
+
+  sif_log_block_t block;
+  SIF__LOG_HEADING(
+    &block, "rung %u/%u: radius %g", r->rung, r->n_radii, (double)r->radius);
+
+  sif__finder_log_candidates(&block, r->stats, m->fail,
+    sif__exodus_rescale_reasons, RESCALE_N_REASONS);
+
+  if (r->refine) {
+    sif__log_block_add(
+      &block, "\n    %-26s %10" PRIu64, "local minima", r->refine->n_minima);
+    if (r->refine->n_fallback > 0)
+      sif__log_block_add(&block, "\n      %-24s %10" PRIu64,
+        "left on their node", r->refine->n_fallback);
+  }
+  if (r->n_refined > 0)
+    sif__log_block_add(
+      &block, "\n    %-26s %10" PRIu64, "accepted off the nodes", r->n_refined);
+  if (r->volume && r->volume->n_clusters > 0)
+    sif__log_block_add(&block,
+      "\n    %-26s %10" PRIu64 "  (largest %" PRIu64 ", %" PRIu64
+      " past %u, %" PRIu64 " swaps)"
+      "\n      %-24s %10.6g"
+      "\n      %-24s %10.6g",
+      "overlapping clusters", r->volume->n_clusters, r->volume->largest,
+      r->volume->n_over_cap, SIF__EXODUS_VOLUME_EXACT_MAX, r->volume->n_swaps,
+      "sum of R^3 kept", r->volume->volume_kept, "taken by depth",
+      r->volume->volume_greedy);
+
+  if (m->n_ok > 0) {
+    sif__log_block_add(&block,
+      "\n    %-26s %10s %10s %10s"
+      "\n      %-24s %10.2f %10.2f %10.2f",
+      "void radius / rung", "min", "mean", "max", "measured",
+      (double)m->ratio_min, m->ratio_sum / (double)m->n_ok,
+      (double)m->ratio_max);
+    if (accepted > 0)
+      sif__log_block_add(&block, "\n      %-24s %10.2f %10.2f %10.2f",
+        "accepted", (double)r->ratio_min, r->ratio_sum / (double)accepted,
+        (double)r->ratio_max);
+    if (r->n_mismatched > 0)
+      sif__log_block_add(&block, "\n      accepted above %-9.1f %10" PRIu64,
+        (double)MISMATCH_RATIO, r->n_mismatched);
+    sif__exodus_rescale_report_spread(m, line, sizeof(line));
+    sif__log_block_add(&block, "\n      %-24s %s", "spread, measured", line);
+  }
+
+  sif__log_block_add(&block,
+    "\n    time"
+    "\n      %-24s %10.2f s"
+    "\n      %-24s %10.2f s",
+    "smoothing", r->t_smooth, "candidate scan", r->t_scan);
+  if (r->stats->n_candidates > 0)
+    sif__log_block_add(&block,
+      "\n      %-24s %10.2f s  (%" PRIu64 " batches)"
+      "\n      %-24s %10.2f s",
+      "evaluation", r->t_evaluate, r->n_batches, "commit", r->t_commit);
+
+  SIF__LOG_BLOCK(TRACE, TAG, &block);
+}
+
 /*
  * The run both finders share. Everything that decides which candidates become
  * voids -- the rung ladder, the speculative batches, the overlap re-checks --
@@ -1671,6 +1820,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 
   const int weighted = (mesh->weights != NULL);
   const int survey = (random_mesh != NULL);
+  const double t_run = wall_s();
 
   checkpoint_t ck;
   run_start_t start;
@@ -1681,6 +1831,11 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     sif__error_status_set(status);
     return NULL;
   }
+
+  log_run(
+    grid, mesh, random_mesh, radii, n_radii, threshold, &ck, &start);
+  log_settings(
+    grid, mesh, random_mesh, threshold, overlap_fraction, options);
 
   exodus_ctx_t ctx;
   const int init = ctx_init(&ctx, grid, mesh, radii, n_radii, threshold,
@@ -1702,14 +1857,6 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   sif_catalogue_free(start.voids);
   start.voids = NULL;
 
-  if (options & SIF_FINDER_LAGRANGIAN_OVERLAP)
-    SIF_LOG_TRACE(TAG, "overlap: on Lagrangian radii, %.4f of the measured",
-      (double)ctx.overlap_scale);
-  if (ctx.candidates.order == SIF_CANDIDATE_ORDER_FAST)
-    SIF_LOG_TRACE(TAG, "ordering: fast, equal depths by position");
-  if (ctx.by_radius)
-    SIF_LOG_TRACE(TAG, "ordering: by radius, once a rung is measured");
-
   /* Loop invariants: the mean tracer density never changes between radii. */
   const sif_real box_volume =
     grid->box_length * grid->box_length * grid->box_length;
@@ -1726,23 +1873,11 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
       ? (4.0f / 3.0f) * SIF_PI * ((sif_real)mesh->total_weight / box_volume)
       : vol_factor;
 
-  if (weighted)
-    SIF_LOG_TRACE(TAG,
-      "weighted mesh: total weight %.6g over %" PRIu64 " tracers",
-      mesh->total_weight, mesh->n_particles);
-
   /* The survey's normalisation: how much data weight each unit of random
    * weight stands for, and the threshold folded into it. */
   const sif_real survey_alpha =
     survey ? (sif_real)(mesh->total_weight / random_mesh->total_weight) : 0.0f;
   const sif_real survey_K = (1.0f + threshold) * survey_alpha;
-
-  if (survey)
-    SIF_LOG_TRACE(TAG,
-      "survey: %" PRIu64 " randoms of total weight %.6g, alpha = %.6g, %" PRIu64
-      " of %" PRIu64 " grid cells observed",
-      random_mesh->n_particles, random_mesh->total_weight, (double)survey_alpha,
-      sif_bitmask_count_set(ctx.occupied), grid->total_cells);
 
   sif_timer_t timer;
   uint64_t total_mismatched = start.n_mismatched;
@@ -1792,6 +1927,13 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
     }
   }
 
+  /* A run from nothing: no voids given or resumed, which would be the rungs
+   * above this ladder's first. */
+  const int from_scratch = start.first_rung == 0 && ctx.cat->n_voids == 0;
+
+  if (status == SIF_OK && start.first_rung < n_radii)
+    sif__finder_log_radius_header(TAG);
+
   for (uint32_t i = start.first_rung; i < n_radii && status == SIF_OK; i++) {
     sif_timer_start(&timer);
     const double t_rung = wall_s();
@@ -1840,6 +1982,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
         ctx.occupied, survey_alpha, grid->total_cells);
     }
 
+    const double t_smoothed = wall_s();
     sif_refine_stats_t refine = {0};
     const int newton = ctx.refine == SIF_FINDER_REFINE_NEWTON;
     const int find_minima = ctx.seed_minima || newton;
@@ -1857,17 +2000,11 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
       break;
 
     uint64_t n_candidates = ctx.candidates.count;
+    sif__exodus_volume_stats_t vs = {0};
     const double t_scanned = wall_s();
     double t_evaluate = 0.0, t_commit = 0.0;
     uint64_t n_batches = 0;
     stats.n_candidates = n_candidates;
-
-    if (find_minima) {
-      SIF_LOG_TRACE(
-        TAG, "local minima:              %7" PRIu64, refine.n_minima);
-      SIF_LOG_TRACE(
-        TAG, "minima left on their node: %7" PRIu64, refine.n_fallback);
-    }
 
     const sif_real rmin = RMIN_FACTOR * radius;
 
@@ -2516,7 +2653,6 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
      * it would find. */
     if ((ctx.volume || ctx.by_radius) && status == SIF_OK && ctx.n_pool > 0) {
       const double t_select = wall_s();
-      sif__exodus_volume_stats_t vs = {0};
       uint64_t* order = NULL;
       if (ctx.volume) {
         status = sif__exodus_volume_select(ctx.pool_cx, ctx.pool_cy,
@@ -2557,48 +2693,52 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
       }
       free(order);
       t_commit += wall_s() - t_select;
-      if (status == SIF_OK && ctx.by_radius)
-        SIF_LOG_TRACE(TAG, "radius order: %" PRIu64 " measured, %" PRIu64
-                           " kept",
-          ctx.n_pool, stats.accepted);
-      else if (status == SIF_OK)
-        SIF_LOG_TRACE(TAG,
-          "volume: %" PRIu64 " measured, %" PRIu64 " clusters (largest %" PRIu64
-          ", %" PRIu64 " past %u, %" PRIu64 " swaps); R^3 kept %.6g, "
-          "depth order %.6g",
-          ctx.n_pool, vs.n_clusters, vs.largest, vs.n_over_cap,
-          SIF__EXODUS_VOLUME_EXACT_MAX, vs.n_swaps, vs.volume_kept,
-          vs.volume_greedy);
     }
 
     sif_timer_stop(&timer);
-
-    sif__exodus_rescale_report_log(&rescale);
-    SIF_LOG_TRACE(TAG,
-      "wall time:                 scan %.2fs, evaluate %.2fs in %" PRIu64
-      " batches, commit %.2fs",
-      t_scanned - t_rung, t_evaluate, n_batches, t_commit);
-
-    if (ctx.refine)
-      SIF_LOG_TRACE(TAG, "accepted between the nodes: %6" PRIu64, n_refined);
-
-    /* The same ratio again, but over the voids that survived to the catalogue:
-     * that is the population the localisation warning below is about. */
-    if (stats.accepted > 0) {
-      SIF_LOG_TRACE(TAG,
-        "accepted r/R:              min %.2f, mean %.2f, max %.2f  (%" PRIu64
-        " beyond %.1fx)",
-        (double)ratio_min, ratio_sum / (double)stats.accepted,
-        (double)ratio_max, n_mismatched, (double)MISMATCH_RATIO);
-    }
 
     total_mismatched += n_mismatched;
 
     if (status == SIF_OK)
       status = compact_catalogue(&ctx);
 
-    sif__finder_log_radius(TAG, radius, &stats, ctx.cat->n_voids,
+    sif__finder_log_radius(TAG, i + 1, n_radii, radius, &stats, ctx.cat->n_voids,
       sif_timer_elapsed_ms(&timer) / 1000.0);
+
+    /* Candidates that all turn out smaller than the rung are no sign of
+     * larger voids; one accepted, or past every reach, is. Warned here rather
+     * than at the end, while stopping the run still saves most of it. */
+    const uint64_t n_beyond = rescale.fail[RESCALE_BEYOND_SEARCH];
+    if (status == SIF_OK && i == 0 && from_scratch &&
+        (stats.accepted > 0 || n_beyond > 0))
+      SIF_LOG_WARNING(TAG,
+        "%" PRIu64 " %s from the largest radius, larger voids may be missing. "
+        "Start from a larger radius",
+        stats.accepted ? stats.accepted : n_beyond,
+        stats.accepted == 1  ? "void found"
+        : stats.accepted > 1 ? "voids found"
+                             : "candidates too large to measure");
+
+    if (sif__log_level <= SIF_LOG_LEVEL_TRACE) {
+      const rung_report_t report = {.radius = radius,
+        .rung = i + 1,
+        .n_radii = n_radii,
+        .stats = &stats,
+        .rescale = &rescale,
+        .refine = find_minima ? &refine : NULL,
+        .volume = ctx.volume ? &vs : NULL,
+        .n_refined = ctx.refine ? n_refined : 0,
+        .n_mismatched = n_mismatched,
+        .ratio_sum = ratio_sum,
+        .ratio_min = ratio_min,
+        .ratio_max = ratio_max,
+        .t_smooth = t_smoothed - t_rung,
+        .t_scan = t_scanned - t_smoothed,
+        .t_evaluate = t_evaluate,
+        .t_commit = t_commit,
+        .n_batches = n_batches};
+      log_rung(&report);
+    }
 
     if (status == SIF_OK)
       checkpoint_rung(&ck, &ctx, i + 1, total_mismatched);
@@ -2625,16 +2765,12 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
      * fails rather than hand it back as restored; its checkpoint is kept, and
      * resuming from it returns the catalogue at once. */
     int restored = sif__fft_apply_filter(ctx.fft_ws, SIF__FILTER_NONE, 0, 0);
-    if (restored == SIF_OK) {
+    if (restored == SIF_OK)
       grid->values = sif__fft_grid_backward(ctx.fft_ws);
-      SIF_LOG_TRACE(TAG, "density grid: restored");
-    }
     if (survey && restored == SIF_OK) {
       restored = sif__fft_apply_filter(ctx.random_ws, SIF__FILTER_NONE, 0, 0);
-      if (restored == SIF_OK) {
+      if (restored == SIF_OK)
         random_grid->values = sif__fft_grid_backward(ctx.random_ws);
-        SIF_LOG_TRACE(TAG, "random grid: restored");
-      }
     }
     if (restored != SIF_OK && status == SIF_OK) {
       SIF_LOG_ERROR(TAG, "the grid could not be restored; failing the run");
@@ -2673,6 +2809,8 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   }
 
   checkpoint_finish(&ck, SIF_OK);
+
+  sif__finder_log_done(TAG, "exodus", ctx.cat, wall_s() - t_run);
 
   sif_catalogue_t* result = ctx.cat;
   ctx.cat = NULL; /* ownership passes to the caller */

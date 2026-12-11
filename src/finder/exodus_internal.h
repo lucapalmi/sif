@@ -239,7 +239,13 @@ sif_real sif__exodus_hill(const exodus_climb_t* oc, sif_real c[3],
   sif_real r0, radial_scratch_t* s);
 
 void sif__exodus_rescale_report_add(rescale_report_t* rep, sif_real ratio);
-void sif__exodus_rescale_report_log(const rescale_report_t* rep);
+/** What each rescale_reason_t is called in the log. */
+extern const char* const sif__exodus_rescale_reasons[RESCALE_N_REASONS];
+
+/** How the successful rescalings' radii spread over the rung's, on one line;
+ * empty for none. */
+void sif__exodus_rescale_report_spread(
+  const rescale_report_t* rep, char* out, size_t size);
 
 /**
  * @brief The largest radius at which the enclosed number density is still at

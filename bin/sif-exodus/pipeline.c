@@ -32,6 +32,10 @@
 
 #define TAG "sif-exodus"
 
+/* The start of an entry in a block of labelled values, laid out as the
+ * library's own: the label follows as an argument. */
+#define ENTRY "\n    %-16s "
+
 static const char* input_kind_name(exodus_input_kind_t kind) {
   switch (kind) {
   case EXODUS_INPUT_XFIELD:
@@ -565,10 +569,10 @@ int pipeline_box(const exodus_params_t* p) {
   r.weighted = field->weights != NULL;
   r.mps = box / cbrt((double)r.n_tracers);
   SIF_LOG_INFO(TAG,
-    "field: %" PRIu64 " %s tracers from %s, box %g, mean separation %g "
-    "(%.2f s)",
-    r.n_tracers, r.weighted ? "weighted" : "unweighted", p->input.path, box,
-    r.mps, seconds_since(&t));
+    "input: read in %.2f s" ENTRY "%s" ENTRY "%" PRIu64 "%s" ENTRY
+    "%g" ENTRY "%g",
+    seconds_since(&t), "file", p->input.path, "tracers", r.n_tracers,
+    r.weighted ? ", weighted" : "", "box", box, "mean separation", r.mps);
 
   radii = box_ladder(p, &r);
   if (!radii) {
@@ -626,7 +630,6 @@ int pipeline_box(const exodus_params_t* p) {
     TAG, "mesh: %u^3 cells (%.2f s)", r.mesh_cells, seconds_since(&t));
 
   /* 4. Finder. The grid is not needed afterwards, so it is not restored. */
-  sif_timer_start(&t);
   const sif_finder_exodus_extras_t extras = {.checkpoint = p->checkpoint,
     .prior = prior,
     .keep_checkpoint = 1,
@@ -644,8 +647,6 @@ int pipeline_box(const exodus_params_t* p) {
     status = SIF_ERR_INVALID;
     goto done;
   }
-  SIF_LOG_INFO(
-    TAG, "finder: %" PRIu64 " voids (%.2f s)", cat->n_voids, seconds_since(&t));
 
   /* 5. Catalogue. */
   sif_timer_start(&t);
@@ -775,11 +776,12 @@ static int survey_prepare(const exodus_params_t* p,
   r.n_randoms = randoms->n_particles;
   r.randoms_weighted = randoms->weights != NULL;
   SIF_LOG_INFO(TAG,
-    "fields: %" PRIu64 " %s tracers from %s, %" PRIu64
-    " %s randoms from %s%s (%.2f s)",
-    r.n_tracers, r.weighted ? "weighted" : "unweighted", p->input.path,
-    r.n_randoms, r.randoms_weighted ? "weighted" : "unweighted",
-    p->randoms.path, r.sky_input ? ", off the sky" : "", seconds_since(&t));
+    "input: read in %.2f s" ENTRY "%s" ENTRY "%" PRIu64 "%s" ENTRY
+    "%s" ENTRY "%" PRIu64 "%s" ENTRY "%s",
+    seconds_since(&t), "data file", p->input.path, "tracers", r.n_tracers,
+    r.weighted ? ", weighted" : "", "randoms file", p->randoms.path, "randoms",
+    r.n_randoms, r.randoms_weighted ? ", weighted" : "", "coordinates",
+    r.sky_input ? "sky" : "cartesian");
   if (r.n_randoms < r.n_tracers)
     SIF_LOG_WARNING(TAG,
       "fewer randoms than tracers: the footprint and the mean density are "
@@ -793,7 +795,6 @@ static int survey_prepare(const exodus_params_t* p,
   sif_timer_start(&t);
   if (p->survey.footprint_volume > 0.0) {
     r.footprint_volume = p->survey.footprint_volume;
-    SIF_LOG_INFO(TAG, "footprint: %g, as given", r.footprint_volume);
   } else {
     const sif_real observer[3] = {(sif_real)p->survey.observer[0],
       (sif_real)p->survey.observer[1], (sif_real)p->survey.observer[2]};
@@ -990,11 +991,9 @@ int pipeline_survey(const exodus_params_t* p) {
     status = sif_field_translate(randoms, offset);
   if (status != SIF_OK)
     goto done;
-  SIF_LOG_INFO(TAG,
-    "box: footprint %.4g (Mpc/h)^3, mean separation %g; searched in a box of "
-    "%g, moved by (%g, %g, %g)",
-    r.footprint_volume, r.mps, (double)box, (double)offset[0],
-    (double)offset[1], (double)offset[2]);
+  SIF_LOG_INFO(TAG, "footprint" ENTRY "%.6g%s" ENTRY "%g", "volume",
+    r.footprint_volume, p->survey.footprint_volume > 0.0 ? ", as given" : "",
+    "mean separation", r.mps);
 
   /* 3. Grids. Densities both: the finder compares them itself. */
   sif_timer_start(&t);
@@ -1064,7 +1063,6 @@ int pipeline_survey(const exodus_params_t* p) {
     r.mesh_cells, r.random_mesh_cells, seconds_since(&t));
 
   /* 5. Finder. */
-  sif_timer_start(&t);
   const sif_finder_exodus_extras_t extras = {.checkpoint = p->checkpoint,
     .prior = prior,
     .keep_checkpoint = 1,
@@ -1085,8 +1083,6 @@ int pipeline_survey(const exodus_params_t* p) {
     status = SIF_ERR_INVALID;
     goto done;
   }
-  SIF_LOG_INFO(
-    TAG, "finder: %" PRIu64 " voids (%.2f s)", cat->n_voids, seconds_since(&t));
 
   /* 6. Catalogue: the finder has put it back in the inputs' frame -- the
    * observer at the origin -- so onto the sky, if asked. */

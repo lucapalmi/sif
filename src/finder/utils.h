@@ -23,6 +23,8 @@
 #include "sif/structures/chain_mesh.h"
 #include "sif/structures/grid.h"
 
+#include "utils/log_layout.h"
+
 #include "math/fft.h"
 
 /* --- index helpers --- */
@@ -99,14 +101,12 @@ int sif__finder_check_args(const char* tag, const sif_real* radii,
  * end.
  *
  * The window's reciprocal grows without bound towards the Nyquist corner and
- * is held in check only by the top-hat carrying it. A radius of at least two
- * cells does that; below it the smallest scales are amplified instead, so this
- * warns rather than silently handing back a noisier field than it was given.
+ * is held in check only by the top-hat carrying it, see
+ * sif__finder_check_min_radius().
  *
  * @param tag Subsystem name for the log messages.
  * @param ws Workspace holding the forward transform.
  * @param grid The grid the transform came from, read for its cell size.
- * @param min_radius Smallest smoothing radius the run will use.
  * @param opt Honours #SIF_FINDER_KEEP_CIC_WINDOW, under which this is a no-op,
  * and #SIF_FINDER_ALIASING_WINDOW.
  *
@@ -114,7 +114,13 @@ int sif__finder_check_args(const char* tag, const sif_real* radii,
  * the correction could not be set up.
  */
 int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
-  const sif_grid_t* grid, sif_real min_radius, sif_option opt);
+  const sif_grid_t* grid, sif_option opt);
+
+/** Warns when the smallest radius spans under two cells, where the top-hat no
+ * longer suppresses what the deconvolution amplifies. Once a run: apart from
+ * the deconvolution, which a survey does for two grids. */
+void sif__finder_check_min_radius(const char* tag, const sif_grid_t* grid,
+  sif_real min_radius, sif_option opt);
 
 /** Whether n is of a form FFTW is fast on, see sif_finder_fft_cells(). */
 int sif__finder_fft_smooth(uint64_t n);
@@ -273,12 +279,35 @@ typedef struct {
   uint64_t accepted;
 } sif_finder_radius_stats_t;
 
+/** @brief Add the entries every finder's opening block has: the grid, the
+ * radii (in any order) and the threshold. */
+void sif__finder_log_setup(sif_log_block_t* block, const sif_grid_t* grid,
+  const sif_real* radii, uint32_t n_radii, sif_real threshold);
+
+/** @brief Log the column names of sif__finder_log_radius()'s rows. */
+void sif__finder_log_radius_header(const char* tag);
+
 /**
- * @brief Emit the per-radius TRACE breakdown and the INFO summary line.
+ * @brief Add what became of a rung's candidates to its TRACE block.
+ *
+ * @param failed Failed rescalings, for each of the n_reasons reasons.
  */
-void sif__finder_log_radius(const char* tag, sif_real radius,
-  const sif_finder_radius_stats_t* stats, uint64_t total_voids,
-  double elapsed_s);
+void sif__finder_log_candidates(sif_log_block_t* block,
+  const sif_finder_radius_stats_t* stats, const uint64_t* failed,
+  const char* const* reasons, uint32_t n_reasons);
+
+/**
+ * @brief Log a rung's row of the table.
+ *
+ * @param rung Rungs done, this one included, of @p n_radii.
+ */
+void sif__finder_log_radius(const char* tag, uint32_t rung, uint32_t n_radii,
+  sif_real radius, const sif_finder_radius_stats_t* stats,
+  uint64_t total_voids, double elapsed_s);
+
+/** @brief Log a finder's closing block. */
+void sif__finder_log_done(const char* tag, const char* name,
+  const sif_catalogue_t* cat, double elapsed_s);
 
 /* --- geometry --- */
 

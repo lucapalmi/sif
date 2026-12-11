@@ -43,6 +43,7 @@
 #include "sif/core/macros.h"
 #include "sif/structures/bitmask.h"
 #include "sif/utils/logger.h"
+#include "utils/log_layout.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -1138,10 +1139,13 @@ int sif_survey_volume(
                    (scan.r_max * scan.r_max * scan.r_max -
                      scan.r_min * scan.r_min * scan.r_min) /
                    3.0;
-  SIF_LOG_INFO(TAG,
-    "randoms: %" PRIu64 " over %.6g sr (%.1f deg^2), r in [%g, %g]: "
-    "volume %.6g",
-    n_dir, omega, omega * pow(180.0 / PI, 2), scan.r_min, scan.r_max, v);
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "survey volume");
+  SIF__LOG_ENTRY(&block, "randoms", "%" PRIu64, n_dir);
+  SIF__LOG_ENTRY(&block, "area", "%.6g deg^2", omega * pow(180.0 / PI, 2));
+  SIF__LOG_ENTRY(&block, "distance", "%g to %g", scan.r_min, scan.r_max);
+  SIF__LOG_ENTRY(&block, "volume", "%.6g", v);
+  SIF__LOG_BLOCK(INFO, TAG, &block);
   *volume = (sif_real)v;
 
 out:

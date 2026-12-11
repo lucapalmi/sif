@@ -619,8 +619,8 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
   const bool gaussian =
     (opt & SIF__DELTA_FILTER_MASK) == SIF_DELTA_FILTER_GAUSSIAN;
 
-  SIF_LOG_TRACE(TAG,
-    "building a %u x %u covariance from a %u-point P(k) (%s window)", n_radii,
+  SIF_LOG_DEBUG(TAG,
+    "covariance: %u x %u radii from a %u-point P(k) (%s window)", n_radii,
     n_radii, n_points, gaussian ? "Gaussian" : "top-hat");
 
   double* cov = sif_calloc_aligned(SIF_COV_SIZE(n_radii), sizeof(double));
@@ -868,8 +868,6 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
   free(dd_dr2);
   free(high_d);
   free(alias_d);
-
-  SIF_LOG_TRACE(TAG, "covariance over %u radii evaluated from P(k)", n_radii);
 
   return cov;
 }

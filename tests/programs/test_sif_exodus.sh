@@ -1018,12 +1018,13 @@ output = "logged.txt"
 run = { log_level = "info", log_file = "logged.log", checkpoint = false }
 EOF
 
-# The whole log goes to the file, each line timed; the terminal is told where.
+# The whole log goes to the file, each message timed -- a block's
+# entries, indented, follow its heading; the terminal is told where.
 run logged.lua
 expect_status 0 "a run logging to a file"
 expect_error "logging to logged.log" "a run logging to a file"
 [ -s logged.log ] || fail "the log file is empty or missing"
-untimed=$(grep -cvE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} \[(TRACE|DEBUG|INFO|WARNING|ERROR)\] ' logged.log)
+untimed=$(grep -cvE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} \[(TRACE|DEBUG|INFO|WARNING|ERROR)\] |^    ' logged.log)
 [ "$untimed" -eq 0 ] || fail "$untimed log line(s) without the time: $(head -3 logged.log)"
 grep -q '\[INFO\] finder.exodus: ' logged.log || fail "the finder's lines are not in the log"
 grep -q '\[INFO\] core.system: initialised' logged.log ||

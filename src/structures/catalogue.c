@@ -200,7 +200,6 @@ sif_catalogue_t* sif_catalogue_alloc(uint64_t initial_capacity) {
     return NULL;
   }
 
-  SIF_LOG_TRACE(TAG, "void catalogue initialised");
   return cat;
 }
 
@@ -236,9 +235,6 @@ int sif_catalogue_append(
     int status = catalogue_resize(catalogue, catalogue->capacity << 1);
     if (status != SIF_OK)
       return status;
-
-    SIF_LOG_TRACE(
-      TAG, "resized catalogue to %" PRIu64, catalogue->capacity);
   }
 
   const uint64_t n = catalogue->n_voids;
@@ -265,21 +261,12 @@ int sif_catalogue_trim(sif_catalogue_t* catalogue) {
    * minimum usable allocation rather than warning about it. */
   const uint64_t target = (catalogue->n_voids > 0) ? catalogue->n_voids : 1;
 
-  if (target == catalogue->capacity) {
-    SIF_LOG_TRACE(
-      TAG, "catalogue already exact, no trimming required");
+  if (target == catalogue->capacity)
     return SIF_OK;
-  }
 
   /* Not fatal: the catalogue is still correct, just larger than necessary,
    * and the resize has said so. */
-  int status = catalogue_resize(catalogue, target);
-  if (status != SIF_OK)
-    return status;
-
-  SIF_LOG_TRACE(
-    TAG, "trimmed catalogue to %" PRIu64 " voids", catalogue->n_voids);
-  return SIF_OK;
+  return catalogue_resize(catalogue, target);
 }
 
 int sif_catalogue_reserve_footprint(sif_catalogue_t* catalogue) {

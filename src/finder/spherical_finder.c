@@ -121,8 +121,9 @@ static int ctx_init(spherical_ctx_t* ctx, sif_grid_t* grid,
   /* Before the first filter and after the transform, which is the only window
    * in which the assignment window is separable from the smoothing one. The
    * radii are sorted descending, so the last is the smallest. */
-  if (sif__finder_deconvolve_window(
-        TAG, ctx->fft_ws, grid, ctx->sorted_radii[n_radii - 1], opt) != SIF_OK)
+  sif__finder_check_min_radius(
+    TAG, grid, ctx->sorted_radii[n_radii - 1], opt);
+  if (sif__finder_deconvolve_window(TAG, ctx->fft_ws, grid, opt) != SIF_OK)
     return SIF_ERR_INVALID;
 
   /* The density field is no longer needed: from here on the finder works out
@@ -183,6 +184,14 @@ sif_catalogue_t* sif_finder_spherical(sif_grid_t* grid, const sif_real* radii,
       "sif_grid_to_density_contrast first");
   }
 
+  sif_timer_t run_timer;
+  sif_timer_start(&run_timer);
+
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "spherical: box run");
+  sif__finder_log_setup(&block, grid, radii, n_radii, threshold);
+  SIF__LOG_BLOCK(INFO, TAG, &block);
+
   spherical_ctx_t ctx;
   int status = ctx_init(&ctx, grid, radii, n_radii, options);
   if (status != SIF_OK) {
@@ -194,6 +203,8 @@ sif_catalogue_t* sif_finder_spherical(sif_grid_t* grid, const sif_real* radii,
   const sif_real max_radius = ctx.sorted_radii[0];
 
   sif_timer_t timer;
+
+  sif__finder_log_radius_header(TAG);
 
   for (uint32_t i = 0; i < n_radii && status == SIF_OK; i++) {
     sif_timer_start(&timer);
@@ -253,16 +264,21 @@ sif_catalogue_t* sif_finder_spherical(sif_grid_t* grid, const sif_real* radii,
     }
 
     sif_timer_stop(&timer);
-    sif__finder_log_radius(TAG, radius, &stats, ctx.cat->n_voids,
+    sif__finder_log_radius(TAG, i + 1, n_radii, radius, &stats, ctx.cat->n_voids,
       sif_timer_elapsed_ms(&timer) / 1000.0);
+
+    if (sif__log_level <= SIF_LOG_LEVEL_TRACE) {
+      SIF__LOG_HEADING(&block, "rung %u/%u: radius %g", i + 1, n_radii,
+        (double)radius);
+      sif__finder_log_candidates(&block, &stats, NULL, NULL, 0);
+      SIF__LOG_BLOCK(TRACE, TAG, &block);
+    }
   }
 
   /* Restored after a failure too, as in the exodus finder. */
   if (!(options & SIF_FINDER_CONSUME_GRID)) {
-    if (sif__fft_apply_filter(ctx.fft_ws, SIF__FILTER_NONE, 0, 0) == SIF_OK) {
+    if (sif__fft_apply_filter(ctx.fft_ws, SIF__FILTER_NONE, 0, 0) == SIF_OK)
       grid->values = sif__fft_grid_backward(ctx.fft_ws);
-      SIF_LOG_TRACE(TAG, "density grid: restored");
-    }
   }
 
   /* A partial catalogue is not handed back: it would look like a run that
@@ -274,6 +290,10 @@ sif_catalogue_t* sif_finder_spherical(sif_grid_t* grid, const sif_real* radii,
   }
 
   sif_catalogue_trim(ctx.cat);
+
+  sif_timer_stop(&run_timer);
+  sif__finder_log_done(
+    TAG, "spherical", ctx.cat, sif_timer_elapsed_ms(&run_timer) / 1000.0);
 
   sif_catalogue_t* result = ctx.cat;
   ctx.cat = NULL; /* ownership passes to the caller */

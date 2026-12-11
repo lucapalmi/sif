@@ -484,6 +484,14 @@ start of a message (`"field: ..."`, `"%s: ..."` for a path) stays even where
 it echoes the tag: the error record keeps the message without the tag, and
 the message is what a Python exception says.
 
+**Levels.** INFO is what a user follows a run by; DEBUG the one-off facts
+behind it (files, plans, settings); TRACE what repeats inside a loop, such as
+a rung's breakdown. A step that went as expected is not logged.
+
+**Several values are a block**: a heading, then one labelled value a
+line, with the macros of `utils/log_layout.h`. The block is one message, so
+that its stamp appears once.
+
 **No logging from a parallel region.** Count inside it, and log once after
 it, with the count and the first occurrence. A `SIF_DEBUG_CHECKS` build
 asserts it.

@@ -130,12 +130,6 @@ static void chain_mesh_apply_options(sif_chain_mesh_t* mesh, sif_option opt) {
 
   sif_free_aligned(mesh->original_indices);
   mesh->original_indices = NULL;
-
-  SIF_LOG_TRACE(TAG,
-    "released the field index map (%.2f GiB); nearest-neighbour queries are "
-    "unavailable on this mesh",
-    (double)(mesh->n_particles * sizeof(uint64_t)) /
-      (1024.0 * 1024.0 * 1024.0));
 }
 
 sif_chain_mesh_t* sif_chain_mesh_alloc(uint32_t n_cells, sif_real box_length,
@@ -287,11 +281,6 @@ sif_chain_mesh_t* sif_chain_mesh_alloc_consume(
     sif_chain_mesh_free(mesh);
     return NULL;
   }
-
-  SIF_LOG_TRACE(TAG,
-    "took over the field's payload columns (%.2f GiB); the field is now empty",
-    (double)(3 * mesh->n_particles * sizeof(sif_real)) /
-      (1024.0 * 1024.0 * 1024.0));
 
   chain_mesh_apply_options(mesh, opt);
 
@@ -688,8 +677,6 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
   uint32_t grid_dim = mesh->n_cells;
   const sif_real box = mesh->box_length;
 
-  SIF_LOG_TRACE(TAG, "starting mesh construction");
-
 /* PASS 0: NUMA-Aware First Touch */
 #pragma omp parallel for schedule(static)
   for (uint64_t c = 0; c <= n_c; c++) {
@@ -816,17 +803,16 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
   if (consume && chain_mesh_permute_payloads(mesh) != SIF_OK)
     return SIF_ERR_ALLOC;
 
-  if (opt & SIF_MESH_NO_CANONICAL)
-    SIF_LOG_TRACE(TAG,
-      "canonical ordering skipped; cell contents are in scatter order and two "
-      "identical runs may order a cell differently");
-  else
+  if (!(opt & SIF_MESH_NO_CANONICAL))
     chain_mesh_canonicalise(mesh);
 
   if (chain_mesh_sum_weights(mesh) != SIF_OK)
     return SIF_ERR_ALLOC;
 
-  SIF_LOG_TRACE(TAG, "RLE atomic mesh construction complete");
+  SIF_LOG_DEBUG(TAG, "%u^3 mesh: %" PRIu64 " particles%s", grid_dim, n_p,
+    (opt & SIF_MESH_NO_CANONICAL)
+      ? ", cells in scatter order (not reproducible)"
+      : "");
 
   return SIF_OK;
 }

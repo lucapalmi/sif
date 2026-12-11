@@ -508,13 +508,13 @@ static SIF_ALWAYS_INLINE int resolve_bin(const mesh_query_t* q,
 
 /* --- Rescaling diagnostics --- */
 
-static const char* const RESCALE_REASON_LABEL[RESCALE_N_REASONS] = {
+const char* const sif__exodus_rescale_reasons[RESCALE_N_REASONS] = {
   "converged",
-  "search sphere empty",
-  "underdense out to r_search",
+  "no tracers in reach",
+  "larger than any reach",
   "smaller than the rung",
-  "degenerate search range",
-  "refinement alloc failed",
+  "empty search range",
+  "out of memory",
   "outside the footprint",
 };
 
@@ -555,59 +555,21 @@ void sif__exodus_rescale_report_add(rescale_report_t* rep, sif_real ratio) {
   rep->bucket[b]++;
 }
 
-/*
- * The per-rung breakdown, at TRACE. Reasons that did not occur are left out: a
- * rung usually hits two or three of them, and a fixed table of mostly zeros
- * buries the ones it did hit.
- */
-void sif__exodus_rescale_report_log(const rescale_report_t* rep) {
-  uint64_t n_failed = 0;
-  for (int r = RESCALE_OK + 1; r < RESCALE_N_REASONS; r++)
-    n_failed += rep->fail[r];
+void sif__exodus_rescale_report_spread(
+  const rescale_report_t* rep, char* out, size_t size) {
 
-  const uint64_t n_tried = rep->n_ok + n_failed;
-  if (n_tried == 0)
-    return;
-
-  SIF_LOG_TRACE(TAG,
-    "rescalings attempted:      %7" PRIu64 "  (%" PRIu64 " failed, %.1f%%)",
-    n_tried, n_failed, 100.0 * (double)n_failed / (double)n_tried);
-
-  for (int r = RESCALE_OK + 1; r < RESCALE_N_REASONS; r++) {
-    if (rep->fail[r] == 0)
-      continue;
-
-    SIF_LOG_TRACE(
-      TAG, "  %-26s %7" PRIu64, RESCALE_REASON_LABEL[r], rep->fail[r]);
-  }
-
-  if (rep->n_ok == 0)
-    return;
-
-  SIF_LOG_TRACE(TAG, "rescaled r/R:              min %.2f, mean %.2f, max %.2f",
-    (double)rep->ratio_min, rep->ratio_sum / (double)rep->n_ok,
-    (double)rep->ratio_max);
-
-  /* One line for the shape of it, so the three numbers above are read against
-   * where the bulk actually sits. */
-  char line[256];
-  line[0] = '\0';
-  int off = 0;
-
+  out[0] = '\0';
+  size_t off = 0;
   for (uint32_t b = 0; b < RESCALE_N_BUCKETS; b++) {
     if (rep->bucket[b] == 0)
       continue;
-
-    const int n = snprintf(line + off, sizeof(line) - (size_t)off,
-      "%s%s %.1f%%", off ? " | " : "", RESCALE_BUCKET_LABEL[b],
+    const int n = snprintf(out + off, size - off, "%s%s: %.1f%%",
+      off ? "   " : "", RESCALE_BUCKET_LABEL[b],
       100.0 * (double)rep->bucket[b] / (double)rep->n_ok);
-
-    if (n < 0 || (size_t)n >= sizeof(line) - (size_t)off)
+    if (n < 0 || (size_t)n >= size - off)
       break;
-    off += n;
+    off += (size_t)n;
   }
-
-  SIF_LOG_TRACE(TAG, "r/R distribution:          %s", line);
 }
 
 /*

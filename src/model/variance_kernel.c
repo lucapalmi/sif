@@ -280,8 +280,8 @@ sif_variance_kernel_t* sif_variance_kernel_alloc(const sif_real* k,
   const bool gaussian = kernel->window == SIF_DELTA_FILTER_GAUSSIAN;
   const double k_high = 0.5 * (double)k[n_k - 1];
 
-  SIF_LOG_TRACE(TAG,
-    "building the variance kernel: %u radii from %g to %g, %u nodes from %g "
+  SIF_LOG_DEBUG(TAG,
+    "variance kernel: %u radii from %g to %g, %u nodes from %g "
     "to %g (%s window)",
     n_radii, (double)kernel->radii[0], (double)kernel->radii[n_radii - 1], n_k,
     (double)k[0], (double)k[n_k - 1], gaussian ? "Gaussian" : "top-hat");

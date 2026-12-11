@@ -115,10 +115,6 @@ sif_cell_linked_list_t* sif_cell_linked_list_alloc(uint32_t n_cells,
    * always overwritten. */
   memset(cll->head, 0xFF, cll->total_cells * sizeof(int32_t));
 
-  SIF_LOG_TRACE(TAG,
-    "initialised with capacity %" PRIu64 " (%s boundaries)", cll->capacity,
-    cll->periodic ? "periodic" : "open");
-
   return cll;
 }
 
@@ -171,9 +167,6 @@ int sif_cell_linked_list_ensure_capacity(
 
   cll->next = new_next;
   cll->capacity = new_capacity;
-
-  SIF_LOG_TRACE(
-    TAG, "capacity expanded to %" PRIu64, cll->capacity);
 
   return SIF_OK;
 }

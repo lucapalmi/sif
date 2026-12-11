@@ -458,7 +458,7 @@ static void settings_save(void) {
     ok = false;
 
   if (ok && rename(tmp_path, settings_filepath) == 0) {
-    SIF_LOG_TRACE(TAG, "%s: saved", settings_filepath);
+    SIF_LOG_DEBUG(TAG, "%s: saved", settings_filepath);
     settings_modified = false;
   } else {
     SIF_LOG_WARNING(TAG, "%s: not saved", settings_filepath);
@@ -556,7 +556,7 @@ static bool settings_load(void) {
   if (n_no_eq)
     SIF_LOG_WARNING(TAG, "%s:%u: no '=' (ignored, with %u more such line%s)",
       settings_filepath, first_no_eq, n_no_eq - 1, n_no_eq == 2 ? "" : "s");
-  SIF_LOG_TRACE(TAG, "%s: loaded", settings_filepath);
+  SIF_LOG_DEBUG(TAG, "%s: loaded", settings_filepath);
   return true;
 }
 

@@ -16,6 +16,7 @@
 
 #include <inttypes.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -277,7 +278,7 @@ static void sort_candidates_fast(sif_candidate_t* a, uint64_t n) {
   sif_candidate_t* scratch =
     n >= RADIX_PAR_MIN ? sif_malloc_aligned(n * sizeof(*scratch)) : NULL;
   if (!scratch && n >= RADIX_PAR_MIN)
-    SIF_LOG_TRACE("finder.exodus",
+    SIF_LOG_DEBUG("finder.exodus",
       "sort: no room for a second copy of %" PRIu64 " candidates; "
       "the first deal is on one thread", n);
 
@@ -349,19 +350,16 @@ static const char* window_name(int order) {
   return (order >= 0 && order <= 4) ? names[order] : "unknown";
 }
 
-int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
-  const sif_grid_t* grid, sif_real min_radius, sif_option opt) {
+void sif__finder_check_min_radius(const char* tag, const sif_grid_t* grid,
+  sif_real min_radius, sif_option opt) {
 
-  if (opt & SIF_FINDER_KEEP_CIC_WINDOW) {
-    SIF_LOG_TRACE(tag, "keeping the assignment window, as requested");
-    return SIF_OK;
-  }
+  if (opt & SIF_FINDER_KEEP_CIC_WINDOW)
+    return;
 
   const int order = sif__fft_grid_window_order(grid);
   const sif_window_mode_t mode = (opt & SIF_FINDER_ALIASING_WINDOW)
                                    ? SIF__WINDOW_ALIASING
                                    : SIF__WINDOW_FULL;
-  const int interlaced = grid->interlaced != 0;
 
   if (min_radius < FINDER_MIN_CELLS_PER_RADIUS * grid->cell_length) {
     SIF_LOG_WARNING(tag,
@@ -370,11 +368,24 @@ int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
       "there suppresses. Refine the grid or drop that radius",
       (double)min_radius, (double)FINDER_MIN_CELLS_PER_RADIUS,
       (double)grid->cell_length, window_name(order),
-      sif__fft_window_corner_gain(order, mode, interlaced));
+      sif__fft_window_corner_gain(order, mode, grid->interlaced != 0));
   }
+}
+
+int sif__finder_deconvolve_window(const char* tag, sif_fft_workspace_t* ws,
+  const sif_grid_t* grid, sif_option opt) {
+
+  if (opt & SIF_FINDER_KEEP_CIC_WINDOW)
+    return SIF_OK;
+
+  const int order = sif__fft_grid_window_order(grid);
+  const sif_window_mode_t mode = (opt & SIF_FINDER_ALIASING_WINDOW)
+                                   ? SIF__WINDOW_ALIASING
+                                   : SIF__WINDOW_FULL;
+  const int interlaced = grid->interlaced != 0;
 
   if (grid->assignment == SIF_ASSIGNMENT_UNKNOWN)
-    SIF_LOG_TRACE(tag, "the grid does not record its assignment; taking CIC");
+    SIF_LOG_DEBUG(tag, "grid: no assignment recorded, taken as CIC");
 
   const int status =
     sif__fft_set_window_correction(ws, order, mode, interlaced);
@@ -863,34 +874,109 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   return SIF_OK;
 }
 
-void sif__finder_log_radius(const char* tag, sif_real radius,
-  const sif_finder_radius_stats_t* stats, uint64_t total_voids,
-  double elapsed_s) {
+void sif__finder_log_setup(sif_log_block_t* block, const sif_grid_t* grid,
+  const sif_real* radii, uint32_t n_radii, sif_real threshold) {
 
-  SIF_LOG_TRACE(
-    tag, "initial candidates:        %7" PRIu64, stats->n_candidates);
-  SIF_LOG_TRACE(
-    tag, "already masked:            %7" PRIu64, stats->rejected_masked);
-  SIF_LOG_TRACE(
-    tag, "proxy overlap exclusions:  %7" PRIu64, stats->rejected_proxy);
-  SIF_LOG_TRACE(
-    tag, "exact overlap exclusions:  %7" PRIu64, stats->rejected_overlap);
-  SIF_LOG_TRACE(
-    tag, "rescaling failures:        %7" PRIu64, stats->rejected_rescale);
-  SIF_LOG_TRACE(
-    tag, "proxy re-check exclusions: %7" PRIu64, stats->rejected_proxy_recheck);
-  SIF_LOG_TRACE(
-    tag, "exact re-check exclusions: %7" PRIu64, stats->rejected_exact);
-  if (stats->rejected_witness)
-    SIF_LOG_TRACE(
-      tag, "collision before rescaling:%7" PRIu64, stats->rejected_witness);
-  if (stats->displaced)
-    SIF_LOG_TRACE(
-      tag, "smaller voids displaced:   %7" PRIu64, stats->displaced);
+  SIF__LOG_ENTRY(block, "grid", "%u^3, cells of %g", grid->n_cells,
+    (double)grid->cell_length);
 
+  sif_real r_min = radii[0], r_max = radii[0];
+  for (uint32_t i = 1; i < n_radii; i++) {
+    r_min = SIF_REAL_MIN(r_min, radii[i]);
+    r_max = SIF_REAL_MAX(r_max, radii[i]);
+  }
+  if (n_radii == 1)
+    SIF__LOG_ENTRY(block, "radii", "1, of %g", (double)r_max);
+  else
+    SIF__LOG_ENTRY(block, "radii", "%u, from %g to %g", n_radii, (double)r_max,
+      (double)r_min);
+
+  SIF__LOG_ENTRY(block, "threshold", "%g", (double)threshold);
+}
+
+void sif__finder_log_radius_header(const char* tag) {
+  SIF_LOG_INFO(tag, "%9s %10s %12s %12s %12s %11s", "rung", "radius",
+    "candidates", "accepted", "total", "time");
+  SIF_LOG_FLUSH();
+}
+
+/* "12.34 s", "5 min 12 s" or "2 h 33 min". */
+static void format_duration(char* buf, size_t size, double s) {
+  if (s < 60.0) {
+    snprintf(buf, size, "%.2f s", s);
+  } else if (s < 3600.0) {
+    const unsigned long n = (unsigned long)s;
+    snprintf(buf, size, "%lu min %lu s", n / 60, n % 60);
+  } else {
+    const unsigned long n = (unsigned long)(s / 60.0);
+    snprintf(buf, size, "%lu h %lu min", n / 60, n % 60);
+  }
+}
+
+void sif__finder_log_done(const char* tag, const char* name,
+  const sif_catalogue_t* cat, double elapsed_s) {
+
+  sif_log_block_t block;
+  SIF__LOG_HEADING(&block, "%s: done", name);
+  SIF__LOG_ENTRY(&block, "voids", "%" PRIu64, cat->n_voids);
+
+  if (cat->n_voids > 0) {
+    sif_real r_min = cat->radii[0], r_max = cat->radii[0];
+    for (uint64_t i = 1; i < cat->n_voids; i++) {
+      r_min = SIF_REAL_MIN(r_min, cat->radii[i]);
+      r_max = SIF_REAL_MAX(r_max, cat->radii[i]);
+    }
+    SIF__LOG_ENTRY(
+      &block, "void radii", "%.2f to %.2f", (double)r_min, (double)r_max);
+  }
+
+  char duration[64];
+  format_duration(duration, sizeof(duration), elapsed_s);
+  SIF__LOG_ENTRY(&block, "time", "%s", duration);
+  SIF__LOG_BLOCK(INFO, tag, &block);
+
+  SIF_LOG_FLUSH();
+}
+
+static void log_share(
+  sif_log_block_t* block, const char* label, uint64_t n, uint64_t total) {
+  if (n > 0)
+    sif__log_block_add(block, "\n      %-24s %10" PRIu64 " %6.1f%%", label, n,
+      100.0 * (double)n / (double)total);
+}
+
+void sif__finder_log_candidates(sif_log_block_t* block,
+  const sif_finder_radius_stats_t* stats, const uint64_t* failed,
+  const char* const* reasons, uint32_t n_reasons) {
+
+  const uint64_t n = stats->n_candidates;
+  sif__log_block_add(block, "\n    %-26s %10" PRIu64, "candidates", n);
+  if (n == 0)
+    return;
+
+  log_share(block, "inside a void", stats->rejected_masked, n);
+  log_share(block, "overlap at rung radius",
+    stats->rejected_proxy + stats->rejected_overlap, n);
+  log_share(block, "certain to overlap", stats->rejected_witness, n);
+  for (uint32_t i = 0; i < n_reasons; i++)
+    log_share(block, reasons[i], failed[i], n);
+  log_share(block, "overlap once rescaled",
+    stats->rejected_proxy_recheck + stats->rejected_exact, n);
+  log_share(block, "accepted", stats->accepted, n);
+
+  if (stats->displaced > 0)
+    sif__log_block_add(block, "\n    %-26s %10" PRIu64,
+      "smaller voids displaced", stats->displaced);
+}
+
+void sif__finder_log_radius(const char* tag, uint32_t rung, uint32_t n_radii,
+  sif_real radius, const sif_finder_radius_stats_t* stats,
+  uint64_t total_voids, double elapsed_s) {
+
+  char progress[24];
+  snprintf(progress, sizeof(progress), "%u/%u", rung, n_radii);
   SIF_LOG_INFO(tag,
-    "r = %6.2f | candidates: %7" PRIu64 " | accepted: %7" PRIu64
-    " | total voids: %7" PRIu64 " | time: %6.3fs",
+    "%9s %10.2f %12" PRIu64 " %12" PRIu64 " %12" PRIu64 " %9.2f s", progress,
     (double)radius, stats->n_candidates, stats->accepted, total_voids,
     elapsed_s);
 
