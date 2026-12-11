@@ -3,8 +3,8 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""pysif.model.radius_from_peak_height: shapes, signs and refusals. The radii
-themselves are tested in C (tests/test_vsf_models.c)."""
+"""pysif.model.sigma and radius_from_peak_height: shapes, signs and refusals.
+The values themselves are tested in C (tests/test_vsf_models.c)."""
 
 import numpy as np
 import pysif
@@ -37,6 +37,16 @@ def test_sign_of_delta_ignored():
 def test_own_grid():
     grid = np.logspace(-0.5, 2, 20)
     np.testing.assert_allclose(radius(2.0, radii=grid), radius(2.0), rtol=1e-5)
+
+
+def test_sigma():
+    r = np.array([[2.0, 8.0]])
+    got = pysif.model.sigma(K, PK, r)
+    assert got.shape == r.shape and np.ndim(pysif.model.sigma(K, PK, 8.0)) == 0
+    moments = pysif.model.delta_moments_pk(K, PK, r[0], order=0)
+    np.testing.assert_array_equal(got[0], moments.sigma[0])
+    with pytest.raises(ValueError, match="positive"):
+        pysif.model.sigma(K, PK, -1.0)
 
 
 @pytest.mark.parametrize("kwargs, message", [

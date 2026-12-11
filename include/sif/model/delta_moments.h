@@ -50,6 +50,24 @@ SIF_NODISCARD sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k,
   uint32_t n_radii, uint8_t order, sif_option opt);
 
 /**
+ * @brief R.m.s. density contrast sigma(R) of a tabulated power spectrum.
+ *
+ * @param k Wavenumbers, positive, strictly increasing
+ * @param pk Power spectrum at k
+ * @param n_points Length of k and pk, at least 2
+ * @param radii Smoothing radii, positive
+ * @param n_radii Number of radii
+ * @param[out] sigma_out n_radii values
+ * @param opt SIF_DELTA_FILTER_TOP_HAT (default) or SIF_DELTA_FILTER_GAUSSIAN
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input; sigma_out is then not
+ * written.
+ */
+SIF_NODISCARD int sif_sigma_pk(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, const sif_real* radii, uint32_t n_radii,
+  sif_real* sigma_out, sif_option opt);
+
+/**
  * @brief Smoothing radius of a peak height: sigma(R) = |delta_linear| / nu.
  *
  * @param k Wavenumbers, positive, strictly increasing

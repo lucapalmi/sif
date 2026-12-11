@@ -7,6 +7,7 @@ Current version: v0.6 release 0
 
 ### Added
 
+- `sif_sigma_pk()` / `model.sigma()`: sigma(R) of a tabulated P(k)
 - `sif_radius_from_peak_height()` / `model.radius_from_peak_height()`: the
   radius where sigma(R) = |delta_linear| / nu
 

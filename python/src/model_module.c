@@ -40,6 +40,19 @@ static PyMethodDef model_methods[] = {
     "Returns:\n"
     "    DeltaMoments: The moments sigma_0 to sigma_order."},
 
+  {"sigma", (PyCFunction)py_sif_sigma_pk, METH_VARARGS | METH_KEYWORDS,
+    "sigma(k, pk, radii, window='top_hat')"
+    "\n"
+    "--\n\n"
+    "R.m.s. density contrast sigma(R) of a tabulated power spectrum.\n\n"
+    "Args:\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: Power spectrum at k.\n"
+    "    radii: Smoothing radius, or an array of them; positive.\n"
+    "    window: 'top_hat' (default) or 'gaussian'.\n\n"
+    "Returns:\n"
+    "    float or ndarray: sigma, shaped like radii."},
+
   {"radius_from_peak_height", (PyCFunction)py_sif_radius_from_peak_height,
     METH_VARARGS | METH_KEYWORDS,
     "radius_from_peak_height(k, pk, delta_linear, nu, window='top_hat', "

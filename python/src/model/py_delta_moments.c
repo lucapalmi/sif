@@ -157,3 +157,66 @@ done:
   /* A number in, a number out. */
   return out ? PyArray_Return(out) : NULL;
 }
+
+PyObject* py_sif_sigma_pk(PyObject* self, PyObject* args, PyObject* kwds) {
+  PyObject* k_obj;
+  PyObject* pk_obj;
+  PyObject* radii_obj;
+  const char* window = NULL;
+
+  static char* kwlist[] = {"k", "pk", "radii", "window", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOO|z", kwlist, &k_obj,
+        &pk_obj, &radii_obj, &window))
+    return NULL;
+
+  sif_option options = SIF_DEFAULT;
+  if (py_sif_delta_parse_options(NULL, window, 0, NULL, &options) < 0)
+    return NULL;
+
+  PyArrayObject* k_arr = py_sif_as_real_array(k_obj, "k");
+  PyArrayObject* pk_arr = k_arr ? py_sif_as_real_array(pk_obj, "pk") : NULL;
+  PyArrayObject* radii_arr =
+    pk_arr ? (PyArrayObject*)PyArray_FROM_OTF(
+               radii_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST)
+           : NULL;
+  PyArrayObject* out = NULL;
+
+  if (!radii_arr)
+    goto done;
+
+  if (PyArray_SIZE(k_arr) != PyArray_SIZE(pk_arr)) {
+    PyErr_SetString(PyExc_ValueError, "k and pk must have the same length");
+    goto done;
+  }
+  if (PyArray_SIZE(radii_arr) == 0) {
+    PyErr_SetString(PyExc_ValueError, "radii must not be empty");
+    goto done;
+  }
+
+  out = (PyArrayObject*)PyArray_SimpleNew(
+    PyArray_NDIM(radii_arr), PyArray_SHAPE(radii_arr), NPY_REAL_T);
+  if (!out)
+    goto done;
+
+  int status = SIF_OK;
+
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_sigma_pk(
+    (const sif_real*)PyArray_DATA(k_arr), (const sif_real*)PyArray_DATA(pk_arr),
+    (uint32_t)PyArray_SIZE(k_arr), (const sif_real*)PyArray_DATA(radii_arr),
+    (uint32_t)PyArray_SIZE(radii_arr), (sif_real*)PyArray_DATA(out), options);
+  PY_SIF_END_ALLOW_THREADS
+
+  if (status != SIF_OK) {
+    Py_CLEAR(out);
+    py_sif_raise_failed(PyExc_ValueError, "sigma");
+  }
+
+done:
+  Py_XDECREF(k_arr);
+  Py_XDECREF(pk_arr);
+  Py_XDECREF(radii_arr);
+  /* A number in, a number out. */
+  return out ? PyArray_Return(out) : NULL;
+}

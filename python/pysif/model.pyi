@@ -81,6 +81,24 @@ def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
     """
 
 @overload
+def sigma(k: ArrayLike, pk: ArrayLike, radii: float,
+          window: _Window = "top_hat") -> float:
+    """R.m.s. density contrast sigma(R) of a tabulated power spectrum.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: Power spectrum at k.
+        radii: Smoothing radius, or an array of them; positive.
+        window: 'top_hat' (default) or 'gaussian'.
+
+    Returns:
+        float or ndarray: sigma, shaped like radii.
+    """
+@overload
+def sigma(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
+          window: _Window = "top_hat") -> _RealArray: ...
+
+@overload
 def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
                             nu: float, window: _Window = "top_hat",
                             radii: ArrayLike | None = None) -> float:

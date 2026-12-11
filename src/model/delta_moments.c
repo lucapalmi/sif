@@ -256,6 +256,62 @@ static double sigma_at(const sif_real* k, const sif_real* pk, uint32_t n_points,
   return total > 0.0 ? sqrt(total / (2.0 * SIF_PI * SIF_PI)) : 0.0;
 }
 
+int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
+  const sif_real* radii, uint32_t n_radii, sif_real* sigma_out,
+  sif_option opt) {
+
+  if (!radii || n_radii == 0 || !sigma_out) {
+    SIF_LOG_ERROR(TAG, "invalid arguments to sif_sigma_pk");
+    return SIF_ERR_INVALID;
+  }
+
+  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+    return SIF_ERR_INVALID;
+
+  for (uint32_t i = 0; i < n_radii; i++) {
+    if (!(radii[i] > 0.0f)) {
+      SIF_LOG_ERROR(
+        TAG, "radius %u is %g, must be strictly positive", i, (double)radii[i]);
+      return SIF_ERR_INVALID;
+    }
+  }
+
+  const bool gaussian =
+    (opt & SIF__DELTA_FILTER_MASK) == SIF_DELTA_FILTER_GAUSSIAN;
+
+  /* Warnings are tallied under a lock rather than from a stored array; the
+   * tally keeps only a count and extrema, so the order does not matter. */
+  sif_log_tally_t zero = {0}, high_k = {0};
+
+#pragma omp parallel for schedule(static) if (n_radii > 1)
+  for (uint32_t r = 0; r < n_radii; r++) {
+    double fraction;
+    const double s =
+      sigma_at(k, pk, n_points, gaussian, (double)radii[r], &fraction);
+    sigma_out[r] = (sif_real)s;
+
+    if (!(s > 0.0) || fraction > HIGH_K_WARN_LEVEL) {
+#pragma omp critical(sif_sigma_pk_tally)
+      sif__log_tally_add(
+        s > 0.0 ? &high_k : &zero, (double)radii[r], fraction);
+    }
+  }
+
+  if (zero.n)
+    SIF_LOG_WARNING(TAG,
+      "sigma: integrated to zero at %u of %u radii, R from %g to %g; check "
+      "that the P(k) table covers the relevant scales",
+      zero.n, n_radii, zero.r_min, zero.r_max);
+  if (high_k.n)
+    SIF_LOG_WARNING(TAG,
+      "sigma: up to %.1f%% of sigma^2 from the top half of the tabulated k "
+      "range at %u of %u radii, R from %g to %g; the table is truncating the "
+      "moment",
+      100.0 * high_k.worst, high_k.n, n_radii, high_k.r_min, high_k.r_max);
+
+  return SIF_OK;
+}
+
 /* Root of ln sigma(R) = ln target in [lo, hi] (in ln R), by the Illinois
  * variant of regula falsi. f_lo >= 0 >= f_hi are the values at the ends. */
 static double refine_radius(const sif_real* k, const sif_real* pk,

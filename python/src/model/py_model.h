@@ -30,6 +30,8 @@ PyObject* py_sif_comoving_distance(
 PyObject* py_sif_delta_moments_pk(
   PyObject* self, PyObject* args, PyObject* kwds);
 
+PyObject* py_sif_sigma_pk(PyObject* self, PyObject* args, PyObject* kwds);
+
 PyObject* py_sif_radius_from_peak_height(
   PyObject* self, PyObject* args, PyObject* kwds);
 

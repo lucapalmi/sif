@@ -818,6 +818,27 @@ static void test_radius_from_peak_height(void) {
     "accepted a radius below the range");
   CHECK(r == -1.0f, "wrote a radius on failure");
 
+  /* sif_sigma_pk is sigma_0 of the moments, to the last bit. */
+  const sif_real rs[3] = {2.0f, 8.0f, 40.0f}, negative = -1.0f;
+  for (int w = 0; w < 2; w++) {
+    sif_real got[3];
+    sif_delta_moments_t* mm =
+      sif_delta_moments_pk(k, pk, N_K, rs, 3, 0, windows[w]);
+    CHECK(mm != NULL, "no moments");
+    CHECK(sif_sigma_pk(k, pk, N_K, rs, 3, got, windows[w]) == SIF_OK,
+      "refused valid radii");
+    for (int i = 0; mm && i < 3; i++)
+      CHECK(got[i] == sif_delta_moments_sigma(mm, 0)[i],
+        "window %d: sigma %g differs from the moments' %g", w, (double)got[i],
+        (double)sif_delta_moments_sigma(mm, 0)[i]);
+    sif_delta_moments_free(mm);
+  }
+  sif_real unused = -1.0f;
+  CHECK(sif_sigma_pk(k, pk, N_K, &negative, 1, &unused, SIF_DEFAULT) ==
+            SIF_ERR_INVALID &&
+          unused == -1.0f,
+    "accepted a negative radius");
+
   /* A caller's grid bounds the search. */
   const sif_real grid[3] = {1.0f, 10.0f, 50.0f}, bad[2] = {10.0f, 1.0f};
   sif_real nu_in, a = 0.0f, b = 0.0f;
