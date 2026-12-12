@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="purple" data-content_root="../../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>size_function.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="tessellation.h" href="tessellation.html" /><link rel="prev" title="grid.h" href="grid.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>size_function.h - sif</title><link rel="index" title="Index" href="../../genindex.html" /><link rel="search" title="Search" href="../../search.html" /><link rel="next" title="tessellation.h" href="tessellation.html" /><link rel="prev" title="power_spectrum.h" href="power_spectrum.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../../_static/pygments.css?v=e1a1ceaf" />
@@ -81,12 +81,15 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="../index.html">C API Reference</a><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="../core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
 </ul>
@@ -100,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
 </ul>
@@ -135,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
 </ul>
 </li>
@@ -373,10 +378,10 @@ or modelled.</p>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="grid.html">
+    <a href="power_spectrum.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></div></div>
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></div></div>
     </a>
   </div><div class="navigation-next">
     <a href="tessellation.html">

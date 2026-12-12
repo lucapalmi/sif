@@ -14,5 +14,6 @@ pysif
 finders
 measure
 model
+wpow
 io
 ```

@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="purple" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif.io - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="C API Reference" href="../api/index.html" /><link rel="prev" title="pysif.model" href="model.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>pysif.io - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="C API Reference" href="../api/index.html" /><link rel="prev" title="pysif.wpow" href="wpow.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
@@ -81,12 +81,15 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
 </ul>
@@ -100,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
 </ul>
@@ -135,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
 </ul>
 </li>
@@ -182,6 +187,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.read_gadget"><code class="docutils literal notranslate"><span class="pre">read_gadget()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_grid"><code class="docutils literal notranslate"><span class="pre">read_grid()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_hdf5"><code class="docutils literal notranslate"><span class="pre">read_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_power_spectrum_ascii"><code class="docutils literal notranslate"><span class="pre">read_power_spectrum_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_power_spectrum_hdf5"><code class="docutils literal notranslate"><span class="pre">read_power_spectrum_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_profiles_ascii"><code class="docutils literal notranslate"><span class="pre">read_profiles_ascii()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_profiles_fits"><code class="docutils literal notranslate"><span class="pre">read_profiles_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">read_profiles_hdf5()</span></code></a></li>
@@ -194,6 +201,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.write_catalogue_hdf5"><code class="docutils literal notranslate"><span class="pre">write_catalogue_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_field"><code class="docutils literal notranslate"><span class="pre">write_field()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_grid"><code class="docutils literal notranslate"><span class="pre">write_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_power_spectrum_ascii"><code class="docutils literal notranslate"><span class="pre">write_power_spectrum_ascii()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_power_spectrum_hdf5"><code class="docutils literal notranslate"><span class="pre">write_power_spectrum_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_profiles_ascii"><code class="docutils literal notranslate"><span class="pre">write_profiles_ascii()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_profiles_fits"><code class="docutils literal notranslate"><span class="pre">write_profiles_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">write_profiles_hdf5()</span></code></a></li>
@@ -661,6 +670,48 @@ table.</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_power_spectrum_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_power_spectrum_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_power_spectrum_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Reads a power spectrum from a text file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input file.</p></li>
+<li><p><strong>format</strong> – Column format, e.g. ‘* k pk pk’: one k, one pk per
+redshift, ‘*’ for a column not read; None to read a file sif
+wrote, from its header.</p></li>
+<li><p><strong>units</strong> – ‘h’ or ‘physical’; required with format.</p></li>
+<li><p><strong>z</strong> – Redshift of each pk column, a number or an array; required
+with format.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The power spectrum.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_power_spectrum_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_power_spectrum_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_power_spectrum_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Reads a power spectrum from /power_spectrum of an HDF5 file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The power spectrum.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.read_profiles_ascii">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_profiles_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_profiles_ascii" title="Link to this definition">#</a></dt>
 <dd><p>Reads profiles from a text file.</p>
@@ -857,6 +908,35 @@ header.</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_power_spectrum_ascii">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_power_spectrum_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_spectrum</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_power_spectrum_ascii" title="Link to this definition">#</a></dt>
+<dd><p>Writes a power spectrum to a text file, metadata in the header.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output file, overwritten if it exists.</p></li>
+<li><p><strong>power_spectrum</strong> – PowerSpectrum.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_power_spectrum_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_power_spectrum_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_spectrum</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_power_spectrum_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Writes a power spectrum to /power_spectrum of an HDF5 file.</p>
+<p>Without HDF5 support, writes a text file next to filepath.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output file, created if missing.</p></li>
+<li><p><strong>power_spectrum</strong> – PowerSpectrum.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.write_profiles_ascii">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_ascii</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_ascii" title="Link to this definition">#</a></dt>
 <dd><p>Writes profiles to a text file.</p>
@@ -937,10 +1017,10 @@ header.</p></li>
   </svg>
   <span>Back to top</span>
 </button><div class="navigation flex print:hidden"><div class="navigation-prev">
-    <a href="model.html">
+    <a href="wpow.html">
       <i class="i-lucide chevron-left"></i>
       <div class="page-info">
-        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></div></div>
+        <span>Previous</span><div class="title"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></div></div>
     </a>
   </div><div class="navigation-next">
     <a href="../api/index.html">

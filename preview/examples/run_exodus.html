@@ -81,12 +81,15 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
 </ul>
@@ -100,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
 </ul>
@@ -135,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
 </ul>
 </li>
@@ -623,11 +628,10 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </span><span data-line="88"><span class="p">}</span>
 </span><span data-line="89">
 </span><span data-line="90"><span class="c1">-- the library's settings, for this run only: scratch_directory,</span>
-</span><span data-line="91"><span class="c1">-- fft_wisdom_dir, fft_tuning_max_gib, cache_directory, grid_cache_enabled,</span>
-</span><span data-line="92"><span class="c1">-- cic_tile_particles</span>
-</span><span data-line="93"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="94"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
-</span><span data-line="95"><span class="p">}</span>
+</span><span data-line="91"><span class="c1">-- fft_wisdom_dir, fft_tuning_max_gib, cic_tile_particles</span>
+</span><span data-line="92"><span class="nv">settings</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="93"><span class="w">  </span><span class="c1">-- scratch_directory = "path/to/scratch",  -- where save_memory writes</span>
+</span><span data-line="94"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>Check it, then run it. <code class="docutils literal notranslate"><span class="pre">--check</span> <span class="pre">--deep</span></code> also reads the input:</p>

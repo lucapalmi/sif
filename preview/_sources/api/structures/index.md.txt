@@ -16,6 +16,7 @@ delta_distribution
 delta_moments
 field
 grid
+power_spectrum
 size_function
 tessellation
 ```

@@ -81,12 +81,15 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
 </ul>
@@ -100,6 +103,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
 </ul>
@@ -135,6 +139,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
 </ul>
 </li>
@@ -248,6 +253,20 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Grid.to_density_contrast"><code class="docutils literal notranslate"><span class="pre">to_density_contrast()</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum"><code class="docutils literal notranslate"><span class="pre">PowerSpectrum</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.backend"><code class="docutils literal notranslate"><span class="pre">backend</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.backend_version"><code class="docutils literal notranslate"><span class="pre">backend_version</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.k"><code class="docutils literal notranslate"><span class="pre">k</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.kind"><code class="docutils literal notranslate"><span class="pre">kind</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.n_k"><code class="docutils literal notranslate"><span class="pre">n_k</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.n_z"><code class="docutils literal notranslate"><span class="pre">n_z</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.params"><code class="docutils literal notranslate"><span class="pre">params</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.pk"><code class="docutils literal notranslate"><span class="pre">pk</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.species"><code class="docutils literal notranslate"><span class="pre">species</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.z"><code class="docutils literal notranslate"><span class="pre">z</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#pysif.SizeFunction"><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.SizeFunction.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
@@ -273,10 +292,12 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#pysif.catalogue_from_numpy"><code class="docutils literal notranslate"><span class="pre">catalogue_from_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.clean"><code class="docutils literal notranslate"><span class="pre">clean()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.field_from_numpy"><code class="docutils literal notranslate"><span class="pre">field_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.finalise"><code class="docutils literal notranslate"><span class="pre">finalise()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.get_setting"><code class="docutils literal notranslate"><span class="pre">get_setting()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.init"><code class="docutils literal notranslate"><span class="pre">init()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.power_spectrum_from_numpy"><code class="docutils literal notranslate"><span class="pre">power_spectrum_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.set_setting"><code class="docutils literal notranslate"><span class="pre">set_setting()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.system_finalise"><code class="docutils literal notranslate"><span class="pre">system_finalise()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.system_init"><code class="docutils literal notranslate"><span class="pre">system_init()</span></code></a></li>
@@ -321,7 +342,8 @@ data-aria-dark="Switch to auto color mode">
 <p>Library lifecycle and data structures.</p>
 <p id="module-pysif">sif: cosmic void finding and analysis.</p>
 <p>Data structures live in the package root; operations are in the
-submodules io, finders, measure and model. The finders, the grid-based
+submodules io, finders, measure and model, and power spectra from
+Boltzmann codes in wpow. The finders, the grid-based
 delta statistics and the settings need system_init() first.</p>
 <p>pysif.real is the NumPy scalar type matching the library’s precision.</p>
 <dl class="py class">
@@ -1059,6 +1081,137 @@ if unknown.</p>
 </dd></dl>
 
 <dl class="py class">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">PowerSpectrum</span></span><a class="headerlink" href="#pysif.PowerSpectrum" title="Link to this definition">#</a></dt>
+<dd><p>A tabulated power spectrum with its metadata; unpacks as
+k, pk = ps.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.backend">
+<span class="sig-name descname"><span class="pre">backend</span></span><a class="headerlink" href="#pysif.PowerSpectrum.backend" title="Link to this definition">#</a></dt>
+<dd><p>The code that computed it.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.backend_version">
+<span class="sig-name descname"><span class="pre">backend_version</span></span><a class="headerlink" href="#pysif.PowerSpectrum.backend_version" title="Link to this definition">#</a></dt>
+<dd><p>Its version.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.k">
+<span class="sig-name descname"><span class="pre">k</span></span><a class="headerlink" href="#pysif.PowerSpectrum.k" title="Link to this definition">#</a></dt>
+<dd><p>Wavenumbers, in h/Mpc or 1/Mpc (see units); read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.kind">
+<span class="sig-name descname"><span class="pre">kind</span></span><a class="headerlink" href="#pysif.PowerSpectrum.kind" title="Link to this definition">#</a></dt>
+<dd><p>What the spectrum is, e.g. ‘matter_linear’.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a> or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.n_k">
+<span class="sig-name descname"><span class="pre">n_k</span></span><a class="headerlink" href="#pysif.PowerSpectrum.n_k" title="Link to this definition">#</a></dt>
+<dd><p>Number of wavenumbers.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.n_z">
+<span class="sig-name descname"><span class="pre">n_z</span></span><a class="headerlink" href="#pysif.PowerSpectrum.n_z" title="Link to this definition">#</a></dt>
+<dd><p>Number of redshifts.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#int" title="(in Python v3.15)">int</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.params">
+<span class="sig-name descname"><span class="pre">params</span></span><a class="headerlink" href="#pysif.PowerSpectrum.params" title="Link to this definition">#</a></dt>
+<dd><p>The parameters it was computed with, a copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.pk">
+<span class="sig-name descname"><span class="pre">pk</span></span><a class="headerlink" href="#pysif.PowerSpectrum.pk" title="Link to this definition">#</a></dt>
+<dd><p>P(k), (n_k,) at one redshift, (n_z, n_k) at several; read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.species">
+<span class="sig-name descname"><span class="pre">species</span></span><a class="headerlink" href="#pysif.PowerSpectrum.species" title="Link to this definition">#</a></dt>
+<dd><p>‘cb’ or ‘m’.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a> or None</p>
+</dd>
+<dt class="field-even">Type<span class="colon">:</span></dt>
+<dd class="field-even"><p>Which matter it is of</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.units">
+<span class="sig-name descname"><span class="pre">units</span></span><a class="headerlink" href="#pysif.PowerSpectrum.units" title="Link to this definition">#</a></dt>
+<dd><p>‘h’ (k in h/Mpc, P in (Mpc/h)^3) or ‘physical’ (1/Mpc, Mpc^3).</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.z">
+<span class="sig-name descname"><span class="pre">z</span></span><a class="headerlink" href="#pysif.PowerSpectrum.z" title="Link to this definition">#</a></dt>
+<dd><p>The redshift, or the redshifts of the rows of pk.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)">float</a> or ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
 <dt class="sig sig-object py" id="pysif.SizeFunction">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">SizeFunction</span></span><a class="headerlink" href="#pysif.SizeFunction" title="Link to this definition">#</a></dt>
 <dd><p>A void size function: number density of voids per radius bin.</p>
@@ -1231,6 +1384,29 @@ if unknown.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.clean">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">clean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">targets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('pk_cache',</span> <span class="pre">'scratch')</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_age_days</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.clean" title="Link to this definition">#</a></dt>
+<dd><p>Removes sif’s files not modified for max_age_days.</p>
+<p>Requires pysif.system_init().</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>targets</strong> – ‘pk_cache’ (pysif.wpow’s power spectra) and/or
+‘scratch’ (save_memory leftovers).</p></li>
+<li><p><strong>max_age_days</strong> – Age in days; None for the cache_max_age_days
+setting, 0 for every file.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>‘files’ removed and ‘bytes’ freed.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.field_from_numpy">
 <span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">field_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">x</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">y</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">vz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">weights</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.field_from_numpy" title="Link to this definition">#</a></dt>
 <dd><p>New Field from NumPy arrays.</p>
@@ -1290,6 +1466,36 @@ if unknown.</p>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.power_spectrum_from_numpy">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">power_spectrum_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.power_spectrum_from_numpy" title="Link to this definition">#</a></dt>
+<dd><p>New PowerSpectrum from NumPy arrays.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, ascending.</p></li>
+<li><p><strong>pk</strong> – P(k): (n_k,) for one z, (n_z, n_k) for an array of them.</p></li>
+<li><p><strong>z</strong> – Redshift, or an array of them.</p></li>
+<li><p><strong>units</strong> – ‘h’ (k in h/Mpc, P in (Mpc/h)^3) or ‘physical’ (1/Mpc,
+Mpc^3).</p></li>
+<li><p><strong>kind</strong> – What the spectrum is, e.g. ‘matter_linear’.</p></li>
+<li><p><strong>species</strong> – Which matter it is of: ‘cb’ or ‘m’.</p></li>
+<li><p><strong>backend</strong> – The code that computed it.</p></li>
+<li><p><strong>backend_version</strong> – Its version.</p></li>
+<li><p><strong>params</strong> – Parameters it was computed with: name to int, float or
+str; densities as frac_omega_* (Omega) or phys_omega_*
+(Omega h^2).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The power spectrum.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.set_setting">
 <span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">set_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">persist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.set_setting" title="Link to this definition">#</a></dt>
 <dd><p>Sets a runtime setting.</p>
@@ -1297,8 +1503,9 @@ if unknown.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>key</strong> – Setting: cache_directory, grid_cache_enabled, fft_wisdom_dir,
-fft_tuning_max_gib, cic_tile_particles or scratch_directory.</p></li>
+<li><p><strong>key</strong> – Setting: fft_wisdom_dir, fft_tuning_max_gib,
+cic_tile_particles, scratch_directory, pk_cache_directory,
+pk_cache_enabled or cache_max_age_days.</p></li>
 <li><p><strong>value</strong> – Value; None, with persist=False, removes it.</p></li>
 <li><p><strong>persist</strong> – Save to the settings file; False for this process only.</p></li>
 </ul>

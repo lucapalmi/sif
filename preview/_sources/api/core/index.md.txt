@@ -8,7 +8,9 @@ Types, option flags, status codes and the library lifecycle.
 ```{toctree}
 :maxdepth: 1
 
+clean
 macros
+meta
 settings
 system
 ```
