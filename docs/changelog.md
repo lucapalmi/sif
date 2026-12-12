@@ -2,7 +2,7 @@
 
 Current version: v0.6 release 1
 
-## Unreleased
+## v0.6.1 -- 10/12/2026
 
 ### Added
 
