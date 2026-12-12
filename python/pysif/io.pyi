@@ -13,7 +13,7 @@ from typing import Any, Literal, TypedDict
 
 from numpy.typing import ArrayLike
 
-from . import Catalogue, Field, Grid, SizeFunction
+from . import Catalogue, Field, Grid, PowerSpectrum, SizeFunction
 from .measure import Profiles
 
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
@@ -408,6 +408,34 @@ def read_profiles_ascii(filepath: _Path) -> tuple[Profiles, Catalogue]:
         tuple: (Profiles, Catalogue).
     """
 
+def write_power_spectrum_ascii(filepath: _Path,
+                               power_spectrum: PowerSpectrum) -> None:
+    """Writes a power spectrum to a text file, metadata in the header.
+
+    Args:
+        filepath: Output file, overwritten if it exists.
+        power_spectrum: PowerSpectrum.
+    """
+
+def read_power_spectrum_ascii(filepath: _Path, format: str | None = None, *,
+                              units: Literal["h", "physical"] | None = None,
+                              z: float | ArrayLike | None = None
+                              ) -> PowerSpectrum:
+    """Reads a power spectrum from a text file.
+
+    Args:
+        filepath: Input file.
+        format: Column format, e.g. '* k pk pk': one k, one pk per
+            redshift, '*' for a column not read; None to read a file sif
+            wrote, from its header.
+        units: 'h' or 'physical'; required with format.
+        z: Redshift of each pk column, a number or an array; required
+            with format.
+
+    Returns:
+        PowerSpectrum: The power spectrum.
+    """
+
 def write_catalogue_hdf5(filepath: _Path, catalogue: Catalogue) -> None:
     """Writes a catalogue to /catalogue of an HDF5 file.
 
@@ -467,6 +495,27 @@ def read_size_function_hdf5(filepath: _Path) -> SizeFunction:
 
     Returns:
         SizeFunction: The size function.
+    """
+
+def write_power_spectrum_hdf5(filepath: _Path,
+                              power_spectrum: PowerSpectrum) -> None:
+    """Writes a power spectrum to /power_spectrum of an HDF5 file.
+
+    Without HDF5 support, writes a text file next to filepath.
+
+    Args:
+        filepath: Output file, created if missing.
+        power_spectrum: PowerSpectrum.
+    """
+
+def read_power_spectrum_hdf5(filepath: _Path) -> PowerSpectrum:
+    """Reads a power spectrum from /power_spectrum of an HDF5 file.
+
+    Args:
+        filepath: Input file.
+
+    Returns:
+        PowerSpectrum: The power spectrum.
     """
 
 def set_hdf5_attr(filepath: _Path, key: str, value: _Value,

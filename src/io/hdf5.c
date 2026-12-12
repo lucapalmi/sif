@@ -28,6 +28,7 @@
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"
 #include "structures/catalogue_internal.h"
+#include "structures/power_spectrum_internal.h"
 #include "structures/results_internal.h"
 #include "utils/logger_internal.h"
 
@@ -559,26 +560,22 @@ static void warn_rows(hid_t file, const char* path, const char* group,
 
 static sif_hdf5_attr_kind_t attr_kind_of(hid_t attr);
 
-/* The catalogue's metadata, as attributes of its group. */
-static int meta_write(hid_t group, const sif_catalogue_t* catalogue) {
-  for (uint32_t m = 0; m < sif_catalogue_meta_count(catalogue); m++) {
-    const char* key = sif_catalogue_meta_name(catalogue, m);
+/* Named values, as attributes of a group. */
+static int meta_write(hid_t group, const sif_meta_t* meta) {
+  for (uint32_t m = 0; m < sif__meta_count(meta); m++) {
+    const sif__meta_entry_t* e = sif__meta_entry(meta, m);
     int status = SIF_OK;
-    switch (sif_catalogue_meta_kind(catalogue, key)) {
-    case SIF_CATALOGUE_META_INT: {
-      const int64_t v = sif_catalogue_meta_int_get(catalogue, key);
-      status = attr_write(group, key, H5T_STD_I64LE, H5T_NATIVE_INT64, &v);
+    switch (e->kind) {
+    case SIF_META_INT:
+      status = attr_write(group, e->key, H5T_STD_I64LE, H5T_NATIVE_INT64, &e->i);
       break;
-    }
-    case SIF_CATALOGUE_META_REAL:
-      status =
-        attr_write_f64(group, key, sif_catalogue_meta_real_get(catalogue, key));
+    case SIF_META_REAL:
+      status = attr_write_f64(group, e->key, e->d);
       break;
-    case SIF_CATALOGUE_META_STRING:
-      status =
-        attr_write_str(group, key, sif_catalogue_meta_string_get(catalogue, key));
+    case SIF_META_STRING:
+      status = attr_write_str(group, e->key, e->text);
       break;
-    case SIF_CATALOGUE_META_MISSING:
+    case SIF_META_MISSING:
       break;
     }
     if (status != SIF_OK)
@@ -596,22 +593,33 @@ static herr_t count_attr(
   return 0;
 }
 
-/* Every attribute of the group the catalogue does not use itself, as its
- * metadata -- what sif wrote, and what anyone added with
- * sif_hdf5_set_attr_string() and its kin. One whose name is no metadata key,
- * or whose value is not a scalar, is left in the file and not read. */
-static int meta_read(hid_t group, sif_catalogue_t* catalogue) {
+/* Every attribute of the group its owner does not use itself, as named
+ * values -- what sif wrote, and what anyone added with
+ * sif_hdf5_set_attr_string() and its kin. One whose name is no key the owner
+ * accepts, or whose value is not a scalar, is left in the file and not read. */
+static int meta_read(
+  hid_t group, sif_meta_t* meta, const sif__meta_owner_t* owner) {
   /* Counted by iterating, as in sif_hdf5_attr_count(): H5Oget_info3 and
    * H5O_info2_t only exist from HDF5 1.12. */
+  /* In the order they were written where the group tracks it, by name
+   * otherwise. */
+  H5_index_t order = H5_INDEX_NAME;
+  hid_t gcpl = H5Gget_create_plist(group);
+  unsigned flags = 0;
+  if (gcpl >= 0 && H5Pget_attr_creation_order(gcpl, &flags) >= 0 &&
+      (flags & H5P_CRT_ORDER_INDEXED))
+    order = H5_INDEX_CRT_ORDER;
+  if (gcpl >= 0)
+    H5Pclose(gcpl);
+
   uint32_t n_attrs = 0;
   hsize_t idx = 0;
-  if (H5Aiterate2(group, H5_INDEX_NAME, H5_ITER_INC, &idx, count_attr,
-        &n_attrs) < 0)
+  if (H5Aiterate2(group, order, H5_ITER_INC, &idx, count_attr, &n_attrs) < 0)
     return sif__h5_keep();
 
   for (hsize_t i = 0; i < n_attrs; i++) {
     hid_t attr = H5Aopen_by_idx(
-      group, ".", H5_INDEX_NAME, H5_ITER_INC, i, H5P_DEFAULT, H5P_DEFAULT);
+      group, ".", order, H5_ITER_INC, i, H5P_DEFAULT, H5P_DEFAULT);
     if (attr < 0)
       return sif__h5_keep();
     char name[128];
@@ -622,23 +630,23 @@ static int meta_read(hid_t group, sif_catalogue_t* catalogue) {
     lower[sizeof lower - 1] = '\0';
 
     if (len > 0 && len < (ssize_t)sizeof name &&
-        sif__catalogue_meta_key_ok(name)) {
+        sif__meta_key_ok(owner, name)) {
       int64_t iv;
       double dv;
       char text[4096];
       switch (attr_kind_of(attr)) {
       case SIF_HDF5_ATTR_INT:
         if (H5Aread(attr, H5T_NATIVE_INT64, &iv) >= 0)
-          (void)sif_catalogue_meta_int_set(catalogue, name, iv);
+          (void)sif__meta_int_set(meta, owner, name, iv);
         break;
       case SIF_HDF5_ATTR_REAL:
         if (H5Aread(attr, H5T_NATIVE_DOUBLE, &dv) >= 0 && isfinite(dv))
-          (void)sif_catalogue_meta_real_set(catalogue, name, dv);
+          (void)sif__meta_real_set(meta, owner, name, dv);
         break;
       case SIF_HDF5_ATTR_STRING:
         if (attr_read_str(group, name, text, sizeof text) == SIF_OK &&
             !strpbrk(text, "\n\r\""))
-          (void)sif_catalogue_meta_string_set(catalogue, name, text);
+          (void)sif__meta_string_set(meta, owner, name, text);
         break;
       default:
         break;
@@ -693,7 +701,7 @@ int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalo
       attr_write_str(group, "coordinates",
         catalogue->units == SIF_COORDINATES_SKY ? "sky" : "cartesian") !=
         SIF_OK ||
-      meta_write(group, catalogue) != SIF_OK)
+      meta_write(group, &catalogue->_meta) != SIF_OK)
     goto fail;
 
   if (catalogue->footprint &&
@@ -807,7 +815,7 @@ sif_catalogue_t* sif_catalogue_read_hdf5(const char* filepath) {
     }
   }
 
-  if (meta_read(group, cat) != SIF_OK) {
+  if (meta_read(group, &cat->_meta, sif__catalogue_meta_owner()) != SIF_OK) {
     SIF_LOG_ERROR(
       TAG, "%s: /%s attributes: %s", filepath, G_CATALOGUE, sif__h5_kept());
     goto fail;
@@ -1202,6 +1210,187 @@ sif_size_function_t* sif_size_function_read_hdf5(const char* filepath) {
 
 fail:
   sif_size_function_free(vsf);
+  close_id(g);
+  close_id(file);
+  sif__h5_quiet_end(&quiet);
+  return NULL;
+}
+
+/* ------------------------------------------------------------------------ */
+/* power spectrum                                                            */
+/* ------------------------------------------------------------------------ */
+
+#define G_PK        "power_spectrum"
+#define G_PK_PARAMS "parameters"
+
+int sif_power_spectrum_write_hdf5(
+  const char* filepath, const sif_power_spectrum_t* ps) {
+
+  if (!filepath || !ps) {
+    SIF_LOG_ERROR(TAG, "sif_power_spectrum_write_hdf5: NULL argument");
+    return SIF_ERR_INVALID;
+  }
+  if (sif_power_spectrum_check(ps) != SIF_OK)
+    return SIF_ERR_INVALID;
+
+  sif__h5_quiet_t quiet;
+  sif__h5_quiet_begin(&quiet);
+
+  int status = SIF_ERR_IO;
+  hid_t file = open_for_write(filepath);
+  hid_t g = file >= 0 ? group_replace(file, G_PK) : H5I_INVALID_HID;
+  /* The parameters keep the order they were set in: h before the densities
+   * reads better than the alphabet. */
+  hid_t gcpl = H5Pcreate(H5P_GROUP_CREATE);
+  if (gcpl >= 0)
+    (void)H5Pset_attr_creation_order(
+      gcpl, H5P_CRT_ORDER_TRACKED | H5P_CRT_ORDER_INDEXED);
+  hid_t gp = g >= 0 && gcpl >= 0
+               ? H5Gcreate2(g, G_PK_PARAMS, H5P_DEFAULT, gcpl, H5P_DEFAULT)
+               : H5I_INVALID_HID;
+  if (gcpl >= 0)
+    H5Pclose(gcpl);
+  if (g >= 0 && gp < 0)
+    (void)sif__h5_keep();
+
+  if (gp >= 0) {
+    const hsize_t dims_k[1] = {ps->n_k};
+    const hsize_t dims_z[1] = {ps->n_z};
+    const hsize_t dims_p[2] = {ps->n_z, ps->n_k};
+
+    /* What is unknown is left out rather than written empty: a reader tells
+     * "not known" from "known to be empty" by the attribute being there. */
+    int ok = attr_write_u32(g, "n_k", ps->n_k) == SIF_OK &&
+             attr_write_u32(g, "n_z", ps->n_z) == SIF_OK &&
+             attr_write_str(g, "units", sif__pk_units_name(ps->units)) ==
+               SIF_OK &&
+             dataset_write(g, "k", 1, dims_k, real_file_type(),
+               real_mem_type(), ps->k) == SIF_OK &&
+             dataset_write(g, "z", 1, dims_z, real_file_type(),
+               real_mem_type(), ps->z) == SIF_OK &&
+             dataset_write(g, "pk", 2, dims_p, real_file_type(),
+               real_mem_type(), ps->pk) == SIF_OK &&
+             meta_write(gp, &ps->_params) == SIF_OK;
+    const char* const names[] = {"kind", "species", "backend",
+      "backend_version"};
+    const char* const values[] = {ps->kind, ps->species, ps->backend,
+      ps->backend_version};
+    for (int i = 0; ok && i < 4; i++)
+      if (values[i])
+        ok = attr_write_str(g, names[i], values[i]) == SIF_OK;
+
+    if (ok)
+      status = SIF_OK;
+  }
+
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: power spectrum saved", filepath);
+  else if (file >= 0)
+    SIF_LOG_ERROR(TAG, "%s: write /%s: %s", filepath, G_PK, sif__h5_kept());
+
+  close_id(gp);
+  close_id(g);
+  close_id(file);
+  sif__h5_quiet_end(&quiet);
+  return status;
+}
+
+/* An optional string attribute of the group, into *out; absent stays NULL. */
+static int pk_origin_read(hid_t g, const char* path, const char* name,
+  char** out) {
+  if (H5Aexists(g, name) <= 0)
+    return SIF_OK;
+  char text[1024];
+  if (attr_read_str(g, name, text, sizeof text) != SIF_OK) {
+    SIF_LOG_ERROR(TAG, "%s: /%s/%s: not a string", path, G_PK, name);
+    return SIF_ERR_IO;
+  }
+  *out = strdup(text);
+  if (!*out) {
+    SIF_LOG_ERROR(TAG, "%s: /%s/%s: out of memory", path, G_PK, name);
+    return SIF_ERR_ALLOC;
+  }
+  return SIF_OK;
+}
+
+sif_power_spectrum_t* sif_power_spectrum_read_hdf5(const char* filepath) {
+  if (!filepath) {
+    SIF_LOG_ERROR(TAG, "sif_power_spectrum_read_hdf5: NULL path");
+    return NULL;
+  }
+
+  sif__h5_quiet_t quiet;
+  sif__h5_quiet_begin(&quiet);
+
+  sif_power_spectrum_t* ps = NULL;
+  hid_t gp = H5I_INVALID_HID;
+  hid_t file = open_for_read(filepath);
+  hid_t g = file >= 0 ? group_open(file, G_PK, filepath) : H5I_INVALID_HID;
+
+  uint32_t n_k = 0, n_z = 0;
+  char units_name[32] = "";
+  if (g < 0 ||
+      attr_need(g, filepath, G_PK, "n_k", H5T_NATIVE_UINT32, &n_k) != SIF_OK ||
+      attr_need(g, filepath, G_PK, "n_z", H5T_NATIVE_UINT32, &n_z) != SIF_OK)
+    goto fail;
+  if (attr_read_str(g, "units", units_name, sizeof units_name) != SIF_OK) {
+    SIF_LOG_ERROR(TAG, "%s: /%s/units: missing", filepath, G_PK);
+    goto fail;
+  }
+  const sif_pk_units_t units = sif__pk_units_parse(units_name);
+  if (units == SIF_PK_UNITS_UNKNOWN) {
+    SIF_LOG_ERROR(TAG, "%s: /%s/units: \"%s\" (expected h or physical)",
+      filepath, G_PK, units_name);
+    goto fail;
+  }
+
+  ps = sif_power_spectrum_alloc(n_k, n_z, units);
+  if (!ps)
+    goto fail;
+
+  const hsize_t dims_k[1] = {n_k};
+  const hsize_t dims_z[1] = {n_z};
+  const hsize_t dims_p[2] = {n_z, n_k};
+  if (dataset_read(g, filepath, G_PK, "k", 1, dims_k, real_mem_type(),
+        ps->k) != SIF_OK ||
+      dataset_read(g, filepath, G_PK, "z", 1, dims_z, real_mem_type(),
+        ps->z) != SIF_OK ||
+      dataset_read(g, filepath, G_PK, "pk", 2, dims_p, real_mem_type(),
+        ps->pk) != SIF_OK ||
+      pk_origin_read(g, filepath, "kind", &ps->kind) != SIF_OK ||
+      pk_origin_read(g, filepath, "species", &ps->species) != SIF_OK ||
+      pk_origin_read(g, filepath, "backend", &ps->backend) != SIF_OK ||
+      pk_origin_read(g, filepath, "backend_version", &ps->backend_version) !=
+        SIF_OK)
+    goto fail;
+
+  if (link_exists(g, G_PK_PARAMS)) {
+    gp = H5Gopen2(g, G_PK_PARAMS, H5P_DEFAULT);
+    if (gp < 0 ||
+        meta_read(gp, &ps->_params, sif__power_spectrum_param_owner()) !=
+          SIF_OK) {
+      SIF_LOG_ERROR(TAG, "%s: /%s/%s: %s", filepath, G_PK, G_PK_PARAMS,
+        sif__h5_kept());
+      goto fail;
+    }
+  }
+
+  if (sif_power_spectrum_check(ps) != SIF_OK) {
+    SIF_LOG_ERROR(TAG, "%s: /%s: invalid values", filepath, G_PK);
+    goto fail;
+  }
+
+  close_id(gp);
+  close_id(g);
+  close_id(file);
+  sif__h5_quiet_end(&quiet);
+  SIF_LOG_INFO(TAG, "%s: power spectrum loaded (%u k, %u z)", filepath, n_k,
+    n_z);
+  return ps;
+
+fail:
+  sif_power_spectrum_free(ps);
+  close_id(gp);
   close_id(g);
   close_id(file);
   sif__h5_quiet_end(&quiet);

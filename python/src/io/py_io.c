@@ -13,6 +13,8 @@
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
 #include "structures/py_grid.h"
+#include "structures/py_power_spectrum.h"
+#include "sif/io/power_spectrum_io.h"
 
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
@@ -737,4 +739,96 @@ int py_sif_path_arg(PyObject* obj, void* out) {
   }
   *(const char**)out = PyBytes_AS_STRING(obj);
   return 1;
+}
+
+/* --- power spectrum --- */
+
+static PyObject* write_power_spectrum_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  PyObject* ps_obj;
+  static char* kwlist[] = {"filepath", "power_spectrum", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
+        &filepath, &sifPowerSpectrumType, &ps_obj))
+    return NULL;
+
+  int status;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_power_spectrum_write_ascii(
+    filepath, ((sifPowerSpectrumObject*)ps_obj)->ps);
+  PY_SIF_END_ALLOW_THREADS
+
+  if (status != SIF_OK)
+    return py_sif_raise(status, filepath);
+  Py_RETURN_NONE;
+}
+
+PyObject* pysif_write_power_spectrum_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    write_power_spectrum_ascii_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* read_power_spectrum_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  const char* format = NULL;
+  PyObject* units_obj = Py_None;
+  PyObject* z_obj = Py_None;
+  static char* kwlist[] = {"filepath", "format", "units", "z", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|z$OO", kwlist,
+        py_sif_path_arg, &filepath, &format, &units_obj, &z_obj))
+    return NULL;
+
+  sif_pk_units_t units;
+  if (py_sif_parse_pk_units(units_obj, &units) < 0)
+    return NULL;
+
+  /* Asked for here rather than left to the C message: these are the
+   * arguments the caller has to add. */
+  if (format && (units == SIF_PK_UNITS_UNKNOWN || z_obj == Py_None)) {
+    PyErr_Format(PyExc_ValueError,
+      "%s: with a format, units and z are required (the file does not say "
+      "them)",
+      filepath);
+    return NULL;
+  }
+  if (!format && z_obj != Py_None) {
+    PyErr_Format(PyExc_ValueError,
+      "%s: z is read from the file's header; give it only with a format",
+      filepath);
+    return NULL;
+  }
+
+  PyArrayObject* z = NULL;
+  if (z_obj != Py_None) {
+    z = (PyArrayObject*)PyArray_FROM_OTF(
+      z_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+    if (!z)
+      return NULL;
+    if (PyArray_NDIM(z) > 1) {
+      Py_DECREF(z);
+      PyErr_SetString(PyExc_ValueError, "z: expected a number or a 1-D array");
+      return NULL;
+    }
+  }
+
+  sif_power_spectrum_t* ps = NULL;
+  const sif_real* zv = z ? (const sif_real*)PyArray_DATA(z) : NULL;
+  const uint32_t n_z = z ? (uint32_t)PyArray_SIZE(z) : 0;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS ps =
+    sif_power_spectrum_read_ascii(filepath, format, units, zv, n_z);
+  PY_SIF_END_ALLOW_THREADS
+  Py_XDECREF(z);
+
+  if (!ps)
+    return py_sif_raise(sif_error_status(), filepath);
+  return py_sif_wrap_power_spectrum(ps);
+}
+
+PyObject* pysif_read_power_spectrum_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    read_power_spectrum_ascii_impl, self, args, kwds, "filepath");
 }

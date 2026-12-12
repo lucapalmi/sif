@@ -51,6 +51,7 @@ set(PYTHON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_delta_distribution.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_delta_moments.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_size_function.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_power_spectrum.c
 
     # Model Submodule
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_delta_moments.c

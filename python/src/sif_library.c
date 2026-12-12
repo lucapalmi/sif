@@ -12,6 +12,7 @@
 
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
+#include "structures/py_power_spectrum.h"
 
 /* --- Submodule Initialisation Hooks --- */
 extern int py_sif_register_types(PyObject* module);
@@ -222,6 +223,27 @@ static PyMethodDef sif_module_methods[] = {
     "    footprint_shell: Footprint fractions of the shells.\n\n"
     "Returns:\n"
     "    Catalogue: The catalogue."},
+  {"power_spectrum_from_numpy", (PyCFunction)pysif_power_spectrum_from_numpy,
+    METH_VARARGS | METH_KEYWORDS,
+    "power_spectrum_from_numpy(k, pk, *, z, units, kind=None, species=None, "
+    "backend=None, backend_version=None, params=None)\n"
+    "--\n\n"
+    "New PowerSpectrum from NumPy arrays.\n\n"
+    "Args:\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: P(k): (n_k,) for one z, (n_z, n_k) for an array of them.\n"
+    "    z: Redshift, or an array of them.\n"
+    "    units: 'h' (k in h/Mpc, P in (Mpc/h)^3) or 'physical' (1/Mpc,\n"
+    "        Mpc^3).\n"
+    "    kind: What the spectrum is, e.g. 'matter_linear'.\n"
+    "    species: Which matter it is of: 'cb' or 'm'.\n"
+    "    backend: The code that computed it.\n"
+    "    backend_version: Its version.\n"
+    "    params: Parameters it was computed with: name to int, float or\n"
+    "        str; densities as frac_omega_* (Omega) or phys_omega_*\n"
+    "        (Omega h^2).\n\n"
+    "Returns:\n"
+    "    PowerSpectrum: The power spectrum."},
   {"set_setting", (PyCFunction)py_sif_setting_set, METH_VARARGS | METH_KEYWORDS,
     "set_setting(key, value, persist=True)\n"
     "--\n\n"

@@ -14,21 +14,11 @@
 #define SIF__STRUCTURES_CATALOGUE_INTERNAL_H
 
 #include "sif/structures/catalogue.h"
+#include "utils/meta.h"
 
 #include <stdbool.h>
 #include <stdint.h>
 
-/** One named value; see the catalogue_meta group in catalogue.h. */
-typedef struct sif_catalogue_meta_entry {
-  /** Lower case, owned. */
-  char* key;
-  sif_catalogue_meta_kind_t kind;
-  int64_t i;
-  /** The value as a double, for a real and for an integer alike. */
-  double d;
-  /** Owned, for a string; NULL otherwise. */
-  char* text;
-} sif_catalogue_meta_entry_t;
 
 /**
  * @brief Whether a key (in lower case) is one a file format uses for itself:
@@ -44,6 +34,9 @@ bool sif__catalogue_meta_reserved(const char* key);
  * error.
  */
 bool sif__catalogue_meta_key_ok(const char* key);
+
+/** @brief The metadata store's owner, for the readers that fill it. */
+const sif__meta_owner_t* sif__catalogue_meta_owner(void);
 
 /** @brief Copy every entry of @p from into @p to. */
 int sif__catalogue_meta_copy(sif_catalogue_t* to, const sif_catalogue_t* from);

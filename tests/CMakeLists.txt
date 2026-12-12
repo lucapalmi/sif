@@ -38,6 +38,7 @@ set(SIF_TESTS
   test_survey       # end-to-end: the survey finder on a synthetic footprint
   test_survey_volume # footprint volumes against shapes of known volume
   test_hdf5         # the HDF5 catalogue file, or its text fallback
+  test_power_spectrum # the struct, its parameters, text and HDF5 round trips
   test_gadget       # GADGET snapshots, all formats, from tests/data/gadget
   test_cosmology    # comoving distances, sky coordinates, and their refusals
   test_fits         # FITS tables: columns, expressions, filters, subsamples

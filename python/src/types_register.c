@@ -22,6 +22,7 @@
 #include "structures/py_chain_mesh.h"
 #include "structures/py_field.h"
 #include "structures/py_grid.h"
+#include "structures/py_power_spectrum.h"
 #include "structures/py_size_function.h"
 #include "structures/py_tessellation.h"
 
@@ -38,6 +39,7 @@ static const struct {
   {"ChainMesh", &sifChainMeshType},
   {"Field", &sifFieldType},
   {"Grid", &sifGridType},
+  {"PowerSpectrum", &sifPowerSpectrumType},
   {"SizeFunction", &sifSizeFunctionType},
   {"Tessellation", &sifTessellationType},
 };

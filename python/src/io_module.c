@@ -301,6 +301,31 @@ static PyMethodDef io_methods[] = {
     "Returns:\n"
     "    Catalogue: The catalogue."},
 
+  {"write_power_spectrum_ascii", (PyCFunction)pysif_write_power_spectrum_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_power_spectrum_ascii(filepath, power_spectrum)\n"
+    "--\n\n"
+    "Writes a power spectrum to a text file, metadata in the header.\n\n"
+    "Args:\n"
+    "    filepath: Output file, overwritten if it exists.\n"
+    "    power_spectrum: PowerSpectrum."},
+
+  {"read_power_spectrum_ascii", (PyCFunction)pysif_read_power_spectrum_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_power_spectrum_ascii(filepath, format=None, *, units=None, z=None)\n"
+    "--\n\n"
+    "Reads a power spectrum from a text file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n"
+    "    format: Column format, e.g. '* k pk pk': one k, one pk per\n"
+    "        redshift, '*' for a column not read; None to read a file sif\n"
+    "        wrote, from its header.\n"
+    "    units: 'h' or 'physical'; required with format.\n"
+    "    z: Redshift of each pk column, a number or an array; required\n"
+    "        with format.\n\n"
+    "Returns:\n"
+    "    PowerSpectrum: The power spectrum."},
+
   {"write_profiles_ascii", (PyCFunction)pysif_write_profiles_ascii,
     METH_VARARGS | METH_KEYWORDS,
     "write_profiles_ascii(filepath, profiles, catalogue)\n"
@@ -380,6 +405,26 @@ static PyMethodDef io_methods[] = {
     "    filepath: Input file.\n\n"
     "Returns:\n"
     "    SizeFunction: The size function."},
+
+  {"write_power_spectrum_hdf5", (PyCFunction)pysif_write_power_spectrum_hdf5,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_power_spectrum_hdf5(filepath, power_spectrum)\n"
+    "--\n\n"
+    "Writes a power spectrum to /power_spectrum of an HDF5 file.\n\n"
+    "Without HDF5 support, writes a text file next to filepath.\n\n"
+    "Args:\n"
+    "    filepath: Output file, created if missing.\n"
+    "    power_spectrum: PowerSpectrum."},
+
+  {"read_power_spectrum_hdf5", (PyCFunction)pysif_read_power_spectrum_hdf5,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_power_spectrum_hdf5(filepath)\n"
+    "--\n\n"
+    "Reads a power spectrum from /power_spectrum of an HDF5 file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n\n"
+    "Returns:\n"
+    "    PowerSpectrum: The power spectrum."},
 
   {"set_hdf5_attr", (PyCFunction)pysif_set_hdf5_attr,
     METH_VARARGS | METH_KEYWORDS,

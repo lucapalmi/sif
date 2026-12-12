@@ -4,6 +4,14 @@ Current version: v0.6 release 1
 
 ## Unreleased
 
+### Added
+
+- `sif_power_spectrum_t` / `pysif.PowerSpectrum`: a tabulated P(k) at one or
+  more redshifts, with its units, origin and parameters;
+  `pysif.power_spectrum_from_numpy()`
+- Power spectrum I/O: `write`/`read_power_spectrum_hdf5` (`/power_spectrum`)
+  and `_ascii`, which also reads other codes' tables (`format="* k pk"`)
+
 ### Changed
 
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and

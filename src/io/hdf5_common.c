@@ -40,11 +40,15 @@ static const char* const VELOCITY_KEYS[] = {"n_voids", "n_bins", "ext", NULL};
 static const char* const VSF_KEYS[] = {
   "n_bins", "r_min", "r_max", "options", "binning", NULL};
 
+static const char* const PK_KEYS[] = {"n_k", "n_z", "units", "kind",
+  "species", "backend", "backend_version", NULL};
+
 static const reserved_t RESERVED[] = {
   {"catalogue", CATALOGUE_KEYS},
   {"density_profiles", DENSITY_KEYS},
   {"velocity_profiles", VELOCITY_KEYS},
   {"size_function", VSF_KEYS},
+  {"power_spectrum", PK_KEYS},
 };
 
 int sif__hdf5_key_reserved(const char* group, const char* key) {

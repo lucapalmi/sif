@@ -18,7 +18,7 @@ delta statistics and the settings need system_init() first.
 pysif.real is the NumPy scalar type matching the library's precision.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any, Literal, TypedDict, TypeVar, final, overload
 
 import numpy as np
@@ -113,6 +113,44 @@ def catalogue_from_numpy(cx: ArrayLike | None = None,
     Returns:
         Catalogue: The catalogue.
     """
+
+@overload
+def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: float,
+                              units: Literal["h", "physical"],
+                              kind: str | None = None,
+                              species: str | None = None,
+                              backend: str | None = None,
+                              backend_version: str | None = None,
+                              params: dict[str, int | float | str] | None = None
+                              ) -> PowerSpectrum:
+    """New PowerSpectrum from NumPy arrays.
+
+    Args:
+        k: Wavenumbers, positive, ascending.
+        pk: P(k): (n_k,) for one z, (n_z, n_k) for an array of them.
+        z: Redshift, or an array of them.
+        units: 'h' (k in h/Mpc, P in (Mpc/h)^3) or 'physical' (1/Mpc,
+            Mpc^3).
+        kind: What the spectrum is, e.g. 'matter_linear'.
+        species: Which matter it is of: 'cb' or 'm'.
+        backend: The code that computed it.
+        backend_version: Its version.
+        params: Parameters it was computed with: name to int, float or
+            str; densities as frac_omega_* (Omega) or phys_omega_*
+            (Omega h^2).
+
+    Returns:
+        PowerSpectrum: The power spectrum.
+    """
+@overload
+def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: ArrayLike,
+                              units: Literal["h", "physical"],
+                              kind: str | None = None,
+                              species: str | None = None,
+                              backend: str | None = None,
+                              backend_version: str | None = None,
+                              params: dict[str, int | float | str] | None = None
+                              ) -> PowerSpectrum: ...
 
 def set_setting(key: str, value: str | int | float | bool | None,
                 persist: bool = True) -> None:
@@ -513,6 +551,46 @@ class Grid:
         """
     def to_density_contrast(self) -> None:
         """Convert the cells from density to density contrast, in place."""
+
+@final
+class PowerSpectrum:
+    """A tabulated power spectrum with its metadata; unpacks as
+    k, pk = ps."""
+
+    def __iter__(self) -> Iterator[_RealArray]: ...
+    @property
+    def k(self) -> _RealArray:
+        """ndarray: Wavenumbers, in h/Mpc or 1/Mpc (see units); read-only view."""
+    @property
+    def pk(self) -> _RealArray:
+        """ndarray: P(k), (n_k,) at one redshift, (n_z, n_k) at several; read-only view."""
+    @property
+    def z(self) -> float | _RealArray:
+        """float or ndarray: The redshift, or the redshifts of the rows of pk."""
+    @property
+    def n_k(self) -> int:
+        """int: Number of wavenumbers."""
+    @property
+    def n_z(self) -> int:
+        """int: Number of redshifts."""
+    @property
+    def units(self) -> Literal["h", "physical"]:
+        """str: 'h' (k in h/Mpc, P in (Mpc/h)^3) or 'physical' (1/Mpc, Mpc^3)."""
+    @property
+    def kind(self) -> str | None:
+        """str or None: What the spectrum is, e.g. 'matter_linear'."""
+    @property
+    def species(self) -> str | None:
+        """str or None: Which matter it is of: 'cb' or 'm'."""
+    @property
+    def backend(self) -> str | None:
+        """str or None: The code that computed it."""
+    @property
+    def backend_version(self) -> str | None:
+        """str or None: Its version."""
+    @property
+    def params(self) -> dict[str, int | float | str]:
+        """dict: The parameters it was computed with, a copy."""
 
 @final
 class SizeFunction:

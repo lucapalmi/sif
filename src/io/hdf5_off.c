@@ -23,6 +23,7 @@
 
 #include "sif/io/catalogue_io.h"
 #include "sif/io/hdf5_io.h"
+#include "sif/io/power_spectrum_io.h"
 
 #include "io/file_check_internal.h"
 #include "io/file_info_internal.h"
@@ -191,6 +192,26 @@ int sif_size_function_write_hdf5(
   return status;
 }
 
+int sif_power_spectrum_write_hdf5(
+  const char* filepath, const sif_power_spectrum_t* ps) {
+
+  if (!filepath || !ps) {
+    SIF_LOG_ERROR(TAG, "sif_power_spectrum_write_hdf5: NULL argument");
+    return SIF_ERR_INVALID;
+  }
+
+  char dump[4096];
+  if (dump_path(dump, sizeof(dump), filepath, "power_spectrum") != SIF_OK)
+    return SIF_ERR_INVALID;
+
+  /* sif's own text format, so the dump reads back with
+   * sif_power_spectrum_read_ascii(). */
+  const int status = sif_power_spectrum_write_ascii(dump, ps);
+  if (status == SIF_OK)
+    warn_dumped(filepath, dump);
+  return status;
+}
+
 /* --- readers --- */
 
 static void refuse(const char* filepath) {
@@ -229,6 +250,11 @@ int sif_profiles_read_hdf5(const char* filepath,
 }
 
 sif_size_function_t* sif_size_function_read_hdf5(const char* filepath) {
+  refuse(filepath);
+  return NULL;
+}
+
+sif_power_spectrum_t* sif_power_spectrum_read_hdf5(const char* filepath) {
   refuse(filepath);
   return NULL;
 }

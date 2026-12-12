@@ -18,6 +18,7 @@
 #include "sif/io/field_io.h"
 #include "sif/measure/profiles.h"
 #include "sif/structures/catalogue.h"
+#include "sif/structures/power_spectrum.h"
 #include "sif/structures/size_function.h"
 
 #include <stddef.h>
@@ -104,6 +105,30 @@ int sif_size_function_write_hdf5(
  * failure.
  */
 SIF_NODISCARD sif_size_function_t* sif_size_function_read_hdf5(
+  const char* filepath);
+
+/**
+ * @brief Writes a power spectrum to /power_spectrum, its parameters to
+ * /power_spectrum/parameters.
+ *
+ * @param filepath Output file, created if missing
+ * @param ps Power spectrum
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
+ * error.
+ */
+int sif_power_spectrum_write_hdf5(
+  const char* filepath, const sif_power_spectrum_t* ps);
+
+/**
+ * @brief Reads a power spectrum from /power_spectrum.
+ *
+ * @param filepath Input file
+ *
+ * @return Power spectrum, released with sif_power_spectrum_free, or NULL on
+ * failure.
+ */
+SIF_NODISCARD sif_power_spectrum_t* sif_power_spectrum_read_hdf5(
   const char* filepath);
 
 /**

@@ -17,6 +17,7 @@
 #include "sif/utils/logger.h"
 #include "structures/catalogue_internal.h"
 #include "utils/logger_internal.h"
+#include "utils/meta.h"
 
 #define TAG "structures.catalogue"
 
@@ -182,8 +183,7 @@ sif_catalogue_t* sif_catalogue_alloc(uint64_t initial_capacity) {
 
   cat->n_voids = 0;
   cat->capacity = initial_capacity;
-  cat->_meta = NULL;
-  cat->_n_meta = 0;
+  cat->_meta = sif__meta_empty();
   cat->units = SIF_COORDINATES_CARTESIAN;
   cat->_footprint_block = NULL;
   cat->footprint = NULL;
@@ -211,11 +211,7 @@ void sif_catalogue_free(sif_catalogue_t* catalogue) {
    * released individually. */
   sif_free_aligned(catalogue->_block);
   sif_free_aligned(catalogue->_footprint_block);
-  for (uint32_t i = 0; i < catalogue->_n_meta; i++) {
-    free(catalogue->_meta[i].key);
-    free(catalogue->_meta[i].text);
-  }
-  free(catalogue->_meta);
+  sif__meta_clear(&catalogue->_meta);
   free(catalogue);
 }
 
@@ -469,8 +465,6 @@ int sif_catalogue_to_cartesian(
 /* metadata                                                                  */
 /* ------------------------------------------------------------------------ */
 
-#define META_KEY_MAX 64
-
 /* The FITS keywords a table header is made of, with or without a column
  * number after them: a key named like one would be read back as structure,
  * or break the header it was written into. */
@@ -497,268 +491,86 @@ bool sif__catalogue_meta_reserved(const char* key) {
   return false;
 }
 
-/*
- * Why `key` cannot name a value, or NULL if it can: one reason, the first
- * that applies, written into `why`. The lower-cased key goes into `out`.
- */
-static const char* meta_key_problem(
-  const char* key, char out[META_KEY_MAX + 1], char* why, size_t why_cap) {
+static const sif__meta_owner_t OWNER = {TAG, "catalogue value",
+  sif__catalogue_meta_reserved,
+  "by the catalogue file formats: n, n_voids, coordinates, and the FITS "
+  "structural keywords"};
 
-  if (!key)
-    return "key is NULL";
-  if (!key[0])
-    return "key is empty";
-
-  size_t i = 0;
-  for (; key[i]; i++) {
-    const unsigned char c = (unsigned char)key[i];
-    if (i == META_KEY_MAX) {
-      snprintf(why, why_cap, "key is %zu characters long (at most %d)",
-        strlen(key), META_KEY_MAX);
-      return why;
-    }
-    if (i == 0 && isdigit(c)) {
-      snprintf(why, why_cap,
-        "key starts with a digit ('%c'); it must start with a letter or '_'",
-        c);
-      return why;
-    }
-    if (!(isalnum(c) || c == '_')) {
-      if (isprint(c))
-        snprintf(why, why_cap,
-          "key has '%c' at character %zu (expected letters, digits and '_')",
-          c, i + 1);
-      else
-        snprintf(why, why_cap,
-          "key has byte 0x%02x at character %zu (expected letters, digits and "
-          "'_')",
-          c, i + 1);
-      return why;
-    }
-    out[i] = (char)tolower(c);
-  }
-  out[i] = '\0';
-
-  if (sif__catalogue_meta_reserved(out))
-    return "key is reserved by the catalogue file formats (n, n_voids, "
-           "coordinates, and the FITS structural keywords)";
-  return NULL;
-}
-
-/* The key in lower case, into `out`, or false for one that is not allowed. */
-static bool meta_key(const char* key, char out[META_KEY_MAX + 1]) {
-  char why[128];
-  return meta_key_problem(key, out, why, sizeof why) == NULL;
+const sif__meta_owner_t* sif__catalogue_meta_owner(void) {
+  return &OWNER;
 }
 
 bool sif__catalogue_meta_key_ok(const char* key) {
-  char k[META_KEY_MAX + 1];
-  return meta_key(key, k);
+  return sif__meta_key_ok(&OWNER, key);
 }
 
-static int meta_find(const sif_catalogue_t* cat, const char* key) {
-  char k[META_KEY_MAX + 1];
-  size_t i = 0;
-  for (; key[i] && i < META_KEY_MAX; i++)
-    k[i] = (char)tolower((unsigned char)key[i]);
-  k[i] = '\0';
-  for (uint32_t m = 0; m < cat->_n_meta; m++)
-    if (strcmp(cat->_meta[m].key, k) == 0)
-      return (int)m;
-  return -1;
-}
-
-/* The entry for a key, new at the end or the one it already has, emptied of
- * any string it held, into *slot. SIF_ERR_INVALID for a key that is refused,
- * SIF_ERR_ALLOC if the table could not grow; logged either way. */
-static int meta_slot(sif_catalogue_t* cat, const char* key,
-  sif_catalogue_meta_entry_t** slot) {
-
-  if (!cat) {
+static int meta_check(const sif_catalogue_t* catalogue) {
+  if (!catalogue) {
     SIF_LOG_ERROR(TAG, "catalogue: NULL");
     return SIF_ERR_INVALID;
   }
-
-  char k[META_KEY_MAX + 1];
-  char why[128];
-  const char* problem = meta_key_problem(key, k, why, sizeof why);
-  if (problem) {
-    if (!key)
-      SIF_LOG_ERROR(TAG, "catalogue value: %s", problem);
-    else
-      SIF_LOG_ERROR(TAG, "catalogue value \"%.*s%s\": %s",
-        META_KEY_MAX, key, strlen(key) > META_KEY_MAX ? "..." : "", problem);
-    return SIF_ERR_INVALID;
-  }
-
-  const int at = meta_find(cat, k);
-  if (at >= 0) {
-    sif_catalogue_meta_entry_t* e = &cat->_meta[at];
-    free(e->text);
-    e->text = NULL;
-    *slot = e;
-    return SIF_OK;
-  }
-
-  sif_catalogue_meta_entry_t* grown =
-    realloc(cat->_meta, (cat->_n_meta + 1) * sizeof(*grown));
-  if (!grown) {
-    SIF_LOG_ERROR(TAG,
-      "catalogue value \"%s\": cannot grow the table to %u entries", k,
-      cat->_n_meta + 1);
-    return SIF_ERR_ALLOC;
-  }
-  cat->_meta = grown;
-  sif_catalogue_meta_entry_t* e = &cat->_meta[cat->_n_meta];
-  memset(e, 0, sizeof *e);
-  e->key = strdup(k);
-  if (!e->key) {
-    SIF_LOG_ERROR(
-      TAG, "catalogue value \"%s\": cannot copy the key", k);
-    return SIF_ERR_ALLOC;
-  }
-  cat->_n_meta++;
-  *slot = e;
   return SIF_OK;
 }
 
 int sif_catalogue_meta_int_set(
   sif_catalogue_t* catalogue, const char* key, int64_t value) {
-  sif_catalogue_meta_entry_t* e = NULL;
-  const int status = meta_slot(catalogue, key, &e);
-  if (status != SIF_OK)
-    return status;
-  e->kind = SIF_CATALOGUE_META_INT;
-  e->i = value;
-  e->d = (double)value;
-  return SIF_OK;
+  if (meta_check(catalogue) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return sif__meta_int_set(&catalogue->_meta, &OWNER, key, value);
 }
 
 int sif_catalogue_meta_real_set(
   sif_catalogue_t* catalogue, const char* key, double value) {
-  if (!isfinite(value)) {
-    SIF_LOG_ERROR(TAG,
-      "catalogue value \"%s\": %g is not finite (the file formats cannot hold "
-      "it)",
-      key ? key : "(null)", value);
+  if (meta_check(catalogue) != SIF_OK)
     return SIF_ERR_INVALID;
-  }
-  sif_catalogue_meta_entry_t* e = NULL;
-  const int status = meta_slot(catalogue, key, &e);
-  if (status != SIF_OK)
-    return status;
-  e->kind = SIF_CATALOGUE_META_REAL;
-  e->d = value;
-  e->i = 0;
-  return SIF_OK;
+  return sif__meta_real_set(&catalogue->_meta, &OWNER, key, value);
 }
 
 int sif_catalogue_meta_string_set(
   sif_catalogue_t* catalogue, const char* key, const char* value) {
-  if (!value) {
-    SIF_LOG_ERROR(
-      TAG, "catalogue value \"%s\": NULL", key ? key : "(null)");
+  if (meta_check(catalogue) != SIF_OK)
     return SIF_ERR_INVALID;
-  }
-  const char* bad = strpbrk(value, "\n\r\"");
-  if (bad) {
-    SIF_LOG_ERROR(TAG,
-      "catalogue value \"%s\": contains %s at character %zu (the file formats "
-      "cannot hold it)",
-      key ? key : "(null)", *bad == '"' ? "a double quote" : "a line break",
-      (size_t)(bad - value) + 1);
-    return SIF_ERR_INVALID;
-  }
-  char* copy = strdup(value);
-  if (!copy) {
-    SIF_LOG_ERROR(TAG,
-      "catalogue value \"%s\": cannot copy %zu characters",
-      key ? key : "(null)", strlen(value));
-    return SIF_ERR_ALLOC;
-  }
-  sif_catalogue_meta_entry_t* e = NULL;
-  const int status = meta_slot(catalogue, key, &e);
-  if (status != SIF_OK) {
-    free(copy);
-    return status;
-  }
-  e->kind = SIF_CATALOGUE_META_STRING;
-  e->text = copy;
-  return SIF_OK;
+  return sif__meta_string_set(&catalogue->_meta, &OWNER, key, value);
 }
 
 int sif_catalogue_meta_remove(sif_catalogue_t* catalogue, const char* key) {
   if (!catalogue || !key) {
-    SIF_LOG_ERROR(
-      TAG, "%s: NULL", !catalogue ? "catalogue" : "key");
+    SIF_LOG_ERROR(TAG, "%s: NULL", !catalogue ? "catalogue" : "key");
     return SIF_ERR_INVALID;
   }
-  const int at = meta_find(catalogue, key);
-  if (at < 0)
-    return SIF_OK;
-  free(catalogue->_meta[at].key);
-  free(catalogue->_meta[at].text);
-  memmove(&catalogue->_meta[at], &catalogue->_meta[at + 1],
-    (catalogue->_n_meta - (uint32_t)at - 1) * sizeof(*catalogue->_meta));
-  catalogue->_n_meta--;
+  sif__meta_remove(&catalogue->_meta, key);
   return SIF_OK;
 }
 
 sif_catalogue_meta_kind_t sif_catalogue_meta_kind(
   const sif_catalogue_t* catalogue, const char* key) {
-  if (!catalogue || !key)
-    return SIF_CATALOGUE_META_MISSING;
-  const int at = meta_find(catalogue, key);
-  return at < 0 ? SIF_CATALOGUE_META_MISSING : catalogue->_meta[at].kind;
+  return catalogue ? sif__meta_kind(&catalogue->_meta, key) : SIF_META_MISSING;
 }
 
 int64_t sif_catalogue_meta_int_get(
   const sif_catalogue_t* catalogue, const char* key) {
-  if (sif_catalogue_meta_kind(catalogue, key) != SIF_CATALOGUE_META_INT)
-    return 0;
-  return catalogue->_meta[meta_find(catalogue, key)].i;
+  return catalogue ? sif__meta_int_get(&catalogue->_meta, key) : 0;
 }
 
 double sif_catalogue_meta_real_get(
   const sif_catalogue_t* catalogue, const char* key) {
-  const sif_catalogue_meta_kind_t kind = sif_catalogue_meta_kind(catalogue, key);
-  if (kind != SIF_CATALOGUE_META_INT && kind != SIF_CATALOGUE_META_REAL)
-    return 0.0;
-  return catalogue->_meta[meta_find(catalogue, key)].d;
+  return catalogue ? sif__meta_real_get(&catalogue->_meta, key) : 0.0;
 }
 
 const char* sif_catalogue_meta_string_get(
   const sif_catalogue_t* catalogue, const char* key) {
-  if (sif_catalogue_meta_kind(catalogue, key) != SIF_CATALOGUE_META_STRING)
-    return NULL;
-  return catalogue->_meta[meta_find(catalogue, key)].text;
+  return catalogue ? sif__meta_string_get(&catalogue->_meta, key) : NULL;
 }
 
 uint32_t sif_catalogue_meta_count(const sif_catalogue_t* catalogue) {
-  return catalogue ? catalogue->_n_meta : 0;
+  return catalogue ? sif__meta_count(&catalogue->_meta) : 0;
 }
 
 const char* sif_catalogue_meta_name(
   const sif_catalogue_t* catalogue, uint32_t index) {
-  if (!catalogue || index >= catalogue->_n_meta)
-    return NULL;
-  return catalogue->_meta[index].key;
+  return catalogue ? sif__meta_name(&catalogue->_meta, index) : NULL;
 }
 
 int sif__catalogue_meta_copy(sif_catalogue_t* to, const sif_catalogue_t* from) {
-  for (uint32_t m = 0; m < from->_n_meta; m++) {
-    const sif_catalogue_meta_entry_t* e = &from->_meta[m];
-    int status = SIF_OK;
-    if (e->kind == SIF_CATALOGUE_META_INT)
-      status = sif_catalogue_meta_int_set(to, e->key, e->i);
-    else if (e->kind == SIF_CATALOGUE_META_REAL)
-      status = sif_catalogue_meta_real_set(to, e->key, e->d);
-    else if (e->kind == SIF_CATALOGUE_META_STRING)
-      status = sif_catalogue_meta_string_set(to, e->key, e->text);
-    if (status != SIF_OK)
-      return status;
-  }
-  return SIF_OK;
+  return sif__meta_copy(&to->_meta, &OWNER, &from->_meta);
 }
-
-#undef META_KEY_MAX

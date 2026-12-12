@@ -282,6 +282,7 @@ set(SOURCES
   # data structures
     src/structures/grid.c
     src/structures/catalogue.c
+    src/structures/power_spectrum.c
     src/structures/chain_mesh.c
     src/structures/tessellation.c
     src/structures/cell_linked_list.c
@@ -326,6 +327,7 @@ set(SOURCES
     src/io/file_check.c
     src/io/scratch.c
     src/io/catalogue_io.c
+    src/io/power_spectrum_io.c
     src/io/profiles_io.c
     src/io/field_io.c
     src/io/gadget_io.c
@@ -341,6 +343,7 @@ set(SOURCES
     src/utils/align.c
     src/utils/array.c
     src/utils/crc32.c
+    src/utils/meta.c
 
   # library
     src/core/system.c

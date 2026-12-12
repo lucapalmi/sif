@@ -14,6 +14,7 @@
 #define SIF_STRUCTURES_CATALOGUE_H
 
 #include "sif/core/macros.h"
+#include "sif/core/meta.h"
 #include "sif/model/cosmology.h"
 
 #include <stdint.h>
@@ -47,8 +48,7 @@ typedef struct {
   sif_coordinates_t units;
 
   /** Internal storage of the metadata. */
-  struct sif_catalogue_meta_entry* _meta;
-  uint32_t _n_meta;
+  sif_meta_t _meta;
 
   /** Number of voids. */
   uint64_t n_voids;
@@ -153,13 +153,12 @@ int sif_catalogue_reserve_footprint(sif_catalogue_t* catalogue);
  * @{
  */
 
-/** @brief Type of a metadata value. */
-typedef enum {
-  SIF_CATALOGUE_META_MISSING = 0,
-  SIF_CATALOGUE_META_INT,
-  SIF_CATALOGUE_META_REAL,
-  SIF_CATALOGUE_META_STRING
-} sif_catalogue_meta_kind_t;
+/** @brief Type of a metadata value: the names of sif_meta_kind_t. */
+typedef sif_meta_kind_t sif_catalogue_meta_kind_t;
+#define SIF_CATALOGUE_META_MISSING SIF_META_MISSING
+#define SIF_CATALOGUE_META_INT     SIF_META_INT
+#define SIF_CATALOGUE_META_REAL    SIF_META_REAL
+#define SIF_CATALOGUE_META_STRING  SIF_META_STRING
 
 /**
  * @brief Sets an integer value.

@@ -21,6 +21,7 @@
 #include "measure/py_profiles.h"
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
+#include "structures/py_power_spectrum.h"
 #include "structures/py_size_function.h"
 
 #include "sif/io/hdf5_io.h"
@@ -243,6 +244,52 @@ PyObject* pysif_read_size_function_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds) {
   return py_sif_call_with_path(
     read_size_function_hdf5_impl, self, args, kwds, "filepath");
+}
+
+/* --- power spectrum --- */
+
+static PyObject* write_power_spectrum_hdf5_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  PyObject* ps_obj;
+  static char* kwlist[] = {"filepath", "power_spectrum", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
+        &filepath, &sifPowerSpectrumType, &ps_obj))
+    return NULL;
+
+  sif_error_clear();
+  return write_status(sif_power_spectrum_write_hdf5(
+                        filepath, ((sifPowerSpectrumObject*)ps_obj)->ps),
+    filepath);
+}
+
+PyObject* pysif_write_power_spectrum_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    write_power_spectrum_hdf5_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* read_power_spectrum_hdf5_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  static char* kwlist[] = {"filepath", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath))
+    return NULL;
+
+  sif_error_clear();
+  sif_power_spectrum_t* ps = sif_power_spectrum_read_hdf5(filepath);
+  if (!ps)
+    return read_error(SIF_ERR_IO, filepath);
+  return py_sif_wrap_power_spectrum(ps);
+}
+
+PyObject* pysif_read_power_spectrum_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    read_power_spectrum_hdf5_impl, self, args, kwds, "filepath");
 }
 
 /* --- free-form metadata --- */
