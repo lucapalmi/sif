@@ -27,33 +27,6 @@
 #include "sif/structures/grid.h"
 
 /**
- * @brief Write a grid, recording the key of the input it was derived from.
- *
- * The keyed form of sif_grid_write(), for the CIC cache. The key goes into
- * sif_xgrid_header_t::source_key and is what
- * sif__grid_read_into_keyed() checks against, so that a cache hit has to prove
- * its provenance rather than being trusted because its filename matched.
- *
- * @param source_key Two words identifying the input, or NULL to record none,
- * which is what sif_grid_write() passes.
- * @return As sif_grid_write().
- */
-int sif__grid_write_keyed(
-  const char* filepath, const sif_grid_t* grid, const uint64_t source_key[2]);
-
-/**
- * @brief Read a grid, requiring it to carry a particular source key.
- *
- * @param expect_key Key the file must record, or NULL to accept any file --
- * which is what the public sif_grid_read_into() passes, since a caller reading
- * a grid it was handed has no key to check against.
- * @return As sif_grid_read_into(), with SIF_ERR_IO for a file whose recorded
- * key differs from @p expect_key or which records none at all.
- */
-int sif__grid_read_into_keyed(
-  sif_grid_t* grid, const char* filepath, const uint64_t expect_key[2]);
-
-/**
  * @brief Read a large block from a file descriptor using several threads.
  *
  * Splits the range into per-thread chunks and pread()s each one, which is what

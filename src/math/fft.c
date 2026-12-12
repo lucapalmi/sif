@@ -152,8 +152,8 @@ static void fft_load_wisdom(const sif_fft_manager_t* mgr) {
 /*
  * Writes the accumulated wisdom out.
  *
- * Through a temporary and a rename, for the same reason the settings table and
- * the CIC cache do it: a job array finishes its ranks at roughly the same
+ * Through a temporary and a rename, for the same reason the settings table
+ * does it: a job array finishes its ranks at roughly the same
  * moment, all of them pointed at one $HOME, and a half-written wisdom file is
  * not merely lost -- FFTW refuses to import it, so every later run silently
  * falls back to an untuned plan until somebody deletes it by hand.

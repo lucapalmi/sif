@@ -6,7 +6,8 @@
 pip install pysif
 ```
 
-The wheels include HDF5 and FITS support.
+The wheels include HDF5 and FITS support. `pip install pysif[camb]` also
+installs CAMB, for `pysif.wpow`.
 
 ## From source
 

@@ -23,7 +23,7 @@ GADGET = Path(__file__).resolve().parent.parent / "data" / "gadget"
 FITS = Path(__file__).resolve().parent.parent / "data" / "fits"
 
 # A SIF_HOME of the session's own, so the tests never read or write the
-# developer's settings, wisdom or grid cache. Inherited by the subprocesses
+# developer's settings, wisdom or caches. Inherited by the subprocesses
 # some tests start.
 os.environ["SIF_HOME"] = tempfile.mkdtemp(prefix="pysif-test-home-")
 atexit.register(shutil.rmtree, os.environ["SIF_HOME"], ignore_errors=True)

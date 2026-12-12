@@ -204,8 +204,7 @@ static void test_grid_roundtrip(void) {
     "content tag did not survive the round trip (%d vs %d)", (int)back->content,
     (int)grid->content);
 
-  /* A grid of the wrong shape must be refused, not partially filled: this is
-   * the path the CIC cache relies on to detect a stale entry. */
+  /* A grid of the wrong shape must be refused, not partially filled. */
   sif_grid_t* wrong = sif_grid_alloc(N_CELLS * 2u, BOX);
   CHECK(sif_grid_read_into(wrong, GRID_PATH) == SIF_ERR_IO,
     "a geometry mismatch should be rejected");

@@ -446,8 +446,8 @@ static inline sif_real deposit_coord(sif_real v, sif_real shift, sif_real box) {
  * The chunk count is fixed rather than taken from the thread count, so the
  * bucket layout -- and therefore the order weight is accumulated in -- is a
  * property of the input alone. A grid that changed in its last bits with the
- * number of cores would make the cache keyed on it worthless, and would put a
- * thread count into every reproducibility claim downstream.
+ * number of cores would put a thread count into every reproducibility claim
+ * downstream.
  */
 static void grid_cic_deposit_tile(grid_slab_t* slabs, int n_slabs,
   const sif_real* xs, const sif_real* ys, const sif_real* zs,
@@ -736,174 +736,6 @@ static int grid_compute_cic(sif_grid_t* grid, const sif_real* xs,
 }
 
 /*
- * Whether the on-disk .xgrid cache is active. Off by default: a single 2048^3
- * grid is ~34 GB, and the cache is never evicted, so opting in has to be a
- * deliberate act.
- *
- *   sif_setting_set("grid_cache_enabled", "1");
- */
-static int grid_cache_enabled(void) {
-  return sif__setting_flag("grid_cache_enabled");
-}
-
-/*
- * Version of the CIC deposition itself.
- *
- * Bumped to 2 when the counting sort became tiled: the same particles are
- * deposited, but a tile at a time, so weight accumulates into a cell in a
- * different order and the sums move in their last bits.
- *
- * Folded into every cache key, so that changing how weight is deposited -- a
- * boundary fix, a different rounding, a change of accumulation order -- makes
- * every existing entry a miss instead of leaving it silently valid. Without
- * this the cache would keep serving the previous implementation's answer to
- * anyone who had run before the change, which is the one cache failure that
- * survives a rebuild and looks like a physics result.
- *
- * Bump it whenever grid_compute_cic() stops producing bit-identical output.
- */
-#define GRID_CIC_VERSION 3u
-
-/* Blocks the content hash splits each array into. Fixed rather than derived
- * from the thread count, so the key is a property of the data alone: a grid
- * cached on an 8-core machine has to be found again on a 64-core one. */
-#define GRID_HASH_BLOCKS 64
-
-/*
- * The key is two 64-bit lanes rather than one.
- *
- * Both are advanced in the same pass, since the pass over memory is the entire
- * cost and a second accumulator rides along in a register. 128 bits puts the
- * collision probability over any plausible number of cached grids far below
- * the chance of the disk lying about the bytes -- and unlike the 64-bit case,
- * far enough below that the provenance check in the reader is a backstop
- * rather than the thing actually doing the work.
- */
-typedef struct {
-  uint64_t a;
-  uint64_t b;
-} grid_key_t;
-
-/* One round of the splitmix64 finaliser, which is what utils/random.h already
- * uses to decorrelate a seed. Cheap, and good enough to avalanche a float. */
-static inline uint64_t grid_mix(uint64_t h, uint64_t v) {
-  h ^= v;
-  h *= 0xff51afd7ed558ccdULL;
-  h ^= h >> 33;
-  h *= 0xc4ceb9fe1a85ec53ULL;
-  h ^= h >> 29;
-  return h;
-}
-
-static inline void key_mix(grid_key_t* k, uint64_t v) {
-  k->a = grid_mix(k->a, v);
-  /* The lanes differ only by a constant offset on the input, which is enough
-   * to make them independent for collision purposes without a second pass. */
-  k->b = grid_mix(k->b, v + 0x9e3779b97f4a7c15ULL);
-}
-
-/*
- * The bits of one sif_real, through memcpy rather than a pointer cast: reading
- * a float through a uint32_t* is undefined, and every compiler turns this into
- * a register move.
- *
- * Bitwise on purpose. -0.0 and +0.0 compare equal but deposit identically,
- * while two values differing in the last bit deposit differently -- so bits,
- * not value, are what decide whether a cached grid applies.
- */
-static inline uint64_t grid_real_bits(sif_real v) {
-#ifdef SIF_USE_DOUBLE
-  uint64_t bits;
-#else
-  uint32_t bits;
-#endif
-  memcpy(&bits, &v, sizeof(bits));
-  return (uint64_t)bits;
-}
-
-/*
- * Folds one array of n values into the key.
- *
- * Split into a fixed number of blocks hashed in parallel and combined in index
- * order, the same shape as the reductions in utils/array.c and for the same
- * reason: the answer must not depend on how many threads ran. Each block is
- * seeded with its own index, so moving a run of values from one block to
- * another changes the key even if the multiset of values does not.
- *
- * Exactly n elements are read, never the allocation's padding -- the field's
- * arrays are padded to a cache line and that padding is uninitialised, so
- * hashing it would make the key differ between two runs on identical data.
- */
-static void key_fold_array(grid_key_t* key, const sif_real* a, uint64_t n) {
-  if (!a || n == 0) {
-    key_mix(key, 0);
-    return;
-  }
-
-  grid_key_t partial[GRID_HASH_BLOCKS];
-
-  const uint64_t chunk = n / GRID_HASH_BLOCKS;
-  const uint64_t rem = n % GRID_HASH_BLOCKS;
-
-#pragma omp parallel for schedule(static)
-  for (int b = 0; b < GRID_HASH_BLOCKS; b++) {
-    const uint64_t ub = (uint64_t)b;
-    const uint64_t lo = ub * chunk + (ub < rem ? ub : rem);
-    const uint64_t hi = lo + chunk + (ub < rem ? 1 : 0);
-
-    grid_key_t local = {key->a ^ ub, key->b ^ (ub * 0x9e3779b97f4a7c15ULL)};
-    for (uint64_t i = lo; i < hi; i++)
-      key_mix(&local, grid_real_bits(a[i]));
-
-    partial[b] = local;
-  }
-
-  for (int b = 0; b < GRID_HASH_BLOCKS; b++) {
-    key_mix(key, partial[b].a);
-    key_mix(key, partial[b].b);
-  }
-}
-
-/*
- * The cache key: everything that can change the grid this call produces.
- *
- * Shape, the deposition version, and the full contents of every array that is
- * read -- positions always, weights when present. Hashing the weight *flag*
- * alone was a defect rather than an approximation: two runs over one set of
- * positions with different weights produced the same key, and the second
- * silently received the first one's grid.
- */
-static grid_key_t grid_cache_key(const sif_grid_t* grid,
-  const sif_field_t* field, sif_assignment_t scheme, int interlace) {
-
-  grid_key_t key = {0xcbf29ce484222325ULL, 0x9e3779b97f4a7c15ULL};
-
-  key_mix(&key, GRID_CIC_VERSION);
-
-  /* Mixed in only when it is not plain CIC, so every key cached before the
-   * schemes existed -- all of them CIC -- still names the same grid. */
-  if (scheme != SIF_ASSIGNMENT_CIC || interlace) {
-    key_mix(&key, (uint64_t)scheme);
-    key_mix(&key, interlace ? 0x1a7e41aceULL : 0u);
-  }
-  key_mix(&key, grid->n_cells);
-  key_mix(&key, grid_real_bits(grid->box_length));
-  key_mix(&key, field->n_particles);
-  key_mix(&key, field->weights ? 1u : 0u);
-
-  /* Folded one after another rather than interleaved, so the key depends on
-   * which array a value came from and not merely on the set of values. */
-  key_fold_array(&key, field->x, field->n_particles);
-  key_fold_array(&key, field->y, field->n_particles);
-  key_fold_array(&key, field->z, field->n_particles);
-
-  if (field->weights)
-    key_fold_array(&key, field->weights, field->n_particles);
-
-  return key;
-}
-
-/*
  * The interlaced deposit, into grid->values: the plain grid and the one with
  * every particle moved by half a cell, combined in Fourier space as
  *
@@ -1066,41 +898,6 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   if (valid != SIF_OK)
     return valid;
 
-  const int use_cache = grid_cache_enabled();
-
-  char final_path[1024] = {0};
-  grid_key_t key = {0, 0};
-
-  if (use_cache) {
-    /* One streaming pass over the field. It is paid only when the cache is
-     * enabled, and against the assignment below -- which reads the same arrays
-     * and then scatters eight read-modify-writes per particle across a grid
-     * far larger than cache -- it is a small fraction of what a hit saves. */
-    key = grid_cache_key(grid, field, scheme, interlace);
-
-    /* Created here rather than at start-up, since the cache is off by
-     * default. A directory that cannot be used has been reported, and the grid
-     * is computed without the cache. */
-    const char* cache_dir = NULL;
-    if (sif__setting_directory("cache_directory", &cache_dir) == SIF_OK) {
-      snprintf(final_path, sizeof(final_path), "%s/grid_%016llx%016llx.xgrid",
-        cache_dir, (unsigned long long)key.b, (unsigned long long)key.a);
-
-      /* Keyed, so a file found by name still has to say it came from this
-       * field before its contents are believed. */
-      /* A cache file that cannot be used is a miss, not a failure: the grid
-       * is computed instead, so what the read reports is demoted. */
-      const uint64_t expect[2] = {key.a, key.b};
-      sif__log_demote_begin();
-      const int hit = sif__grid_read_into_keyed(grid, final_path, expect);
-      sif__log_demote_end();
-      if (hit == SIF_OK) {
-        SIF_LOG_INFO(TAG, "%s: cached grid loaded", final_path);
-        return SIF_OK;
-      }
-    }
-  }
-
   const int status =
     interlace ? grid_compute_interlaced(grid, field, scheme)
               : grid_compute_cic(grid, field->x, field->y, field->z,
@@ -1113,45 +910,6 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   SIF_LOG_DEBUG(TAG, "%u^3 grid: %" PRIu64 " particles, %s%s", grid->n_cells,
     field->n_particles, scheme_name(scheme), interlace ? ", interlaced" : "");
 
-  /* final_path stays empty when the cache is off, or on when the directory
-   * could not be resolved -- both mean there is nothing to write. */
-  if (!use_cache || final_path[0] == '\0') {
-    SIF_LOG_FLUSH();
-    return SIF_OK;
-  }
-
-  /* Through a temporary and a rename: a job array runs many ranks against one
-   * cache, and rename is what stops a reader from finding a half-written file
-   * that would then pass its checksum only by accident. */
-  char tmp_path[1100];
-  snprintf(
-    tmp_path, sizeof(tmp_path), "%s.tmp.%ld", final_path, (long)getpid());
-
-  const uint64_t source_key[2] = {key.a, key.b};
-
-  /* The grid is the caller's either way, so a failed write is demoted. */
-  sif__log_demote_begin();
-  const int written = sif__grid_write_keyed(tmp_path, grid, source_key);
-  sif__log_demote_end();
-  if (written == SIF_OK) {
-    if (rename(tmp_path, final_path) == 0) {
-      SIF_LOG_DEBUG(TAG, "%s: grid cached", final_path);
-    } else {
-      SIF_LOG_WARNING(TAG,
-        "%s: grid computed but not cached: cannot rename %s into place: %s",
-        final_path, tmp_path, strerror(errno));
-      remove(tmp_path);
-    }
-  } else {
-    SIF_LOG_WARNING(TAG,
-      "%s: grid computed but not cached: the write failed (see the warning "
-      "above)",
-      tmp_path);
-    remove(tmp_path);
-  }
-
-  /* A cache that could not be written is not the caller's problem: the grid
-   * they asked for is in their hands either way. */
   SIF_LOG_FLUSH();
   return SIF_OK;
 }
@@ -1159,6 +917,9 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
 int sif_grid_assign_cic(sif_grid_t* grid, const sif_field_t* field) {
   return sif_grid_assign(grid, field, SIF_ASSIGNMENT_CIC, 0);
 }
+
+/* Blocks of the mean-density sum in sif_grid_to_density_contrast(). */
+#define GRID_SUM_BLOCKS 64
 
 int sif_grid_to_density_contrast(sif_grid_t* grid) {
   if (!grid || !grid->values) {
@@ -1182,12 +943,13 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
 
   /* Summed in fixed blocks and the blocks added serially, rather than with an
    * OpenMP reduction: a reduction's order follows the thread count, and the
-   * mean would then differ in its last bit from one machine to the next. */
-  double block_mass[GRID_HASH_BLOCKS];
-  const uint64_t block = (total_cells + GRID_HASH_BLOCKS - 1) / GRID_HASH_BLOCKS;
+   * mean would then differ in its last bit from one machine to the next.
+   * The block count is part of the result: changing it moves the last bit. */
+  double block_mass[GRID_SUM_BLOCKS];
+  const uint64_t block = (total_cells + GRID_SUM_BLOCKS - 1) / GRID_SUM_BLOCKS;
 
 #pragma omp parallel for schedule(static, 1)
-  for (int b = 0; b < GRID_HASH_BLOCKS; b++) {
+  for (int b = 0; b < GRID_SUM_BLOCKS; b++) {
     const uint64_t start = (uint64_t)b * block;
     const uint64_t end =
       (start + block < total_cells) ? start + block : total_cells;
@@ -1199,7 +961,7 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
   }
 
   double total_mass = 0.0;
-  for (int b = 0; b < GRID_HASH_BLOCKS; b++)
+  for (int b = 0; b < GRID_SUM_BLOCKS; b++)
     total_mass += block_mass[b];
 
   const double rho_mean = total_mass / (double)total_cells;
@@ -1231,4 +993,4 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
 
 #undef MIN
 #undef GRID_CIC_VERSION
-#undef GRID_HASH_BLOCKS
+#undef GRID_SUM_BLOCKS

@@ -15,12 +15,13 @@
  *
  * Keys and defaults:
  *
- * - `cache_directory`: `$SIF_HOME/grid_cache`
- * - `grid_cache_enabled`: `0`
  * - `fft_wisdom_dir`: `$SIF_HOME/wisdoms`
  * - `fft_tuning_max_gib`: `16`
  * - `cic_tile_particles`: `67108864`
  * - `scratch_directory`: `$SIF_HOME/scratch`
+ * - `pk_cache_directory`: `$SIF_HOME/pk_cache`
+ * - `pk_cache_enabled`: `1`
+ * - `cache_max_age_days`: `30`
  *
  * @warning Not thread-safe for writes.
  */

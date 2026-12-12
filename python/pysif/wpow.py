@@ -1,0 +1,695 @@
+# Copyright (C) 2026 Luca Palmieri
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# This file is part of sif. See COPYING for the full license text.
+
+"""Power spectra from Boltzmann codes, as PowerSpectrum objects.
+
+The backends are optional: each is imported when a function first needs it
+(``pip install pysif[camb]``).
+"""
+
+# How a call becomes a spectrum:
+#
+#   matter_linear() / matter_linear_raw()   the user's names, one model's
+#        |                                  fixed values filled in
+#   _resolve()       one dict of sif's parameter names (the PowerSpectrum's
+#        |           params, in the order they are stored), checked
+#   _compute()       the cache, keyed on everything that changes the numbers
+#        |
+#   _Camb.matter_linear()   sif's names translated to the backend's
+#
+# A model fixes values rather than defaulting them, and the fixed values are
+# stored like the given ones, so an "lcdm" spectrum and a _raw one with the
+# same numbers are the same spectrum: same params, same cache entry.
+
+import hashlib
+import json
+import logging
+import math
+import os
+import time
+from typing import TYPE_CHECKING, Literal
+
+import numpy as np
+from numpy.typing import ArrayLike
+
+from . import _pysif
+
+if TYPE_CHECKING:
+    from . import PowerSpectrum
+
+__all__ = ["matter_linear", "matter_linear_raw", "to_h_units", "to_physical"]
+
+_log = logging.getLogger("pysif.wpow")
+
+# Bumped whenever the translation to a backend changes the numbers it
+# returns, so a fix is never hidden behind entries cached before it.
+_WRAPPER_VERSION = 1
+
+# The values the models fix, in sif's names. Densities and the curvature are
+# written per system below.
+_LCDM = {"w0": -1.0, "wa": 0.0, "de_model": "fluid", "t_cmb": 2.7255,
+         "n_eff": 3.044, "y_he": "bbn", "alpha_s": 0.0, "k_pivot": 0.05}
+_MODELS = {
+    "lcdm": _LCDM,
+    "w0wacdm": {**_LCDM, "de_model": "ppf"},
+}
+
+# Order of the stored parameters.
+_ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
+          "a_s", "sigma8", "sigma12", "w0", "wa", "de_model", "t_cmb",
+          "n_eff", "y_he", "m_nu", "nu_hierarchy")
+
+_HIERARCHIES = ("degenerate", "normal", "inverted")
+_SPECIES = ("cb", "m")
+_DE_MODELS = ("fluid", "ppf")
+
+
+# --- checks ---------------------------------------------------------------
+
+def _number(fn, name, value, *, low=None, low_open=False):
+    if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
+        raise TypeError(f"{fn}: {name}: {value!r} (expected a number)")
+    value = float(value)
+    if not math.isfinite(value):
+        raise ValueError(f"{fn}: {name}: {value} (expected a finite number)")
+    if low is not None and (value <= low if low_open else value < low):
+        raise ValueError(
+            f"{fn}: {name}: {value:g} (expected {'>' if low_open else '>='} {low:g})")
+    return value
+
+
+def _one_of(choices):
+    names = [repr(c) for c in choices]
+    return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+
+
+def _choice(fn, name, value, choices):
+    if value not in choices:
+        raise ValueError(f"{fn}: {name}: {value!r} (expected {_one_of(choices)})")
+    return value
+
+
+def _k_array(fn, k):
+    k = np.asarray(k, dtype=np.float64)
+    if k.ndim != 1 or k.size < 2:
+        raise ValueError(f"{fn}: k: shape {k.shape} (expected 1-D, at least 2 values)")
+    bad = np.flatnonzero(~np.isfinite(k) | (k <= 0))
+    if bad.size:
+        i = bad[0]
+        raise ValueError(f"{fn}: k[{i}]: {k[i]:g} (expected finite > 0)")
+    bad = np.flatnonzero(np.diff(k) <= 0)
+    if bad.size:
+        i = bad[0] + 1
+        raise ValueError(f"{fn}: k[{i}]: {k[i]:g} after {k[i - 1]:g} (expected ascending)")
+    return k
+
+
+def _z_array(fn, z):
+    scalar = np.ndim(z) == 0
+    za = np.atleast_1d(np.asarray(z, dtype=np.float64))
+    if za.ndim != 1 or za.size == 0:
+        raise ValueError(f"{fn}: z: shape {np.shape(z)} (expected a number or a 1-D array)")
+    bad = np.flatnonzero(~np.isfinite(za) | (za <= -1))
+    if bad.size:
+        i = bad[0]
+        where = "z" if scalar else f"z[{i}]"
+        raise ValueError(f"{fn}: {where}: {za[i]:g} (expected finite > -1)")
+    return za, scalar
+
+
+# --- parameters -----------------------------------------------------------
+
+def _resolve(fn, given, fixed):
+    """sif's parameters from the user's: (params, units, species).
+
+    given holds the user's names, None for not given; fixed, the model's
+    values in sif's names (empty for _raw)."""
+    # The system, from the density names: Omega_* (h units) or omega_*
+    # (physical). Never both.
+    dens = {n: v for n, v in given.items()
+            if n.lower().startswith("omega_") and v is not None}
+    upper = sorted(n for n in dens if n[0] == "O")
+    lower = sorted(n for n in dens if n[0] == "o")
+    if upper and lower:
+        raise ValueError(f"{fn}: {upper[0]} with {lower[0]} mixes the two systems. "
+                         "Give every density as Omega_* (h units) or as omega_* (physical)")
+    physical = bool(lower)
+    units = "physical" if physical else "h"
+    prefix, sym = ("phys_", "omega") if physical else ("frac_", "Omega")
+
+    p = {}
+    p["h"] = _number(fn, "h", given["h"], low=0, low_open=True)
+    for d in ("b", "cdm", "k"):
+        name = f"{sym}_{d}"
+        if f"Omega_{d}" not in given:  # the model fixes it: flat
+            p[f"omega_{d}"] = 0.0
+            continue
+        if name not in dens:
+            raise TypeError(f"{fn}: missing {name}")
+        p[f"omega_{d}"] = _number(fn, name, dens[name], low=None if d == "k" else 0)
+    p["n_s"] = _number(fn, "n_s", given["n_s"])
+
+    # The normalisation: A_s, or the sigma of the system.
+    sigma, other = ("sigma12", "sigma8") if physical else ("sigma8", "sigma12")
+    if given.get(other) is not None:
+        raise ValueError(
+            f"{fn}: {other} with {'omega_*' if physical else 'Omega_*'} densities. "
+            f"Give {sigma} or A_s")
+    if given.get("A_s") is not None:
+        p["a_s"] = _number(fn, "A_s", given["A_s"], low=0, low_open=True)
+        if given.get(sigma) is not None:
+            _log.warning("%s: A_s and %s both given, %s ignored. Pass only one",
+                         fn, sigma, sigma)
+    elif given.get(sigma) is not None:
+        p[sigma] = _number(fn, sigma, given[sigma], low=0, low_open=True)
+    else:
+        raise TypeError(f"{fn}: missing A_s or {sigma}")
+
+    for name, key in (("w0", "w0"), ("wa", "wa"), ("alpha_s", "alpha_s")):
+        if key in fixed:
+            p[key] = fixed[key]
+        else:
+            p[key] = _number(fn, name, given[name])
+    p["k_pivot"] = fixed["k_pivot"] if "k_pivot" in fixed else \
+        _number(fn, "k_pivot", given["k_pivot"], low=0, low_open=True)
+    p["de_model"] = fixed["de_model"] if "de_model" in fixed else \
+        _choice(fn, "de_model", given["de_model"], _DE_MODELS)
+    p["t_cmb"] = fixed["t_cmb"] if "t_cmb" in fixed else \
+        _number(fn, "T_cmb", given["T_cmb"], low=0, low_open=True)
+    p["n_eff"] = fixed["n_eff"] if "n_eff" in fixed else \
+        _number(fn, "N_eff", given["N_eff"], low=0)
+    if "y_he" in fixed:
+        p["y_he"] = fixed["y_he"]
+    elif isinstance(given["Y_He"], str):
+        p["y_he"] = _choice(fn, "Y_He", given["Y_He"], ("bbn",))
+    else:
+        p["y_he"] = _number(fn, "Y_He", given["Y_He"], low=0, low_open=True)
+        if p["y_he"] >= 1:
+            raise ValueError(f"{fn}: Y_He: {p['y_he']:g} (expected 0 < Y_He < 1 or 'bbn')")
+
+    # Neutrinos: massless unless m_nu > 0, which then needs the rest.
+    p["m_nu"] = _number(fn, "m_nu", given["m_nu"], low=0)
+    species = given.get("species")
+    if p["m_nu"] > 0:
+        missing = [n for n in ("nu_hierarchy", "species") if given.get(n) is None]
+        if missing:
+            raise TypeError(f"{fn}: m_nu > 0: missing {' and '.join(missing)}")
+        p["nu_hierarchy"] = _choice(fn, "nu_hierarchy", given["nu_hierarchy"], _HIERARCHIES)
+    if species is None:
+        species = "m"  # massless neutrinos: cb and m are the same
+    species = _choice(fn, "species", species, _SPECIES)
+
+    # Stored under sif's names, densities with their system's prefix.
+    params = {}
+    for key in _ORDER:
+        if key in p:
+            params[prefix + key if key.startswith("omega_") else key] = p[key]
+    return params, units, species
+
+
+# --- growth ---------------------------------------------------------------
+
+def _growth(a, f0, omega, w0, wa):
+    """D(a) / D(1) at a >= 1 (or any a), from the growth rate today.
+
+    The linear growth equation in N = ln a,
+        D'' + (2 + dln E/dN) D' = 3/2 Omega_m(a) D,
+    started at a = 1 from D = 1, D' = f0: the backend's f0 carries the whole
+    past (radiation, neutrinos), so the equation only has to run forward,
+    where matter, curvature and dark energy are all there is. omega holds
+    today's density parameters: m (clustering), r, k, de.
+    """
+    from scipy.integrate import solve_ivp
+
+    om, orad, ok, ode = omega["m"], omega["r"], omega["k"], omega["de"]
+
+    def terms(a):
+        w = w0 + wa * (1 - a)
+        de = ode * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
+        e2 = orad * a**-4 + om * a**-3 + ok * a**-2 + de
+        de2 = -4 * orad * a**-4 - 3 * om * a**-3 - 2 * ok * a**-2 - 3 * (1 + w) * de
+        return e2, de2
+
+    def rhs(n, y):
+        a = np.exp(n)
+        e2, de2 = terms(a)
+        return [y[1], -(2 + de2 / (2 * e2)) * y[1] + 1.5 * om * a**-3 / e2 * y[0]]
+
+    n = np.log(np.asarray(a, dtype=np.float64))
+    order = np.argsort(n)
+    out = np.empty(n.size)
+    for sign, idx in ((1, order[n[order] > 0]), (-1, order[n[order] < 0][::-1])):
+        if idx.size:
+            sol = solve_ivp(rhs, (0.0, n[idx[-1]]), [1.0, f0], t_eval=n[idx],
+                            rtol=1e-10, atol=1e-12)
+            if not sol.success:
+                raise RuntimeError(f"growth factor: {sol.message}")
+            out[idx] = sol.y[0]
+    out[n == 0] = 1.0
+    return out
+
+
+# --- backends -------------------------------------------------------------
+
+class _Camb:
+    name = "camb"
+    cached = True
+
+    # The mass splittings CAMB uses for its normal and inverted hierarchies,
+    # in eV^2, and so the smallest sum of masses each allows.
+    _DM21, _DM31 = 7.54e-5, 2.46e-3
+    _MIN_SUM = {"normal": math.sqrt(_DM21) + math.sqrt(_DM31),
+                "inverted": math.sqrt(_DM31) + math.sqrt(_DM31 + _DM21)}
+
+    @staticmethod
+    def _import():
+        try:
+            import camb
+        except ImportError:
+            raise ImportError("wpow: camb not installed. Install it with "
+                              "pip install camb") from None
+        return camb
+
+    def version(self):
+        return self._import().__version__
+
+    def matter_linear(self, fn, k, z, units, species, p):
+        """P(k) at the unique, ascending z: (n_z, n_k), float64."""
+        camb = self._import()
+        from scipy.interpolate import CubicSpline
+
+        h = p["h"]
+        hunits = units == "h"
+
+        def phys(name):  # omega h^2
+            return p[f"phys_{name}"] if f"phys_{name}" in p else p[f"frac_{name}"] * h * h
+
+        m_nu = p["m_nu"]
+        hierarchy = p.get("nu_hierarchy", "degenerate")
+        if m_nu > 0 and hierarchy in self._MIN_SUM and m_nu < self._MIN_SUM[hierarchy]:
+            low = self._MIN_SUM[hierarchy]
+            raise ValueError(f"{fn}: m_nu: {m_nu:g} eV, below the {hierarchy} "
+                             f"hierarchy's minimum {low:.4f} eV. Raise m_nu or use "
+                             "nu_hierarchy='degenerate'")
+
+        pars = camb.CAMBparams()
+        pars.WantCls = False
+        pars.set_cosmology(
+            H0=100.0 * h, ombh2=phys("omega_b"), omch2=phys("omega_cdm"),
+            omk=phys("omega_k") / (h * h), mnu=m_nu,
+            num_massive_neutrinos=3 if m_nu > 0 else 0,
+            neutrino_hierarchy=hierarchy, nnu=p["n_eff"],
+            YHe=None if p["y_he"] == "bbn" else p["y_he"], TCMB=p["t_cmb"])
+        pars.set_dark_energy(w=p["w0"], wa=p["wa"], dark_energy_model=p["de_model"])
+        pars.InitPower.set_params(As=p.get("a_s", 2e-9), ns=p["n_s"],
+                                  nrun=p["alpha_s"], pivot_scalar=p["k_pivot"])
+
+        # z < 0 is z = 0 grown forward; with massive neutrinos the growth
+        # depends on k, which that cannot follow.
+        future = z < 0
+        if future.any() and m_nu > 0:
+            raise ValueError(f"{fn}: z: {z[future][0]:g} with m_nu > 0, growth "
+                             "scale-dependent. Use z >= 0 or m_nu = 0")
+
+        # The sigma normalisation is at z = 0, and so is the start of the
+        # growth: then z = 0 is always computed.
+        sigma = "sigma8" if "sigma8" in p else "sigma12" if "sigma12" in p else None
+        zs = z[~future]
+        if sigma or future.any():
+            zs = np.union1d(zs, [0.0])
+        # CAMB's kmax is in 1/Mpc, and its table stops near it: with the
+        # margin, every k is inside the table, never extrapolated.
+        kmax = float(k[-1]) * (h if hunits else 1.0) * 1.2
+        pars.set_matter_power(redshifts=zs[::-1].tolist(), kmax=max(kmax, 0.1),
+                              nonlinear=False)
+        res = camb.get_results(pars)
+
+        var = "delta_nonu" if species == "cb" else "delta_tot"
+        kc, zc, pkc = res.get_linear_matter_power_spectrum(
+            var1=var, var2=var, hubble_units=hunits, k_hunit=hunits)
+        u = "h/Mpc" if hunits else "1/Mpc"
+        if k[0] < kc[0]:
+            raise ValueError(f"{fn}: k[0]: {k[0]:g} {u}, below CAMB's smallest k "
+                             f"{kc[0]:.3g} {u}. Start k from {kc[0]:.3g}")
+        if k[-1] > kc[-1]:  # the margin above makes this unreachable
+            raise ValueError(f"{fn}: k[-1]: {k[-1]:g} {u}, above CAMB's largest k "
+                             f"{kc[-1]:.3g} {u}")
+
+        zc = np.asarray(zc)
+        lnk = np.log(kc)
+        out = np.empty((len(z), k.size))
+        for i, zi in enumerate(z):
+            r = int(np.argmin(np.abs(zc - max(zi, 0.0))))
+            out[i] = np.exp(CubicSpline(lnk, np.log(pkc[r]))(np.log(k)))
+
+        if future.any():
+            # f today, from CAMB's f sigma8 and sigma8, which come in the
+            # order of its transfer redshifts.
+            tr = res.Params.Transfer
+            tz = np.asarray(tr.PK_redshifts[:tr.PK_num_redshifts])
+            i0 = int(np.argmin(np.abs(tz)))
+            f0 = float(res.get_fsigma8()[i0] / res.get_sigma8()[i0])
+            omega = {"m": float(res.get_Omega("cdm") + res.get_Omega("baryon")),
+                     "r": float(res.get_Omega("photon") + res.get_Omega("neutrino")),
+                     "k": float(res.get_Omega("K")), "de": float(res.get_Omega("de"))}
+            d = _growth(1.0 / (1.0 + z[future]), f0, omega, p["w0"], p["wa"])
+            out[future] *= (d**2)[:, None]
+
+        if sigma:
+            # sigma of the total matter, as sigma8 is quoted.
+            R = 8.0 if sigma == "sigma8" else 12.0
+            # Its redshifts come in CAMB's order, not the table's: looked
+            # up, not indexed.
+            _, zs_sigma, sig = res.get_sigmaR(
+                R, var1="delta_tot", var2="delta_tot", hubble_units=hunits,
+                return_R_z=True)
+            sig = np.asarray(sig).reshape(len(zs_sigma), -1)[:, 0]
+            s0 = float(sig[int(np.argmin(np.abs(np.asarray(zs_sigma))))])
+            out *= (p[sigma] / s0) ** 2
+        return out
+
+
+_BACKENDS = {"camb": _Camb()}
+
+
+def _backend(fn, name):
+    if name not in _BACKENDS:
+        raise ValueError(f"{fn}: backend: {name!r} (expected {_one_of(_BACKENDS)})")
+    return _BACKENDS[name]
+
+
+# --- cache ----------------------------------------------------------------
+
+_cleaned = False
+
+
+def _flag(value, default):
+    v = str(value).strip().lower()
+    if v in ("1", "true", "yes", "on"):
+        return True
+    if v in ("0", "false", "no", "off"):
+        return False
+    return default
+
+
+def _cache_dir():
+    """The cache directory, or None when the cache is off."""
+    enabled = _pysif.get_setting("pk_cache_enabled")
+    if enabled is None or not _flag(enabled, True):  # None: no system_init()
+        return None
+    d = _pysif.get_setting("pk_cache_directory")
+    if not d:
+        return None
+    try:
+        os.makedirs(d, exist_ok=True)
+    except OSError as e:
+        _log.warning("pk cache: %s: cannot create (%s), spectra not cached. "
+                     "Set pk_cache_directory", d, e.strerror)
+        return None
+    _clean_once(d)
+    return d
+
+
+def _clean_once(d):
+    """Evict old entries at the first use in a process, at most daily."""
+    global _cleaned
+    if _cleaned:
+        return
+    _cleaned = True
+    stamp = os.path.join(d, ".last_clean")
+    try:
+        if time.time() - os.stat(stamp).st_mtime < 86400:
+            return
+    except OSError:
+        pass
+    try:
+        with open(stamp, "a"):
+            pass
+        os.utime(stamp)
+        _pysif.clean(("pk_cache",))
+    except (OSError, RuntimeError) as e:
+        _log.warning("pk cache: %s: cannot clean (%s)", d, e)
+
+
+def _cache_key(kind, units, species, backend, version, params, k, z):
+    head = json.dumps({"wrapper": _WRAPPER_VERSION, "kind": kind, "units": units,
+                       "species": species, "backend": backend, "version": version,
+                       "params": list(params.items())}, sort_keys=True)
+    h = hashlib.sha256(head.encode())
+    h.update(k.tobytes())
+    h.update(z.tobytes())
+    return h.hexdigest()
+
+
+def _cache_load(path, shape):
+    try:
+        with open(path, "rb") as f:
+            pk = np.load(f, allow_pickle=False)
+    except (OSError, ValueError):
+        return None  # missing, or half a file from elsewhere: a miss
+    if pk.shape != shape or pk.dtype != np.float64:
+        return None
+    try:
+        os.utime(path)
+    except OSError:
+        pass
+    return pk
+
+
+def _cache_store(path, pk):
+    tmp = f"{path}.tmp.{os.getpid()}"
+    try:
+        with open(tmp, "wb") as f:
+            np.save(f, pk, allow_pickle=False)
+        os.replace(tmp, path)
+    except OSError as e:
+        _log.warning("pk cache: %s: cannot write (%s), spectrum not cached",
+                     path, e.strerror)
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+
+
+# --- the spectra ----------------------------------------------------------
+
+def _compute(fn, kind, k, z, backend, given, fixed, cache):
+    k = _k_array(fn, k)
+    za, scalar = _z_array(fn, z)
+    be = _backend(fn, backend)
+    if not isinstance(cache, bool):
+        raise TypeError(f"{fn}: cache: {cache!r} (expected True or False)")
+    params, units, species = _resolve(fn, given, fixed)
+    version = be.version()
+
+    d = _cache_dir() if cache and be.cached else None
+    path = None
+    pk = None
+    if d:
+        key = _cache_key(kind, units, species, be.name, version, params, k, za)
+        path = os.path.join(d, key + ".npy")
+        pk = _cache_load(path, (za.size, k.size))
+        if pk is not None:
+            _log.debug("%s: from the cache, %s", fn, key)
+
+    if pk is None:
+        zu, inverse = np.unique(za, return_inverse=True)
+        pk = getattr(be, kind)(fn, k, zu, units, species, params)[inverse]
+        if path:
+            _cache_store(path, pk)
+
+    return _pysif.power_spectrum_from_numpy(
+        k, pk[0] if scalar else pk, z=float(za[0]) if scalar else za, units=units,
+        kind=kind, species=species, backend=be.name, backend_version=version,
+        params=params)
+
+
+def matter_linear(
+    k: ArrayLike,
+    z: float | ArrayLike = 0.0,
+    *,
+    model: Literal["lcdm", "w0wacdm"] = "lcdm",
+    backend: Literal["camb"] = "camb",
+    h: float,
+    Omega_b: float | None = None,
+    Omega_cdm: float | None = None,
+    omega_b: float | None = None,
+    omega_cdm: float | None = None,
+    n_s: float,
+    A_s: float | None = None,
+    sigma8: float | None = None,
+    sigma12: float | None = None,
+    w0: float | None = None,
+    wa: float | None = None,
+    m_nu: float = 0.0,
+    nu_hierarchy: Literal["degenerate", "normal", "inverted"] | None = None,
+    species: Literal["cb", "m"] | None = None,
+    cache: bool = True,
+) -> "PowerSpectrum":
+    """Linear matter power spectrum of a cosmological model.
+
+    Args:
+        k: Wavenumbers, ascending: in h/Mpc with Omega_* densities, in 1/Mpc
+            with omega_* densities.
+        z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
+            the linear growth factor, with m_nu = 0 only.
+        model: 'lcdm' (flat, w0 = -1, wa = 0, N_eff = 3.044,
+            T_cmb = 2.7255 K, Y_He from BBN, no running, k_pivot =
+            0.05/Mpc) or 'w0wacdm' (the same with w0 and wa, PPF dark
+            energy).
+        backend: The code that computes it: 'camb'.
+        h: H0 / (100 km/s/Mpc).
+        Omega_b: Baryon density parameter; with Omega_cdm, for h units.
+        Omega_cdm: Cold dark matter density parameter.
+        omega_b: Physical baryon density, Omega_b h^2; with omega_cdm, for
+            physical units.
+        omega_cdm: Physical cold dark matter density, Omega_cdm h^2.
+        n_s: Scalar spectral index.
+        A_s: Primordial amplitude at k_pivot; used over sigma8 or sigma12.
+        sigma8: Linear rms of the total matter in 8 Mpc/h spheres at z = 0;
+            with Omega_* only.
+        sigma12: The same in 12 Mpc spheres; with omega_* only.
+        w0: Dark energy w today; 'w0wacdm' only.
+        wa: Dark energy w slope in the scale factor; 'w0wacdm' only.
+        m_nu: Sum of the neutrino masses, in eV.
+        nu_hierarchy: 'degenerate', 'normal' or 'inverted'; required when
+            m_nu > 0.
+        species: 'cb' (CDM and baryons) or 'm' (all matter); required when
+            m_nu > 0.
+        cache: Read and write the disk cache (pk_cache_* settings, after
+            pysif.system_init()).
+
+    Returns:
+        PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
+        omega_*; (n_k,) for one z, (n_z, n_k) for an array.
+    """
+    fn = "matter_linear"
+    fixed = _MODELS.get(model)
+    if fixed is None:
+        raise ValueError(f"{fn}: model: {model!r} (expected {_one_of(_MODELS)})")
+    if model == "lcdm":
+        for name, v in (("w0", w0), ("wa", wa)):
+            if v is not None:
+                raise ValueError(f"{fn}: {name} is fixed by model='lcdm' "
+                                 f"({fixed[name]:g}). Use model='w0wacdm'")
+        fixed = dict(fixed)
+    else:
+        missing = [n for n, v in (("w0", w0), ("wa", wa)) if v is None]
+        if missing:
+            raise TypeError(f"{fn}: model='w0wacdm': missing {' and '.join(missing)}")
+        fixed = {n: v for n, v in fixed.items() if n not in ("w0", "wa")}
+    given = dict(h=h, Omega_b=Omega_b, Omega_cdm=Omega_cdm, omega_b=omega_b,
+                 omega_cdm=omega_cdm, n_s=n_s, A_s=A_s, sigma8=sigma8,
+                 sigma12=sigma12, w0=w0, wa=wa, m_nu=m_nu,
+                 nu_hierarchy=nu_hierarchy, species=species)
+    return _compute(fn, "matter_linear", k, z, backend, given, fixed, cache)
+
+
+def matter_linear_raw(
+    k: ArrayLike,
+    z: float | ArrayLike,
+    *,
+    backend: Literal["camb"] = "camb",
+    h: float,
+    Omega_b: float | None = None,
+    Omega_cdm: float | None = None,
+    Omega_k: float | None = None,
+    omega_b: float | None = None,
+    omega_cdm: float | None = None,
+    omega_k: float | None = None,
+    n_s: float,
+    alpha_s: float,
+    k_pivot: float,
+    A_s: float | None = None,
+    sigma8: float | None = None,
+    sigma12: float | None = None,
+    w0: float,
+    wa: float,
+    de_model: Literal["fluid", "ppf"],
+    T_cmb: float,
+    N_eff: float,
+    Y_He: float | Literal["bbn"],
+    m_nu: float,
+    nu_hierarchy: Literal["degenerate", "normal", "inverted"] | None = None,
+    species: Literal["cb", "m"] | None = None,
+    cache: bool = True,
+) -> "PowerSpectrum":
+    """Linear matter power spectrum with every parameter given.
+
+    Args:
+        k: Wavenumbers, ascending: in h/Mpc with Omega_* densities, in 1/Mpc
+            with omega_* densities.
+        z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
+            the linear growth factor, with m_nu = 0 only.
+        backend: The code that computes it: 'camb'.
+        h: H0 / (100 km/s/Mpc).
+        Omega_b: Baryon density parameter; with Omega_cdm and Omega_k, for
+            h units.
+        Omega_cdm: Cold dark matter density parameter.
+        Omega_k: Curvature density parameter.
+        omega_b: Physical baryon density, Omega_b h^2; with omega_cdm and
+            omega_k, for physical units.
+        omega_cdm: Physical cold dark matter density, Omega_cdm h^2.
+        omega_k: Physical curvature density, Omega_k h^2.
+        n_s: Scalar spectral index.
+        alpha_s: Running of the spectral index.
+        k_pivot: Pivot scale of A_s, n_s and alpha_s, in 1/Mpc.
+        A_s: Primordial amplitude at k_pivot; used over sigma8 or sigma12.
+        sigma8: Linear rms of the total matter in 8 Mpc/h spheres at z = 0;
+            with Omega_* only.
+        sigma12: The same in 12 Mpc spheres; with omega_* only.
+        w0: Dark energy w today.
+        wa: Dark energy w slope in the scale factor.
+        de_model: Dark energy perturbations: 'fluid' (w may not cross -1)
+            or 'ppf'.
+        T_cmb: CMB temperature today, in K.
+        N_eff: Effective number of neutrino species.
+        Y_He: Helium mass fraction, or 'bbn' for the BBN prediction.
+        m_nu: Sum of the neutrino masses, in eV.
+        nu_hierarchy: 'degenerate', 'normal' or 'inverted'; required when
+            m_nu > 0.
+        species: 'cb' (CDM and baryons) or 'm' (all matter); required when
+            m_nu > 0.
+        cache: Read and write the disk cache (pk_cache_* settings, after
+            pysif.system_init()).
+
+    Returns:
+        PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
+        omega_*; (n_k,) for one z, (n_z, n_k) for an array.
+    """
+    given = dict(h=h, Omega_b=Omega_b, Omega_cdm=Omega_cdm, Omega_k=Omega_k,
+                 omega_b=omega_b, omega_cdm=omega_cdm, omega_k=omega_k, n_s=n_s,
+                 alpha_s=alpha_s, k_pivot=k_pivot, A_s=A_s, sigma8=sigma8,
+                 sigma12=sigma12, w0=w0, wa=wa, de_model=de_model, T_cmb=T_cmb,
+                 N_eff=N_eff, Y_He=Y_He, m_nu=m_nu, nu_hierarchy=nu_hierarchy,
+                 species=species)
+    return _compute("matter_linear_raw", "matter_linear", k, z, backend, given,
+                    {}, cache)
+
+
+def to_h_units(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":
+    """The power spectrum with k in h/Mpc and P in (Mpc/h)^3.
+
+    Args:
+        power_spectrum: PowerSpectrum with an h parameter.
+
+    Returns:
+        PowerSpectrum: A converted copy, or power_spectrum if already in h
+        units.
+    """
+    return _pysif._power_spectrum_convert(power_spectrum, "h")
+
+
+def to_physical(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":
+    """The power spectrum with k in 1/Mpc and P in Mpc^3.
+
+    Args:
+        power_spectrum: PowerSpectrum with an h parameter.
+
+    Returns:
+        PowerSpectrum: A converted copy, or power_spectrum if already
+        physical.
+    """
+    return _pysif._power_spectrum_convert(power_spectrum, "physical")

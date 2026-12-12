@@ -42,7 +42,7 @@ typedef struct {
   uint32_t crc32;
   /** Cell content, a #sif_grid_content_t. */
   uint32_t content;
-  /** Key of the source field, for the CIC cache; zero if not recorded. */
+  /** Reserved; 0 (the source key of the removed grid cache). */
   uint64_t source_key[2];
   /** Assignment scheme (low byte) and interlacing flag (next byte). */
   uint32_t assignment;

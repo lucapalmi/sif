@@ -424,8 +424,7 @@ run = {
 }
 
 -- the library's settings, for this run only: scratch_directory,
--- fft_wisdom_dir, fft_tuning_max_gib, cache_directory, grid_cache_enabled,
--- cic_tile_particles
+-- fft_wisdom_dir, fft_tuning_max_gib, cic_tile_particles
 settings = {
   -- scratch_directory = "path/to/scratch",  -- where save_memory writes
 }

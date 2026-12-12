@@ -27,4 +27,7 @@ int py_sif_parse_pk_units(PyObject* obj, sif_pk_units_t* out);
 PyObject* pysif_power_spectrum_from_numpy(
   PyObject* module, PyObject* args, PyObject* kwds);
 
+/** @brief _power_spectrum_convert(ps, units): ps in other units, a copy. */
+PyObject* pysif_power_spectrum_convert(PyObject* module, PyObject* args);
+
 #endif /* SIF_PY_STRUCTURES_PY_POWER_SPECTRUM_H */

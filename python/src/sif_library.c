@@ -7,6 +7,7 @@
 #define PYSIF_MAIN_MODULE
 #include "py_common.h"
 
+#include "sif/core/clean.h"
 #include "sif/core/settings.h"
 #include "sif/core/system.h"
 
@@ -93,13 +94,36 @@ static PyObject* py_sif_finalise(PyObject* module, PyObject* args) {
 static PyObject* py_sif_setting_set(
   PyObject* module, PyObject* args, PyObject* kwds) {
   const char* key;
-  const char* value;
+  PyObject* value_obj;
   int persist = 1;
 
   static char* kwlist[] = {"key", "value", "persist", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "sz|p", kwlist, &key, &value, &persist)) {
+        args, kwds, "sO|p", kwlist, &key, &value_obj, &persist)) {
+    return NULL;
+  }
+
+  /* The settings are text: a flag is written 1 or 0, a number as Python
+   * writes it. */
+  PyObject* text = NULL;
+  if (PyBool_Check(value_obj))
+    text = PyUnicode_FromString(value_obj == Py_True ? "1" : "0");
+  else if (PyLong_Check(value_obj) || PyFloat_Check(value_obj))
+    text = PyObject_Str(value_obj);
+  else if (PyUnicode_Check(value_obj))
+    text = Py_NewRef(value_obj);
+  else if (value_obj != Py_None) {
+    PyErr_Format(PyExc_TypeError,
+      "set_setting: value: %R (expected str, int, float, bool or None)",
+      value_obj);
+    return NULL;
+  }
+  if (value_obj != Py_None && !text)
+    return NULL;
+  const char* value = text ? PyUnicode_AsUTF8(text) : NULL;
+  if (text && !value) {
+    Py_DECREF(text);
     return NULL;
   }
 
@@ -112,6 +136,7 @@ static PyObject* py_sif_setting_set(
   sif_error_clear();
   const int status =
     persist ? sif_setting_set(key, value) : sif_setting_override(key, value);
+  Py_XDECREF(text);
   if (status != SIF_OK)
     return py_sif_raise(status, "set_setting");
 
@@ -137,6 +162,75 @@ static PyObject* py_sif_setting_get(
   }
 
   return PyUnicode_FromString(result);
+}
+
+static PyObject* py_sif_clean(
+  PyObject* module, PyObject* args, PyObject* kwds) {
+  PyObject* targets_obj = NULL;
+  PyObject* age_obj = Py_None;
+  static char* kwlist[] = {"targets", "max_age_days", NULL};
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "|OO", kwlist, &targets_obj, &age_obj))
+    return NULL;
+
+  static const struct {
+    const char* name;
+    unsigned bit;
+  } names[] = {
+    {"pk_cache", SIF_CLEAN_PK_CACHE}, {"scratch", SIF_CLEAN_SCRATCH}};
+
+  unsigned targets = SIF_CLEAN_PK_CACHE | SIF_CLEAN_SCRATCH;
+  if (targets_obj && targets_obj != Py_None) {
+    PyObject* seq = PyUnicode_Check(targets_obj)
+                      ? PyTuple_Pack(1, targets_obj)
+                      : PySequence_Fast(targets_obj,
+                          "targets: expected a sequence of 'pk_cache' and "
+                          "'scratch'");
+    if (!seq)
+      return NULL;
+    targets = 0;
+    const Py_ssize_t n = PySequence_Fast_GET_SIZE(seq);
+    for (Py_ssize_t i = 0; i < n; i++) {
+      PyObject* item = PySequence_Fast_GET_ITEM(seq, i);
+      const char* name = PyUnicode_Check(item) ? PyUnicode_AsUTF8(item) : NULL;
+      size_t j = 0;
+      while (name && j < sizeof names / sizeof *names &&
+             strcmp(name, names[j].name) != 0)
+        j++;
+      if (!name || j == sizeof names / sizeof *names) {
+        PyErr_Format(PyExc_ValueError,
+          "targets[%zd]: %R (expected 'pk_cache' or 'scratch')",
+          i, item);
+        Py_DECREF(seq);
+        return NULL;
+      }
+      targets |= names[j].bit;
+    }
+    Py_DECREF(seq);
+  }
+
+  double age = -1.0;
+  if (age_obj != Py_None) {
+    age = PyFloat_AsDouble(age_obj);
+    if (age == -1.0 && PyErr_Occurred())
+      return NULL;
+    if (!(age >= 0.0)) {
+      PyErr_Format(
+        PyExc_ValueError, "max_age_days: %R (expected >= 0)", age_obj);
+      return NULL;
+    }
+  }
+
+  uint64_t n_files = 0, n_bytes = 0;
+  int status;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_clean(targets, age, &n_files, &n_bytes);
+  PY_SIF_END_ALLOW_THREADS
+  if (status != SIF_OK)
+    return py_sif_raise(status, "clean");
+  return Py_BuildValue(
+    "{s:K,s:K}", "files", (unsigned long long)n_files, "bytes",
+    (unsigned long long)n_bytes);
 }
 
 /* ============================================================================
@@ -250,10 +344,29 @@ static PyMethodDef sif_module_methods[] = {
     "Sets a runtime setting.\n\n"
     "Requires pysif.system_init().\n\n"
     "Args:\n"
-    "    key: Setting: cache_directory, grid_cache_enabled, fft_wisdom_dir,\n"
-    "        fft_tuning_max_gib, cic_tile_particles or scratch_directory.\n"
+    "    key: Setting: fft_wisdom_dir, fft_tuning_max_gib,\n"
+    "        cic_tile_particles, scratch_directory, pk_cache_directory,\n"
+    "        pk_cache_enabled or cache_max_age_days.\n"
     "    value: Value; None, with persist=False, removes it.\n"
     "    persist: Save to the settings file; False for this process only."},
+  {"_power_spectrum_convert", (PyCFunction)pysif_power_spectrum_convert,
+    METH_VARARGS,
+    "_power_spectrum_convert(power_spectrum, units)\n"
+    "--\n\n"
+    "The power spectrum in other units. Private: pysif.wpow.to_h_units()\n"
+    "and to_physical() are the API."},
+  {"clean", (PyCFunction)py_sif_clean, METH_VARARGS | METH_KEYWORDS,
+    "clean(targets=('pk_cache', 'scratch'), max_age_days=None)\n"
+    "--\n\n"
+    "Removes sif's files not modified for max_age_days.\n\n"
+    "Requires pysif.system_init().\n\n"
+    "Args:\n"
+    "    targets: 'pk_cache' (pysif.wpow's power spectra) and/or\n"
+    "        'scratch' (save_memory leftovers).\n"
+    "    max_age_days: Age in days; None for the cache_max_age_days\n"
+    "        setting, 0 for every file.\n\n"
+    "Returns:\n"
+    "    dict: 'files' removed and 'bytes' freed."},
   {"get_setting", (PyCFunction)py_sif_setting_get, METH_VARARGS | METH_KEYWORDS,
     "get_setting(key, fallback=None)\n"
     "--\n\n"

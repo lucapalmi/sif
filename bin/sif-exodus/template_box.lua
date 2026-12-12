@@ -153,7 +153,7 @@ run = {
 -- The library's settings, for this run only: over $SIF_<KEY> and the sif
 -- settings file ($SIF_HOME/config, or ~/.sif/config), and never saved.
 -- Keys: scratch_directory, fft_wisdom_dir, fft_tuning_max_gib,
--- cache_directory, grid_cache_enabled, cic_tile_particles.
+-- cic_tile_particles.
 settings = {
   -- scratch_directory = os.getenv("TMPDIR") .. "/sif",
 }

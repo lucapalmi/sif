@@ -10,6 +10,7 @@
 #include "sif/utils/crc32.h"
 #include "sif/utils/logger.h"
 
+#include <errno.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -39,13 +40,6 @@
   } while (0)
 
 int sif_grid_write(const char* filepath, const sif_grid_t* grid) {
-  /* No key: a grid written through the public entry point records no
-   * provenance, because its caller has none to record. */
-  return sif__grid_write_keyed(filepath, grid, NULL);
-}
-
-int sif__grid_write_keyed(
-  const char* filepath, const sif_grid_t* grid, const uint64_t source_key[2]) {
   if (!filepath || !grid)
     return SIF_ERR_INVALID;
 
@@ -75,13 +69,6 @@ int sif__grid_write_keyed(
   header.assignment =
     ((uint32_t)grid->assignment & 0xffu) | ((grid->interlaced ? 1u : 0u) << 8);
 
-  /* Left at the zero memset put there when there is no key, which is how a
-   * reader tells "no provenance recorded" from "provenance that disagrees". */
-  if (source_key) {
-    header.source_key[0] = source_key[0];
-    header.source_key[1] = source_key[1];
-  }
-
   const size_t array_bytes = (size_t)grid->total_cells * sizeof(sif_real);
   header.crc32 = sif_crc32(grid->values, array_bytes);
 
@@ -90,9 +77,7 @@ int sif__grid_write_keyed(
     grid->values, sizeof(sif_real), grid->total_cells, file, "cell values");
 
   /* fwrite() succeeding only means the bytes reached the stdio buffer; a full
-   * disk surfaces at the flush inside fclose(). This one matters beyond the
-   * caller: sif_grid_assign_cic() renames a successful write into the shared
-   * cache, so an unchecked truncation would be published to every later run. */
+   * disk surfaces at the flush inside fclose(). */
   const bool ok = (ferror(file) == 0);
   if (fclose(file) != 0 || !ok) {
     SIF_LOG_ERROR(TAG, "failed to flush %s to disk", filepath);
@@ -136,18 +121,12 @@ static int header_validate(
 }
 
 int sif_grid_read_into(sif_grid_t* grid, const char* filepath) {
-  return sif__grid_read_into_keyed(grid, filepath, NULL);
-}
-
-int sif__grid_read_into_keyed(
-  sif_grid_t* grid, const char* filepath, const uint64_t expect_key[2]) {
   if (!filepath || !grid)
     return SIF_ERR_INVALID;
 
   FILE* file = fopen(filepath, "rb");
   if (!file) {
-    /* Quiet on purpose: the CIC cache calls this to find out whether a grid
-     * has been computed before, and a miss is the ordinary case. */
+    SIF_LOG_ERROR(TAG, "%s: cannot open: %s", filepath, strerror(errno));
     return SIF_ERR_IO;
   }
 
@@ -163,9 +142,8 @@ int sif__grid_read_into_keyed(
     return SIF_ERR_IO;
   }
 
-  /* Both halves of the geometry are compared, not just the cell count: this
-   * doubles as the cache's hit test, and a grid of the right resolution over
-   * the wrong box is a different field entirely. The box lengths compare
+  /* Both halves of the geometry are compared, not just the cell count: a
+   * grid of the right resolution over the wrong box is a different field. The box lengths compare
    * exactly because the writer stored a widened sif_real and any grid built
    * from this file gets the same value back, bit for bit. */
   if (header.n_cells != grid->n_cells ||
@@ -174,29 +152,6 @@ int sif__grid_read_into_keyed(
       "%s does not match the target grid geometry, not loading", filepath);
     fclose(file);
     return SIF_ERR_IO;
-  }
-
-  /*
-   * Provenance, when the caller has a key to check.
-   *
-   * The geometry test above says the file has the right shape and the checksum
-   * below says its bytes are intact; neither says it was built from the data
-   * in hand. For the cache that is the whole question, and the answer cannot
-   * come from the filename -- which is a hash, and so is exactly what a
-   * collision would agree on.
-   */
-  if (expect_key) {
-    if (header.source_key[0] != expect_key[0] ||
-        header.source_key[1] != expect_key[1]) {
-      SIF_LOG_WARNING(TAG,
-        "%s records source key %016llx%016llx, not the %016llx%016llx asked "
-        "for; treating it as a miss",
-        filepath, (unsigned long long)header.source_key[1],
-        (unsigned long long)header.source_key[0],
-        (unsigned long long)expect_key[1], (unsigned long long)expect_key[0]);
-      fclose(file);
-      return SIF_ERR_IO;
-    }
   }
 
   /* Hand the descriptor to the parallel reader. pread() carries its own offset

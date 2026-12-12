@@ -6,18 +6,27 @@ Current version: v0.6 release 1
 
 ### Added
 
-- `sif_power_spectrum_t` / `pysif.PowerSpectrum`: a tabulated P(k) at one or
+- `sif_power_spectrum_t` / `pysif.PowerSpectrum`: tabulated P(k) at one or
   more redshifts, with its units, origin and parameters;
   `pysif.power_spectrum_from_numpy()`
 - Power spectrum I/O: `write`/`read_power_spectrum_hdf5` (`/power_spectrum`)
-  and `_ascii`, which also reads other codes' tables (`format="* k pk"`)
+  and `_ascii`.
+- `pysif.wpow`: linear matter P(k) from CAMB, also at z < 0 through the
+  growth factor, with a disk cache (`pip install pysif[camb]`).
+- `sif_clean()` / `pysif.clean()`: removes old cached spectra and scratch
+  files.
 
 ### Changed
 
+- `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.
-- Shorter P(k)-table, grid and emulator warnings: the problem, its effect and
-  how to fix it; the emulator no longer warns on inputs a hair past training.
+- Shorter P(k)-table, grid and emulator warning.
+
+### Removed
+
+- The grid cache (`grid_cache_enabled`, `cache_directory`): assignment is
+  rarely the bottleneck. A settings file that still sets them gets a warning.
 
 ## v0.6.1 -- 10/12/2026
 

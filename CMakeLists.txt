@@ -348,6 +348,7 @@ set(SOURCES
   # library
     src/core/system.c
     src/core/settings.c
+    src/core/clean.c
 )
 
 

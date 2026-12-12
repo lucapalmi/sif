@@ -876,12 +876,7 @@ static int start(uint32_t threads) {
   sif_config_t cfg = {
     .fft_config = &fft, .omp_config = &omp, .log_level = SIF_LOG_LEVEL_ERROR};
 
-  if (sif_system_init(&cfg) != SIF_OK)
-    return SIF_ERR_INVALID;
-
-  /* A cached grid would be read back rather than recomputed, and would pass
-   * whatever the deposit did. */
-  return sif_setting_set("grid_cache_enabled", "0");
+  return sif_system_init(&cfg) == SIF_OK ? SIF_OK : SIF_ERR_INVALID;
 }
 
 static int run_and_compare(

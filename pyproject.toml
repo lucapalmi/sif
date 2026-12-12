@@ -23,6 +23,10 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.23"]
+
+# The backends of pysif.wpow, each imported only when used.
+[project.optional-dependencies]
+camb = ["camb>=1.5"]
 classifiers = [
     "Programming Language :: C",
     "Programming Language :: Python :: 3",

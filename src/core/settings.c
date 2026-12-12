@@ -68,10 +68,6 @@ typedef struct {
 } setting_def_t;
 
 static const setting_def_t registry[] = {
-  {"cache_directory", SETTING_PATH, "$SIF_HOME/grid_cache", 0.0,
-    "Where grid_cache_enabled keeps the grids it computes."},
-  {"grid_cache_enabled", SETTING_FLAG, "0", 0.0,
-    "Cache CIC grids on disk. Never evicted: a 2048^3 grid is ~34 GB."},
   {"fft_wisdom_dir", SETTING_PATH, "$SIF_HOME/wisdoms", 0.0,
     "Where FFTW's tuned plans are kept between runs."},
   {"fft_tuning_max_gib", SETTING_NUMBER, SIF__FFT_TUNING_MAX_GIB_DEFAULT, 0.0,
@@ -81,9 +77,33 @@ static const setting_def_t registry[] = {
   {"scratch_directory", SETTING_PATH, "$SIF_HOME/scratch", 0.0,
     "Where save_memory runs keep the grid they move out of memory: as large "
     "as the grid, read once per smoothing, so a fast filesystem with room."},
+  {"pk_cache_directory", SETTING_PATH, "$SIF_HOME/pk_cache", 0.0,
+    "Where pysif.wpow keeps the power spectra it computes."},
+  {"pk_cache_enabled", SETTING_FLAG, "1", 0.0,
+    "Cache pysif.wpow power spectra on disk."},
+  {"cache_max_age_days", SETTING_NUMBER, "30", 1.0,
+    "Days a cached power spectrum is kept unused; the default age of "
+    "sif_clean()."},
 };
 
 #define N_REGISTRY (sizeof(registry) / sizeof(registry[0]))
+
+/* Settings an earlier version had, and why they went: a file that still sets
+ * one is told so, rather than that the key was never a setting. */
+static const struct {
+  const char* key;
+  const char* why;
+} retired[] = {
+  {"cache_directory", "the grid cache was removed"},
+  {"grid_cache_enabled", "the grid cache was removed"},
+};
+
+static const char* retired_why(const char* key) {
+  for (size_t i = 0; i < sizeof(retired) / sizeof(retired[0]); i++)
+    if (strcmp(retired[i].key, key) == 0)
+      return retired[i].why;
+  return NULL;
+}
 
 /* --- the table --- */
 
@@ -471,8 +491,14 @@ static void settings_save(void) {
 static void settings_load_line(const char* key, const char* raw, uint32_t line) {
   entry_t* e = settings_find(key);
   if (!e) {
-    SIF_LOG_WARNING(TAG, "%s:%u: %s: not a setting (kept, not used)",
-      settings_filepath, line, key);
+    const char* why = retired_why(key);
+    if (why)
+      SIF_LOG_WARNING(TAG,
+        "%s:%u: %s: no longer a setting (%s), ignored. Delete the line",
+        settings_filepath, line, key, why);
+    else
+      SIF_LOG_WARNING(TAG, "%s:%u: %s: not a setting (kept, not used)",
+        settings_filepath, line, key);
 
     if (settings_count == settings_capacity) {
       const uint32_t grown_cap = settings_capacity * 2;

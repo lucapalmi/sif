@@ -387,96 +387,6 @@ static void test_cic_tiling_is_invisible(void) {
   printf("  ok\n");
 }
 
-/*
- * The .xgrid cache has to key on what actually determines the grid.
- *
- * It used to key on the particle count, the box, a flag saying whether weights
- * existed, and five sampled positions -- so two runs over identical positions
- * with different mass *values* produced the same key, and the second silently
- * received the first one's grid. That is the case pinned here: no collision is
- * involved, it was a guaranteed wrong answer.
- */
-static void test_cic_cache_keys_on_content(void) {
-  printf("cic cache distinguishes fields by content\n");
-
-  sif_real *x = malloc(N_P * sizeof(sif_real)),
-           *y = malloc(N_P * sizeof(sif_real)),
-           *z = malloc(N_P * sizeof(sif_real));
-  make_positions(x, y, z);
-
-  sif_real* m1 = malloc(N_P * sizeof(sif_real));
-  sif_real* m2 = malloc(N_P * sizeof(sif_real));
-  for (uint64_t i = 0; i < N_P; i++) {
-    m1[i] = 1.0f;
-    m2[i] = 3.0f; /* same positions, three times the weight */
-  }
-
-  /* The cache is opt-in; HOME points into the build tree for the test run, so
-   * this writes nothing outside it. */
-  CHECK(sif_setting_set("grid_cache_enabled", "1") == SIF_OK,
-    "enabling the grid cache failed");
-
-  const uint32_t n = 16;
-  const uint64_t total = (uint64_t)n * n * n;
-
-  sif_field_t* f1 = sif_field_alloc(N_P);
-  CHECK(sif_field_assign_positions(f1, x, y, z) == SIF_OK,
-    "sif_field_assign_positions failed");
-  CHECK(sif_field_assign_weights(f1, m1) == SIF_OK,
-    "sif_field_assign_weights failed");
-
-  sif_grid_t* g1 = sif_grid_alloc(n, BOX);
-  CHECK(sif_grid_assign_cic(g1, f1) == SIF_OK, "CIC assignment failed");
-
-  double sum1 = 0.0;
-  for (uint64_t i = 0; i < total; i++)
-    sum1 += (double)g1->values[i];
-
-  sif_field_t* f2 = sif_field_alloc(N_P);
-  CHECK(sif_field_assign_positions(f2, x, y, z) == SIF_OK,
-    "sif_field_assign_positions failed");
-  CHECK(sif_field_assign_weights(f2, m2) == SIF_OK,
-    "sif_field_assign_weights failed");
-
-  sif_grid_t* g2 = sif_grid_alloc(n, BOX);
-  CHECK(sif_grid_assign_cic(g2, f2) == SIF_OK, "CIC assignment failed");
-
-  double sum2 = 0.0;
-  for (uint64_t i = 0; i < total; i++)
-    sum2 += (double)g2->values[i];
-
-  CHECK(fabs(sum2 / sum1 - 3.0) < 1e-3,
-    "three times the mass gave %.6g times the grid, not 3 -- the second run "
-    "was served the first one's cache entry",
-    sum2 / sum1);
-
-  /* And the cache must still work: the same field again is a hit, and a hit
-   * has to reproduce the computed grid exactly. */
-  sif_grid_t* g1_again = sif_grid_alloc(n, BOX);
-  CHECK(sif_grid_assign_cic(g1_again, f1) == SIF_OK, "CIC assignment failed");
-
-  int identical = 1;
-  for (uint64_t i = 0; i < total; i++)
-    if (g1->values[i] != g1_again->values[i])
-      identical = 0;
-  CHECK(identical, "a cache hit did not reproduce the grid bit for bit");
-
-  CHECK(sif_setting_set("grid_cache_enabled", "0") == SIF_OK,
-    "disabling the grid cache failed");
-
-  sif_grid_free(g1_again);
-  sif_grid_free(g2);
-  sif_grid_free(g1);
-  sif_field_free(f2);
-  sif_field_free(f1);
-  free(x);
-  free(y);
-  free(z);
-  free(m1);
-  free(m2);
-  printf("  ok\n");
-}
-
 static void test_cic_rejects_out_of_box(void) {
   printf("cic box contract\n");
 
@@ -967,10 +877,7 @@ static void test_assignment_round_trip(void) {
 }
 
 int main(void) {
-  /* Needed by the cache test and nothing else here: the grid cache is driven
-   * through the settings table, which does not exist until the library is
-   * initialised -- so without this sif_setting_set() fails and the cache
-   * test cannot enable the cache. */
+  /* Interlaced assignment transforms through the library's FFT manager. */
   if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
     printf("FAIL: sif_system_init\n");
     return 1;
@@ -982,7 +889,6 @@ int main(void) {
   test_require_helpers();
   test_cic_mass();
   test_cic_tiling_is_invisible();
-  test_cic_cache_keys_on_content();
   test_cic_rejects_out_of_box();
   test_wrap_periodic();
   test_wrap_counts_nonfinite();

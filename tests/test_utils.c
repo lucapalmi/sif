@@ -535,11 +535,12 @@ static void test_settings(void) {
   fprintf(f, "fft_tuning_max_gib = 8\n"
              "cic_tile_particles = lots\n"
              "from_the_future = 1\n"
-             "cache_directory = $SIF_TEST_UNSET_VAR/cache\n");
+             "grid_cache_enabled = 1\n"
+             "pk_cache_directory = $SIF_TEST_UNSET_VAR/cache\n");
   fclose(f);
 
   setenv("SIF_HOME", home, 1);
-  setenv("SIF_GRID_CACHE_ENABLED", "yes", 1);
+  setenv("SIF_PK_CACHE_ENABLED", "no", 1);
   unsetenv("SIF_TEST_UNSET_VAR");
   CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "init failed");
 
@@ -550,8 +551,11 @@ static void test_settings(void) {
   CHECK(sif__setting_number("cic_tile_particles") ==
           strtod(SIF__CIC_TILE_PARTICLES_DEFAULT, NULL),
     "a malformed cic_tile_particles should read as the default");
-  CHECK(sif__setting_flag("grid_cache_enabled"),
-    "SIF_GRID_CACHE_ENABLED=yes should turn the cache on");
+  CHECK(!sif__setting_flag("pk_cache_enabled"),
+    "SIF_PK_CACHE_ENABLED=no should turn the cache off");
+  CHECK(strcmp(sif_setting_get("grid_cache_enabled", "fallback"), "fallback") ==
+          0,
+    "a retired key should read as the fallback");
   /* $SIF_HOME is the settings directory made absolute, so a later chdir
    * does not move it. */
   char abs_home[PATH_MAX];
@@ -564,7 +568,7 @@ static void test_settings(void) {
 
   /* A path naming an unset variable is refused, not read as "/cache". */
   const char* dir = "unchanged";
-  CHECK(sif__setting_directory("cache_directory", &dir) == SIF_ERR_INVALID,
+  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_ERR_INVALID,
     "a path with an unset variable should be SIF_ERR_INVALID");
   CHECK(dir == NULL, "a refused path should come back NULL");
 
@@ -595,23 +599,23 @@ static void test_settings(void) {
   CHECK(
     sif_setting_override("scratch_directory", long_value) == SIF_ERR_INVALID,
     "a value longer than the table holds should be SIF_ERR_INVALID");
-  CHECK(sif_setting_override("grid_cache_enabled", "maybe") ==
+  CHECK(sif_setting_override("pk_cache_enabled", "maybe") ==
           SIF_ERR_INVALID,
     "a flag that is not one should be SIF_ERR_INVALID");
   CHECK(sif__setting_number("fft_tuning_max_gib") == 8.0,
     "a refused write should leave the setting unchanged");
 
   /* Precedence: an override over the environment over the file. */
-  CHECK(sif_setting_set("grid_cache_enabled", "0") == SIF_OK, "set failed");
-  CHECK(sif__setting_flag("grid_cache_enabled"),
+  CHECK(sif_setting_set("pk_cache_enabled", "1") == SIF_OK, "set failed");
+  CHECK(!sif__setting_flag("pk_cache_enabled"),
     "the environment should still win over the file");
-  CHECK(sif_setting_override("grid_cache_enabled", "off") == SIF_OK,
+  CHECK(sif_setting_override("pk_cache_enabled", "on") == SIF_OK,
     "override failed");
-  CHECK(!sif__setting_flag("grid_cache_enabled"),
+  CHECK(sif__setting_flag("pk_cache_enabled"),
     "an override should win over the environment");
-  CHECK(sif_setting_override("grid_cache_enabled", NULL) == SIF_OK,
+  CHECK(sif_setting_override("pk_cache_enabled", NULL) == SIF_OK,
     "clearing the override failed");
-  CHECK(sif__setting_flag("grid_cache_enabled"),
+  CHECK(!sif__setting_flag("pk_cache_enabled"),
     "a cleared override should give the environment back");
 
   CHECK(sif_setting_override("fft_tuning_max_gib", "2") == SIF_OK,
@@ -628,18 +632,19 @@ static void test_settings(void) {
   /* A value that only outgrows the table once expanded is refused where it
    * is read, not cut short into another directory. */
   setenv("SIF_TEST_LONG", long_value, 1);
-  CHECK(sif_setting_override("cache_directory", "$SIF_TEST_LONG/x") == SIF_OK,
+  CHECK(
+    sif_setting_override("pk_cache_directory", "$SIF_TEST_LONG/x") == SIF_OK,
     "override failed");
-  CHECK(sif__setting_directory("cache_directory", &dir) == SIF_ERR_INVALID,
+  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_ERR_INVALID,
     "a path truncated by its expansion should be SIF_ERR_INVALID");
   unsetenv("SIF_TEST_LONG");
 
   char made[PATH_MAX + 16];
   snprintf(made, sizeof(made), "%s/made/here", abs_home);
-  CHECK(sif_setting_override("cache_directory", "$SIF_HOME/made/here") ==
+  CHECK(sif_setting_override("pk_cache_directory", "$SIF_HOME/made/here") ==
           SIF_OK,
     "override failed");
-  CHECK(sif__setting_directory("cache_directory", &dir) == SIF_OK,
+  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_OK,
     "a usable directory setting should read");
   CHECK(dir && strcmp(dir, made) == 0, "the directory should be '%s', got '%s'",
     made, dir ? dir : "(NULL)");
@@ -649,7 +654,7 @@ static void test_settings(void) {
 
   sif_system_finalise();
   unsetenv("SIF_HOME");
-  unsetenv("SIF_GRID_CACHE_ENABLED");
+  unsetenv("SIF_PK_CACHE_ENABLED");
 
   /* The file: what was set, as written; not what was overridden; the defaults
    * commented out; and the key sif does not know, kept. */
@@ -663,14 +668,15 @@ static void test_settings(void) {
   }
   CHECK(file_has_line(text, "fft_tuning_max_gib = 4"),
     "the set fft_tuning_max_gib should be saved");
-  CHECK(file_has_line(text, "grid_cache_enabled = 0"),
-    "the set grid_cache_enabled should be saved");
-  CHECK(file_has_line(text, "cache_directory = $SIF_TEST_UNSET_VAR/cache"),
+  CHECK(file_has_line(text, "pk_cache_enabled = 1"),
+    "the set pk_cache_enabled should be saved");
+  CHECK(file_has_line(text, "pk_cache_directory = $SIF_TEST_UNSET_VAR/cache"),
     "the file's own value should be saved as written, not the override");
   CHECK(file_has_line(text, "# fft_wisdom_dir = $SIF_HOME/wisdoms"),
     "a setting at its default should be saved commented out");
-  CHECK(file_has_line(text, "from_the_future = 1"),
-    "a key sif does not know should be kept");
+  CHECK(file_has_line(text, "from_the_future = 1") &&
+          file_has_line(text, "grid_cache_enabled = 1"),
+    "keys sif does not know, retired ones too, should be kept");
 
   /* A file there but unreadable is left alone, not replaced by the defaults
    * on the way out. */
@@ -721,7 +727,7 @@ static void test_settings_at_init(void) {
             SIF_ERR_INVALID &&
           strstr(why, "not a setting") && strstr(why, "fft_tuning_max_gib"),
     "a misspelt key should be refused, listing the keys: '%s'", why);
-  CHECK(sif_setting_check("grid_cache_enabled", "maybe", why, sizeof(why)) ==
+  CHECK(sif_setting_check("pk_cache_enabled", "maybe", why, sizeof(why)) ==
             SIF_ERR_INVALID &&
           strstr(why, "expected"),
     "a bad flag should be refused, saying what was expected: '%s'", why);

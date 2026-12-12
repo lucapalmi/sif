@@ -6,7 +6,8 @@
 """sif: cosmic void finding and analysis.
 
 Data structures live in the package root; operations are in the
-submodules io, finders, measure and model. The finders, the grid-based
+submodules io, finders, measure and model, and power spectra from
+Boltzmann codes in wpow. The finders, the grid-based
 delta statistics and the settings need system_init() first.
 
 pysif.real is the NumPy scalar type matching the library's precision.
@@ -20,6 +21,7 @@ pysif.real is the NumPy scalar type matching the library's precision.
 from ._pysif import *  # noqa: F401,F403
 from . import _pysif
 from . import _log
+from . import wpow
 
 # What sif logs goes to the logging module from here on, under pysif.<tag>.
 _pysif._log_install(_log.emit, _log.c_level)

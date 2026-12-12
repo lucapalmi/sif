@@ -27,7 +27,7 @@ UNINITIALISED = textwrap.dedent("""
         "spherical": lambda: pysif.finders.spherical(grid, radii, -0.2),
         "delta_moments_grid": lambda: pysif.measure.delta_moments_grid(
             grid, radii, 2),
-        "set_setting": lambda: pysif.set_setting("grid_cache_enabled", "1"),
+        "set_setting": lambda: pysif.set_setting("pk_cache_enabled", "1"),
     }
     for name, call in calls.items():
         try:
@@ -62,7 +62,7 @@ def test_uninitialised_calls_raise_runtime_error():
     ("fft_tuning_max_gb", "2", "not a setting"),
     ("fft_tuning_max_gib", "x\ny", "config file cannot hold"),
     ("fft_tuning_max_gib", "lots", "expected a number"),
-    ("grid_cache_enabled", "maybe", "expected 1/0"),
+    ("pk_cache_enabled", "maybe", "expected 1/0"),
 ])
 def test_set_setting_refuses(key, value, match):
     with pytest.raises(ValueError, match=match):

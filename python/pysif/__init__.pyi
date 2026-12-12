@@ -12,7 +12,8 @@
 """sif: cosmic void finding and analysis.
 
 Data structures live in the package root; operations are in the
-submodules io, finders, measure and model. The finders, the grid-based
+submodules io, finders, measure and model, and power spectra from
+Boltzmann codes in wpow. The finders, the grid-based
 delta statistics and the settings need system_init() first.
 
 pysif.real is the NumPy scalar type matching the library's precision.
@@ -28,6 +29,7 @@ from . import finders as finders
 from . import io as io
 from . import measure as measure
 from . import model as model
+from . import wpow as wpow
 
 # The precision pysif is built with: float32, unless built from source with
 # SIF_USE_DOUBLE, which makes it float64.
@@ -159,10 +161,32 @@ def set_setting(key: str, value: str | int | float | bool | None,
     Requires pysif.system_init().
 
     Args:
-        key: Setting: cache_directory, grid_cache_enabled, fft_wisdom_dir,
-            fft_tuning_max_gib, cic_tile_particles or scratch_directory.
+        key: Setting: fft_wisdom_dir, fft_tuning_max_gib,
+            cic_tile_particles, scratch_directory, pk_cache_directory,
+            pk_cache_enabled or cache_max_age_days.
         value: Value; None, with persist=False, removes it.
         persist: Save to the settings file; False for this process only.
+    """
+
+class _Cleaned(TypedDict):
+    files: int
+    bytes: int
+
+def clean(targets: str | Sequence[Literal["pk_cache", "scratch"]]
+          = ("pk_cache", "scratch"),
+          max_age_days: float | None = None) -> _Cleaned:
+    """Removes sif's files not modified for max_age_days.
+
+    Requires pysif.system_init().
+
+    Args:
+        targets: 'pk_cache' (pysif.wpow's power spectra) and/or
+            'scratch' (save_memory leftovers).
+        max_age_days: Age in days; None for the cache_max_age_days
+            setting, 0 for every file.
+
+    Returns:
+        dict: 'files' removed and 'bytes' freed.
     """
 
 @overload

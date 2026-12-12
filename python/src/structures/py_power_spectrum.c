@@ -406,3 +406,34 @@ done:
   Py_XDECREF(z);
   return result;
 }
+
+PyObject* pysif_power_spectrum_convert(PyObject* module, PyObject* args) {
+  (void)module;
+  PyObject *ps_obj, *units_obj;
+  if (!PyArg_ParseTuple(
+        args, "O!O", &sifPowerSpectrumType, &ps_obj, &units_obj))
+    return NULL;
+
+  sif_pk_units_t units;
+  if (py_sif_parse_pk_units(units_obj, &units) < 0)
+    return NULL;
+  if (units == SIF_PK_UNITS_UNKNOWN) {
+    PyErr_SetString(PyExc_ValueError, "units must be 'h' or 'physical'");
+    return NULL;
+  }
+
+  const sif_power_spectrum_t* src = ((sifPowerSpectrumObject*)ps_obj)->ps;
+  if (src->units == units)
+    return Py_NewRef(ps_obj); /* immutable from Python: the same object */
+
+  sif_error_clear();
+  sif_power_spectrum_t* ps = sif_power_spectrum_copy(src);
+  if (!ps)
+    return py_sif_raise(sif_error_status(), "power spectrum");
+  const int status = sif_power_spectrum_convert_units(ps, units);
+  if (status != SIF_OK) {
+    sif_power_spectrum_free(ps);
+    return py_sif_raise(status, "power spectrum");
+  }
+  return py_sif_wrap_power_spectrum(ps);
+}

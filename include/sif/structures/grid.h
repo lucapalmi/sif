@@ -105,8 +105,7 @@ SIF_NODISCARD int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   sif_assignment_t scheme, sif_option opt);
 
 /**
- * @brief Density of a field by CIC assignment. With the grid_cache_enabled
- * setting, grids are cached on disk.
+ * @brief Density of a field by CIC assignment.
  *
  * @param grid Grid; overwritten
  * @param field Field, Cartesian, positions in [0, box_length)
