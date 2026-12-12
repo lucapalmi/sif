@@ -436,10 +436,9 @@ sif_walk_t* sif_walk_pk(
   const double frac = high / dd_dr2[0];
   if (frac > HIGH_K_WARN_LEVEL) {
     SIF_LOG_WARNING(TAG,
-      "walk at R = %g: %.1f%% of <(d delta / dR)^2> from k > %g, the top half "
-      "of the k range (expected below %.0f%%; extend k upward)",
-      (double)walk->radii[0], 100.0 * frac, 0.5 * (double)kernel->k[n_k - 1],
-      100.0 * HIGH_K_WARN_LEVEL);
+      "walk: kernel k range too short at R = %g, <(d delta / dR)^2> is "
+      "underestimated. Build the kernel well past k = %g (10/R).",
+      (double)walk->radii[0], 10.0 / (double)walk->radii[0]);
   }
 
   free(rows);

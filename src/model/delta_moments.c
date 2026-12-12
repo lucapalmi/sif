@@ -150,6 +150,21 @@ static void moment_integrals(const sif_real* k, const sif_real* pk,
   }
 }
 
+/* The warning for a P(k) table that stops short: at the radii in @p t, more
+ * than HIGH_K_WARN_LEVEL of the integral came from the top half of the table.
+ * @p slow marks the derivative variance, whose tail falls off far more slowly
+ * than sigma's. */
+static void warn_truncated(const char* what, const char* effect,
+  const sif_log_tally_t* t, uint32_t n_radii, bool slow) {
+  if (!t->n)
+    return;
+  SIF_LOG_WARNING(TAG,
+    "%s: P(k) table too short for R from %g to %g (%u of %u radii), %s. "
+    "Extend the table %s k = %g (10/R) or drop these radii.",
+    what, t->r_min, t->r_max, t->n, n_radii, effect, slow ? "well past" : "to",
+    10.0 / t->r_min);
+}
+
 sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
   uint32_t n_points, const sif_real* radii, uint32_t n_radii, uint8_t order,
   sif_option opt) {
@@ -227,15 +242,14 @@ sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
     }
     if (zero.n)
       SIF_LOG_WARNING(TAG,
-        "sigma_%u: integrated to zero at %u of %u radii, R from %g to %g; "
-        "check that the P(k) table covers the relevant scales",
-        j, zero.n, n_radii, zero.r_min, zero.r_max);
-    if (high_k.n)
-      SIF_LOG_WARNING(TAG,
-        "sigma_%u: up to %.1f%% of the integral from the top half of the "
-        "tabulated k range at %u of %u radii, R from %g to %g; the table is "
-        "truncating the moment",
-        j, 100.0 * high_k.worst, high_k.n, n_radii, high_k.r_min, high_k.r_max);
+        "sigma_%u: P(k) table misses the scales of R from %g to %g (%u of %u "
+        "radii), it is zero there. Extend the table to cover them.",
+        j, zero.r_min, zero.r_max, zero.n, n_radii);
+    char what[16];
+    snprintf(what, sizeof what, "sigma_%u", j);
+    char effect[48];
+    snprintf(effect, sizeof effect, "%s is underestimated", what);
+    warn_truncated(what, effect, &high_k, n_radii, false);
   }
 
   return m;
@@ -299,15 +313,11 @@ int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
 
   if (zero.n)
     SIF_LOG_WARNING(TAG,
-      "sigma: integrated to zero at %u of %u radii, R from %g to %g; check "
-      "that the P(k) table covers the relevant scales",
-      zero.n, n_radii, zero.r_min, zero.r_max);
-  if (high_k.n)
-    SIF_LOG_WARNING(TAG,
-      "sigma: up to %.1f%% of sigma^2 from the top half of the tabulated k "
-      "range at %u of %u radii, R from %g to %g; the table is truncating the "
-      "moment",
-      100.0 * high_k.worst, high_k.n, n_radii, high_k.r_min, high_k.r_max);
+      "sigma: P(k) table misses the scales of R from %g to %g (%u of %u "
+      "radii), sigma is zero there. Extend the table to cover them.",
+      zero.r_min, zero.r_max, zero.n, n_radii);
+  warn_truncated(
+    "sigma", "sigma is underestimated", &high_k, n_radii, false);
 
   return SIF_OK;
 }
@@ -453,12 +463,8 @@ int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
     if (fraction > HIGH_K_WARN_LEVEL)
       sif__log_tally_add(&high_k, (double)r_out[i], fraction);
   }
-  if (high_k.n)
-    SIF_LOG_WARNING(TAG,
-      "radius from peak height: up to %.1f%% of sigma^2 from the top half of "
-      "the tabulated k range at %u of %u radii, R from %g to %g; the table is "
-      "truncating the moment",
-      100.0 * high_k.worst, high_k.n, n_nu, high_k.r_min, high_k.r_max);
+  warn_truncated("radius from peak height",
+    "sigma is underestimated and the radii too small", &high_k, n_nu, false);
 
   return SIF_OK;
 }
@@ -555,9 +561,9 @@ sif_real* sif_delta_sigma_slope_pk(const sif_real* k, const sif_real* pk,
       sif__log_tally_add(&zero, (double)radii[r], 0.0);
   if (zero.n)
     SIF_LOG_WARNING(TAG,
-      "sigma slope: zero at %u of %u radii, R from %g to %g; the P(k) table "
-      "may not cover the relevant scales",
-      zero.n, n_radii, zero.r_min, zero.r_max);
+      "sigma slope: P(k) table misses the scales of R from %g to %g (%u of "
+      "%u radii), the slope is zero there. Extend the table to cover them.",
+      zero.r_min, zero.r_max, zero.n, n_radii);
 
   return out;
 }
@@ -828,36 +834,22 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
       sif__log_tally_add(&high_k, (double)radii[i], high[i] / diag);
   }
 
-  if (d_high_k.n)
-    SIF_LOG_WARNING(TAG,
-      "<(d delta / dR)^2>: up to %.1f%% from the top half of the tabulated k "
-      "range at %u of %u radii, R from %g to %g; the table is truncating the "
-      "derivative variance, which sets the up-crossing rate's slope scatter. "
-      "Extend P(k) to higher k -- this integral converges far more slowly "
-      "than the covariance itself",
-      100.0 * d_high_k.worst, d_high_k.n, n_radii, d_high_k.r_min,
-      d_high_k.r_max);
+  warn_truncated("<(d delta / dR)^2>", "it is underestimated", &d_high_k,
+    n_radii, true);
   if (d_aliased.n)
     SIF_LOG_WARNING(TAG,
-      "<(d delta / dR)^2>: up to %.1f%% from k samples too widely spaced to "
-      "resolve the sin(kR) oscillation (fewer than %g per period) at %u of "
-      "%u radii, R from %g to %g; the derivative variance is being aliased "
-      "rather than integrated. Sample P(k) more finely in log k -- the "
-      "requirement is k dlnk R < pi / %g, so it is the largest radius that "
-      "sets it",
-      100.0 * d_aliased.worst, ALIAS_MIN_SAMPLES, d_aliased.n, n_radii,
-      d_aliased.r_min, d_aliased.r_max, ALIAS_MIN_SAMPLES);
+      "<(d delta / dR)^2>: P(k) table too coarsely sampled for R from %g to "
+      "%g (%u of %u radii), it is aliased. Sample the table more finely in "
+      "log k.",
+      d_aliased.r_min, d_aliased.r_max, d_aliased.n, n_radii);
   if (zero.n)
     SIF_LOG_WARNING(TAG,
-      "covariance: integrated to zero at %u of %u radii, R from %g to %g; "
-      "check that the P(k) table covers the relevant scales",
-      zero.n, n_radii, zero.r_min, zero.r_max);
-  if (high_k.n)
-    SIF_LOG_WARNING(TAG,
-      "covariance: up to %.1f%% of the variance from the top half of the "
-      "tabulated k range at %u of %u radii, R from %g to %g; the table is "
-      "truncating the covariance",
-      100.0 * high_k.worst, high_k.n, n_radii, high_k.r_min, high_k.r_max);
+      "covariance: P(k) table misses the scales of R from %g to %g (%u of "
+      "%u radii), the variances are zero there. Extend the table to cover "
+      "them.",
+      zero.r_min, zero.r_max, zero.n, n_radii);
+  warn_truncated(
+    "covariance", "the variances are underestimated", &high_k, n_radii, false);
 
   free(logk);
   free(amp);

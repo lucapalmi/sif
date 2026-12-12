@@ -57,16 +57,16 @@ static void report(const sif_delta_moments_t* m, const findings_t* found) {
     const sif_log_tally_t* t = &found->noise[j];
     if (t->n)
       SIF_LOG_WARNING(TAG,
-        "sigma_%u: not positive after shot-noise subtraction at %u of %u "
-        "radii, R from %g to %g; the moment is dominated by Poisson noise",
-        j, t->n, m->n_radii, t->r_min, t->r_max);
+        "sigma_%u: shot noise dominates for R from %g to %g (%u of %u radii), "
+        "it is not positive after subtraction. Use more tracers or drop these "
+        "radii.",
+        j, t->r_min, t->r_max, t->n, m->n_radii);
     t = &found->high_k[j];
     if (t->n)
       SIF_LOG_WARNING(TAG,
-        "sigma_%u: up to %.1f%% of the sum from the top half of the available "
-        "k range at %u of %u radii, R from %g to %g; the moment is "
-        "resolution-limited, not field-limited",
-        j, 100.0 * t->worst, t->n, m->n_radii, t->r_min, t->r_max);
+        "sigma_%u: grid too coarse for R from %g to %g (%u of %u radii), it "
+        "is resolution-limited. Use a finer grid or drop these radii.",
+        j, t->r_min, t->r_max, t->n, m->n_radii);
   }
 }
 

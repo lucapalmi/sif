@@ -71,6 +71,12 @@ enum {
   V_COUNT
 };
 
+/* The candidates' names, for warnings. */
+static const char* const FEATURE_NAMES[V_COUNT] = {"nu", "gamma2", "y",
+  "dlnnu_dlnS", "nu_back", "lag", "cum_lam", "nu_origin", "gamma2_back", "nu_c",
+  "nu_c_back", "dlnnuc_dlnS", "y_c", "log_cum_lam_c", "log_lam_value",
+  "log_lam_cond"};
+
 _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
   "ep_emu.c computes a different list of void-in-cloud candidates than the "
   "generated weights index; regenerate ep_emu_vic_weights.h");
@@ -87,12 +93,13 @@ _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
  * range and K is 1 to 1e-9 -- flagged sound calls. */
 #define VIC_GUARD_LAMBDA 1e-6
 
-/* An input counts as outside only beyond this fraction of its trained span.
+/* An input counts as outside only beyond this fraction of its trained span,
+ * for both networks: a hair past the edge is nothing the network can resolve.
  * For a constant collapse barrier d ln nu_c / d ln S is exactly -1/2, the
  * trained edge is -0.5002 from the spacing training used, and a grid only 2x
  * coarser gives -0.5011: 0.17% of the span, below anything the network can
  * resolve. */
-#define VIC_GUARD_SLACK 0.01
+#define EMU_GUARD_SLACK 0.01
 
 /* The lookback: nu and gamma^2 where the variance was half its current
  * value. */
@@ -400,8 +407,6 @@ static void report_domain(const double* X, const sif_real* radii,
 
   const double* lo = SIF_EP_EMU_BOX_LO;
   const double* hi = SIF_EP_EMU_BOX_HI;
-  static const char* const names[F_COUNT] = {"nu", "gamma2", "y", "dlnnu_dlnS",
-    "nu_back", "lag", "cum_lam", "nu_origin", "gamma2_back"};
   const double nu_hi = emu_nu_hi();
 
   const double first_step = sif__ep_upper_tail(nu_large);
@@ -442,9 +447,9 @@ static void report_domain(const double* X, const sif_real* radii,
         (row[j] < lo[k] && !no_lower)
           ? (lo[k] - row[j]) / span
           : ((row[j] > hi[k] && !no_upper) ? (row[j] - hi[k]) / span : 0.0);
-      if (excess > 0.0)
+      if (excess > EMU_GUARD_SLACK)
         out = 1;
-      if (excess > worst_excess) {
+      if (excess > EMU_GUARD_SLACK && excess > worst_excess) {
         worst_excess = excess;
         worst = k;
         worst_value = row[j];
@@ -462,18 +467,21 @@ static void report_domain(const double* X, const sif_real* radii,
 
   if (origin_low) {
     SIF_LOG_WARNING(TAG,
-      "walk origin too low: nu at R = %g is %.3f, %.2f%% of walks start above "
-      "the barrier (expected nu >= %.3f; extend the radii outward)",
-      (double)radii[n_bins], nu_large, 100.0 * first_step,
-      (double)SIF_EP_EMU_NU_ORIGIN_MIN);
+      "radii end too low (nu = %.3f at R = %g, expected >= %.3f), the "
+      "emulated multiplicity function is unreliable. Extend the radii "
+      "outward.",
+      nu_large, (double)radii[n_bins], (double)SIF_EP_EMU_NU_ORIGIN_MIN);
   }
 
   if (n_outside > 0) {
     SIF_LOG_WARNING(TAG,
-      "%u of %u bins outside the trained range, R = %g to %g: %s = %.4g "
-      "(trained %.4g to %.4g)",
-      n_outside, n_bins, (double)radii[first_out], (double)radii[last_out + 1],
-      names[SIF_EP_EMU_INPUTS[worst]], worst_value, lo[worst], hi[worst]);
+      "emulator outside its training range for R from %g to %g (%u of %u "
+      "bins; %s = %.4g, trained %.4g to %.4g), the multiplicity function is "
+      "extrapolated there. Drop these radii or use the Monte Carlo "
+      "multiplicity function.",
+      (double)radii[first_out], (double)radii[last_out + 1], n_outside, n_bins,
+      FEATURE_NAMES[SIF_EP_EMU_INPUTS[worst]], worst_value, lo[worst],
+      hi[worst]);
   }
 
   if (domain) {
@@ -698,7 +706,7 @@ static int vic_ln_k(const sif_real* radii, uint32_t n, const double* S,
   /* Bins where the baseline sees almost no cloud have K = 1 to better than
    * 1e-5 whatever the inputs, and bins above the trained nu nothing crosses:
    * neither is a gap in what the network knows. */
-  uint32_t outside = 0, worst = 0;
+  uint32_t outside = 0, worst = 0, first_out = 0, last_out = 0;
   double worst_excess = 0.0, worst_value = 0.0;
   for (uint32_t i = 0; i < n_bins; i++) {
     const double lc = 0.5 * (hz[i] + hz[i + 1]);
@@ -720,22 +728,30 @@ static int vic_ln_k(const sif_real* radii, uint32_t n, const double* S,
       const double ex = (v < lo && !no_lower)
                           ? (lo - v) / span
                           : ((v > hi && !no_upper) ? (v - hi) / span : 0.0);
-      if (ex > VIC_GUARD_SLACK)
+      if (ex > EMU_GUARD_SLACK)
         out = 1;
-      if (ex > VIC_GUARD_SLACK && ex > worst_excess) {
+      if (ex > EMU_GUARD_SLACK && ex > worst_excess) {
         worst_excess = ex;
         worst = k;
         worst_value = v;
       }
     }
-    outside += (uint32_t)out;
+    if (out) {
+      if (outside == 0)
+        first_out = i;
+      last_out = i;
+      outside++;
+    }
   }
   if (outside > 0) {
     SIF_LOG_WARNING(TAG,
-      "%u of %u bins outside the void-in-cloud training range: input %u = "
-      "%.4g (trained %.4g to %.4g)",
-      outside, n_bins, worst, worst_value, SIF_EP_VIC_BOX_LO[worst],
-      SIF_EP_VIC_BOX_HI[worst]);
+      "void-in-cloud emulator outside its training range for R from %g to %g "
+      "(%u of %u bins; %s = %.4g, trained %.4g to %.4g), the void-in-cloud "
+      "correction is extrapolated there. Drop these radii or use the Monte "
+      "Carlo multiplicity function.",
+      (double)radii[first_out], (double)radii[last_out + 1], outside, n_bins,
+      FEATURE_NAMES[SIF_EP_VIC_INPUTS[worst]], worst_value,
+      SIF_EP_VIC_BOX_LO[worst], SIF_EP_VIC_BOX_HI[worst]);
   }
   *n_outside = outside;
   status = SIF_OK;
@@ -1160,9 +1176,10 @@ sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
   const double nu_top = (double)barrier[hi] / (double)walk->sigma[hi];
   if (nu_top < EP_EMU_NU_ENOUGH) {
     SIF_LOG_WARNING(TAG,
-      "walk lattice ends at R = %g with B / sigma = %g (expected at least %g; "
-      "build the kernel with a larger r_max)",
-      (double)walk->radii[hi], nu_top, EP_EMU_NU_ENOUGH);
+      "walk too short (B / sigma = %g at R = %g, expected >= %g), the "
+      "emulated multiplicity function is unreliable. Build the kernel with a "
+      "larger r_max.",
+      nu_top, (double)walk->radii[hi], EP_EMU_NU_ENOUGH);
   }
 
   const uint32_t n_slice = (uint32_t)(hi - lo + 1);

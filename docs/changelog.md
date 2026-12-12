@@ -8,6 +8,8 @@ Current version: v0.6 release 1
 
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.
+- Shorter P(k)-table, grid and emulator warnings: the problem, its effect and
+  how to fix it; the emulator no longer warns on inputs a hair past training.
 
 ## v0.6.1 -- 10/12/2026
 
