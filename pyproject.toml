@@ -23,10 +23,6 @@ authors = [
 ]
 requires-python = ">=3.10"
 dependencies = ["numpy>=1.23"]
-
-# The backends of pysif.wpow, each imported only when used.
-[project.optional-dependencies]
-camb = ["camb>=1.5"]
 classifiers = [
     "Programming Language :: C",
     "Programming Language :: Python :: 3",
@@ -35,6 +31,10 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Astronomy",
     "Topic :: Scientific/Engineering :: Physics",
 ]
+
+# The backends of pysif.wpow, each imported only when used.
+[project.optional-dependencies]
+camb = ["camb>=1.5"]
 
 # The command-line programs. Each is a native executable inside the package
 # (pysif/bin/, see bin/CMakeLists.txt); these are the commands pip puts on

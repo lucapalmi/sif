@@ -3,10 +3,10 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""Power spectra from Boltzmann codes, as PowerSpectrum objects.
+"""Power spectra from Boltzmann codes and emulators, as PowerSpectrum objects.
 
 The backends are optional: each is imported when a function first needs it
-(``pip install pysif[camb]``).
+(``pip install pysif[camb]``; CosmoBolognaLib from its repository).
 """
 
 # How a call becomes a spectrum:
@@ -17,7 +17,7 @@ The backends are optional: each is imported when a function first needs it
 #        |           params, in the order they are stored), checked
 #   _compute()       the cache, keyed on everything that changes the numbers
 #        |
-#   _Camb.matter_linear()   sif's names translated to the backend's
+#   <backend>.matter_linear()   sif's names translated to the backend's
 #
 # A model fixes values rather than defaulting them, and the fixed values are
 # stored like the given ones, so an "lcdm" spectrum and a _raw one with the
@@ -371,7 +371,169 @@ class _Camb:
         return out
 
 
-_BACKENDS = {"camb": _Camb()}
+def _omega_r(t_cmb, n_eff):
+    """Physical radiation density, photons and massless neutrinos."""
+    return 2.47282e-5 * (t_cmb / 2.7255) ** 4 * (1 + 0.22710731 * n_eff)
+
+
+class _CblEmulator:
+    """CosmoBolognaLib's CAMB emulator ("CAMB_emulated").
+
+    A CBL error aborts the process rather than raising, so everything CBL
+    would refuse is refused here first."""
+
+    name = "cbl_emulator"
+    cached = False  # faster than reading the cache
+
+    _H_REF = 0.6736  # h of the training cosmology (CBL's Planck18)
+    _K_RANGE = (1.5e-4, 75.0)  # the network's modes, 1/Mpc
+    # Training ranges, as CBL checks them: Omega at _H_REF.
+    _OMEGA_RANGE = {"b": (0.03, 0.07), "cdm": (0.06, 0.7)}
+    _Z_MAX = 9999.0
+    # The values the training fixed, as (user name, value).
+    _FIXED = {"alpha_s": ("alpha_s", 0.0), "k_pivot": ("k_pivot", 0.05),
+              "t_cmb": ("T_cmb", 2.7255), "n_eff": ("N_eff", 3.044),
+              "y_he": ("Y_He", "bbn"), "m_nu": ("m_nu", 0.0)}
+
+    @staticmethod
+    def _import():
+        try:
+            import CosmoBolognaLib
+        except ImportError:
+            raise ImportError("wpow: CosmoBolognaLib not installed. Install it "
+                              "from its repository") from None
+        return CosmoBolognaLib
+
+    def version(self):
+        from importlib.metadata import PackageNotFoundError, version
+        self._import()
+        try:
+            return version("CosmoBolognaLib")
+        except PackageNotFoundError:
+            return "unknown"
+
+    def _check(self, fn, k, z, units, p, dens):
+        """Everything CBL would refuse, as a ValueError."""
+        be = f"backend='{self.name}'"
+        for key, (name, value) in self._FIXED.items():
+            if p.get(key, value) != value:
+                v = p[key]
+                raise ValueError(f"{fn}: {name}: {v if isinstance(v, str) else format(v, 'g')} "
+                                 f"(expected {value!r} with {be})")
+
+        h = p["h"]
+        physical = units == "physical"
+        for d, (lo, hi) in self._OMEGA_RANGE.items():
+            # CBL's own arithmetic, so the edges agree.
+            if not lo <= dens[d] * (h / self._H_REF) ** 2 <= hi:
+                scale = self._H_REF**2 / (1.0 if physical else h * h)
+                name = f"{'omega' if physical else 'Omega'}_{d}"
+                v = dens[d] * (h * h if physical else 1.0)
+                raise ValueError(f"{fn}: {name}: {v:g} (expected {lo * scale:.4g} to "
+                                 f"{hi * scale:.4g}, the emulator's training range"
+                                 f"{'' if physical else f' at h = {h:g}'})")
+
+        u = "1/Mpc" if physical else "h/Mpc"
+        scale = 1.0 if physical else 1.0 / h
+        kmin, kmax = (x * scale for x in self._K_RANGE)
+        if k[0] < kmin * (1 - 1e-9):
+            raise ValueError(f"{fn}: k[0]: {k[0]:g} {u} (expected >= {kmin:.4g} {u}, "
+                             "the emulator's smallest k)")
+        if k[-1] > kmax * (1 + 1e-9):
+            raise ValueError(f"{fn}: k[-1]: {k[-1]:g} {u} (expected <= {kmax:.4g} {u}, "
+                             "the emulator's largest k)")
+
+        if z[-1] > self._Z_MAX:
+            raise ValueError(f"{fn}: z: {z[-1]:g} (expected <= {self._Z_MAX:g} with {be})")
+
+        # The curvature correction needs k^2 - 3K > 0 at every mode,
+        # K = -Omega_k (H0/c)^2 in 1/Mpc^2.
+        k0 = self._K_RANGE[0]
+        ok_min = -k0 * k0 / (3 * (h / 2997.92458) ** 2)
+        if dens["k"] <= ok_min:
+            name, v, m = ("omega_k", dens["k"] * h * h, ok_min * h * h) if physical \
+                else ("Omega_k", dens["k"], ok_min)
+            raise ValueError(f"{fn}: {name}: {v:g} (expected > {m:.4g} with {be})")
+
+        # The growth runs from a = 1e-4 to the largest a asked for: E(a)^2
+        # must stay positive on the way.
+        a = np.geomspace(1e-4, max(1.0, 1.0 / (1.0 + z[0])), 4000)
+        w0, wa = p["w0"], p["wa"]
+        de = dens["de"] * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
+        e2 = (dens["b"] + dens["cdm"]) * a**-3 + dens["r"] * a**-4 + dens["k"] * a**-2 + de
+        bad = np.flatnonzero(~(e2 > 0))
+        if bad.size:
+            i = bad[0]
+            raise ValueError(f"{fn}: E(z)^2: {e2[i]:g} at z = {1 / a[i] - 1:g} "
+                             "(expected > 0). Change Omega_k, w0 or wa")
+
+    def matter_linear(self, fn, k, z, units, species, p):
+        """P(k) at the unique, ascending z: (n_z, n_k), float64."""
+        h = p["h"]
+        physical = units == "physical"
+
+        def frac(name):  # Omega
+            return p[f"phys_{name}"] / (h * h) if physical else p[f"frac_{name}"]
+
+        dens = {"b": frac("omega_b"), "cdm": frac("omega_cdm"), "k": frac("omega_k"),
+                "r": _omega_r(p["t_cmb"], p["n_eff"]) / (h * h)}
+        dens["de"] = 1.0 - dens["b"] - dens["cdm"] - dens["r"] - dens["k"]
+        self._check(fn, k, z, units, p, dens)
+        cbl = self._import()
+
+        # CBL's units are h units; the cosmology is set whole, with Omega_DE
+        # last, so no parameter keeps a Planck18 value.
+        cosmo = cbl.cosmology.kw0waCDM("Planck18")
+        for name, v in (("h", h), ("Omega_baryon", dens["b"]), ("Omega_CDM", dens["cdm"]),
+                        ("Omega_radiation", dens["r"]), ("Omega_DE", dens["de"]),
+                        ("n_spec", p["n_s"]), ("scalar_amp", p.get("a_s", 2.1e-9)),
+                        ("scalar_pivot", p["k_pivot"]), ("w0", p["w0"]), ("wa", p["wa"])):
+            cosmo.set_parameter(name, float(v))
+        pkxi = cbl.cosmology.PkXi(cosmo)
+
+        # Inside the modes, by more than CBL's round-off allowance.
+        lo, hi = (x / h for x in self._K_RANGE)
+        kh = np.clip(k / h if physical else k, lo * (1 + 1e-11), hi * (1 - 1e-11))
+
+        def table(kk, zz):  # (n_z, n_k), h units
+            return np.asarray(pkxi.Pk_matter(kk.tolist(), "CAMB_emulated", False,
+                                             [float(x) for x in zz], False, "test", 0),
+                              dtype=np.float64).reshape(len(zz), kk.size)
+
+        # z < 0 is z = 0 grown forward.
+        future = z < 0
+        zs = z[~future]
+        if future.any():
+            zs = np.union1d(zs, [0.0])
+        pk = table(kh, zs)
+        out = np.empty((len(z), k.size))
+        for i, zi in enumerate(z):
+            out[i] = pk[int(np.searchsorted(zs, max(zi, 0.0)))]
+
+        if future.any():
+            f0 = float(cbl.cosmology.f_ODE(cosmo, 0.0, 1e-8))
+            omega = {"m": dens["b"] + dens["cdm"], "r": dens["r"], "k": dens["k"],
+                     "de": dens["de"]}
+            d = _growth(1.0 / (1.0 + z[future]), f0, omega, p["w0"], p["wa"])
+            out[future] *= (d**2)[:, None]
+
+        sigma = "sigma8" if "sigma8" in p else "sigma12" if "sigma12" in p else None
+        if sigma:
+            # sigma at z = 0, over the emulator's modes.
+            kg = np.geomspace(lo * (1 + 1e-9), hi * (1 - 1e-9), 4096)
+            x = kg * (8.0 if sigma == "sigma8" else 12.0 * h)  # kR, R in Mpc/h
+            w = 3 * (np.sin(x) - x * np.cos(x)) / x**3
+            f = kg**3 * table(kg, [0.0])[0] * w * w
+            lnk = np.log(kg)
+            var = float(np.sum((f[1:] + f[:-1]) * np.diff(lnk))) / (4 * math.pi**2)
+            out *= p[sigma] ** 2 / var
+
+        if physical:
+            out /= h**3
+        return out
+
+
+_BACKENDS = {"camb": _Camb(), "cbl_emulator": _CblEmulator()}
 
 
 def _backend(fn, name):
@@ -511,7 +673,7 @@ def matter_linear(
     z: float | ArrayLike = 0.0,
     *,
     model: Literal["lcdm", "w0wacdm"] = "lcdm",
-    backend: Literal["camb"] = "camb",
+    backend: Literal["camb", "cbl_emulator"] = "camb",
     h: float,
     Omega_b: float | None = None,
     Omega_cdm: float | None = None,
@@ -539,7 +701,10 @@ def matter_linear(
             T_cmb = 2.7255 K, Y_He from BBN, no running, k_pivot =
             0.05/Mpc) or 'w0wacdm' (the same with w0 and wa, PPF dark
             energy).
-        backend: The code that computes it: 'camb'.
+        backend: The code that computes it: 'camb', or 'cbl_emulator'
+            (CosmoBolognaLib's CAMB emulator: m_nu = 0, the lcdm values of
+            alpha_s, k_pivot, T_cmb, N_eff and Y_He, densities within its
+            training range, k from 1.5e-4 to 75 1/Mpc, z <= 9999).
         h: H0 / (100 km/s/Mpc).
         Omega_b: Baryon density parameter; with Omega_cdm, for h units.
         Omega_cdm: Cold dark matter density parameter.
@@ -591,7 +756,7 @@ def matter_linear_raw(
     k: ArrayLike,
     z: float | ArrayLike,
     *,
-    backend: Literal["camb"] = "camb",
+    backend: Literal["camb", "cbl_emulator"] = "camb",
     h: float,
     Omega_b: float | None = None,
     Omega_cdm: float | None = None,
@@ -623,7 +788,10 @@ def matter_linear_raw(
             with omega_* densities.
         z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
             the linear growth factor, with m_nu = 0 only.
-        backend: The code that computes it: 'camb'.
+        backend: The code that computes it: 'camb', or 'cbl_emulator'
+            (CosmoBolognaLib's CAMB emulator: m_nu = 0, the lcdm values of
+            alpha_s, k_pivot, T_cmb, N_eff and Y_He, densities within its
+            training range, k from 1.5e-4 to 75 1/Mpc, z <= 9999).
         h: H0 / (100 km/s/Mpc).
         Omega_b: Baryon density parameter; with Omega_cdm and Omega_k, for
             h units.

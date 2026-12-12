@@ -13,6 +13,7 @@ Current version: v0.6 release 1
   and `_ascii`.
 - `pysif.wpow`: linear matter P(k) from CAMB, also at z < 0 through the
   growth factor, with a disk cache (`pip install pysif[camb]`).
+- `pysif.wpow` backend `cbl_emulator`: CosmoBolognaLib's CAMB emulator.
 - `sif_clean()` / `pysif.clean()`: removes old cached spectra and scratch
   files.
 

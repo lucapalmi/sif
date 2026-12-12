@@ -17,7 +17,7 @@
 
 #include "sif/core/macros.h"
 
-/** @brief What sif_clean() removes; combine with |. */
+/** @brief What sif_clean() removes; combine them with a bitwise or. */
 typedef enum {
   /** Power spectra cached by pysif.wpow, in `pk_cache_directory`. */
   SIF_CLEAN_PK_CACHE = 1u << 0,
@@ -31,7 +31,7 @@ typedef enum {
  * Only files named as sif names them are removed, with their unfinished
  * temporaries; nothing else in the directories is touched.
  *
- * @param targets sif_clean_target_t values, combined with |.
+ * @param targets sif_clean_target_t values, combined with a bitwise or.
  * @param max_age_days Age in days; negative for the `cache_max_age_days`
  * setting, 0 for every file.
  * @param[out] n_files Files removed; may be NULL.

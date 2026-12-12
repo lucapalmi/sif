@@ -227,6 +227,9 @@ def test_missing_backend(monkeypatch):
     monkeypatch.setitem(sys.modules, "camb", None)
     with pytest.raises(ImportError, match="pip install camb"):
         wpow.matter_linear(K, 0.0, A_s=2.1e-9, **LCDM)
+    monkeypatch.setitem(sys.modules, "CosmoBolognaLib", None)
+    with pytest.raises(ImportError, match="CosmoBolognaLib not installed"):
+        wpow.matter_linear(K, 0.0, A_s=2.1e-9, backend="cbl_emulator", **LCDM)
 
 
 def test_clean_targets():

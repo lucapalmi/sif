@@ -7,7 +7,8 @@ pip install pysif
 ```
 
 The wheels include HDF5 and FITS support. `pip install pysif[camb]` also
-installs CAMB, for `pysif.wpow`.
+installs CAMB, for `pysif.wpow`; its `cbl_emulator` backend needs
+CosmoBolognaLib, installed from its repository.
 
 ## From source
 
