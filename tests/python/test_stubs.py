@@ -59,7 +59,7 @@ def edit(path, old, new):
     ("__init__.pyi", "    @property\n    def n_bits(self) -> int:",
      "    def n_bits(self) -> int:",
      "pysif.Bitmask.n_bits: a method in the stub, a property in pysif"),
-    ("model.pyi", "def bbks_g(", "def bbks_h(",
+    ("model.pyi", "def bbks_number_density_cumulative(", "def bbks_h(",
      "pysif.model.bbks_h: in the stub, not in pysif"),
 ])
 def test_check_notices(copy, filename, old, new, expected):

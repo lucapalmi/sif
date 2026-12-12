@@ -405,55 +405,81 @@ static int py_sif_spherical_option(const char* method, PyObject* omega_m_obj,
   return 0;
 }
 
-PyObject* py_sif_spherical_map_nonlinear(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  double delta_linear;
+/* Either spherical map, over a number or an array of contrasts: a number in,
+ * a number out; an array in, an array of the same shape out. */
+static PyObject* py_sif_spherical_map(PyObject* args, PyObject* kwds,
+  char* name, bool to_nonlinear) {
+  PyObject* delta_obj;
   const char* method = NULL;
   PyObject* omega_m_obj = Py_None;
-  static char* kwlist[] = {"delta_linear", "method", "omega_m", NULL};
+  char* kwlist[] = {name, "method", "omega_m", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "d|zO", kwlist, &delta_linear, &method, &omega_m_obj))
+        args, kwds, "O|zO", kwlist, &delta_obj, &method, &omega_m_obj))
     return NULL;
-
-  if (!(delta_linear < 0.0)) {
-    PyErr_SetString(PyExc_ValueError, "delta_linear must be strictly negative");
-    return NULL;
-  }
 
   sif_option opt;
   double omega_m;
   if (py_sif_spherical_option(method, omega_m_obj, &opt, &omega_m) != 0)
     return NULL;
 
-  return PyFloat_FromDouble((double)sif_spherical_map_nonlinear(
-    (sif_real)delta_linear, (sif_real)omega_m, opt));
+  PyArrayObject* in = (PyArrayObject*)PyArray_FROM_OTF(
+    delta_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  if (!in)
+    return NULL;
+
+  const npy_intp n = PyArray_SIZE(in);
+  const double* x = (const double*)PyArray_DATA(in);
+  for (npy_intp i = 0; i < n; i++) {
+    if (to_nonlinear ? x[i] < 0.0 : (x[i] < 0.0 && x[i] > -1.0))
+      continue;
+    char index[96], message[192];
+    py_sif_format_index(
+      PyArray_NDIM(in), PyArray_SHAPE(in), i, index, sizeof index);
+    if (to_nonlinear)
+      snprintf(message, sizeof message, "%s%s: %g (expected < 0)", name,
+        index, x[i]);
+    else
+      snprintf(message, sizeof message, "%s%s: %g (expected -1 < %s < 0)",
+        name, index, x[i], name);
+    PyErr_SetString(PyExc_ValueError, message);
+    Py_DECREF(in);
+    return NULL;
+  }
+
+  PyArrayObject* out = (PyArrayObject*)PyArray_SimpleNew(
+    PyArray_NDIM(in), PyArray_SHAPE(in), NPY_DOUBLE);
+  if (!out) {
+    Py_DECREF(in);
+    return NULL;
+  }
+  double* y = (double*)PyArray_DATA(out);
+  PY_SIF_BEGIN_ALLOW_THREADS
+  for (npy_intp i = 0; i < n; i++)
+    y[i] = to_nonlinear
+           ? (double)sif_spherical_map_nonlinear(
+               (sif_real)x[i], (sif_real)omega_m, opt)
+           : (double)sif_spherical_map_linear(
+               (sif_real)x[i], (sif_real)omega_m, opt);
+  PY_SIF_END_ALLOW_THREADS
+  Py_DECREF(in);
+
+  if (PyArray_NDIM(out) == 0) {
+    const double v = y[0];
+    Py_DECREF(out);
+    return PyFloat_FromDouble(v);
+  }
+  return (PyObject*)out;
+}
+
+PyObject* py_sif_spherical_map_nonlinear(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_spherical_map(args, kwds, "delta_linear", true);
 }
 
 PyObject* py_sif_spherical_map_linear(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  double delta_nonlinear;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
-  static char* kwlist[] = {"delta_nonlinear", "method", "omega_m", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "d|zO", kwlist, &delta_nonlinear, &method, &omega_m_obj))
-    return NULL;
-
-  if (!(delta_nonlinear < 0.0) || !(delta_nonlinear > -1.0)) {
-    PyErr_SetString(
-      PyExc_ValueError, "delta_nonlinear must lie strictly between -1 and 0");
-    return NULL;
-  }
-
-  sif_option opt;
-  double omega_m;
-  if (py_sif_spherical_option(method, omega_m_obj, &opt, &omega_m) != 0)
-    return NULL;
-
-  return PyFloat_FromDouble((double)sif_spherical_map_linear(
-    (sif_real)delta_nonlinear, (sif_real)omega_m, opt));
+  return py_sif_spherical_map(args, kwds, "delta_nonlinear", false);
 }
 
 PyObject* py_sif_svdw_multiplicity_function(

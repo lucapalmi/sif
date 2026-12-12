@@ -78,11 +78,12 @@ static PyMethodDef model_methods[] = {
     "--\n\n"
     "The BBKS G function.\n\n"
     "Args:\n"
-    "    gamma: Spectral parameter, in (0, 1).\n"
-    "    w: Peak-height variable, gamma * nu.\n"
+    "    gamma: Spectral parameter, in (0, 1); a number or an array.\n"
+    "    w: Peak-height variable, gamma * nu; a number or an array,\n"
+    "        broadcast against gamma.\n"
     "    g: 'fitted' (default) or 'exact'.\n\n"
     "Returns:\n"
-    "    float: G(gamma, w)."},
+    "    float or ndarray: G(gamma, w), shaped like gamma and w broadcast."},
 
   {"bbks_number_density_differential",
     (PyCFunction)py_sif_bbks_number_density_differential,
@@ -148,13 +149,15 @@ static PyMethodDef model_methods[] = {
     "--\n\n"
     "Non-linear density contrast of a void from its linear one.\n\n"
     "Args:\n"
-    "    delta_linear: Linear density contrast, negative.\n"
+    "    delta_linear: Linear density contrast, negative; a number or an\n"
+    "        array.\n"
     "    method: Spherical-evolution mapping: 'b94' (default), 'eds' or "
     "'lcdm'.\n"
     "    omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.\n"
     "\n"
     "Returns:\n"
-    "    float: Non-linear contrast, in (-1, 0)."},
+    "    float or ndarray: Non-linear contrast, in (-1, 0), shaped like\n"
+    "    delta_linear."},
 
   {"spherical_map_linear", (PyCFunction)py_sif_spherical_map_linear,
     METH_VARARGS | METH_KEYWORDS,
@@ -163,13 +166,15 @@ static PyMethodDef model_methods[] = {
     "--\n\n"
     "Linear density contrast of a void from its non-linear one.\n\n"
     "Args:\n"
-    "    delta_nonlinear: Non-linear density contrast, in (-1, 0).\n"
+    "    delta_nonlinear: Non-linear density contrast, in (-1, 0); a number or\n"
+    "        an array.\n"
     "    method: Spherical-evolution mapping: 'b94' (default), 'eds' or "
     "'lcdm'.\n"
     "    omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.\n"
     "\n"
     "Returns:\n"
-    "    float: Linear contrast, negative."},
+    "    float or ndarray: Linear contrast, negative, shaped like\n"
+    "    delta_nonlinear."},
 
   {"svdw_multiplicity_function", (PyCFunction)py_sif_svdw_multiplicity_function,
     METH_VARARGS | METH_KEYWORDS,

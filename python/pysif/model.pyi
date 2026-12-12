@@ -123,17 +123,22 @@ def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
                             window: _Window = "top_hat",
                             radii: ArrayLike | None = None) -> _RealArray: ...
 
+@overload
 def bbks_g(gamma: float, w: float, g: _G = "fitted") -> float:
     """The BBKS G function.
 
     Args:
-        gamma: Spectral parameter, in (0, 1).
-        w: Peak-height variable, gamma * nu.
+        gamma: Spectral parameter, in (0, 1); a number or an array.
+        w: Peak-height variable, gamma * nu; a number or an array,
+            broadcast against gamma.
         g: 'fitted' (default) or 'exact'.
 
     Returns:
-        float: G(gamma, w).
+        float or ndarray: G(gamma, w), shaped like gamma and w broadcast.
     """
+@overload
+def bbks_g(gamma: ArrayLike, w: ArrayLike,
+           g: _G = "fitted") -> NDArray[np.float64]: ...
 
 def bbks_number_density_differential(nu: ArrayLike, gamma: ArrayLike,
                                      r_star: ArrayLike,
@@ -192,31 +197,45 @@ def delta_sigma_slope_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
         ndarray: One value per radius.
     """
 
+@overload
 def spherical_map_nonlinear(delta_linear: float, method: _Method = "b94",
                             omega_m: float | None = None) -> float:
     """Non-linear density contrast of a void from its linear one.
 
     Args:
-        delta_linear: Linear density contrast, negative.
+        delta_linear: Linear density contrast, negative; a number or an
+            array.
         method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
         omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
 
     Returns:
-        float: Non-linear contrast, in (-1, 0).
+        float or ndarray: Non-linear contrast, in (-1, 0), shaped like
+        delta_linear.
     """
+@overload
+def spherical_map_nonlinear(delta_linear: ArrayLike, method: _Method = "b94",
+                            omega_m: float | None = None
+                            ) -> NDArray[np.float64]: ...
 
+@overload
 def spherical_map_linear(delta_nonlinear: float, method: _Method = "b94",
                          omega_m: float | None = None) -> float:
     """Linear density contrast of a void from its non-linear one.
 
     Args:
-        delta_nonlinear: Non-linear density contrast, in (-1, 0).
+        delta_nonlinear: Non-linear density contrast, in (-1, 0); a number or
+            an array.
         method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
         omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
 
     Returns:
-        float: Linear contrast, negative.
+        float or ndarray: Linear contrast, negative, shaped like
+        delta_nonlinear.
     """
+@overload
+def spherical_map_linear(delta_nonlinear: ArrayLike, method: _Method = "b94",
+                         omega_m: float | None = None
+                         ) -> NDArray[np.float64]: ...
 
 def svdw_multiplicity_function(sigma: ArrayLike, delta_v: float,
                                delta_c: float) -> _RealArray:

@@ -13,6 +13,7 @@
 #include "sif/core/macros.h"
 #include "sif/utils/logger.h"
 #include <inttypes.h>
+#include <stdio.h>
 #include <string.h>
 
 /*
@@ -72,6 +73,28 @@ static inline PyObject* py_sif_wrap_borrowed(
 
   PyArray_CLEARFLAGS((PyArrayObject*)array, NPY_ARRAY_WRITEABLE);
   return array;
+}
+
+/*
+ * @brief Writes element @p flat of an array of shape @p shape as an index,
+ * "[i]" or "[i, j]", into @p out; nothing for a 0-d array (a plain number).
+ */
+static inline void py_sif_format_index(int ndim, const npy_intp* shape,
+  npy_intp flat, char* out, size_t size) {
+  out[0] = '\0';
+  if (ndim == 0)
+    return;
+  npy_intp idx[NPY_MAXDIMS];
+  for (int d = ndim - 1; d >= 0; d--) {
+    idx[d] = shape[d] ? flat % shape[d] : 0;
+    flat = shape[d] ? flat / shape[d] : 0;
+  }
+  size_t n = (size_t)snprintf(out, size, "[");
+  for (int d = 0; d < ndim && n < size; d++)
+    n += (size_t)snprintf(out + n, size - n, d ? ", %lld" : "%lld",
+      (long long)idx[d]);
+  if (n < size)
+    snprintf(out + n, size - n, "]");
 }
 
 /*

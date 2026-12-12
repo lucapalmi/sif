@@ -28,33 +28,80 @@ static int py_sif_bbks_g_option(const char* g, sif_option* opt) {
 }
 
 PyObject* py_sif_bbks_g(PyObject* self, PyObject* args, PyObject* kwds) {
-  double gamma, w;
+  PyObject *gamma_obj, *w_obj;
   const char* g_mode = NULL;
   static char* kwlist[] = {"gamma", "w", "g", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "dd|z", kwlist, &gamma, &w, &g_mode))
+        args, kwds, "OO|z", kwlist, &gamma_obj, &w_obj, &g_mode))
     return NULL;
-
-  if (gamma <= 0.0 || gamma >= 1.0) {
-    PyErr_SetString(PyExc_ValueError, "gamma must lie strictly in (0, 1)");
-    return NULL;
-  }
 
   sif_option options;
   if (py_sif_bbks_g_option(g_mode, &options) != 0)
     return NULL;
 
-  /* The range check above makes this unreachable today. Checked anyway, so
-   * that a change to the C domain surfaces as an exception rather than as a
-   * float that was never written. */
-  sif_real value;
-  if (sif_bbks_g((sif_real)gamma, (sif_real)w, options, &value) != SIF_OK) {
-    PyErr_SetString(PyExc_ValueError, "bbks_g rejected its arguments");
+  PyArrayObject* gamma = (PyArrayObject*)PyArray_FROM_OTF(
+    gamma_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  if (!gamma)
+    return NULL;
+  PyArrayObject* w = (PyArrayObject*)PyArray_FROM_OTF(
+    w_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  if (!w) {
+    Py_DECREF(gamma);
     return NULL;
   }
 
-  return PyFloat_FromDouble((double)value);
+  /* gamma and w broadcast against each other, as in any NumPy expression. */
+  PyArrayMultiIterObject* it =
+    (PyArrayMultiIterObject*)PyArray_MultiIterNew(2, gamma, w);
+  Py_DECREF(gamma);
+  Py_DECREF(w);
+  if (!it)
+    return NULL;
+
+  PyArrayObject* out =
+    (PyArrayObject*)PyArray_SimpleNew(it->nd, it->dimensions, NPY_DOUBLE);
+  if (!out) {
+    Py_DECREF(it);
+    return NULL;
+  }
+  double* y = (double*)PyArray_DATA(out);
+
+  for (npy_intp i = 0; PyArray_MultiIter_NOTDONE(it); i++) {
+    const double g = *(const double*)PyArray_MultiIter_DATA(it, 0);
+    const double wi = *(const double*)PyArray_MultiIter_DATA(it, 1);
+    if (!(g > 0.0 && g < 1.0)) {
+      char index[96], message[160];
+      py_sif_format_index(PyArray_NDIM(out), PyArray_SHAPE(out), i, index,
+        sizeof index);
+      snprintf(message, sizeof message,
+        "gamma%s: %g (expected 0 < gamma < 1)", index, g);
+      PyErr_SetString(PyExc_ValueError, message);
+      Py_DECREF(it);
+      Py_DECREF(out);
+      return NULL;
+    }
+    /* The range check above makes this unreachable today. Checked anyway, so
+     * that a change to the C domain surfaces as an exception rather than as
+     * a value that was never written. */
+    sif_real value;
+    if (sif_bbks_g((sif_real)g, (sif_real)wi, options, &value) != SIF_OK) {
+      PyErr_SetString(PyExc_ValueError, "bbks_g rejected its arguments");
+      Py_DECREF(it);
+      Py_DECREF(out);
+      return NULL;
+    }
+    y[i] = (double)value;
+    PyArray_MultiIter_NEXT(it);
+  }
+  Py_DECREF(it);
+
+  if (PyArray_NDIM(out) == 0) {
+    const double v = y[0];
+    Py_DECREF(out);
+    return PyFloat_FromDouble(v);
+  }
+  return (PyObject*)out;
 }
 
 PyObject* py_sif_bbks_number_density_differential(
