@@ -1,7 +1,6 @@
 # Changelog
 
-Current version: v0.6 release 0
-
+Current version: v0.6 release 1
 
 ## Unreleased
 
@@ -14,11 +13,10 @@ Current version: v0.6 release 0
 ### Changed
 
 - The finders' warning on radii under two cells no longer suggests keeping the
-  assignment window
-- Exodus warns when its largest radius is not empty: larger voids may be missed
-- Finder logs: a block of labelled values, a table of the rungs and a closing
-  summary; with TRACE, one block per rung
-- Fewer DEBUG and TRACE messages: "grid initialised" and the like are gone
+  assignment window.
+- Exodus warns when its largest radius is not empty.
+- Better organised Exodus logs.
+- Fewer DEBUG and TRACE messages.
 
 ## v0.6.0 -- 10/12/2026
 
