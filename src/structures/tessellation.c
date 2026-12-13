@@ -8,7 +8,6 @@
 
 #include "sif/structures/grid.h"
 
-#include "core/system_internal.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"

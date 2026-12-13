@@ -134,8 +134,8 @@ int sif_clean(
     SIF_LOG_ERROR(TAG, "max_age_days: nan (expected a number of days)");
     return SIF_ERR_INVALID;
   }
-  if (!sif__system_state())
-    return SIF_ERR_UNINITIALISED;
+  if (!sif__settings_loaded())
+    return sif__uninitialised("settings");
   if (max_age_days < 0)
     max_age_days = sif__setting_number("cache_max_age_days");
 

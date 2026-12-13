@@ -8,7 +8,7 @@
 
 #include "structures/chain_mesh_internal.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "structures/field_internal.h"
@@ -686,8 +686,8 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
 /* PASS 1: Count particles per cell (Run-Length Encoded Atomics) */
 #pragma omp parallel
   {
-    int tid = sif__system_thread_num();
-    int num_threads = sif__system_num_threads();
+    int tid = sif__threads_id();
+    int num_threads = sif__threads_team();
     uint64_t chunk_size = n_p / num_threads;
     uint64_t start_i = tid * chunk_size;
     uint64_t end_i = (tid == num_threads - 1) ? n_p : start_i + chunk_size;
@@ -736,8 +736,8 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
 
 #pragma omp parallel
   {
-    int tid = sif__system_thread_num();
-    int num_threads = sif__system_num_threads();
+    int tid = sif__threads_id();
+    int num_threads = sif__threads_team();
     uint64_t chunk_size = n_p / num_threads;
     uint64_t start_i = tid * chunk_size;
     uint64_t end_i = (tid == num_threads - 1) ? n_p : start_i + chunk_size;

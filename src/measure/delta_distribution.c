@@ -6,7 +6,7 @@
 
 #include "sif/measure/delta_distribution.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "delta_common.h"
 #include "math/fft.h"
 #include "sif/utils/align.h"
@@ -28,7 +28,7 @@ static int histogram_field(const sif_real* data, uint64_t total_cells,
   sif_real* out, sif_real pdf_norm) {
 
   const int n_threads =
-    sif__system_max_threads() > 0 ? sif__system_max_threads() : 1;
+    sif__threads_max() > 0 ? sif__threads_max() : 1;
 
   uint64_t* scratch =
     sif_calloc_aligned((size_t)n_threads * n_bins, sizeof(uint64_t));
@@ -42,7 +42,7 @@ static int histogram_field(const sif_real* data, uint64_t total_cells,
 
 #pragma omp parallel num_threads(n_threads)
   {
-    uint64_t* local = scratch + (size_t)sif__system_thread_num() * n_bins;
+    uint64_t* local = scratch + (size_t)sif__threads_id() * n_bins;
 
 #pragma omp for schedule(static)
     for (uint64_t i = 0; i < total_cells; i++) {
@@ -128,9 +128,9 @@ sif_delta_distribution_t* sif_delta_distribution_grid(const sif_grid_t* grid,
     return NULL;
   }
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state ||
-      sif__fft_workspace_init_backward(ws, state->fft_mgr) != SIF_OK) {
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr ||
+      sif__fft_workspace_init_backward(ws, fft_mgr) != SIF_OK) {
     SIF_LOG_ERROR(TAG, "failed to initialise the backward FFT");
     goto fail;
   }

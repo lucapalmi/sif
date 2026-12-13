@@ -28,7 +28,6 @@
 
 #include "sif/measure/survey_volume.h"
 
-#include "core/system_internal.h"
 #include "finder/exodus_internal.h"
 #include "finder/utils.h"
 #include "math/fft.h"
@@ -170,9 +169,9 @@ int sif_survey_effective_volume(const sif_chain_mesh_t* random_mesh,
     }
   }
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state)
-    return SIF_ERR_INVALID;
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr)
+    return SIF_ERR_UNINITIALISED;
 
   sif_bitmask_t* occupied = NULL;
   sif_grid_t* mask = NULL;
@@ -208,16 +207,16 @@ int sif_survey_effective_volume(const sif_chain_mesh_t* random_mesh,
   for (uint64_t c = 0; c < mask->total_cells; c++)
     mask->values[c] = (sif_real)sif_bitmask_get(occupied, c);
 
-  ws = sif__fft_workspace_alloc(state->fft_mgr, n);
+  ws = sif__fft_workspace_alloc(fft_mgr, n);
   if (!ws || sif__fft_grid_forward(ws, mask) != SIF_OK ||
-      sif__fft_workspace_init_backward(ws, state->fft_mgr) != SIF_OK) {
+      sif__fft_workspace_init_backward(ws, fft_mgr) != SIF_OK) {
     SIF_LOG_ERROR(TAG, "failed to transform the footprint");
     status = SIF_ERR_ALLOC;
     goto done;
   }
 
   kernel = sif_grid_alloc(n, grid->box_length);
-  kernel_ws = kernel ? sif__fft_workspace_alloc(state->fft_mgr, n) : NULL;
+  kernel_ws = kernel ? sif__fft_workspace_alloc(fft_mgr, n) : NULL;
   if (!kernel_ws) {
     status = SIF_ERR_ALLOC;
     goto done;

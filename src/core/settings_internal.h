@@ -56,4 +56,22 @@ SIF_NODISCARD int sif__setting_directory(const char* key, const char** path);
  */
 SIF_NODISCARD int sif__ensure_dir(const char* path);
 
+/**
+ * @brief Load the settings table, if it is not loaded: the registry's
+ * defaults, the SIF_<KEY> environment variables, and the `config` file in
+ * SIF_HOME (else $HOME/.sif), created if missing.
+ *
+ * A missing or unreadable file is not an error: the table is then the
+ * defaults, and sif__settings_stop() writes the file out.
+ *
+ * @return SIF_OK; SIF_ERR_INVALID for an over-long SIF_HOME; SIF_ERR_ALLOC.
+ */
+SIF_NODISCARD int sif__settings_start(void);
+
+/** @brief Write the table back if it changed, then release it. */
+void sif__settings_stop(void);
+
+/** @brief Whether sif__settings_start() has loaded the table. */
+bool sif__settings_loaded(void);
+
 #endif /* SIF__CORE_SETTINGS_INTERNAL_H */

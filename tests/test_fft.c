@@ -6,7 +6,7 @@
 
 /* Validates the reworked fft wrapper: round-trip fidelity, the rewritten
  * padded->contiguous compaction, filter invariants, and buffer ownership. */
-#include "core/system_internal.h"
+#include "core/settings_internal.h"
 #include "math/fft.h"
 #include "sif/core/settings.h"
 #include "sif/structures/grid.h"
@@ -367,7 +367,12 @@ static void test_tuning_cap_and_wisdom(void) {
    * exists. The rest of this file talks to the fft wrapper directly, so bring
    * up just the settings and take them down again -- into the test directory,
    * so nothing lands in a real config file. */
-  sif__settings_init(dir);
+  const char* home = getenv("SIF_HOME");
+  char saved_home[512] = {0};
+  if (home)
+    snprintf(saved_home, sizeof(saved_home), "%s", home);
+  setenv("SIF_HOME", dir, 1);
+  CHECK(sif__settings_start() == SIF_OK, "settings start failed");
 
   /* 1. Capped: the workspace must estimate even though tuning was asked for,
    *    and must leave no wisdom behind. */
@@ -479,9 +484,9 @@ static void test_tuning_cap_and_wisdom(void) {
   CHECK(sif_setting_set("fft_tuning_max_gib", "not-a-number") ==
           SIF_ERR_INVALID,
     "setting fft_tuning_max_gib to not-a-number should be refused");
-  sif__settings_finalise();
+  sif__settings_stop();
   setenv("SIF_FFT_TUNING_MAX_GIB", "not-a-number", 1);
-  sif__settings_init(dir);
+  CHECK(sif__settings_start() == SIF_OK, "settings start failed");
   unsetenv("SIF_FFT_TUNING_MAX_GIB");
   mgr = sif__fft_manager_init(false, NULL);
   ws = sif__fft_workspace_alloc(mgr, n);
@@ -494,7 +499,11 @@ static void test_tuning_cap_and_wisdom(void) {
   }
   sif__fft_manager_finalise(mgr);
 
-  sif__settings_finalise();
+  sif__settings_stop();
+  if (saved_home[0])
+    setenv("SIF_HOME", saved_home, 1);
+  else
+    unsetenv("SIF_HOME");
 
   remove(expected);
   {

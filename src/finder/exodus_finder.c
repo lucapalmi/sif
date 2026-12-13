@@ -151,7 +151,8 @@
 #include "sif/structures/cell_linked_list.h"
 #include "sif/structures/chain_mesh.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
+#include "math/fft.h"
 #include "structures/field_internal.h"
 #include "utils/logger_internal.h"
 
@@ -539,8 +540,8 @@ static void ctx_release(exodus_ctx_t* ctx, sif_grid_t* grid) {
 static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
   sif_option opt, int save_memory) {
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state) {
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr) {
     *ws_out = NULL;
     return SIF_ERR_UNINITIALISED;
   }
@@ -549,12 +550,12 @@ static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
    * has to come back untouched. */
   int status;
   if (save_memory) {
-    status = sif__fft_workspace_stream(state->fft_mgr, grid, ws_out);
+    status = sif__fft_workspace_stream(fft_mgr, grid, ws_out);
     if (status != SIF_OK)
       return status;
   } else {
     sif_fft_workspace_t* ws =
-      sif__fft_workspace_alloc(state->fft_mgr, grid->n_cells);
+      sif__fft_workspace_alloc(fft_mgr, grid->n_cells);
     *ws_out = ws;
     if (!ws)
       return SIF_ERR_ALLOC;
@@ -572,7 +573,7 @@ static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
   sif_free_aligned(grid->values);
   grid->values = NULL;
 
-  return sif__fft_workspace_init_backward(*ws_out, state->fft_mgr);
+  return sif__fft_workspace_init_backward(*ws_out, fft_mgr);
 }
 
 /* random_grid and random_mesh are NULL for a box run. */
@@ -594,7 +595,7 @@ static int ctx_init(exodus_ctx_t* ctx, sif_grid_t* grid,
   ctx->random_mesh = random_mesh;
   const int survey = (random_mesh != NULL);
 
-  ctx->n_threads = sif__system_max_threads();
+  ctx->n_threads = sif__threads_max();
   if (ctx->n_threads < 1)
     ctx->n_threads = 1;
 
@@ -2197,7 +2198,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
        * past the per-thread shell buffers allocated in ctx_init. */
 #pragma omp parallel for schedule(dynamic, 16) num_threads(ctx.n_threads)
       for (uint64_t b = 0; b < batch_count; b++) {
-        const int tid = sif__system_thread_num();
+        const int tid = sif__threads_id();
         const uint64_t cand = ctx.batch_indices[b];
         const uint64_t flat = candidate_node(&ctx, cand);
         batch_result_t* res = &ctx.batch_results[b];
@@ -2339,7 +2340,7 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
 
 #pragma omp parallel for schedule(dynamic, 1) num_threads(ctx.n_threads)
         for (uint64_t j = 0; j < n_climbs; j++) {
-          const int tid = sif__system_thread_num();
+          const int tid = sif__threads_id();
           batch_result_t* res = &ctx.batch_results[ctx.batch_order[j].b];
           const sif_real K = (threshold + 1.0f) * vol_factor;
           exodus_climb_t levels[EXT_MAX_LEVELS];

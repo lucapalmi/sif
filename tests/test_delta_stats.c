@@ -10,7 +10,6 @@
  * single equality pins down the filter normalisation, the Parseval factors,
  * and -- for a shuffled spectrum -- the Hermitian symmetry, which otherwise
  * fails silently by quietly dropping power in the c2r transform. */
-#include "core/system_internal.h"
 #include "math/fft.h"
 #include "sif/core/system.h"
 #include "sif/measure/delta_distribution.h"
@@ -263,7 +262,7 @@ static void test_moments_match_field(
   /* The library owns the FFTW manager: sif__fft_manager_finalise tears FFTW
    * down process-wide, so a test must never create and destroy one of its own.
    */
-  sif_fft_manager_t* mgr = sif__system_state()->fft_mgr;
+  sif_fft_manager_t* mgr = sif__fft_manager();
   sif_grid_t* grid = sif_grid_alloc(n, BOX_LENGTH);
   CHECK(mgr && grid, "setup failed");
   if (!mgr || !grid) {
@@ -361,7 +360,7 @@ static void test_moments_match_field(
 static void test_shuffle_preserves_power(uint32_t n) {
   printf("phase shuffle preserves |delta_k|, n=%u\n", n);
 
-  sif_fft_manager_t* mgr = sif__system_state()->fft_mgr;
+  sif_fft_manager_t* mgr = sif__fft_manager();
   sif_grid_t* grid = sif_grid_alloc(n, BOX_LENGTH);
   if (!mgr || !grid) {
     CHECK(0, "setup failed");
@@ -720,7 +719,7 @@ static void test_radius_guards(uint32_t n) {
 static void test_pk_matches_field(uint32_t n) {
   printf("theory integral vs field sum, n=%u\n", n);
 
-  sif_fft_manager_t* mgr = sif__system_state()->fft_mgr;
+  sif_fft_manager_t* mgr = sif__fft_manager();
   sif_grid_t* grid = sif_grid_alloc(n, BOX_LENGTH);
   if (!mgr || !grid) {
     CHECK(0, "setup failed");

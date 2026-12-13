@@ -81,6 +81,40 @@ void sif__fft_manager_finalise(sif_fft_manager_t* mgr) {
   free(mgr);
 }
 
+/* --- the library's manager --- */
+
+/* NULL outside sif__fft_start() .. sif__fft_stop(). */
+static sif_fft_manager_t* manager = NULL;
+
+int sif__fft_start(bool skip_tuning) {
+  if (manager)
+    return SIF_OK;
+
+  /* Without its directory the run simply plans from scratch, so a bad path
+   * costs the saved plans, not the run. */
+  const char* wisdom_dir = NULL;
+  if (sif__setting_directory("fft_wisdom_dir", &wisdom_dir) != SIF_OK)
+    wisdom_dir = NULL;
+
+  manager = sif__fft_manager_init(skip_tuning, wisdom_dir);
+  if (!manager) {
+    SIF_LOG_ERROR(TAG, "failed to initialise FFTW");
+    return SIF_ERR_ALLOC;
+  }
+  return SIF_OK;
+}
+
+void sif__fft_stop(void) {
+  sif__fft_manager_finalise(manager);
+  manager = NULL;
+}
+
+sif_fft_manager_t* sif__fft_manager(void) {
+  if (!manager)
+    (void)sif__uninitialised("FFTW");
+  return manager;
+}
+
 /* FFTW_MEASURE is 0, so "is this workspace tuning?" can only be asked the
  * other way round. */
 static inline bool fft_is_tuned(const sif_fft_workspace_t* ws) {

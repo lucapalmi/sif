@@ -22,7 +22,6 @@
 #include "sif/structures/chain_mesh.h"
 #include "sif/utils/logger.h"
 
-#include "core/system_internal.h"
 #include "structures/field_internal.h"
 #include "utils/logger_internal.h"
 

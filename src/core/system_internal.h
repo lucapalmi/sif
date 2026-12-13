@@ -6,86 +6,24 @@
 
 /**
  * @file system_internal.h
- * @brief Access to the process-global system state. Private to the library.
+ * @brief What sif_system_init() leaves to the subsystems it starts. Private to
+ * the library.
  *
- * The state itself lives in system.c and is created by sif_system_init().
- * Everything here assumes it has been.
+ * Each subsystem holds its own state: the thread count in threads.c, the
+ * settings table in settings.c, the FFT manager in fft.c, the log level and
+ * sink in logger.c. sif_system_init() starts them, sif_system_finalise()
+ * stops them.
  */
 
 #ifndef SIF__CORE_SYSTEM_INTERNAL_H
 #define SIF__CORE_SYSTEM_INTERNAL_H
 
-#include <stdint.h>
-
-#include "math/fft.h"
-#include "sif/utils/timer.h"
-
-/** @brief Everything the library holds between init and finalise. */
-typedef struct {
-  /** Thread ceiling actually in force, as reported by the OpenMP runtime --
-   *  which may be lower than the one requested. */
-  uint32_t max_threads;
-
-  /** Never NULL in an initialised state: sif_system_init() fails rather than
-   *  come up without FFTW. */
-  sif_fft_manager_t* fft_mgr;
-
-  sif_timer_t total_runtime_timer;
-} sif_system_state_t;
-
 /**
- * @brief The system state, or NULL -- with an error saying so -- if the
- * library is not initialised.
+ * @brief Report that @p what is used before sif_system_init(): logged, and
+ * recorded for sif_error_status().
  *
- * For call sites that cannot do anything useful without it, which is most of
- * them; they fail with their own status on NULL. It used to end the process
- * instead, which from Python meant an interpreter killed by calling a finder
- * before pysif.system_init().
+ * @return SIF_ERR_UNINITIALISED.
  */
-sif_system_state_t* sif__system_state(void);
-
-/**
- * @brief The system state, or NULL if the library is not initialised.
- *
- * For the few call sites that must be able to run either way, such as
- * teardown paths.
- */
-sif_system_state_t* sif__system_state_safe(void);
-
-/**
- * @defgroup omp_wrappers OpenMP wrappers
- * @brief Thread-count queries that also work in a build without OpenMP, where
- * they report a single thread.
- * @{
- */
-int sif__system_max_threads(void);
-int sif__system_num_threads(void);
-int sif__system_thread_num(void);
-/** Whether the caller is inside an active parallel region. */
-int sif__system_in_parallel(void);
-/** @} */
-
-/**
- * @defgroup settings_lifetime Settings table lifetime
- * @brief Called by sif_system_init() and sif_system_finalise() only.
- * @{
- */
-
-/**
- * @brief Load the settings table: the registry's defaults, the SIF_<KEY>
- * environment variables, and the file.
- *
- * Missing or unreadable files are not an error: the table is simply the
- * defaults, and the first sif__settings_finalise() writes the file out.
- *
- * @param root_dir Directory holding the `config` file, and what `$SIF_HOME`
- * expands to in a value when the environment does not set it.
- */
-void sif__settings_init(const char* root_dir);
-
-/** @brief Write the table back if it changed, then release it. */
-void sif__settings_finalise(void);
-
-/** @} */
+int sif__uninitialised(const char* what);
 
 #endif /* SIF__CORE_SYSTEM_INTERNAL_H */

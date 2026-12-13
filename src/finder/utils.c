@@ -12,7 +12,8 @@
 #include "sif/utils/logger.h"
 #include "sif/utils/sort.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
+#include "math/fft.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -170,7 +171,7 @@ static void radix_sort_parallel(sif_candidate_t* a, sif_candidate_t* scratch,
   uint64_t n, depth_key_t key_min, int shift) {
 
   uint64_t n_chunks = (uint64_t)RADIX_CHUNKS_PER_T *
-                      (uint64_t)sif__system_max_threads();
+                      (uint64_t)sif__threads_max();
   if (n_chunks > n / RADIX_CHUNK_MIN)
     n_chunks = n / RADIX_CHUNK_MIN;
   if (n_chunks < 1)

@@ -13,6 +13,7 @@
 
 #include <ctype.h>
 #include <errno.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -53,7 +54,7 @@ typedef enum {
  * the file, and the comment the file carries above it.
  *
  * The list is the single source of truth. Every key in it is in the table from
- * sif__settings_init() on, with its default, so the library reads a setting
+ * sif__settings_start() on, with its default, so the library reads a setting
  * without supplying one and no default lives at a call site; sif_setting_set()
  * refuses any key not in it, so a misspelt key is an error instead of a
  * setting nothing reads; and the file is written from it, so every setting is
@@ -588,7 +589,47 @@ static bool settings_load(void) {
 
 /* --- lifetime --- */
 
-void sif__settings_init(const char* root_dir) {
+/*
+ * The directory everything sif persists hangs off, into @p out: SIF_HOME, or
+ * $HOME/.sif. HOME is absent on some batch nodes; /tmp keeps the run working,
+ * at the price of a table that does not survive it. Created, and made
+ * absolute, so that what $SIF_HOME expands to does not move when the process
+ * changes directory: a relative SIF_HOME is resolved once, here.
+ */
+static int settings_root_resolve(char* out, size_t cap) {
+  const char* sif_home = getenv("SIF_HOME");
+  const char* home = getenv("HOME");
+  int written;
+  if (sif_home && sif_home[0]) {
+    written = snprintf(out, cap, "%s", sif_home);
+  } else if (home) {
+    written = snprintf(out, cap, "%s/.sif", home);
+  } else {
+    written = snprintf(out, cap, "/tmp/.sif");
+    SIF_LOG_WARNING(TAG, "HOME: not set; settings, cache and wisdom go "
+      "to %s, which may not outlive the job", out);
+  }
+  if (written < 0 || (size_t)written >= cap) {
+    SIF_LOG_ERROR(TAG, "%s: settings directory longer than %zu characters",
+      out, cap - 1);
+    return SIF_ERR_INVALID;
+  }
+
+  (void)sif__ensure_dir(out);
+  char resolved[PATH_MAX];
+  if (realpath(out, resolved) && strlen(resolved) < cap)
+    snprintf(out, cap, "%s", resolved);
+  return SIF_OK;
+}
+
+int sif__settings_start(void) {
+  if (settings)
+    return SIF_OK;
+
+  char root_dir[PATH_CAP];
+  const int status = settings_root_resolve(root_dir, sizeof(root_dir));
+  if (status != SIF_OK)
+    return status;
   copy_bounded(settings_root, sizeof(settings_root), root_dir);
 
   int written = snprintf(
@@ -606,7 +647,9 @@ void sif__settings_init(const char* root_dir) {
   if (!settings) {
     SIF_LOG_ERROR(TAG, "failed to allocate the settings table");
     settings_capacity = 0;
-    return;
+    settings_filepath[0] = '\0';
+    settings_root[0] = '\0';
+    return SIF_ERR_ALLOC;
   }
 
   /* The defaults and the environment are fixed for the process, so both are
@@ -630,9 +673,12 @@ void sif__settings_init(const char* root_dir) {
    * for the user to edit. Loading an existing one is not a modification:
    * without this the first finalise would rewrite the file just read. */
   settings_modified = !settings_load();
+  return SIF_OK;
 }
 
-void sif__settings_finalise(void) {
+bool sif__settings_loaded(void) { return settings != NULL; }
+
+void sif__settings_stop(void) {
   settings_save();
 
   free(settings);
@@ -722,17 +768,8 @@ static int setting_write_check(
     return SIF_ERR_INVALID;
   }
 
-  /* The table is NULL either before sif_system_init() or after an init whose
-   * allocation of it failed, and only the first is the caller's to fix. */
-  if (!settings) {
-    if (!sif__system_state_safe()) {
-      (void)sif__system_state(); /* logs, and records the status */
-      return SIF_ERR_UNINITIALISED;
-    }
-    SIF_LOG_ERROR(TAG,
-      "%s: not stored: no settings table (its allocation failed at init)", key);
-    return SIF_ERR_ALLOC;
-  }
+  if (!settings)
+    return sif__uninitialised("settings");
 
   entry_t* e = settings_find(key);
   char reason[512];
@@ -931,10 +968,8 @@ int sif__ensure_dir(const char* path) {
 int sif__setting_directory(const char* key, const char** path) {
   *path = NULL;
   entry_t* e = setting_typed(key, SETTING_PATH);
-  if (!e) {
-    (void)sif__system_state(); /* logs, and records the status */
-    return SIF_ERR_UNINITIALISED;
-  }
+  if (!e)
+    return sif__uninitialised("settings");
 
   /* No falling back to the default here: a directory is where data goes, and
    * writing it somewhere other than where the user said is worse than not

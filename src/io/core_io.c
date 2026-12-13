@@ -10,7 +10,7 @@
 
 #include "internal.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "sif/utils/logger.h"
 #include "utils/logger_internal.h"
 
@@ -36,8 +36,8 @@ int sif__io_pread_parallel(
 
 #pragma omp parallel
   {
-    const int tid = sif__system_thread_num();
-    const int num_t = sif__system_num_threads();
+    const int tid = sif__threads_id();
+    const int num_t = sif__threads_team();
 
     /* Equal chunks, with the remainder going to the last thread. pread() takes
      * its offset as an argument and leaves the file position alone, which is

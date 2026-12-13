@@ -6,7 +6,7 @@
 
 #include "sif/measure/profiles.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "measure/profiles_internal.h"
 #include "sif/core/macros.h"
 #include "sif/structures/chain_mesh.h"
@@ -462,7 +462,7 @@ int sif_profiles(const sif_catalogue_t* cat, const sif_chain_mesh_t* mesh,
    * different voids share the line at their boundary and bounce it between
    * cores on every particle, which is most of the inner loop's work. */
   const int n_threads =
-    sif__system_max_threads() > 0 ? sif__system_max_threads() : 1;
+    sif__threads_max() > 0 ? sif__threads_max() : 1;
   const size_t row_real = pad_row(n_bins, sizeof(sif_real));
   const size_t row_count = pad_row(n_bins, sizeof(uint64_t));
 
@@ -532,7 +532,7 @@ int sif_profiles(const sif_catalogue_t* cat, const sif_chain_mesh_t* mesh,
     /* One reciprocal per void instead of a division per accepted tracer. */
     const sif_real inv_bin = (sif_real)1.0 / (rv * bin_width);
 
-    const int tid = sif__system_thread_num();
+    const int tid = sif__threads_id();
     sif_real* local_mass = scratch_mass + (size_t)tid * row_real;
     sif_real* local_vrad = scratch_vrad + (size_t)tid * row_real;
     uint64_t* local_count = scratch_count + (size_t)tid * row_count;

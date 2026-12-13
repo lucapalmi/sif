@@ -13,7 +13,7 @@
 #include "sif/structures/bitmask.h"
 #include "sif/structures/cell_linked_list.h"
 
-#include "core/system_internal.h"
+#include "math/fft.h"
 #include "utils/logger_internal.h"
 
 #include "sif/utils/align.h"
@@ -104,11 +104,11 @@ static int ctx_init(spherical_ctx_t* ctx, sif_grid_t* grid,
   if (!ctx->cll)
     return SIF_ERR_ALLOC;
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state)
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr)
     return SIF_ERR_UNINITIALISED;
   sif__finder_check_grid_cells(TAG, grid->n_cells);
-  ctx->fft_ws = sif__fft_workspace_alloc(state->fft_mgr, grid->n_cells);
+  ctx->fft_ws = sif__fft_workspace_alloc(fft_mgr, grid->n_cells);
   if (!ctx->fft_ws)
     return SIF_ERR_ALLOC;
 
@@ -131,7 +131,7 @@ static int ctx_init(spherical_ctx_t* ctx, sif_grid_t* grid,
   sif_free_aligned(grid->values);
   grid->values = NULL;
 
-  return sif__fft_workspace_init_backward(ctx->fft_ws, state->fft_mgr);
+  return sif__fft_workspace_init_backward(ctx->fft_ws, fft_mgr);
 }
 
 /*

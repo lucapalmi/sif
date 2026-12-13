@@ -12,7 +12,6 @@
 #include <string.h>
 
 #include "core/settings_internal.h"
-#include "core/system_internal.h"
 #include "io/internal.h"
 #include "math/fft.h"
 #include "sif/core/settings.h"
@@ -753,14 +752,14 @@ static int grid_compute_cic(sif_grid_t* grid, const sif_real* xs,
 static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
   sif_assignment_t scheme) {
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state)
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr)
     return SIF_ERR_UNINITIALISED;
 
   const uint32_t N = grid->n_cells;
   const sif_real half_cell = 0.5f * grid->cell_length;
 
-  sif_fft_workspace_t* ws = sif__fft_workspace_alloc(state->fft_mgr, N);
+  sif_fft_workspace_t* ws = sif__fft_workspace_alloc(fft_mgr, N);
   if (!ws)
     return SIF_ERR_ALLOC;
 
@@ -791,7 +790,7 @@ static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
   if (status == SIF_OK) {
     sif_free_aligned(grid->values);
     grid->values = NULL;
-    status = sif__fft_workspace_init_backward(ws, state->fft_mgr);
+    status = sif__fft_workspace_init_backward(ws, fft_mgr);
   }
 
   if (status == SIF_OK) {

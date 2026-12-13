@@ -347,6 +347,7 @@ set(SOURCES
 
   # library
     src/core/system.c
+    src/core/threads.c
     src/core/settings.c
     src/core/clean.c
 )

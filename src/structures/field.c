@@ -6,7 +6,7 @@
 
 #include "sif/structures/field.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "field_internal.h"
 #include "model/cosmology_internal.h"
 #include "sif/utils/align.h"
@@ -597,7 +597,7 @@ static int radix_sort_morton_parallel(particle_sort_t* array, uint64_t n) {
 
   /* One chunk per available thread: enough to keep them all busy, and few
    * enough that the serial prefix sum over 256 * n_chunks stays negligible. */
-  int n_chunks = sif__system_max_threads();
+  int n_chunks = sif__threads_max();
   if (n_chunks < 1)
     n_chunks = 1;
 

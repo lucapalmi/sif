@@ -6,7 +6,7 @@
 
 #include "delta_common.h"
 
-#include "core/system_internal.h"
+#include "math/fft.h"
 #include "sif/utils/logger.h"
 
 #include <stdbool.h>
@@ -82,12 +82,12 @@ sif_fft_workspace_t* sif__delta_prepare_spectrum(
       "sif_grid_to_density_contrast first");
   }
 
-  sif_system_state_t* state = sif__system_state();
-  if (!state)
+  sif_fft_manager_t* fft_mgr = sif__fft_manager();
+  if (!fft_mgr)
     return NULL;
 
   sif_fft_workspace_t* ws =
-    sif__fft_workspace_alloc(state->fft_mgr, grid->n_cells);
+    sif__fft_workspace_alloc(fft_mgr, grid->n_cells);
   if (!ws) {
     SIF_LOG_ERROR(SIF__DELTA_TAG, "failed to allocate the FFT workspace");
     return NULL;

@@ -6,7 +6,7 @@
 
 #include "sif/utils/logger.h"
 
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "io/internal.h"
 #include "utils/logger_internal.h"
 
@@ -288,7 +288,7 @@ void sif__log_impl(uint8_t level, const char* tag, const char* fmt, ...) {
   /* The library's own rule, checked where it can be: a message from a
    * parallel region comes out in scheduling order, once per thread that hit
    * it. Count inside the region and log once after it. */
-  SIF_ASSERT(!sif__system_in_parallel() && "logged from a parallel region");
+  SIF_ASSERT(!sif__threads_in_parallel() && "logged from a parallel region");
 
   /* Clamped, not asserted: this function backs the SIF_LOG_* macros and is
    * therefore part of the ABI, so the level can be anything a caller passes,
@@ -343,7 +343,7 @@ void sif__log_impl(uint8_t level, const char* tag, const char* fmt, ...) {
       .tag = tag ? tag : "",
       .message = message,
       .length = (size_t)length,
-      .thread = sif__system_thread_num()};
+      .thread = sif__threads_id()};
     sink.write(sink.ctx, &rec);
   }
 
