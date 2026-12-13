@@ -318,16 +318,18 @@ class _Camb:
 
         # z < 0 is z = 0 grown forward; with massive neutrinos the growth
         # depends on k, which that cannot follow.
-        future = z < 0
-        if future.any() and m_nu > 0:
+        # z is ascending: any z < 0 is at the start.
+        has_future = z[0] < 0
+        future = z < 0 if has_future else None
+        if has_future and m_nu > 0:
             raise ValueError(f"{fn}: z: {z[future][0]:g} with m_nu > 0, growth "
                              "scale-dependent. Use z >= 0 or m_nu = 0")
 
         # The sigma normalisation is at z = 0, and so is the start of the
         # growth: then z = 0 is always computed.
         sigma = "sigma8" if "sigma8" in p else "sigma12" if "sigma12" in p else None
-        zs = z[~future]
-        if sigma or future.any():
+        zs = z[~future] if has_future else z
+        if sigma or has_future:
             zs = np.union1d(zs, [0.0])
         # CAMB's kmax is in 1/Mpc, and its table stops near it: with the
         # margin, every k is inside the table, never extrapolated.
@@ -354,7 +356,7 @@ class _Camb:
             r = int(np.argmin(np.abs(zc - max(zi, 0.0))))
             out[i] = np.exp(CubicSpline(lnk, np.log(pkc[r]))(np.log(k)))
 
-        if future.any():
+        if has_future:
             # f today, from CAMB's f sigma8 and sigma8, which come in the
             # order of its transfer redshifts.
             tr = res.Params.Transfer
