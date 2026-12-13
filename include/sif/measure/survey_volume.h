@@ -35,8 +35,6 @@ SIF_NODISCARD int sif_survey_volume(
  * cells whose sphere has at least min_footprint of its volume inside the
  * footprint.
  *
- * Requires sif_system_init().
- *
  * @param random_mesh Chain mesh of the randoms, as given to the survey finder
  * @param grid The grid the survey finder ran on; only its geometry is read
  * @param radii Void radii, positive, below the survey box's padding

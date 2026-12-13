@@ -9,18 +9,20 @@
 #include <errno.h>
 #include <math.h>
 #include <omp.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 #include "core/settings_internal.h"
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 #include "io/internal.h"
 #include "sif/core/settings.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"
+#include "utils/logger_internal.h"
 
 #define TAG "math.fft"
 
@@ -83,20 +85,38 @@ void sif__fft_manager_finalise(sif_fft_manager_t* mgr) {
 
 /* --- the library's manager --- */
 
-/* NULL outside sif__fft_start() .. sif__fft_stop(). */
+/* Created on first use, from whichever thread gets there first, and released
+ * by sif__fft_stop(); the next use creates it again. What a failed start
+ * returned is kept until then, so later uses get the same status without a
+ * second attempt and a second report. */
+static pthread_mutex_t manager_lock = PTHREAD_MUTEX_INITIALIZER;
 static sif_fft_manager_t* manager = NULL;
+static int manager_status = SIF_OK;
+/* The planning the next start uses; see sif__fft_configure(). */
+static bool manager_skip_tuning = false;
 
-int sif__fft_start(bool skip_tuning) {
-  if (manager)
-    return SIF_OK;
+void sif__fft_configure(bool skip_tuning) {
+  pthread_mutex_lock(&manager_lock);
+  const bool running = manager && manager->flags == FFTW_ESTIMATE;
+  if (manager && running != skip_tuning) {
+    SIF_LOG_WARNING(TAG, "skip_tuning: FFTW already started with %s plans, "
+      "kept for this process. Set it before the first transform",
+      running ? "estimated" : "tuned");
+  } else {
+    manager_skip_tuning = skip_tuning;
+  }
+  pthread_mutex_unlock(&manager_lock);
+}
 
+/* The start itself, under manager_lock. */
+static int fft_start_locked(void) {
   /* Without its directory the run simply plans from scratch, so a bad path
    * costs the saved plans, not the run. */
   const char* wisdom_dir = NULL;
   if (sif__setting_directory("fft_wisdom_dir", &wisdom_dir) != SIF_OK)
     wisdom_dir = NULL;
 
-  manager = sif__fft_manager_init(skip_tuning, wisdom_dir);
+  manager = sif__fft_manager_init(manager_skip_tuning, wisdom_dir);
   if (!manager) {
     SIF_LOG_ERROR(TAG, "failed to initialise FFTW");
     return SIF_ERR_ALLOC;
@@ -104,14 +124,35 @@ int sif__fft_start(bool skip_tuning) {
   return SIF_OK;
 }
 
+int sif__fft_start(void) {
+  pthread_mutex_lock(&manager_lock);
+  if (!manager && manager_status == SIF_OK) {
+    /* Starting logs, and the logger refuses a parallel region: the first
+     * transform has to be set up from serial code. */
+    SIF_ASSERT(!sif__threads_in_parallel() && "FFTW first used in a parallel "
+      "region");
+    manager_status = fft_start_locked();
+  }
+  const int status = manager_status;
+  pthread_mutex_unlock(&manager_lock);
+  return status;
+}
+
 void sif__fft_stop(void) {
+  pthread_mutex_lock(&manager_lock);
   sif__fft_manager_finalise(manager);
   manager = NULL;
+  manager_status = SIF_OK;
+  manager_skip_tuning = false;
+  pthread_mutex_unlock(&manager_lock);
 }
 
 sif_fft_manager_t* sif__fft_manager(void) {
-  if (!manager)
-    (void)sif__uninitialised("FFTW");
+  const int status = sif__fft_start();
+  if (status != SIF_OK) {
+    sif__error_status_set(status);
+    return NULL;
+  }
   return manager;
 }
 

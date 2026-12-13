@@ -21,8 +21,6 @@
 /**
  * @brief Spherical void finder on a periodic box.
  *
- * Requires sif_system_init().
- *
  * @param grid Density contrast grid; smoothed in place and restored
  * (grid->values may move)
  * @param radii Radius ladder, positive

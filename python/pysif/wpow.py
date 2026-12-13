@@ -580,7 +580,7 @@ def _flag(value, default):
 def _cache_dir():
     """The cache directory, or None when the cache is off."""
     enabled = _pysif.get_setting("pk_cache_enabled")
-    if enabled is None or not _flag(enabled, True):  # None: no system_init()
+    if enabled is None or not _flag(enabled, True):  # None: no settings
         return None
     d = _pysif.get_setting("pk_cache_directory")
     if not d:
@@ -747,8 +747,7 @@ def matter_linear(
             m_nu > 0.
         species: 'cb' (CDM and baryons) or 'm' (all matter); required when
             m_nu > 0.
-        cache: Read and write the disk cache (pk_cache_* settings, after
-            pysif.system_init()).
+        cache: Read and write the disk cache (pk_cache_* settings).
 
     Returns:
         PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
@@ -844,8 +843,7 @@ def matter_linear_raw(
             m_nu > 0.
         species: 'cb' (CDM and baryons) or 'm' (all matter); required when
             m_nu > 0.
-        cache: Read and write the disk cache (pk_cache_* settings, after
-            pysif.system_init()).
+        cache: Read and write the disk cache (pk_cache_* settings).
 
     Returns:
         PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with

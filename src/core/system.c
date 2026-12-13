@@ -11,12 +11,10 @@
 #include "sif/utils/timer.h"
 
 #include "core/settings_internal.h"
-#include "core/system_internal.h"
 #include "core/threads_internal.h"
 #include "io/fits_internal.h"
 #include "io/hdf5_internal.h"
 #include "math/fft.h"
-#include "utils/logger_internal.h"
 
 #include <stdbool.h>
 
@@ -24,8 +22,9 @@
 
 /* --- lifetime --- */
 
-/* sif_system_init() starts each subsystem, and each keeps its own state; this
- * is only whether init has run, and the clock finalise reports. */
+/* Each subsystem starts itself on first use and keeps its own state; init
+ * only starts them early and configures them. This is whether it has run, and
+ * the clock finalise reports. */
 static bool initialised = false;
 static sif_timer_t total_runtime_timer;
 
@@ -45,36 +44,27 @@ int sif_system_init(sif_config_t* config) {
   sif__threads_start(
     (config && config->omp_config) ? config->omp_config->n_threads : 0);
 
-  /* A failure below leaves nothing started: the caller gets a status and a
-   * library that is simply not initialised. */
+  /* Started here rather than on first use so that a problem shows at
+   * start-up: an unreadable settings file, FFTW that cannot start. Whatever a
+   * failure leaves running is what first use would have started anyway. */
   int status = sif__settings_start();
-  if (status != SIF_OK) {
-    sif__threads_stop();
+  if (status != SIF_OK)
     return status;
-  }
 
   /* The caller's settings go in before anything reads one: the wisdom
    * directory FFTW is started with, among others. */
   for (size_t i = 0; config && i < config->n_settings; i++) {
     const sif_setting_t* kv = &config->settings[i];
     status = sif_setting_override(kv->key, kv->value);
-    if (status != SIF_OK) {
-      sif__settings_stop();
-      sif__threads_stop();
+    if (status != SIF_OK)
       return status;
-    }
   }
 
-  /* Without FFTW there are no finders, no smoothing and no delta statistics,
-   * so a library that came up anyway would only fail later, somewhere less
-   * obvious. */
-  status = sif__fft_start(
+  sif__fft_configure(
     (config && config->fft_config) ? config->fft_config->skip_tuning : false);
-  if (status != SIF_OK) {
-    sif__settings_stop();
-    sif__threads_stop();
+  status = sif__fft_start();
+  if (status != SIF_OK)
     return status;
-  }
 
   initialised = true;
 
@@ -94,27 +84,22 @@ int sif_system_init(sif_config_t* config) {
 }
 
 void sif_system_finalise(void) {
-  if (!initialised) {
-    SIF_LOG_WARNING(TAG, "the system state is not initialised");
-    return;
+  if (initialised) {
+    sif_timer_stop(&total_runtime_timer);
+    double total_time = sif_timer_elapsed_ms(&total_runtime_timer);
+    SIF_LOG_INFO(TAG, "finalised after %.2f s", total_time / 1000);
   }
-
-  sif_timer_stop(&total_runtime_timer);
-  double total_time = sif_timer_elapsed_ms(&total_runtime_timer);
-  SIF_LOG_INFO(TAG, "finalised after %.2f s", total_time / 1000);
 
   /* Flush before tearing anything down: the teardown below can abort the
    * process on a broken FFTW state, and a buffered log line would be lost. */
   SIF_LOG_FLUSH();
 
-  /* In the reverse of the order init started them. */
+  /* Whatever is running, whether init or first use started it; each is a
+   * no-op otherwise. FFTW first: its start read the settings. */
   sif__fft_stop();
   sif__settings_stop(); /* saves the table if anything changed */
   sif__threads_stop();
   initialised = false;
-
-  /* Back to the level in force before init. */
-  sif_log_level_set(SIF_LOG_LEVEL_INFO);
 }
 
 /* --- deprecated names --- */
@@ -134,16 +119,4 @@ void sif_finalise(void) {
     "sif_finalise(): deprecated, removed in the next release: call "
     "sif_system_finalise()");
   sif_system_finalise();
-}
-
-/* --- shared by the subsystems --- */
-
-int sif__uninitialised(const char* what) {
-  /* Logged and given its status here, the innermost place that knows, so
-   * every caller only has to pass SIF_ERR_UNINITIALISED up -- and a function
-   * that returns a pointer still reports it through sif_error_status(). */
-  SIF_LOG_ERROR(TAG, "%s: not initialised: call sif_system_init() first "
-    "(pysif.system_init() in Python)", what);
-  sif__error_status_set(SIF_ERR_UNINITIALISED);
-  return SIF_ERR_UNINITIALISED;
 }

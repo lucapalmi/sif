@@ -85,8 +85,6 @@ SIF_NODISCARD int sif_finder_exodus_variant_from_name(
 /**
  * @brief Exodus void finder on a periodic box.
  *
- * Requires sif_system_init().
- *
  * @param grid Density contrast grid; smoothed in place and restored
  * (grid->values may move)
  * @param mesh Chain mesh of the tracers, over the same box
@@ -106,8 +104,6 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus(sif_grid_t* grid,
 
 /**
  * @brief Exodus void finder on a periodic box, with every setting explicit.
- *
- * Requires sif_system_init().
  *
  * @param grid Density contrast grid; smoothed in place and restored
  * (grid->values may move)
@@ -130,8 +126,6 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_raw(sif_grid_t* grid,
 
 /**
  * @brief Exodus void finder on a survey.
- *
- * Requires sif_system_init().
  *
  * @param data_grid Density grid of the data (not a contrast); smoothed in
  * place and restored (values may move)
@@ -156,8 +150,6 @@ SIF_NODISCARD sif_catalogue_t* sif_finder_exodus_survey(sif_grid_t* data_grid,
 
 /**
  * @brief Exodus void finder on a survey, with every setting explicit.
- *
- * Requires sif_system_init().
  *
  * @param data_grid Density grid of the data (not a contrast); smoothed in
  * place and restored (values may move)

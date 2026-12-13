@@ -106,7 +106,7 @@ static int ctx_init(spherical_ctx_t* ctx, sif_grid_t* grid,
 
   sif_fft_manager_t* fft_mgr = sif__fft_manager();
   if (!fft_mgr)
-    return SIF_ERR_UNINITIALISED;
+    return sif_error_status();
   sif__finder_check_grid_cells(TAG, grid->n_cells);
   ctx->fft_ws = sif__fft_workspace_alloc(fft_mgr, grid->n_cells);
   if (!ctx->fft_ws)

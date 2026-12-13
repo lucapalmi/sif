@@ -19,7 +19,6 @@
 #include "sif/utils/logger.h"
 
 #include "core/settings_internal.h"
-#include "core/system_internal.h"
 
 #include <ctype.h>
 #include <dirent.h>
@@ -134,8 +133,9 @@ int sif_clean(
     SIF_LOG_ERROR(TAG, "max_age_days: nan (expected a number of days)");
     return SIF_ERR_INVALID;
   }
-  if (!sif__settings_loaded())
-    return sif__uninitialised("settings");
+  const int loaded = sif__settings_start();
+  if (loaded != SIF_OK)
+    return loaded;
   if (max_age_days < 0)
     max_age_days = sif__setting_number("cache_max_age_days");
 

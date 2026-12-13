@@ -85,8 +85,6 @@ PyObject* py_sif_delta_distribution_grid(
 
     Py_DECREF(radii_arr);
 
-  if (!tmp && sif_error_status() == SIF_ERR_UNINITIALISED)
-    return py_sif_raise(SIF_ERR_UNINITIALISED, "delta_distribution_grid");
   if (!tmp) {
     py_sif_raise_failed(PyExc_RuntimeError, "delta_distribution_grid");
     return NULL;
@@ -146,8 +144,6 @@ PyObject* py_sif_delta_moments_grid(
 
     Py_DECREF(radii_arr);
 
-  if (!tmp && sif_error_status() == SIF_ERR_UNINITIALISED)
-    return py_sif_raise(SIF_ERR_UNINITIALISED, "delta_moments_grid");
   if (!tmp) {
     py_sif_raise_failed(PyExc_RuntimeError, "delta_moments_grid");
     return NULL;

@@ -454,7 +454,8 @@ static inline uint32_t sif__ctz_u64(uint64_t x) {
 #define SIF_ERR_IO (-4)
 /** Feature not available in this build. */
 #define SIF_ERR_UNSUPPORTED (-5)
-/** sif_system_init() has not been called. */
+/** No longer returned: what needed sif_system_init() now starts on first
+ * use. Kept for existing callers. */
 #define SIF_ERR_UNINITIALISED (-6)
 /** @} */
 

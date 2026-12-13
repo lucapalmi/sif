@@ -13,8 +13,7 @@
 
 Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow. The finders, the grid-based
-delta statistics and the settings need system_init() first.
+Boltzmann codes in wpow.
 
 pysif.real is the NumPy scalar type matching the library's precision.
 """
@@ -47,10 +46,8 @@ class _WrapCounts(TypedDict):
     nonfinite: int
 
 def system_init(threads: int = 0, skip_tuning: bool = False) -> None:
-    """Initialises FFTW, the settings and the thread count.
-
-    Needed by the finders, delta_moments_grid, delta_distribution_grid and the
-    settings functions.
+    """Starts FFTW, loads the settings and sets the thread count; without it,
+    each starts on first use.
 
     Args:
         threads: Maximum number of threads; 0 for the OpenMP default.
@@ -58,7 +55,8 @@ def system_init(threads: int = 0, skip_tuning: bool = False) -> None:
     """
 
 def system_finalise() -> None:
-    """Releases what system_init() acquired, saving changed settings."""
+    """Releases FFTW and the settings, saving changed settings; they start
+    again on next use."""
 
 def init(threads: int = 0, skip_tuning: bool = False) -> None:
     """Deprecated alias of system_init()."""
@@ -158,8 +156,6 @@ def set_setting(key: str, value: str | int | float | bool | None,
                 persist: bool = True) -> None:
     """Sets a runtime setting.
 
-    Requires pysif.system_init().
-
     Args:
         key: Setting: fft_wisdom_dir, fft_tuning_max_gib,
             cic_tile_particles, scratch_directory, pk_cache_directory,
@@ -177,8 +173,6 @@ def clean(targets: str | Sequence[Literal["pk_cache", "scratch"]]
           max_age_days: float | None = None) -> _Cleaned:
     """Removes sif's files not modified for max_age_days.
 
-    Requires pysif.system_init().
-
     Args:
         targets: 'pk_cache' (pysif.wpow's power spectra) and/or
             'scratch' (save_memory leftovers).
@@ -195,7 +189,8 @@ def get_setting(key: str, fallback: None = None) -> str | None:
 
     Args:
         key: Setting name.
-        fallback: Returned for an unknown key or before system_init().
+        fallback: Returned for an unknown key, or if the settings cannot
+            be loaded.
 
     Returns:
         str: The value, or fallback.

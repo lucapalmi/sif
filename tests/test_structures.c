@@ -6,6 +6,7 @@
 
 /* Smoke test for the four reworked data structures. */
 #include "sif/core/settings.h"
+#include "sif/core/system.h"
 #include "sif/finder/spherical_finder.h"
 #include "sif/measure/delta_moments.h"
 #include "sif/structures/bitmask.h"
@@ -664,48 +665,74 @@ static void test_chain_mesh(void) {
 }
 
 /*
- * This suite never calls sif_system_init(), which makes it the place to check
- * what an entry point that needs the system state does without it: fail with
- * SIF_ERR_UNINITIALISED, returned or recorded for sif_error_status(). It used
- * to end the process, taking a Python interpreter with it.
+ * This suite never calls sif_system_init() until here, which makes it the
+ * place to check that what used to need it starts on first use: the finders
+ * and the grid statistics start FFTW, the setting functions load the
+ * settings, and sif_system_finalise() releases both for the next use to start
+ * again. Then that sif_system_init() after first use keeps what is running
+ * and applies its settings.
  */
-static void test_uninitialised(void) {
-  printf("entry points before sif_system_init\n");
+static void test_first_use(void) {
+  printf("first use, without sif_system_init\n");
 
   sif_grid_t* g = sif_grid_alloc(16, 100.0f);
   CHECK(g != NULL, "grid allocation failed");
-  if (g) {
-    for (uint64_t i = 0; i < g->total_cells; i++)
-      g->values[i] = (sif_real)(i % 7) * 0.1f - 0.3f;
-    g->content = SIF_GRID_DENSITY_CONTRAST;
+  if (!g)
+    return;
+  for (uint64_t i = 0; i < g->total_cells; i++)
+    g->values[i] = (sif_real)(i % 7) * 0.1f - 0.3f;
+  g->content = SIF_GRID_DENSITY_CONTRAST;
+  const sif_real radii[] = {20.0f, 15.0f};
 
-    const sif_real radii[] = {20.0f, 15.0f};
-    sif_error_clear();
+  /* What the file and environment give, which the override hides and
+   * finalise brings back; the test home's file may hold another test's. */
+  char loaded[64];
+  snprintf(loaded, sizeof(loaded), "%s",
+    sif_setting_get("fft_tuning_max_gib", ""));
+
+  for (int round = 0; round < 2; round++) {
     sif_catalogue_t* cat = sif_finder_spherical(g, radii, 2, -0.2f, 0.0f, 0);
-    CHECK(cat == NULL,
-      "a finder run before sif_system_init() should fail, not return a "
-      "catalogue");
-    CHECK(sif_error_status() == SIF_ERR_UNINITIALISED,
-      "a finder run before sif_system_init() should record "
-      "SIF_ERR_UNINITIALISED");
+    CHECK(cat != NULL, "round %d: a finder run should start FFTW and run",
+      round);
     sif_catalogue_free(cat);
 
-    sif_error_clear();
     sif_delta_moments_t* m = sif_delta_moments_grid(g, radii, 2, 2, 0, 1, 0);
-    CHECK(m == NULL, "delta moments before sif_system_init() should fail");
-    CHECK(sif_error_status() == SIF_ERR_UNINITIALISED,
-      "delta moments before sif_system_init() should record "
-      "SIF_ERR_UNINITIALISED");
+    CHECK(m != NULL, "round %d: delta moments should start FFTW and run",
+      round);
     sif_delta_moments_free(m);
 
-    sif_grid_free(g);
+    CHECK(sif_setting_override("fft_tuning_max_gib", "3.5") == SIF_OK,
+      "round %d: an override should load the settings and apply", round);
+    const char* v = sif_setting_get("fft_tuning_max_gib", "");
+    CHECK(strcmp(v, "3.5") == 0, "round %d: fft_tuning_max_gib = %s, "
+      "expected the override, 3.5", round, v);
+    CHECK(sif_setting_set("key", "value") == SIF_ERR_INVALID,
+      "round %d: an unknown key should be refused", round);
+
+    sif_system_finalise();
+    v = sif_setting_get("fft_tuning_max_gib", "");
+    CHECK(strcmp(v, loaded) == 0,
+      "round %d: fft_tuning_max_gib = %s after finalise, expected %s, as "
+      "loaded", round, v, loaded);
   }
 
-  CHECK(sif_setting_set("key", "value") == SIF_ERR_UNINITIALISED,
-    "sif_setting_set() before sif_system_init() should return "
-    "SIF_ERR_UNINITIALISED");
-  CHECK(strcmp(sif_setting_get("key", "fallback"), "fallback") == 0,
-    "sif_setting_get() before sif_system_init() should return its fallback");
+  sif_delta_moments_t* m = sif_delta_moments_grid(g, radii, 2, 2, 0, 1, 0);
+  sif_delta_moments_free(m);
+  sif_fft_config_t fft = {.skip_tuning = true}; /* refused: FFTW is up */
+  const sif_setting_t kv[] = {{"cic_tile_particles", "1000"}};
+  sif_config_t cfg = {.fft_config = &fft,
+    .log_level = SIF_LOG_LEVEL_ERROR,
+    .settings = kv,
+    .n_settings = 1};
+  CHECK(sif_system_init(&cfg) == SIF_OK,
+    "sif_system_init() after first use should succeed");
+  const char* v = sif_setting_get("cic_tile_particles", "");
+  CHECK(strcmp(v, "1000") == 0,
+    "cic_tile_particles = %s after init, expected init's 1000", v);
+  sif_system_finalise();
+  sif_log_level_set(SIF_LOG_LEVEL_INFO);
+
+  sif_grid_free(g);
   printf("  ok\n");
 }
 
@@ -871,7 +898,7 @@ static void test_box_edge_rounding(void) {
 }
 
 int main(void) {
-  test_uninitialised();
+  test_first_use();
   test_box_edge_rounding();
   test_error_reasons();
   test_bitmask_atomic();

@@ -543,7 +543,7 @@ static int ctx_init_grid(sif_fft_workspace_t** ws_out, sif_grid_t* grid,
   sif_fft_manager_t* fft_mgr = sif__fft_manager();
   if (!fft_mgr) {
     *ws_out = NULL;
-    return SIF_ERR_UNINITIALISED;
+    return sif_error_status();
   }
 
   /* Must succeed before the field is released: on failure the caller's grid

@@ -65,8 +65,6 @@ static PyObject* py_sif_system_init(
 static PyObject* py_sif_system_finalise(PyObject* module, PyObject* args) {
   py_sif_log_sync();
   sif_system_finalise();
-  /* Finalise puts the level back to INFO, which is sif's, not the loggers'. */
-  py_sif_log_sync();
   Py_RETURN_NONE;
 }
 
@@ -241,17 +239,16 @@ static PyMethodDef sif_module_methods[] = {
   {"system_init", (PyCFunction)py_sif_system_init, METH_VARARGS | METH_KEYWORDS,
     "system_init(threads=0, skip_tuning=False)\n"
     "--\n\n"
-    "Initialises FFTW, the settings and the thread count.\n\n"
-    "Needed by the finders, delta_moments_grid, delta_distribution_grid and "
-    "the\n"
-    "settings functions.\n\n"
+    "Starts FFTW, loads the settings and sets the thread count; without it,\n"
+    "each starts on first use.\n\n"
     "Args:\n"
     "    threads: Maximum number of threads; 0 for the OpenMP default.\n"
     "    skip_tuning: Use estimated FFTW plans instead of tuned ones."},
   {"system_finalise", (PyCFunction)py_sif_system_finalise, METH_NOARGS,
     "system_finalise()\n"
     "--\n\n"
-    "Releases what system_init() acquired, saving changed settings."},
+    "Releases FFTW and the settings, saving changed settings; they start\n"
+    "again on next use."},
   {"init", (PyCFunction)py_sif_init, METH_VARARGS | METH_KEYWORDS,
     "init(threads=0, skip_tuning=False)\n"
     "--\n\n"
@@ -342,7 +339,6 @@ static PyMethodDef sif_module_methods[] = {
     "set_setting(key, value, persist=True)\n"
     "--\n\n"
     "Sets a runtime setting.\n\n"
-    "Requires pysif.system_init().\n\n"
     "Args:\n"
     "    key: Setting: fft_wisdom_dir, fft_tuning_max_gib,\n"
     "        cic_tile_particles, scratch_directory, pk_cache_directory,\n"
@@ -359,7 +355,6 @@ static PyMethodDef sif_module_methods[] = {
     "clean(targets=('pk_cache', 'scratch'), max_age_days=None)\n"
     "--\n\n"
     "Removes sif's files not modified for max_age_days.\n\n"
-    "Requires pysif.system_init().\n\n"
     "Args:\n"
     "    targets: 'pk_cache' (pysif.wpow's power spectra) and/or\n"
     "        'scratch' (save_memory leftovers).\n"
@@ -373,7 +368,8 @@ static PyMethodDef sif_module_methods[] = {
     "Value of a runtime setting.\n\n"
     "Args:\n"
     "    key: Setting name.\n"
-    "    fallback: Returned for an unknown key or before system_init().\n\n"
+    "    fallback: Returned for an unknown key, or if the settings cannot\n"
+    "        be loaded.\n\n"
     "Returns:\n"
     "    str: The value, or fallback."},
   {NULL, NULL, 0, NULL}};

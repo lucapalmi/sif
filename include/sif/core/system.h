@@ -6,7 +6,8 @@
 
 /**
  * @file system.h
- * @brief Process-global state: FFTW, settings, threads and logging.
+ * @brief Starting and releasing the library's process-global state -- FFTW,
+ * settings, threads and logging -- which otherwise starts on first use.
  */
 
 #ifndef SIF_CORE_SYSTEM_H
@@ -52,14 +53,18 @@ typedef struct {
 } sif_config_t;
 
 /**
- * @brief Initialise the system state.
+ * @brief Set the log level and thread count, load the settings and start
+ * FFTW now rather than on first use.
  *
  * @param config Configuration, copied; NULL for the defaults.
  * @return SIF_OK, SIF_ERR_INVALID for a refused setting, or SIF_ERR_ALLOC.
  */
 SIF_NODISCARD int sif_system_init(sif_config_t* config);
 
-/** @brief Release the system state. */
+/**
+ * @brief Release FFTW and the settings, saving changed settings, whether
+ * sif_system_init() or first use started them. They start again on next use.
+ */
 void sif_system_finalise(void);
 
 /** @brief Deprecated alias of sif_system_init(). */

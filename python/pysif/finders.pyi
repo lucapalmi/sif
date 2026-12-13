@@ -30,8 +30,6 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
            save_memory: bool = False) -> Catalogue:
     """Exodus void finder on a periodic box.
 
-    Requires pysif.system_init().
-
     Args:
         grid: Density contrast Grid; smoothed in place and restored.
         mesh: ChainMesh of the tracers, over the same box.
@@ -62,8 +60,6 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                prior: Catalogue | None = None, keep_checkpoint: bool = False,
                save_memory: bool = False) -> Catalogue:
     """Exodus void finder on a periodic box, with every setting explicit.
-
-    Requires pysif.system_init().
 
     Args:
         grid: Density contrast Grid; smoothed in place and restored.
@@ -105,8 +101,6 @@ def exodus_survey(data_grid: Grid, random_grid: Grid, data_mesh: ChainMesh,
                   save_memory: bool = False) -> Catalogue:
     """Exodus void finder on a survey.
 
-    Requires pysif.system_init().
-
     Args:
         data_grid: Density Grid of the data (not a contrast); smoothed in place
             and restored.
@@ -145,8 +139,6 @@ def exodus_survey_raw(data_grid: Grid, random_grid: Grid,
                       keep_checkpoint: bool = False,
                       save_memory: bool = False) -> Catalogue:
     """Exodus void finder on a survey, with every setting explicit.
-
-    Requires pysif.system_init().
 
     Args:
         data_grid: Density Grid of the data (not a contrast); smoothed in place
@@ -212,8 +204,6 @@ def spherical(grid: Grid, radii: ArrayLike, threshold: float,
               overlap_fraction: float = 0.0, consume_grid: bool = False, *,
               deconvolution: _Deconvolution = "full") -> Catalogue:
     """Spherical void finder on a periodic box.
-
-    Requires pysif.system_init().
 
     Args:
         grid: Density contrast Grid; smoothed in place and restored.

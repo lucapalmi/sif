@@ -46,9 +46,8 @@
  * @param key Setting name.
  * @param value Value, at most 255 characters; may reference environment
  * variables.
- * @return SIF_OK, SIF_ERR_INVALID, or SIF_ERR_UNINITIALISED.
- *
- * @note Requires sif_system_init().
+ * @return SIF_OK, SIF_ERR_INVALID, or SIF_ERR_ALLOC if the settings cannot
+ * be loaded.
  */
 SIF_NODISCARD int sif_setting_set(const char* key, const char* value);
 
@@ -58,8 +57,6 @@ SIF_NODISCARD int sif_setting_set(const char* key, const char* value);
  * @param key Setting name.
  * @param value Value, or NULL to remove the override.
  * @return As sif_setting_set().
- *
- * @note Requires sif_system_init().
  */
 SIF_NODISCARD int sif_setting_override(const char* key, const char* value);
 
@@ -79,8 +76,8 @@ SIF_NODISCARD int sif_setting_check(
  * @brief Look up a setting.
  *
  * @param key Setting name.
- * @param fallback Returned for an unknown key or before sif_system_init();
- * may be NULL.
+ * @param fallback Returned for an unknown key, or if the settings cannot be
+ * loaded; may be NULL.
  * @return The expanded value, owned by the library and valid until the key
  * is next set, or @p fallback.
  */

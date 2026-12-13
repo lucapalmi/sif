@@ -9,11 +9,12 @@
 #include "sif/utils/logger.h"
 
 #include "core/settings_internal.h"
-#include "core/system_internal.h"
+#include "core/threads_internal.h"
 
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <pthread.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -168,6 +169,13 @@ static char settings_root[PATH_CAP] = {0};
  * table. */
 static bool settings_modified = false;
 
+/* Guards loading and releasing the table, which happen on first use from
+ * whichever thread gets there first. What a failed load returned is kept until
+ * sif__settings_stop(), so a later use gets the same status rather than a
+ * second attempt and a second report. */
+static pthread_mutex_t settings_lock = PTHREAD_MUTEX_INITIALIZER;
+static int settings_status = SIF_OK;
+
 /* --- string helpers --- */
 
 /* Trims in place at the tail and by returning a later pointer at the head, so
@@ -249,7 +257,7 @@ static bool expand_env_vars(
       continue;
     }
 
-    /* $SIF_HOME is always the directory sif_system_init() settled on, which
+    /* $SIF_HOME is always the directory the settings were loaded from, which
      * is SIF_HOME itself when that is set and not empty -- and something
      * usable when it is empty, where getenv() would give "/scratch". */
     const char* value =
@@ -428,6 +436,11 @@ static void settings_save(void) {
   if (!settings || settings_filepath[0] == '\0' || !settings_modified)
     return;
 
+  /* Created here rather than at load, so that a process that only reads its
+   * settings leaves nothing behind. */
+  if (sif__ensure_dir(settings_root) != SIF_OK)
+    return;
+
   char tmp_path[PATH_CAP + 32];
   int written = snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%ld",
     settings_filepath, (long)getpid());
@@ -592,9 +605,9 @@ static bool settings_load(void) {
 /*
  * The directory everything sif persists hangs off, into @p out: SIF_HOME, or
  * $HOME/.sif. HOME is absent on some batch nodes; /tmp keeps the run working,
- * at the price of a table that does not survive it. Created, and made
- * absolute, so that what $SIF_HOME expands to does not move when the process
- * changes directory: a relative SIF_HOME is resolved once, here.
+ * at the price of a table that does not survive it. Made absolute, so that
+ * what $SIF_HOME expands to does not move when the process changes directory:
+ * a relative SIF_HOME is resolved once, here. Not created: saving does that.
  */
 static int settings_root_resolve(char* out, size_t cap) {
   const char* sif_home = getenv("SIF_HOME");
@@ -615,16 +628,30 @@ static int settings_root_resolve(char* out, size_t cap) {
     return SIF_ERR_INVALID;
   }
 
-  (void)sif__ensure_dir(out);
   char resolved[PATH_MAX];
-  if (realpath(out, resolved) && strlen(resolved) < cap)
-    snprintf(out, cap, "%s", resolved);
+  if (realpath(out, resolved)) {
+    if (strlen(resolved) < cap)
+      snprintf(out, cap, "%s", resolved);
+  } else if (out[0] != '/') {
+    /* Not there yet, so realpath() cannot help: anchor it to where the
+     * process is now. */
+    char cwd[PATH_MAX];
+    if (getcwd(cwd, sizeof(cwd))) {
+      char joined[PATH_MAX];
+      written = snprintf(joined, sizeof(joined), "%s/%s", cwd, out);
+      if (written < 0 || (size_t)written >= cap) {
+        SIF_LOG_ERROR(TAG, "%s/%s: settings directory longer than %zu "
+          "characters", cwd, out, cap - 1);
+        return SIF_ERR_INVALID;
+      }
+      snprintf(out, cap, "%s", joined);
+    }
+  }
   return SIF_OK;
 }
 
-int sif__settings_start(void) {
-  if (settings)
-    return SIF_OK;
+/* The load itself, under settings_lock. */
+static int settings_start_locked(void) {
 
   char root_dir[PATH_CAP];
   const int status = settings_root_resolve(root_dir, sizeof(root_dir));
@@ -676,9 +703,22 @@ int sif__settings_start(void) {
   return SIF_OK;
 }
 
-bool sif__settings_loaded(void) { return settings != NULL; }
+int sif__settings_start(void) {
+  pthread_mutex_lock(&settings_lock);
+  if (!settings && settings_status == SIF_OK) {
+    /* Loading logs, and the logger refuses a parallel region: the first use
+     * of a setting has to come from serial code. */
+    SIF_ASSERT(!sif__threads_in_parallel() && "settings first used in a "
+      "parallel region");
+    settings_status = settings_start_locked();
+  }
+  const int status = settings_status;
+  pthread_mutex_unlock(&settings_lock);
+  return status;
+}
 
 void sif__settings_stop(void) {
+  pthread_mutex_lock(&settings_lock);
   settings_save();
 
   free(settings);
@@ -688,6 +728,8 @@ void sif__settings_stop(void) {
   settings_filepath[0] = '\0';
   settings_root[0] = '\0';
   settings_modified = false;
+  settings_status = SIF_OK;
+  pthread_mutex_unlock(&settings_lock);
 }
 
 /* --- public accessors --- */
@@ -768,8 +810,9 @@ static int setting_write_check(
     return SIF_ERR_INVALID;
   }
 
-  if (!settings)
-    return sif__uninitialised("settings");
+  const int status = sif__settings_start();
+  if (status != SIF_OK)
+    return status;
 
   entry_t* e = settings_find(key);
   char reason[512];
@@ -843,7 +886,7 @@ int sif_setting_override(const char* key, const char* value) {
 }
 
 const char* sif_setting_get(const char* key, const char* fallback) {
-  if (!settings || !key)
+  if (!key || sif__settings_start() != SIF_OK)
     return fallback;
 
   /* An unknown key the file held is kept for saving, not for reading. */
@@ -860,7 +903,7 @@ const char* sif_setting_get(const char* key, const char* fallback) {
  * it asserts.
  */
 static entry_t* setting_typed(const char* key, setting_kind_t kind) {
-  entry_t* e = settings ? settings_find(key) : NULL;
+  entry_t* e = sif__settings_start() == SIF_OK ? settings_find(key) : NULL;
   SIF_ASSERT(!settings || (e && e->def && e->def->kind == kind));
   return e;
 }
@@ -967,9 +1010,10 @@ int sif__ensure_dir(const char* path) {
 
 int sif__setting_directory(const char* key, const char** path) {
   *path = NULL;
+  const int loaded = sif__settings_start();
+  if (loaded != SIF_OK)
+    return loaded;
   entry_t* e = setting_typed(key, SETTING_PATH);
-  if (!e)
-    return sif__uninitialised("settings");
 
   /* No falling back to the default here: a directory is where data goes, and
    * writing it somewhere other than where the user said is worse than not

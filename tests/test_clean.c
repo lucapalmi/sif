@@ -121,8 +121,9 @@ static void setup(const char* base, const char* name, char* out,
 
 int main(void) {
   uint64_t n;
-  CHECK(sif_clean(SIF_CLEAN_PK_CACHE, 0.0, &n, NULL) == SIF_ERR_UNINITIALISED,
-    "a clean before sif_system_init() should be refused");
+  CHECK(sif_clean(SIF_CLEAN_PK_CACHE, 0.0, &n, NULL) == SIF_OK,
+    "a clean before sif_system_init() should load the settings and run");
+  sif_system_finalise();
 
   if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
     printf("FAIL: sif_system_init\n");

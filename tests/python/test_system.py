@@ -3,10 +3,11 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""The system state: what needs pysif.system_init() says so with a
-RuntimeError, what does not works without it, and the settings refuse what
-the config file cannot hold."""
+"""The system state: what used to need pysif.system_init() starts on first
+use, system_finalise() releases it for the next use to start again, and the
+settings refuse what the config file cannot hold."""
 
+import os
 import subprocess
 import sys
 import textwrap
@@ -15,46 +16,37 @@ import pysif
 import pytest
 
 # conftest.py initialises the session, so a process that never does has to be
-# a separate one.
-UNINITIALISED = textwrap.dedent("""
-    import numpy as np
+# a separate one. pysif before numpy: see conftest.py.
+FIRST_USE = textwrap.dedent("""
     import pysif
+    import numpy as np
 
-    grid = pysif.Grid(n_cells=16, box_length=100.0)
+    rng = np.random.default_rng(1)
+    tracers = pysif.field_from_numpy(
+        *(rng.random((3, 5000)) * 100.0).astype(pysif.real))
     radii = np.array([20.0, 15.0], dtype=pysif.real)
 
-    calls = {
-        "spherical": lambda: pysif.finders.spherical(grid, radii, -0.2),
-        "delta_moments_grid": lambda: pysif.measure.delta_moments_grid(
-            grid, radii, 2),
-        "set_setting": lambda: pysif.set_setting("pk_cache_enabled", "1"),
-    }
-    for name, call in calls.items():
-        try:
-            call()
-        except RuntimeError as e:
-            assert "system_init" in str(e), (name, str(e))
-            print(name, "RuntimeError")
-        else:
-            print(name, "no error")
-
-    # The one call that falls back rather than raising.
-    print("fallback", pysif.get_setting("key", "fallback"))
+    for round in range(2):
+        grid = pysif.Grid(n_cells=16, box_length=100.0)
+        grid.assign_cic(field=tracers)
+        grid.to_density_contrast()
+        pysif.finders.spherical(grid, radii, -0.2)
+        pysif.measure.delta_moments_grid(grid, radii, 2)
+        pysif.set_setting("fft_tuning_max_gib", "3", persist=False)
+        print(round, pysif.get_setting("fft_tuning_max_gib"))
+        pysif.system_finalise()
+        print(round, pysif.get_setting("fft_tuning_max_gib"))
 """)
 
 
-def test_uninitialised_calls_raise_runtime_error():
-    out = subprocess.run([sys.executable, "-c", UNINITIALISED],
+def test_first_use_without_system_init(tmp_path):
+    env = {**os.environ, "SIF_HOME": str(tmp_path)}
+    out = subprocess.run([sys.executable, "-c", FIRST_USE], env=env,
                          capture_output=True, text=True, check=True).stdout
     # The library logs to stdout at info level, "[INFO] tag: ..."; keep only
     # what the script printed.
     lines = [line for line in out.splitlines() if not line.startswith("[")]
-    assert lines == [
-        "spherical RuntimeError",
-        "delta_moments_grid RuntimeError",
-        "set_setting RuntimeError",
-        "fallback fallback",
-    ]
+    assert lines == ["0 3", "0 16", "1 3", "1 16"]
 
 
 @pytest.mark.parametrize("key, value, match", [

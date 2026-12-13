@@ -97,9 +97,9 @@ void sif_grid_free(sif_grid_t* grid);
  * @param grid Grid, at least 4 cells per side; overwritten
  * @param field Field, Cartesian, positions in [0, box_length)
  * @param scheme SIF_ASSIGNMENT_NGP, _CIC, _TSC or _PCS
- * @param opt #SIF_GRID_INTERLACE (requires sif_system_init) or 0
+ * @param opt #SIF_GRID_INTERLACE or 0
  *
- * @return As sif_grid_assign_cic, or SIF_ERR_UNINITIALISED.
+ * @return As sif_grid_assign_cic.
  */
 SIF_NODISCARD int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   sif_assignment_t scheme, sif_option opt);

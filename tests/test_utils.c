@@ -753,14 +753,16 @@ static void test_settings_at_init(void) {
   sif_system_finalise();
   rmdir(wisdom);
 
-  /* A bad one fails init, and leaves nothing up. */
+  /* A bad one fails init; the settings stay as first use would load them. */
   const sif_setting_t bad[] = {{"fft_tuning_max_gib", "lots"}};
   cfg.settings = bad;
   cfg.n_settings = 1;
   CHECK(sif_system_init(&cfg) == SIF_ERR_INVALID,
     "a bad setting at init should be SIF_ERR_INVALID");
-  CHECK(sif_setting_set("fft_tuning_max_gib", "1") == SIF_ERR_UNINITIALISED,
-    "a failed init should leave the library down");
+  const char* cap = sif_setting_get("fft_tuning_max_gib", "");
+  CHECK(strcmp(cap, "lots") != 0,
+    "a refused setting at init should not be stored (found %s)", cap);
+  sif_system_finalise();
 
   CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "re-init failed");
   printf("  ok\n");

@@ -7,8 +7,7 @@
 
 Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow. The finders, the grid-based
-delta statistics and the settings need system_init() first.
+Boltzmann codes in wpow.
 
 pysif.real is the NumPy scalar type matching the library's precision.
 """

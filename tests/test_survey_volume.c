@@ -279,7 +279,7 @@ static int volume_logged(
   fflush(stderr);
   sif_system_finalise();
   if (sif_system_init(&quiet) != SIF_OK)
-    status = SIF_ERR_UNINITIALISED;
+    status = SIF_ERR_INVALID;
 
   dup2(saved, 2);
   close(saved);

@@ -391,9 +391,10 @@ static void test_file_sink(void) {
 
 static void test_init_level(void) {
   printf("level across init and finalise\n");
+  const uint8_t before = sif_log_level_get();
   sif_system_finalise();
-  CHECK(sif_log_level_get() == SIF_LOG_LEVEL_INFO, "finalise: level %u",
-    sif_log_level_get());
+  CHECK(sif_log_level_get() == before, "finalise: level %u, expected %u kept",
+    sif_log_level_get(), before);
   CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "re-init");
   CHECK(sif_log_level_get() == SIF_LOG_LEVEL_WARNING, "init: level %u",
     sif_log_level_get());

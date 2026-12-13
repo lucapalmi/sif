@@ -21,8 +21,6 @@
 /**
  * @brief Spectral moments of a density contrast grid.
  *
- * Requires sif_system_init().
- *
  * @param grid Density contrast grid; not modified
  * @param radii Smoothing radii, from 2 cell lengths to half the box
  * @param n_radii Number of radii

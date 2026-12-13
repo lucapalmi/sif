@@ -11,7 +11,7 @@
  *
  * Two objects, with different lifetimes. The manager owns the process-global
  * FFTW state -- the plan cache and its wisdom file. The library's own one is
- * held here, from sif__fft_start() to sif__fft_stop(). A workspace owns the
+ * held here, from its first use to sif__fft_stop(). A workspace owns the
  * buffers and plans for one grid size and is created and destroyed around a
  * piece of work.
  *
@@ -236,20 +236,31 @@ SIF_NODISCARD sif_fft_manager_t* sif__fft_manager_init(
 void sif__fft_manager_finalise(sif_fft_manager_t* mgr);
 
 /**
- * @brief Create the library's FFT manager, with the wisdom directory the
- * settings name. Without that directory the plans are not saved.
+ * @brief The planning the library's FFT manager starts with: FFTW_ESTIMATE
+ * when @p skip_tuning, else FFTW_MEASURE (the default). Once it has started,
+ * a different choice is refused with a warning until sif__fft_stop().
+ */
+void sif__fft_configure(bool skip_tuning);
+
+/**
+ * @brief Create the library's FFT manager, if there is none, with the wisdom
+ * directory the settings name; without that directory the plans are not
+ * saved. From serial code only, the first time. A failed start is not
+ * retried until sif__fft_stop().
  *
- * @param skip_tuning Use FFTW_ESTIMATE instead of FFTW_MEASURE.
  * @return SIF_OK, or SIF_ERR_ALLOC.
  */
-SIF_NODISCARD int sif__fft_start(bool skip_tuning);
+SIF_NODISCARD int sif__fft_start(void);
 
-/** @brief Release the library's FFT manager, if there is one. */
+/**
+ * @brief Release the library's FFT manager, if there is one, and forget the
+ * planning sif__fft_configure() chose. The next use starts it again.
+ */
 void sif__fft_stop(void);
 
 /**
- * @brief The library's FFT manager, or NULL, logged and recorded as
- * SIF_ERR_UNINITIALISED, before sif__fft_start().
+ * @brief The library's FFT manager, started if need be; NULL, with the status
+ * recorded for sif_error_status(), if it cannot be.
  */
 sif_fft_manager_t* sif__fft_manager(void);
 

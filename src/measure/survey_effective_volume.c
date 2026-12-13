@@ -171,7 +171,7 @@ int sif_survey_effective_volume(const sif_chain_mesh_t* random_mesh,
 
   sif_fft_manager_t* fft_mgr = sif__fft_manager();
   if (!fft_mgr)
-    return SIF_ERR_UNINITIALISED;
+    return sif_error_status();
 
   sif_bitmask_t* occupied = NULL;
   sif_grid_t* mask = NULL;

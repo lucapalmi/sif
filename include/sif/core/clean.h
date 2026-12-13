@@ -37,8 +37,8 @@ typedef enum {
  * @param[out] n_files Files removed; may be NULL.
  * @param[out] n_bytes Bytes freed; may be NULL.
  * @return SIF_OK; SIF_ERR_INVALID for an unknown target; SIF_ERR_IO if a
- * directory cannot be read or a file removed; SIF_ERR_UNINITIALISED before
- * sif_system_init().
+ * directory cannot be read or a file removed; SIF_ERR_ALLOC if the settings
+ * cannot be loaded.
  */
 SIF_NODISCARD int sif_clean(
   unsigned targets, double max_age_days, uint64_t* n_files, uint64_t* n_bytes);

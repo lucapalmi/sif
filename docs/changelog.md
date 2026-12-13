@@ -19,6 +19,8 @@ Current version: v0.6 release 1
 
 ### Changed
 
+- `sif_system_init()` / `pysif.system_init()` is optional: FFTW and the
+  settings start on first use, and `sif_system_finalise()` releases them.
 - `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.

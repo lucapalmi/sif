@@ -754,7 +754,7 @@ static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
 
   sif_fft_manager_t* fft_mgr = sif__fft_manager();
   if (!fft_mgr)
-    return SIF_ERR_UNINITIALISED;
+    return sif_error_status();
 
   const uint32_t N = grid->n_cells;
   const sif_real half_cell = 0.5f * grid->cell_length;

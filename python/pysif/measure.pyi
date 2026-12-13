@@ -156,8 +156,6 @@ def delta_distribution_grid(grid: Grid, radii: ArrayLike, n_bins: int,
                             ) -> DeltaDistribution:
     """PDF of the smoothed density contrast of a grid.
 
-    Requires pysif.system_init().
-
     Args:
         grid: Density contrast grid.
         radii: Smoothing radii, from 2 cell lengths to half the box.
@@ -183,8 +181,6 @@ def delta_moments_grid(grid: Grid, radii: ArrayLike, order: int,
                        deconvolution: _Deconvolution = "full"
                        ) -> DeltaMoments:
     """Spectral moments of a density contrast grid.
-
-    Requires pysif.system_init().
 
     Args:
         grid: Density contrast grid.

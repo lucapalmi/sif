@@ -158,8 +158,7 @@ void sif_error_clear(void) {
 
 /* --- level --- */
 
-/* INFO until sif_system_init() sets the configured one, and again after
- * sif_system_finalise(). */
+/* INFO until sif_system_init() or sif_log_level_set() sets another. */
 uint8_t sif__log_level = SIF_LOG_LEVEL_INFO;
 
 uint8_t sif_log_level_get(void) { return sif__log_level; }

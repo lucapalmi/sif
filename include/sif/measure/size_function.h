@@ -43,8 +43,6 @@ SIF_NODISCARD sif_size_function_t* sif_size_function_catalogue(
  * min_footprint inside the footprint, each weighted by the effective volume
  * at its radius (sif_survey_effective_volume).
  *
- * Requires sif_system_init().
- *
  * @param cat Catalogue from the survey finder, with footprints
  * @param random_mesh Chain mesh of the randoms, as given to the survey finder
  * @param grid The grid the survey finder ran on; only its geometry is read
