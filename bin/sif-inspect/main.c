@@ -17,6 +17,7 @@
 #include "inspect.h"
 
 #include "sif/core/macros.h"
+#include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/utils/logger.h"
 
@@ -126,9 +127,8 @@ int main(int argc, char** argv) {
   }
 
   /* Its chatter stays out of the report; a check's problems are in it. */
-  sif_config_t lib = {.log_level = SIF_LOG_LEVEL_WARNING};
-  if (sif_system_init(&lib) != SIF_OK) {
-    fputs("sif-inspect: could not initialise the library\n", stderr);
+  if (sif_setting_set("log_level", "warning") != SIF_OK) {
+    fprintf(stderr, "sif-inspect: settings: %s\n", sif_error_message());
     return 1;
   }
   const int code =

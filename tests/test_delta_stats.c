@@ -1641,12 +1641,7 @@ static void test_bbks_size_function(sif_option mode, const char* label) {
 }
 
 int main(void) {
-  sif_fft_config_t fftcfg = {.skip_tuning = true};
-  sif_config_t cfg = {.fft_config = &fftcfg,
-    .omp_config = NULL,
-    .log_level = SIF_LOG_LEVEL_ERROR};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("error", true) != 0) {
     return 1;
   }
 

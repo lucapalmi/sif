@@ -162,7 +162,7 @@ message(STATUS "FFTW threading backend: ${SIF_FFTW_THREADING}")
 #   AUTO - used when found, skipped otherwise. Convenient, and exactly as
 #          dependent on the machine as it sounds: a cluster build where the
 #          HDF5 module was not loaded comes out without it. The status line
-#          below says which, and sif_system_init() logs it again at run time.
+#          below says which.
 #
 # Only a serial HDF5 is accepted. A parallel build needs MPI headers and the
 # MPI compiler wrappers everywhere HDF5's own headers are seen, and sif is not

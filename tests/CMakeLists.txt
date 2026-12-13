@@ -12,7 +12,7 @@
 #   cmake --build build
 #   ctest --test-dir build --output-on-failure
 
-# Tests call sif_system_init(), which creates and writes to $HOME/.sif. Point
+# Tests load and save the settings, which live in $HOME/.sif. Point
 # HOME at the build tree so a test run never touches the developer's home
 # directory.
 set(SIF_TEST_HOME "${CMAKE_CURRENT_BINARY_DIR}/test_home")

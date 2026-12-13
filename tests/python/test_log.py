@@ -21,6 +21,22 @@ def records(caplog, name):
     return [r for r in caplog.records if r.name == name]
 
 
+def c_warning():
+    """A call into sif that logs one warning, from this thread: a save that
+    this process's own value hides."""
+    key = "cache_max_age_days"
+    value = pysif.get_setting(key)
+    pysif.set_setting(key, value)
+    try:
+        pysif.set_setting(key, value, persist=True)
+    finally:
+        pysif.set_setting(key, None)
+
+
+WARNING_TEXT = ("cache_max_age_days: saved, but the value set for this "
+                "process takes precedence")
+
+
 def drain():
     # A call that releases the GIL empties the workers' queue on the way back.
     _pysif._log_from_threads("", 1, 0, True)
@@ -28,11 +44,11 @@ def drain():
 
 def test_message_reaches_its_logger(caplog):
     caplog.set_level(logging.WARNING, logger="pysif")
-    pysif.system_init(skip_tuning=True)  # already up: warns
-    got = records(caplog, "pysif.core.system")
+    c_warning()
+    got = records(caplog, "pysif.core.settings")
     assert len(got) == 1
     assert got[0].levelno == logging.WARNING
-    assert got[0].getMessage() == "the system state is already initialised"
+    assert got[0].getMessage() == WARNING_TEXT
     # Credited to the Python line that called into sif, not to the bridge.
     assert got[0].filename == "test_log.py"
 
@@ -104,8 +120,8 @@ def test_level_follows_the_loggers(caplog):
 
 def test_filtered_level_logs_nothing(caplog):
     caplog.set_level(logging.ERROR, logger="pysif")
-    pysif.system_init(skip_tuning=True)  # the warning is below ERROR
-    assert records(caplog, "pysif.core.system") == []
+    c_warning()  # the warning is below ERROR
+    assert records(caplog, "pysif.core.settings") == []
 
 
 def test_trace_level_is_named():
@@ -150,11 +166,11 @@ def test_raising_handler_does_not_escape(monkeypatch):
 
     reported = []
     monkeypatch.setattr("sys.unraisablehook", reported.append)
-    logger = logging.getLogger("pysif.core.system")
+    logger = logging.getLogger("pysif.core.settings")
     handler = Boom()
     logger.addHandler(handler)
     try:
-        pysif.system_init(skip_tuning=True)  # already up: warns
+        c_warning()
     finally:
         logger.removeHandler(handler)
     assert len(reported) == 1

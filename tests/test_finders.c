@@ -567,12 +567,11 @@ static sif_catalogue_t* exodus_with_mesh(const sif_real* x, const sif_real* y,
 
 /*
  * The mesh only indexes the particles and the speculative batches only group
- * the candidates, so neither may change a single bit of the catalogue. The
- * thread count is fixed at sif_system_init(), so the single-threaded run
- * brings the system down and up again around it, and restores the original
- * configuration afterwards.
+ * the candidates, so neither may change a single bit of the catalogue; nor
+ * may running on one thread, set through the `threads` setting and unset
+ * afterwards.
  */
-static void run_invariance(sif_config_t* cfg) {
+static void run_invariance(void) {
   printf("mesh and thread invariance\n");
 
   sif_real* x = malloc(N_P * sizeof(sif_real));
@@ -593,16 +592,11 @@ static void run_invariance(sif_config_t* cfg) {
     sif_catalogue_free(cat);
   }
 
-  sif_omp_config_t one = {.n_threads = 1};
-  sif_config_t serial = *cfg;
-  serial.omp_config = &one;
-  sif_system_finalise();
-  CHECK(sif_system_init(&serial) == SIF_OK, "re-init with one thread failed");
+  CHECK(sif_setting_set("threads", "1") == SIF_OK, "one thread refused");
   sif_catalogue_t* cat = exodus_with_mesh(x, y, z, MESH_CELLS);
   check_same_catalogue("1 thread", cat, ref);
   sif_catalogue_free(cat);
-  sif_system_finalise();
-  CHECK(sif_system_init(cfg) == SIF_OK, "re-init with defaults failed");
+  CHECK(sif_setting_set("threads", NULL) == SIF_OK, "threads not unset");
 
   sif_catalogue_free(ref);
   free(x);
@@ -1698,7 +1692,7 @@ static void run_save_memory(void) {
   free(z);
 
   const char* scratch = "test_finders_scratch";
-  CHECK(sif_setting_override("scratch_directory", scratch) == SIF_OK,
+  CHECK(sif_setting_set("scratch_directory", scratch) == SIF_OK,
     "pointing scratch_directory at the test failed");
 
   const uint64_t cells = s.grid->total_cells;
@@ -1741,7 +1735,7 @@ static void run_save_memory(void) {
   /* A directory naming an unset variable: refused before the grid is
    * touched. */
   unsetenv("SIF_TEST_NO_SUCH_VAR");
-  CHECK(sif_setting_override("scratch_directory", "$SIF_TEST_NO_SUCH_VAR/x") ==
+  CHECK(sif_setting_set("scratch_directory", "$SIF_TEST_NO_SUCH_VAR/x") ==
           SIF_OK,
     "overriding scratch_directory failed");
   regrid(&s);
@@ -1756,7 +1750,7 @@ static void run_save_memory(void) {
     "a run refused for its scratch directory changed the grid");
   sif_catalogue_free(none);
 
-  CHECK(sif_setting_override("scratch_directory", NULL) == SIF_OK,
+  CHECK(sif_setting_set("scratch_directory", NULL) == SIF_OK,
     "clearing the scratch_directory override failed");
   rmdir(scratch);
   free(back);
@@ -2500,12 +2494,7 @@ static void run_max_volume_rule(void) {
 }
 
 int main(void) {
-  sif_fft_config_t fftcfg = {.skip_tuning = true};
-  sif_config_t cfg = {.fft_config = &fftcfg,
-    .omp_config = NULL,
-    .log_level = SIF_LOG_LEVEL_WARNING};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", true) != 0) {
     return 1;
   }
 
@@ -2525,7 +2514,7 @@ int main(void) {
   run_weighted_cases();
   run_radius_oracle();
 #if !SIF_TEST_INSTRUMENTED
-  run_invariance(&cfg);
+  run_invariance();
 #endif
   run_checkpoints();
   run_minimum_scan();

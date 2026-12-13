@@ -21,10 +21,10 @@ import pysif
 logging.basicConfig()
 logging.getLogger("pysif").setLevel(logging.INFO)
 
-# needed by the finder
-# threads: 0 (default) is OpenMP's own choice, OMP_NUM_THREADS included
-# skip_tuning: False (default) | True: starts faster, slower FFTs
-pysif.system_init(threads=0, skip_tuning=False)
+# threads: unset (default) is OpenMP's own choice, OMP_NUM_THREADS included
+# fft_tuning_max_gib: 16 (default) | 0: never tune FFTs, starts faster
+pysif.set_setting("threads", 16)
+pysif.set_setting("fft_tuning_max_gib", 0)
 
 
 # ---- particles ----
@@ -149,6 +149,7 @@ pysif.system_finalise()
 
 ::::{tab-item} C
 ```c
+#include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/finder/exodus_finder.h"
 #include "sif/io/catalogue_io.h"
@@ -170,14 +171,14 @@ int main(void) {
   sif_catalogue_t* catalogue = NULL;
   int status = -1;
 
-  // needed by the finder
-  // SIF_CONFIG_STANDARD (a line per rung) | SIF_CONFIG_VERBOSE (everything)
-  // | SIF_CONFIG_QUIET (warnings and errors) | your own:
-  //   sif_omp_config_t omp = {.n_threads = 16};     // 0: OpenMP's choice
-  //   sif_fft_config_t fft = {.skip_tuning = true}; // quicker start
-  //   sif_config_t config = {.omp_config = &omp, .fft_config = &fft,
-  //     .log_level = SIF_LOG_LEVEL_INFO};  // always set it: 0 is trace
-  if (sif_system_init(SIF_CONFIG_STANDARD) != SIF_OK)
+  // log_level: "info" (default, a line per rung) | "trace" (everything)
+  //   | "warning" | "error" | "none"
+  // threads: unset (default) is OpenMP's own choice
+  // fft_tuning_max_gib: "16" (default) | "0": never tune FFTs, quicker start
+  // (sif/core/settings.h)
+  if (sif_setting_set("log_level", "info") != SIF_OK ||
+      sif_setting_set("threads", "16") != SIF_OK ||
+      sif_setting_set("fft_tuning_max_gib", "0") != SIF_OK)
     return 1;
 
   // ---- particles ----
@@ -278,8 +279,7 @@ int main(void) {
   //   sif_catalogue_read_hdf5("path/to/large_voids.h5")  (sif/io/hdf5_io.h)
   // keep_checkpoint: 1 keeps it after the run completes
   // save_memory: 1 keeps the grid on disk: half the memory, slower. the
-  //   directory: sif_setting_override("scratch_directory", "path")
-  //   (sif/core/settings.h)
+  //   directory: sif_setting_set("scratch_directory", "path")
   const sif_finder_exodus_extras_t extras = {
     .checkpoint = "path/to/voids.ckpt",
     .prior = NULL,
@@ -459,9 +459,10 @@ import pysif
 logging.basicConfig()
 logging.getLogger("pysif").setLevel(logging.INFO)
 
-# threads: 0 (default) is OpenMP's own choice
-# skip_tuning: False (default) | True: starts faster, slower FFTs
-pysif.system_init(threads=0, skip_tuning=False)
+# threads: unset (default) is OpenMP's own choice
+# fft_tuning_max_gib: 16 (default) | 0: never tune FFTs, starts faster
+pysif.set_setting("threads", 16)
+pysif.set_setting("fft_tuning_max_gib", 0)
 
 
 # ---- galaxies and randoms ----
@@ -634,6 +635,7 @@ pysif.system_finalise()
 
 ::::{tab-item} C
 ```c
+#include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/finder/exodus_finder.h"
 #include "sif/io/fits_io.h"
@@ -661,9 +663,10 @@ int main(void) {
   sif_size_function_t* vsf = NULL;
   int status = -1;
 
-  // SIF_CONFIG_STANDARD (a line per rung) | SIF_CONFIG_VERBOSE (everything)
-  // | SIF_CONFIG_QUIET (warnings and errors) | your own sif_config_t
-  if (sif_system_init(SIF_CONFIG_STANDARD) != SIF_OK)
+  // log_level: "info" (default, a line per rung) | "trace" (everything)
+  //   | "warning" | "error" | "none"; threads, fft_tuning_max_gib: as for
+  //   a box (sif/core/settings.h)
+  if (sif_setting_set("log_level", "info") != SIF_OK)
     return 1;
 
   // ---- galaxies and randoms ----

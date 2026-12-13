@@ -878,8 +878,7 @@ static void test_assignment_round_trip(void) {
 
 int main(void) {
   /* Interlaced assignment transforms through the library's FFT manager. */
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 

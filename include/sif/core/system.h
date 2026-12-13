@@ -6,8 +6,8 @@
 
 /**
  * @file system.h
- * @brief Starting and releasing the library's process-global state -- FFTW,
- * settings, threads and logging -- which otherwise starts on first use.
+ * @brief Releasing the library's process-global state -- FFTW and the
+ * settings -- which starts on first use; and sif_system_init(), deprecated.
  */
 
 #ifndef SIF_CORE_SYSTEM_H
@@ -19,25 +19,28 @@
 
 #include "sif/core/macros.h"
 
-/** @brief FFTW configuration. */
+/** @brief FFTW configuration. @deprecated Use `fft_tuning_max_gib`. */
 typedef struct {
   /** Use FFTW's estimated plans instead of tuned ones. */
   bool skip_tuning;
 } sif_fft_config_t;
 
-/** @brief OpenMP configuration. */
+/** @brief OpenMP configuration. @deprecated Use the `threads` setting. */
 typedef struct {
   /** Thread ceiling. 0 leaves the OpenMP runtime's own default in place. */
   uint32_t n_threads;
 } sif_omp_config_t;
 
-/** @brief A setting and its value, as sif_config_t::settings lists them. */
+/**
+ * @brief A setting and its value, as sif_config_t::settings lists them.
+ * @deprecated Use sif_setting_set().
+ */
 typedef struct {
   const char* key;
   const char* value;
 } sif_setting_t;
 
-/** @brief Configuration for sif_system_init(). */
+/** @brief Configuration for sif_system_init(). @deprecated */
 typedef struct {
   /** FFTW settings, or NULL for the defaults. */
   sif_fft_config_t* fft_config;
@@ -46,38 +49,34 @@ typedef struct {
   /** Minimum log level, a SIF_LOG_LEVEL_* constant (0 is TRACE). */
   uint8_t log_level;
 
-  /** Process settings, applied as sif_setting_override(); may be NULL. */
+  /** Process settings, applied as sif_setting_set(); may be NULL. */
   const sif_setting_t* settings;
   /** Number of entries in settings. */
   size_t n_settings;
 } sif_config_t;
 
 /**
- * @brief Set the log level and thread count, load the settings and start
- * FFTW now rather than on first use.
+ * @brief Set `log_level`, `threads` and `fft_tuning_max_gib` (0 for
+ * skip_tuning) from @p config, and start FFTW now rather than on first use.
  *
- * @param config Configuration, copied; NULL for the defaults.
+ * @deprecated Removed in the next release: use sif_setting_set().
+ *
+ * @param config Configuration, copied; NULL leaves the settings as they are.
  * @return SIF_OK, SIF_ERR_INVALID for a refused setting, or SIF_ERR_ALLOC.
  */
+SIF_DEPRECATED("use sif_setting_set()")
 SIF_NODISCARD int sif_system_init(sif_config_t* config);
 
 /**
- * @brief Release FFTW and the settings, saving changed settings, whether
- * sif_system_init() or first use started them. They start again on next use.
+ * @brief Release FFTW and the settings, saving changed settings, and put back
+ * OpenMP's thread count. Each starts again on next use.
  */
 void sif_system_finalise(void);
-
-/** @brief Deprecated alias of sif_system_init(). */
-SIF_DEPRECATED("use sif_system_init()")
-SIF_NODISCARD int sif_init(sif_config_t* config);
-
-/** @brief Deprecated alias of sif_system_finalise(). */
-SIF_DEPRECATED("use sif_system_finalise()")
-void sif_finalise(void);
 
 /**
  * @defgroup config_presets Configuration presets
  * @brief Ready-made configurations, to pass directly to sif_system_init().
+ * @deprecated With sif_system_init().
  * @{
  */
 

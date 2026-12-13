@@ -429,7 +429,7 @@ static void test_refusals(void) {
 }
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK)
+  if (test_configure("warning", false) != 0)
     return 1;
 
   test_distances();

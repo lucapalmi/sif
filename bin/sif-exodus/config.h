@@ -44,11 +44,17 @@ typedef struct {
   const char* value;
 } config_define_t;
 
+/** @brief A library setting from the configuration's settings table. */
+typedef struct {
+  const char* key;
+  const char* value;
+} exodus_setting_t;
+
 typedef struct {
   /* What the pipeline runs on. Its pointers point into the storage below. */
   exodus_params_t params;
 
-  /* What main() hands sif_system_init(). */
+  /* What main() sets as the library's settings. */
   struct {
     /* 0 leaves the OpenMP default. */
     uint32_t n_threads;
@@ -59,10 +65,10 @@ typedef struct {
     const char* log_file;
   } run;
 
-  /* settings = { key = value }: the library's settings for this run, for
-   * sif_config_t::settings. Checked against the library's own keys when the
+  /* settings = { key = value }: the library's settings for this run, set
+   * with sif_setting_set(). Checked against the library's own keys when the
    * script is read, sorted by key. */
-  sif_setting_t* settings;
+  exodus_setting_t* settings;
   size_t n_settings;
 
   /* The configuration as it resolved: every setting, defaults included, as

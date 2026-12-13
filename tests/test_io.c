@@ -1063,7 +1063,7 @@ static void test_error_record(void) {
   CHECK(sif_error_message()[0] == '\0' && sif_error_errno() == 0,
     "a clear record is not empty");
 
-  /* SIF_CONFIG_QUIET, which this suite runs under, prints nothing; the
+  /* The warning level this suite runs under prints nothing; the
    * record is kept anyway. */
   write_text("1 2\n");
   sif_field_t* f = read_ascii("xyz", ' ', 0);
@@ -1521,8 +1521,7 @@ static void test_ascii_check(void) {
 }
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 

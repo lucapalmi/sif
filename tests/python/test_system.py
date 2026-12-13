@@ -3,10 +3,11 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""The system state: what used to need pysif.system_init() starts on first
-use, system_finalise() releases it for the next use to start again, and the
-settings refuse what the config file cannot hold."""
+"""The system state: everything starts on first use, system_finalise()
+releases it for the next use to start again, and the settings refuse what the
+config file cannot hold."""
 
+import logging
 import os
 import subprocess
 import sys
@@ -15,8 +16,8 @@ import textwrap
 import pysif
 import pytest
 
-# conftest.py initialises the session, so a process that never does has to be
-# a separate one. pysif before numpy: see conftest.py.
+# conftest.py has used the library by now, so a first use has to be in a
+# process of its own. pysif before numpy: see conftest.py.
 FIRST_USE = textwrap.dedent("""
     import pysif
     import numpy as np
@@ -32,7 +33,7 @@ FIRST_USE = textwrap.dedent("""
         grid.to_density_contrast()
         pysif.finders.spherical(grid, radii, -0.2)
         pysif.measure.delta_moments_grid(grid, radii, 2)
-        pysif.set_setting("fft_tuning_max_gib", "3", persist=False)
+        pysif.set_setting("fft_tuning_max_gib", "3")
         print(round, pysif.get_setting("fft_tuning_max_gib"))
         pysif.system_finalise()
         print(round, pysif.get_setting("fft_tuning_max_gib"))
@@ -61,14 +62,27 @@ def test_set_setting_refuses(key, value, match):
         pysif.set_setting(key, value)
 
 
-def test_setting_override_is_for_this_process():
-    saved = pysif.get_setting("fft_tuning_max_gib")
-    pysif.set_setting("fft_tuning_max_gib", "3", persist=False)
-    assert pysif.get_setting("fft_tuning_max_gib") == "3"
-    pysif.set_setting("fft_tuning_max_gib", None, persist=False)
-    assert pysif.get_setting("fft_tuning_max_gib") == saved
+def test_set_setting_is_for_this_process():
+    key = "cache_max_age_days"
+    unset = pysif.get_setting(key)
+    pysif.set_setting(key, 3)
+    assert pysif.get_setting(key) == "3"
+    pysif.set_setting(key, None)
+    assert pysif.get_setting(key) == unset
     with pytest.raises(ValueError, match="persist=False"):
-        pysif.set_setting("fft_tuning_max_gib", None)
+        pysif.set_setting(key, None, persist=True)
+
+
+def test_persist_writes_the_file_now():
+    key = "cache_max_age_days"
+    saved = pysif.get_setting(key)
+    config = os.path.join(os.environ["SIF_HOME"], "config")
+    try:
+        pysif.set_setting(key, 12, persist=True)
+        with open(config) as f:
+            assert f"{key} = 12" in f.read().splitlines()
+    finally:
+        pysif.set_setting(key, saved, persist=True)
 
 
 def test_get_setting_stores_nothing():
@@ -76,6 +90,40 @@ def test_get_setting_stores_nothing():
     assert pysif.get_setting("not_a_setting", "x") == "x"
 
 
-def test_deprecated_names_warn():
+def test_threads_is_for_this_process():
+    pysif.set_setting("threads", 2)
+    try:
+        assert pysif.get_setting("threads") == "2"
+        with pytest.raises(ValueError, match="each process"):
+            pysif.set_setting("threads", 2, persist=True)
+        with pytest.raises(ValueError, match="expected a number from 1"):
+            pysif.set_setting("threads", 0)
+    finally:
+        pysif.set_setting("threads", None)
+
+
+def test_log_level_is_pythons():
+    with pytest.raises(ValueError, match=r'logging\.getLogger\("pysif"\)'):
+        pysif.set_setting("log_level", "debug")
+    logger = logging.getLogger("pysif")
+    saved = logger.level
+    try:
+        logger.setLevel(logging.ERROR)
+        assert pysif.get_setting("log_level") == "error"
+        logger.setLevel(logging.DEBUG)
+        assert pysif.get_setting("log_level") == "debug"
+    finally:
+        logger.setLevel(saved)
+
+
+def test_system_init_is_deprecated():
+    unset = pysif.get_setting("threads")
     with pytest.warns(FutureWarning, match=r"pysif\.system_init\(\)"):
-        pysif.init(skip_tuning=True)  # already up: a no-op
+        pysif.system_init(threads=2, skip_tuning=True)
+    try:
+        assert pysif.get_setting("threads") == "2"
+        assert float(pysif.get_setting("fft_tuning_max_gib")) == 0
+    finally:
+        pysif.set_setting("threads", None)
+    assert pysif.get_setting("threads") == unset
+    assert not hasattr(pysif, "init") and not hasattr(pysif, "finalise")

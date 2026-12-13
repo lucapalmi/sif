@@ -40,12 +40,7 @@ static double uni(void) {
   } while (0)
 
 int main(void) {
-  sif_fft_config_t fftcfg = {.skip_tuning = true};
-  sif_config_t cfg = {.fft_config = &fftcfg,
-    .omp_config = NULL,
-    .log_level = SIF_LOG_LEVEL_WARNING};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", true) != 0) {
     return 1;
   }
 

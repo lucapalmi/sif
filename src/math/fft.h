@@ -236,13 +236,6 @@ SIF_NODISCARD sif_fft_manager_t* sif__fft_manager_init(
 void sif__fft_manager_finalise(sif_fft_manager_t* mgr);
 
 /**
- * @brief The planning the library's FFT manager starts with: FFTW_ESTIMATE
- * when @p skip_tuning, else FFTW_MEASURE (the default). Once it has started,
- * a different choice is refused with a warning until sif__fft_stop().
- */
-void sif__fft_configure(bool skip_tuning);
-
-/**
  * @brief Create the library's FFT manager, if there is none, with the wisdom
  * directory the settings name; without that directory the plans are not
  * saved. From serial code only, the first time. A failed start is not
@@ -253,8 +246,8 @@ void sif__fft_configure(bool skip_tuning);
 SIF_NODISCARD int sif__fft_start(void);
 
 /**
- * @brief Release the library's FFT manager, if there is one, and forget the
- * planning sif__fft_configure() chose. The next use starts it again.
+ * @brief Release the library's FFT manager, if there is one. The next use
+ * starts it again.
  */
 void sif__fft_stop(void);
 

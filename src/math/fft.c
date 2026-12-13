@@ -92,22 +92,6 @@ void sif__fft_manager_finalise(sif_fft_manager_t* mgr) {
 static pthread_mutex_t manager_lock = PTHREAD_MUTEX_INITIALIZER;
 static sif_fft_manager_t* manager = NULL;
 static int manager_status = SIF_OK;
-/* The planning the next start uses; see sif__fft_configure(). */
-static bool manager_skip_tuning = false;
-
-void sif__fft_configure(bool skip_tuning) {
-  pthread_mutex_lock(&manager_lock);
-  const bool running = manager && manager->flags == FFTW_ESTIMATE;
-  if (manager && running != skip_tuning) {
-    SIF_LOG_WARNING(TAG, "skip_tuning: FFTW already started with %s plans, "
-      "kept for this process. Set it before the first transform",
-      running ? "estimated" : "tuned");
-  } else {
-    manager_skip_tuning = skip_tuning;
-  }
-  pthread_mutex_unlock(&manager_lock);
-}
-
 /* The start itself, under manager_lock. */
 static int fft_start_locked(void) {
   /* Without its directory the run simply plans from scratch, so a bad path
@@ -116,7 +100,9 @@ static int fft_start_locked(void) {
   if (sif__setting_directory("fft_wisdom_dir", &wisdom_dir) != SIF_OK)
     wisdom_dir = NULL;
 
-  manager = sif__fft_manager_init(manager_skip_tuning, wisdom_dir);
+  /* Tuned plans, as far as fft_tuning_max_gib allows each grid: 0 never
+   * tunes. */
+  manager = sif__fft_manager_init(false, wisdom_dir);
   if (!manager) {
     SIF_LOG_ERROR(TAG, "failed to initialise FFTW");
     return SIF_ERR_ALLOC;
@@ -143,7 +129,6 @@ void sif__fft_stop(void) {
   sif__fft_manager_finalise(manager);
   manager = NULL;
   manager_status = SIF_OK;
-  manager_skip_tuning = false;
   pthread_mutex_unlock(&manager_lock);
 }
 

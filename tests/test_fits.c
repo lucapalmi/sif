@@ -850,7 +850,7 @@ static void test_products(void) {
 #endif /* SIF_HAVE_FITS */
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK)
+  if (test_configure("warning", false) != 0)
     return 1;
 
 #ifdef SIF_HAVE_FITS

@@ -13,6 +13,8 @@
 #ifndef SIF__UTILS_LOGGER_INTERNAL_H
 #define SIF__UTILS_LOGGER_INTERNAL_H
 
+#include <stdint.h>
+
 /**
  * @brief Attach an errno value to the error just logged.
  *
@@ -78,5 +80,26 @@ void sif__log_demote_begin(void);
 
 /** @brief End the sif__log_demote_begin() in force on this thread. */
 void sif__log_demote_end(void);
+
+/**
+ * @defgroup log_level_internal Runtime level
+ * @brief The level is the `log_level` setting, applied by the settings; see
+ * logger.c.
+ * @{
+ */
+
+/** @brief The settings are loading: no message loads them again. */
+void sif__log_level_settle(void);
+
+/** @brief The settings were released: the next message loads them again. */
+void sif__log_level_unsettle(void);
+
+/** @brief The `log_level` setting changed; ignored once the level is taken. */
+void sif__log_level_apply(uint8_t level);
+
+/** @brief Set the level from outside the settings, for good (pysif). */
+void sif__log_level_take(uint8_t level);
+
+/** @} */
 
 #endif /* SIF__UTILS_LOGGER_INTERNAL_H */

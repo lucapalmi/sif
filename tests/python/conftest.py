@@ -28,13 +28,13 @@ FITS = Path(__file__).resolve().parent.parent / "data" / "fits"
 os.environ["SIF_HOME"] = tempfile.mkdtemp(prefix="pysif-test-home-")
 atexit.register(shutil.rmtree, os.environ["SIF_HOME"], ignore_errors=True)
 
-# At import rather than in a fixture: HAS_HDF5 below calls into the library
-# while the tests are still being collected.
+# Estimated FFTW plans: tuning costs more than the tests' small grids save.
+# For this process only, so the session's settings file stays as it was.
 #
 # The library's log reaches the logging module, which pytest captures and
 # shows with a failing test, so nothing needs silencing here. pytest's
 # --log-level (TRACE is 5) shows more of it.
-pysif.system_init(skip_tuning=True)
+pysif.set_setting("fft_tuning_max_gib", 0)
 
 def pytest_unconfigure(config):
     pysif.system_finalise()

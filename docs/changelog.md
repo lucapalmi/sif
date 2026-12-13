@@ -16,18 +16,33 @@ Current version: v0.6 release 1
 - `pysif.wpow` backend `cbl_emulator`: CosmoBolognaLib's CAMB emulator.
 - `sif_clean()` / `pysif.clean()`: removes old cached spectra and scratch
   files.
+- Settings `log_level` (trace to none) and `threads` (this process only,
+  never saved; `SIF_THREADS`).
 
 ### Changed
 
-- `sif_system_init()` / `pysif.system_init()` is optional: FFTW and the
-  settings start on first use, and `sif_system_finalise()` releases them.
+- Nothing needs initialising: FFTW and the settings start on first use, and
+  `sif_system_finalise()` releases them.
+- `sif_setting_set()` is for this process; `sif_setting_save()` writes the
+  settings file at once. `pysif.set_setting()` saves only with `persist=True`.
+- In pysif, `log_level` is set through `logging.getLogger("pysif")`.
 - `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.
 - Shorter P(k)-table, grid and emulator warning.
 
+### Deprecated
+
+- `sif_system_init()` / `pysif.system_init()`, `sif_config_t` and the
+  `SIF_CONFIG_*` presets: set `log_level`, `threads` and
+  `fft_tuning_max_gib` instead (0 for `skip_tuning`).
+
 ### Removed
 
+- `sif_setting_override()` (now `sif_setting_set()`), `sif_log_level_get()`
+  and `sif_log_level_set()` (the `log_level` setting).
+- `sif_init()` / `sif_finalise()` / `pysif.init()` / `pysif.finalise()`,
+  deprecated since v0.2.2, and the "initialised" log line.
 - The grid cache (`grid_cache_enabled`, `cache_directory`): assignment is
   rarely the bottleneck. A settings file that still sets them gets a warning.
 

@@ -17,13 +17,17 @@
 #include <stdint.h>
 
 /**
- * @brief Set the thread ceiling and record the one in force.
+ * @brief Set the thread ceiling and record the one in force. The `threads`
+ * setting calls it.
  *
  * @param n_threads Requested ceiling; 0 keeps the OpenMP runtime's default.
  */
 void sif__threads_start(uint32_t n_threads);
 
-/** @brief Forget the recorded ceiling: sif__threads_max() asks OpenMP again. */
+/**
+ * @brief Put back OpenMP's ceiling from before the first
+ * sif__threads_start(), and forget the recorded one.
+ */
 void sif__threads_stop(void);
 
 /** @brief Thread ceiling: the recorded one, else the OpenMP runtime's. */

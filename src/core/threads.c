@@ -17,9 +17,15 @@
 /* The ceiling read back by sif__threads_start(); 0 when it has not run. */
 static uint32_t max_threads = 0;
 
+/* OpenMP's own ceiling before the first sif__threads_start() changed it, for
+ * sif__threads_stop() to put back; 0 until then. */
+static int runtime_default = 0;
+
 void sif__threads_start(uint32_t n_threads) {
 #ifdef _OPENMP
   if (n_threads > 0) {
+    if (runtime_default == 0)
+      runtime_default = omp_get_max_threads();
     omp_set_num_threads((int)n_threads);
   }
   /* Read back rather than trusting the request: OMP_THREAD_LIMIT, a cgroup or
@@ -52,7 +58,13 @@ void sif__threads_start(uint32_t n_threads) {
 #endif
 }
 
-void sif__threads_stop(void) { max_threads = 0; }
+void sif__threads_stop(void) {
+#ifdef _OPENMP
+  if (runtime_default > 0)
+    omp_set_num_threads(runtime_default);
+#endif
+  max_threads = 0;
+}
 
 int sif__threads_max(void) {
   if (max_threads > 0)

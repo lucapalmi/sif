@@ -31,9 +31,9 @@
  *
  * Everything the run needs is in exodus_params_t, which says nothing about
  * where it came from: the configuration file fills it, the pipeline only
- * reads it. The library has to be initialised before pipeline_box(); the
- * thread count, log level and FFT tuning are the caller's to apply, since
- * they are sif_system_init()'s arguments and not the pipeline's.
+ * reads it. The thread count, log level and FFT tuning are the caller's to
+ * apply, as settings, before pipeline_box(): they are the process's, not the
+ * pipeline's.
  */
 
 #ifndef SIF_EXODUS_PIPELINE_H

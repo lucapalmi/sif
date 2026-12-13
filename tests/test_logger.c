@@ -23,6 +23,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <unistd.h>
 
 #include <pthread.h>
@@ -76,6 +77,14 @@ static void kept_clear(kept_t* k) {
 static int side_effects = 0;
 static int bump(void) { return ++side_effects; }
 
+/* The level, as the log_level setting sets it. */
+static void set_level(const char* name) {
+  if (sif_setting_set("log_level", name) != SIF_OK) {
+    printf("  FAIL: log_level %s refused\n", name);
+    failures++;
+  }
+}
+
 /* --- tests --- */
 
 static void test_custom_sink(void) {
@@ -84,7 +93,7 @@ static void test_custom_sink(void) {
   const sif_log_sink_t sink = {
     .write = keep_write, .flush = keep_flush, .ctx = &k};
   CHECK(sif_log_sink_set(&sink) == SIF_OK, "sink not set");
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
 
   SIF_LOG_INFO("finder", "found %d voids", 42);
   SIF_LOG_WARNING("io", "plain");
@@ -131,8 +140,8 @@ static void test_level(void) {
   const sif_log_sink_t sink = {.write = keep_write, .flush = NULL, .ctx = &k};
   CHECK(sif_log_sink_set(&sink) == SIF_OK, "sink not set");
 
-  sif_log_level_set(SIF_LOG_LEVEL_WARNING);
-  CHECK(sif_log_level_get() == SIF_LOG_LEVEL_WARNING, "level not set");
+  set_level("Warning");
+  CHECK(sif__log_level == SIF_LOG_LEVEL_WARNING, "level not set");
 
   /* Filtered in the macro: the arguments are not evaluated. */
   side_effects = 0;
@@ -146,17 +155,18 @@ static void test_level(void) {
   CHECK(side_effects == 1 && k.n == 1, "warning not delivered");
 
   /* An error below the floor is not logged, and still recorded. */
-  sif_log_level_set(SIF_LOG_LEVEL_NONE);
+  set_level("none");
   sif_error_clear();
   SIF_LOG_ERROR("t", "the cause: %d", 7);
   CHECK(k.n == 1, "error delivered at level NONE");
   CHECK(error_has("the cause: 7"), "error record: '%s'", sif_error_message());
 
-  sif_log_level_set(200);
-  CHECK(sif_log_level_get() == SIF_LOG_LEVEL_NONE, "level not clamped");
+  CHECK(sif_setting_set("log_level", "loud") == SIF_ERR_INVALID,
+    "an unknown level accepted");
+  CHECK(sif__log_level == SIF_LOG_LEVEL_NONE, "a refused level applied");
 
   /* Errors are delivered as well as recorded. */
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
   SIF_LOG_ERROR("t", "visible");
   CHECK(k.n == 2 && k.level[1] == SIF_LOG_LEVEL_ERROR, "error not delivered");
 
@@ -188,7 +198,7 @@ static void test_capture(void) {
 
   /* A capture takes warnings even when the level hides them, as a file check
    * does for readers run with a quiet log. */
-  sif_log_level_set(SIF_LOG_LEVEL_ERROR);
+  set_level("error");
   captured_t c = {0};
   sif__log_capture_t saved;
   sif__log_capture_begin(capture_sink, &c, &saved);
@@ -203,7 +213,7 @@ static void test_capture(void) {
   SIF_LOG_WARNING("io", "after");
   CHECK(c.n == 1 && k.n == 0, "warning below the level after the capture");
 
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
   CHECK(sif_log_sink_set(NULL) == SIF_OK, "default not restored");
   kept_clear(&k);
 }
@@ -213,7 +223,7 @@ static void test_demote(void) {
   kept_t k = {0};
   const sif_log_sink_t sink = {.write = keep_write, .flush = NULL, .ctx = &k};
   CHECK(sif_log_sink_set(&sink) == SIF_OK, "sink not set");
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
 
   /* Inside the scope, an ERROR is a WARNING, and leaves no record: optional
    * work that fails must not stand in for the reason of a later failure. */
@@ -267,7 +277,7 @@ static void test_stream_sink(void) {
     return;
 
   CHECK(sif_log_sink_stream_set(mem) == SIF_OK, "stream sink not set");
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
   SIF_LOG_INFO("finder", "found %d voids", 5);
   SIF_LOG_WARNING("io", "short read");
   SIF_LOG_FLUSH();
@@ -338,7 +348,7 @@ static void test_file_sink(void) {
     return;
   close(fd);
 
-  sif_log_level_set(SIF_LOG_LEVEL_TRACE);
+  set_level("trace");
   CHECK(sif_log_sink_file_set(path) == SIF_OK, "file sink not set");
   SIF_LOG_INFO("a", "first");
   /* Replacing it closes the file; a second one on the same path appends. */
@@ -389,20 +399,39 @@ static void test_file_sink(void) {
   kept_clear(&k);
 }
 
-static void test_init_level(void) {
-  printf("level across init and finalise\n");
-  const uint8_t before = sif_log_level_get();
+/*
+ * The level this process set goes with finalise; the first message after it
+ * loads the settings again, and is filtered by the level they give -- which
+ * is not trace, unless the test environment says so.
+ */
+static void test_first_message_level(void) {
+  printf("level at the first message\n");
+  kept_t k = {0};
+  const sif_log_sink_t sink = {.write = keep_write, .flush = NULL, .ctx = &k};
+  CHECK(sif_log_sink_set(&sink) == SIF_OK, "sink not set");
+
+  set_level("trace");
   sif_system_finalise();
-  CHECK(sif_log_level_get() == before, "finalise: level %u, expected %u kept",
-    sif_log_level_get(), before);
-  CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "re-init");
-  CHECK(sif_log_level_get() == SIF_LOG_LEVEL_WARNING, "init: level %u",
-    sif_log_level_get());
+  CHECK(sif__log_level == SIF_LOG_LEVEL_TRACE,
+    "finalise: level %u, expected trace until the next message",
+    sif__log_level);
+  SIF_LOG_TRACE("t", "first");
+  const uint8_t loaded = sif__log_level;
+  CHECK(loaded == SIF_LOG_LEVEL_TRACE ? k.n == 1 : k.n == 0,
+    "first message: %d delivered at level %u", k.n, loaded);
+  static const char* const names[] = {
+    "trace", "debug", "info", "warning", "error", "none"};
+  const char* want = sif_setting_get("log_level", "");
+  CHECK(loaded <= SIF_LOG_LEVEL_NONE && strcasecmp(names[loaded], want) == 0,
+    "first message: level %u, expected the setting's, %s", loaded, want);
+
+  CHECK(sif_log_sink_set(NULL) == SIF_OK, "default not restored");
+  kept_clear(&k);
+  set_level("warning");
 }
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 
@@ -413,7 +442,7 @@ int main(void) {
   test_stream_sink();
   test_threads();
   test_file_sink();
-  test_init_level();
+  test_first_message_level();
 
   sif_system_finalise();
 

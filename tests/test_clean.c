@@ -20,6 +20,8 @@
 #include <sys/time.h>
 #include <unistd.h>
 
+#include "test_util.h"
+
 static int failures = 0;
 
 #define CHECK(cond, msg, ...)                                                  \
@@ -115,18 +117,17 @@ static void setup(const char* base, const char* name, char* out,
   size_t size, const char* key) {
   snprintf(out, size, "%s/%s", base, name);
   mkdir(out, 0700);
-  if (sif_setting_override(key, out) != SIF_OK)
+  if (sif_setting_set(key, out) != SIF_OK)
     printf("  FAIL: cannot point %s at %s\n", key, out);
 }
 
 int main(void) {
   uint64_t n;
   CHECK(sif_clean(SIF_CLEAN_PK_CACHE, 0.0, &n, NULL) == SIF_OK,
-    "a clean before sif_system_init() should load the settings and run");
+    "a first clean should load the settings and run");
   sif_system_finalise();
 
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 

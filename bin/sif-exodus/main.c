@@ -21,6 +21,7 @@
 #include "pipeline.h"
 
 #include "sif/core/macros.h"
+#include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/utils/logger.h"
 
@@ -73,6 +74,33 @@ static void say_failed(const char* log_file, const char* what) {
 }
 
 /* The value of an option that takes one, or NULL with a message. */
+/*
+ * The run's library settings, for this process: the configuration's settings
+ * table, then its own run keys, which a table entry cannot undo -- tune_fft =
+ * false never tunes, whatever fft_tuning_max_gib says.
+ */
+static int apply_settings(
+  const exodus_config_t* c, uint8_t log_level, bool tune_fft) {
+  static const char* const levels[] = {
+    "trace", "debug", "info", "warning", "error", "none"};
+  int status = SIF_OK;
+  for (size_t i = 0; status == SIF_OK && i < c->n_settings; i++)
+    status = sif_setting_set(c->settings[i].key, c->settings[i].value);
+  if (status == SIF_OK)
+    status = sif_setting_set("log_level",
+      levels[log_level > SIF_LOG_LEVEL_NONE ? SIF_LOG_LEVEL_NONE : log_level]);
+  if (status == SIF_OK && c->run.n_threads > 0) {
+    char n[16];
+    snprintf(n, sizeof(n), "%u", c->run.n_threads);
+    status = sif_setting_set("threads", n);
+  }
+  if (status == SIF_OK && !tune_fft)
+    status = sif_setting_set("fft_tuning_max_gib", "0");
+  if (status != SIF_OK)
+    fprintf(stderr, "sif-exodus: settings: %s\n", sif_error_message());
+  return status;
+}
+
 static const char* option_value(int argc, char** argv, int* i) {
   if (*i + 1 < argc)
     return argv[++*i];
@@ -215,15 +243,10 @@ int main(int argc, char** argv) {
      * the library, as does reading a box's input for --deep; its own log
      * stays quiet but for what goes wrong. */
     const bool needs_lib = config.params.mode == EXODUS_MODE_SURVEY || deep;
-    sif_omp_config_t check_omp = {.n_threads = config.run.n_threads};
-    sif_config_t check_lib = {.omp_config = &check_omp,
-      .log_level = config.run.log_level > SIF_LOG_LEVEL_WARNING
-                     ? config.run.log_level
-                     : SIF_LOG_LEVEL_WARNING,
-      .settings = config.settings,
-      .n_settings = config.n_settings};
-    if (needs_lib && sif_system_init(&check_lib) != SIF_OK) {
-      fputs("sif-exodus: could not initialise the library\n", stderr);
+    const uint8_t level = config.run.log_level > SIF_LOG_LEVEL_WARNING
+                            ? config.run.log_level
+                            : SIF_LOG_LEVEL_WARNING;
+    if (needs_lib && apply_settings(&config, level, true) != SIF_OK) {
       config_free(&config);
       return 1;
     }
@@ -239,7 +262,7 @@ int main(int argc, char** argv) {
     return 0;
   }
 
-  /* Before init, so that init's own lines are in the file too. */
+  /* Before the settings, so that their own lines are in the file too. */
   const char* log_file = config.run.log_file;
   if (log_file) {
     if (sif_log_sink_file_set(log_file) != SIF_OK) {
@@ -250,17 +273,10 @@ int main(int argc, char** argv) {
     fprintf(stderr, "sif-exodus: logging to %s\n", log_file);
   }
 
-  sif_fft_config_t fft = {.skip_tuning = !config.run.tune_fft};
-  sif_omp_config_t omp = {.n_threads = config.run.n_threads};
-  sif_config_t lib = {.fft_config = &fft,
-    .omp_config = &omp,
-    .log_level = config.run.log_level,
-    .settings = config.settings,
-    .n_settings = config.n_settings};
   sif_error_clear();
-  if (sif_system_init(&lib) != SIF_OK) {
-    fputs("sif-exodus: could not initialise the library\n", stderr);
-    say_failed(log_file, "init failed");
+  if (apply_settings(&config, config.run.log_level, config.run.tune_fft) !=
+      SIF_OK) {
+    say_failed(log_file, "settings refused");
     config_free(&config);
     return 1;
   }

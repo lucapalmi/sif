@@ -1079,10 +1079,7 @@ static void test_walk_emulator(void) {
 }
 
 int main(void) {
-  sif_config_t cfg = {
-    .fft_config = NULL, .omp_config = NULL, .log_level = SIF_LOG_LEVEL_ERROR};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("error", false) != 0) {
     return 1;
   }
 

@@ -850,7 +850,7 @@ static void run_save_memory(void) {
   tracers_t rand = build(rx, ry, rz, N_RANDOMS);
 
   const char* scratch = "test_survey_scratch";
-  CHECK(sif_setting_override("scratch_directory", scratch) == SIF_OK,
+  CHECK(sif_setting_set("scratch_directory", scratch) == SIF_OK,
     "pointing scratch_directory at the test failed");
 
   /* Both runs start from the grids as built: one handed back has been
@@ -892,7 +892,7 @@ static void run_save_memory(void) {
     "the random grid handed back differs from a run without save_memory");
   CHECK(rmdir(scratch) == 0, "the scratch directory was left non-empty");
 
-  CHECK(sif_setting_override("scratch_directory", NULL) == SIF_OK,
+  CHECK(sif_setting_set("scratch_directory", NULL) == SIF_OK,
     "clearing the scratch_directory override failed");
   sif_catalogue_free(ref);
   sif_catalogue_free(cat);
@@ -912,12 +912,7 @@ static void run_save_memory(void) {
 }
 
 int main(void) {
-  sif_fft_config_t fftcfg = {.skip_tuning = true};
-  sif_config_t cfg = {.fft_config = &fftcfg,
-    .omp_config = NULL,
-    .log_level = SIF_LOG_LEVEL_WARNING};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", true) != 0) {
     return 1;
   }
 

@@ -665,11 +665,11 @@ static void test_chain_mesh(void) {
 }
 
 /*
- * This suite never calls sif_system_init() until here, which makes it the
- * place to check that what used to need it starts on first use: the finders
- * and the grid statistics start FFTW, the setting functions load the
- * settings, and sif_system_finalise() releases both for the next use to start
- * again. Then that sif_system_init() after first use keeps what is running
+ * This suite never calls sif_system_init(), which makes it the place to check
+ * that what used to need it starts on first use: the finders and the grid
+ * statistics start FFTW, the setting functions load the settings, and
+ * sif_system_finalise() releases both for the next use to start again. Then
+ * that the deprecated sif_system_init() after first use keeps what is running
  * and applies its settings.
  */
 static void test_first_use(void) {
@@ -701,11 +701,11 @@ static void test_first_use(void) {
       round);
     sif_delta_moments_free(m);
 
-    CHECK(sif_setting_override("fft_tuning_max_gib", "3.5") == SIF_OK,
-      "round %d: an override should load the settings and apply", round);
+    CHECK(sif_setting_set("fft_tuning_max_gib", "3.5") == SIF_OK,
+      "round %d: a set should load the settings and apply", round);
     const char* v = sif_setting_get("fft_tuning_max_gib", "");
     CHECK(strcmp(v, "3.5") == 0, "round %d: fft_tuning_max_gib = %s, "
-      "expected the override, 3.5", round, v);
+      "expected the one set, 3.5", round, v);
     CHECK(sif_setting_set("key", "value") == SIF_ERR_INVALID,
       "round %d: an unknown key should be refused", round);
 
@@ -718,10 +718,8 @@ static void test_first_use(void) {
 
   sif_delta_moments_t* m = sif_delta_moments_grid(g, radii, 2, 2, 0, 1, 0);
   sif_delta_moments_free(m);
-  sif_fft_config_t fft = {.skip_tuning = true}; /* refused: FFTW is up */
   const sif_setting_t kv[] = {{"cic_tile_particles", "1000"}};
-  sif_config_t cfg = {.fft_config = &fft,
-    .log_level = SIF_LOG_LEVEL_ERROR,
+  sif_config_t cfg = {.log_level = SIF_LOG_LEVEL_ERROR,
     .settings = kv,
     .n_settings = 1};
   CHECK(sif_system_init(&cfg) == SIF_OK,
@@ -730,7 +728,6 @@ static void test_first_use(void) {
   CHECK(strcmp(v, "1000") == 0,
     "cic_tile_particles = %s after init, expected init's 1000", v);
   sif_system_finalise();
-  sif_log_level_set(SIF_LOG_LEVEL_INFO);
 
   sif_grid_free(g);
   printf("  ok\n");

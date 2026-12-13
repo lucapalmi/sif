@@ -34,19 +34,6 @@ extern uint8_t sif__log_level;
 /** @brief Number of active log captures. Not part of the API. */
 extern int sif__log_captures;
 
-/**
- * @defgroup log_level Runtime level
- * @brief Minimum level a message must reach to be logged. Not thread-safe.
- * @{
- */
-
-/** @brief The runtime level; one of the SIF_LOG_LEVEL_* constants. */
-uint8_t sif_log_level_get(void);
-
-/** @brief Set the runtime level, a SIF_LOG_LEVEL_* constant. */
-void sif_log_level_set(uint8_t level);
-
-/** @} */
 
 /**
  * @defgroup log_sink Sinks

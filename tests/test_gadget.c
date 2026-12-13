@@ -607,8 +607,7 @@ static void test_broken(void) {
 }
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 

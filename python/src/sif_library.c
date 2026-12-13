@@ -26,9 +26,12 @@ extern PyObject* py_sif_init_finders(void);
  * GLOBAL LIBRARY FUNCTIONS
  * ========================================================================== */
 
+/* The deprecated configuration call: its arguments are settings now. A
+ * FutureWarning rather than a DeprecationWarning: the people calling it are
+ * writing analysis scripts, not libraries, and DeprecationWarning is hidden
+ * from them by default. */
 static PyObject* py_sif_system_init(
   PyObject* module, PyObject* args, PyObject* kwds) {
-  /* Default values */
   int threads = 0;
   int skip_tuning = 0;
 
@@ -38,26 +41,30 @@ static PyObject* py_sif_system_init(
         args, kwds, "|ip", kwlist, &threads, &skip_tuning)) {
     return NULL;
   }
-
-  sif_fft_config_t fft_cfg = {.skip_tuning = (bool)skip_tuning};
-
-  sif_omp_config_t omp_cfg = {.n_threads = (uint32_t)threads};
-
-  /* The level is the pysif loggers', not a setting of init: init keeps the
-   * one they ask for. */
-  py_sif_log_sync();
-  sif_config_t config = {.fft_config = &fft_cfg,
-    .omp_config = &omp_cfg,
-    .log_level = sif_log_level_get()};
-
-  /* Where the C library used to end the process, and now reports instead:
-   * the interpreter survives a failed init and can say why. */
-  if (sif_system_init(&config) != SIF_OK) {
-    PyErr_SetString(PyExc_MemoryError,
-      "sif could not initialise: the system state or FFTW could not be "
-      "allocated");
+  if (threads < 0) {
+    PyErr_Format(PyExc_ValueError,
+      "system_init: threads: %d (expected 0 for the default, or more)",
+      threads);
     return NULL;
   }
+  if (PyErr_WarnEx(PyExc_FutureWarning,
+        "pysif.system_init(): deprecated, removed in the next release: use "
+        "pysif.set_setting('threads', n) and "
+        "pysif.set_setting('fft_tuning_max_gib', 0)",
+        1) < 0)
+    return NULL;
+
+  sif_error_clear();
+  int status = SIF_OK;
+  if (threads > 0) {
+    char n[16];
+    snprintf(n, sizeof(n), "%d", threads);
+    status = sif_setting_set("threads", n);
+  }
+  if (status == SIF_OK && skip_tuning)
+    status = sif_setting_set("fft_tuning_max_gib", "0");
+  if (status != SIF_OK)
+    return py_sif_raise(status, "system_init");
 
   Py_RETURN_NONE;
 }
@@ -68,37 +75,25 @@ static PyObject* py_sif_system_finalise(PyObject* module, PyObject* args) {
   Py_RETURN_NONE;
 }
 
-/* The old names, kept for one release. FutureWarning rather than
- * DeprecationWarning: the people calling these are writing analysis scripts,
- * not libraries, and DeprecationWarning is hidden from them by default. */
-static PyObject* py_sif_init(PyObject* module, PyObject* args, PyObject* kwds) {
-  if (PyErr_WarnEx(PyExc_FutureWarning,
-        "pysif.init(): deprecated, removed in the next release: call "
-        "pysif.system_init()",
-        1) < 0)
-    return NULL;
-  return py_sif_system_init(module, args, kwds);
-}
-
-static PyObject* py_sif_finalise(PyObject* module, PyObject* args) {
-  if (PyErr_WarnEx(PyExc_FutureWarning,
-        "pysif.finalise(): deprecated, removed in the next release: call "
-        "pysif.system_finalise()",
-        1) < 0)
-    return NULL;
-  return py_sif_system_finalise(module, args);
-}
-
 static PyObject* py_sif_setting_set(
   PyObject* module, PyObject* args, PyObject* kwds) {
   const char* key;
   PyObject* value_obj;
-  int persist = 1;
+  int persist = 0;
 
   static char* kwlist[] = {"key", "value", "persist", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
         args, kwds, "sO|p", kwlist, &key, &value_obj, &persist)) {
+    return NULL;
+  }
+
+  /* pysif takes the level from Python's logging before every call, so a
+   * value set here would be overwritten at once. */
+  if (strcmp(key, "log_level") == 0) {
+    PyErr_SetString(PyExc_ValueError,
+      "log_level: set through Python's logging in pysif: "
+      "logging.getLogger(\"pysif\").setLevel(\"DEBUG\")");
     return NULL;
   }
 
@@ -127,13 +122,13 @@ static PyObject* py_sif_setting_set(
 
   if (!value && persist) {
     PyErr_SetString(PyExc_ValueError,
-      "set_setting: value None only removes a persist=False override");
+      "set_setting: value None only unsets a value set with persist=False");
     return NULL;
   }
 
   sif_error_clear();
   const int status =
-    persist ? sif_setting_set(key, value) : sif_setting_override(key, value);
+    persist ? sif_setting_save(key, value) : sif_setting_set(key, value);
   Py_XDECREF(text);
   if (status != SIF_OK)
     return py_sif_raise(status, "set_setting");
@@ -151,6 +146,16 @@ static PyObject* py_sif_setting_get(
   if (!PyArg_ParseTupleAndKeywords(
         args, kwds, "s|z", kwlist, &key, &fallback)) {
     return NULL;
+  }
+
+  /* The level in force, which in pysif is logging's, not the setting's. */
+  if (strcmp(key, "log_level") == 0) {
+    static const char* const levels[] = {
+      "trace", "debug", "info", "warning", "error", "none"};
+    py_sif_log_sync();
+    return PyUnicode_FromString(
+      levels[sif__log_level > SIF_LOG_LEVEL_NONE ? SIF_LOG_LEVEL_NONE
+                                                 : sif__log_level]);
   }
 
   const char* result = sif_setting_get(key, fallback);
@@ -239,24 +244,16 @@ static PyMethodDef sif_module_methods[] = {
   {"system_init", (PyCFunction)py_sif_system_init, METH_VARARGS | METH_KEYWORDS,
     "system_init(threads=0, skip_tuning=False)\n"
     "--\n\n"
-    "Starts FFTW, loads the settings and sets the thread count; without it,\n"
-    "each starts on first use.\n\n"
+    "Deprecated, removed in the next release: sets the threads setting and,\n"
+    "for skip_tuning, fft_tuning_max_gib to 0, for this process.\n\n"
     "Args:\n"
-    "    threads: Maximum number of threads; 0 for the OpenMP default.\n"
+    "    threads: Number of threads; 0 leaves the setting as it is.\n"
     "    skip_tuning: Use estimated FFTW plans instead of tuned ones."},
   {"system_finalise", (PyCFunction)py_sif_system_finalise, METH_NOARGS,
     "system_finalise()\n"
     "--\n\n"
-    "Releases FFTW and the settings, saving changed settings; they start\n"
-    "again on next use."},
-  {"init", (PyCFunction)py_sif_init, METH_VARARGS | METH_KEYWORDS,
-    "init(threads=0, skip_tuning=False)\n"
-    "--\n\n"
-    "Deprecated alias of system_init()."},
-  {"finalise", (PyCFunction)py_sif_finalise, METH_NOARGS,
-    "finalise()\n"
-    "--\n\n"
-    "Deprecated alias of system_finalise()."},
+    "Releases FFTW and the settings, saving changed settings, and puts back\n"
+    "OpenMP's thread count; each starts again on next use."},
   {"_log_install", (PyCFunction)py_sif_log_install, METH_VARARGS,
     "_log_install(emit, c_level)\n"
     "--\n\n"
@@ -336,15 +333,16 @@ static PyMethodDef sif_module_methods[] = {
     "Returns:\n"
     "    PowerSpectrum: The power spectrum."},
   {"set_setting", (PyCFunction)py_sif_setting_set, METH_VARARGS | METH_KEYWORDS,
-    "set_setting(key, value, persist=True)\n"
+    "set_setting(key, value, persist=False)\n"
     "--\n\n"
     "Sets a runtime setting.\n\n"
     "Args:\n"
     "    key: Setting: fft_wisdom_dir, fft_tuning_max_gib,\n"
     "        cic_tile_particles, scratch_directory, pk_cache_directory,\n"
-    "        pk_cache_enabled or cache_max_age_days.\n"
-    "    value: Value; None, with persist=False, removes it.\n"
-    "    persist: Save to the settings file; False for this process only."},
+    "        pk_cache_enabled, cache_max_age_days or threads (this process\n"
+    "        only). log_level is set through Python's logging.\n"
+    "    value: Value; None, without persist, unsets it.\n"
+    "    persist: Also save it to the settings file, written now."},
   {"_power_spectrum_convert", (PyCFunction)pysif_power_spectrum_convert,
     METH_VARARGS,
     "_power_spectrum_convert(power_spectrum, units)\n"
@@ -367,7 +365,8 @@ static PyMethodDef sif_module_methods[] = {
     "--\n\n"
     "Value of a runtime setting.\n\n"
     "Args:\n"
-    "    key: Setting name.\n"
+    "    key: Setting name; log_level gives the level in force, which is\n"
+    "        Python's logging's.\n"
     "    fallback: Returned for an unknown key, or if the settings cannot\n"
     "        be loaded.\n\n"
     "Returns:\n"

@@ -36,7 +36,24 @@
 #  define SIF_TEST_SCALE(n) (n)
 #endif
 
+#include <stdbool.h>
+#include <stdio.h>
 #include <string.h>
+
+#include "sif/core/settings.h"
+#include "sif/utils/logger.h"
+
+/* The settings a suite runs under, for this process: @p log_level, and, when
+ * @p untuned, FFTW plans that are estimated rather than tuned. Nonzero, said,
+ * if one is refused. */
+static inline int test_configure(const char* log_level, bool untuned) {
+  if (sif_setting_set("log_level", log_level) != SIF_OK ||
+      (untuned && sif_setting_set("fft_tuning_max_gib", "0") != SIF_OK)) {
+    printf("FAIL: settings: %s\n", sif_error_message());
+    return 1;
+  }
+  return 0;
+}
 
 #include "sif/utils/logger.h"
 

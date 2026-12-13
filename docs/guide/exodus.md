@@ -149,15 +149,14 @@ For one job, `export SIF_SCRATCH_DIRECTORY=...` does the same.
 
 ::::{tab-item} Python
 ```python
-pysif.set_setting("scratch_directory", "/ptmp/me/sif-scratch", persist=False)
+pysif.set_setting("scratch_directory", "/ptmp/me/sif-scratch")
 voids = pysif.finders.exodus(grid, mesh, radii, -0.7, save_memory=True)
 ```
 ::::
 
 ::::{tab-item} C
 ```c
-if (sif_setting_override("scratch_directory", "/ptmp/me/sif-scratch") !=
-    SIF_OK)
+if (sif_setting_set("scratch_directory", "/ptmp/me/sif-scratch") != SIF_OK)
   return 1;
 const sif_finder_exodus_extras_t extras = {.save_memory = 1};
 sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,

@@ -6,6 +6,7 @@
 
 #include "sif/utils/logger.h"
 
+#include "core/settings_internal.h"
 #include "core/threads_internal.h"
 #include "io/internal.h"
 #include "utils/logger_internal.h"
@@ -158,13 +159,54 @@ void sif_error_clear(void) {
 
 /* --- level --- */
 
-/* INFO until sif_system_init() or sif_log_level_set() sets another. */
-uint8_t sif__log_level = SIF_LOG_LEVEL_INFO;
+/*
+ * The level is the `log_level` setting, which the logger cannot read at the
+ * first message of all: loading the settings logs. So it starts unsettled, at
+ * TRACE, which lets every message through the SIF_LOG_* macros to
+ * sif__log_impl(); the first one there loads the settings, which settle the
+ * level before they log anything and set it once loaded. From then on the
+ * macros filter as usual. Python owns the level outright, through its logging
+ * module (sif__log_level_take()), and the setting is then not applied.
+ */
+uint8_t sif__log_level = SIF_LOG_LEVEL_TRACE;
+static int level_settled = 0;
+static bool level_taken = false;
 
-uint8_t sif_log_level_get(void) { return sif__log_level; }
+static uint8_t level_clamp(uint8_t level) {
+  return level > SIF_LOG_LEVEL_NONE ? SIF_LOG_LEVEL_NONE : level;
+}
 
-void sif_log_level_set(uint8_t level) {
-  sif__log_level = level > SIF_LOG_LEVEL_NONE ? SIF_LOG_LEVEL_NONE : level;
+void sif__log_level_settle(void) {
+  if (!__atomic_exchange_n(&level_settled, 1, __ATOMIC_ACQ_REL) &&
+      !level_taken)
+    sif__log_level = SIF_LOG_LEVEL_INFO;
+}
+
+void sif__log_level_unsettle(void) {
+  if (level_taken)
+    return;
+  __atomic_store_n(&level_settled, 0, __ATOMIC_RELEASE);
+  sif__log_level = SIF_LOG_LEVEL_TRACE;
+}
+
+void sif__log_level_apply(uint8_t level) {
+  if (!level_taken)
+    sif__log_level = level_clamp(level);
+}
+
+void sif__log_level_take(uint8_t level) {
+  level_taken = true;
+  __atomic_store_n(&level_settled, 1, __ATOMIC_RELEASE);
+  sif__log_level = level_clamp(level);
+}
+
+/* The first message: load the settings, and with them the level. A failed
+ * load leaves INFO. */
+static void level_resolve(void) {
+  if (__atomic_load_n(&level_settled, __ATOMIC_ACQUIRE))
+    return;
+  (void)sif__settings_start();
+  sif__log_level_settle();
 }
 
 /* --- built-in sinks --- */
@@ -288,6 +330,8 @@ void sif__log_impl(uint8_t level, const char* tag, const char* fmt, ...) {
    * parallel region comes out in scheduling order, once per thread that hit
    * it. Count inside the region and log once after it. */
   SIF_ASSERT(!sif__threads_in_parallel() && "logged from a parallel region");
+
+  level_resolve();
 
   /* Clamped, not asserted: this function backs the SIF_LOG_* macros and is
    * therefore part of the ABI, so the level can be anything a caller passes,

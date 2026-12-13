@@ -31,10 +31,10 @@
  *
  * The thread counts include ones that divide nothing in sight, so a partition
  * derived from the thread count cannot line up with a grid's by accident, and
- * one above any slab or block count the library uses. Each count is a fresh
- * sif_system_init(), since that is where the library reads the thread count
- * it sizes its work from; omp_set_num_threads() alone would miss anything
- * reading the cached value.
+ * one above any slab or block count the library uses. Each count is set
+ * through the `threads` setting, which is where the library reads the thread
+ * count it sizes its work from; omp_set_num_threads() alone would miss
+ * anything reading the cached value.
  *
  * To add a stage: compute it in compute(), and put() each output under a name
  * of its own. Nothing else needs to change.
@@ -869,14 +869,14 @@ static void compare(const char* run, const products_t* got,
 /* --- driver --- */
 
 static int start(uint32_t threads) {
-  sif_fft_config_t fft = {.skip_tuning = true};
-  sif_omp_config_t omp = {.n_threads = threads};
   /* Errors only: more threads than processors is the point here, and the
    * warning saying so would be noise. */
-  sif_config_t cfg = {
-    .fft_config = &fft, .omp_config = &omp, .log_level = SIF_LOG_LEVEL_ERROR};
-
-  return sif_system_init(&cfg) == SIF_OK ? SIF_OK : SIF_ERR_INVALID;
+  char n[16];
+  snprintf(n, sizeof(n), "%u", threads);
+  if (test_configure("error", true) != 0 ||
+      sif_setting_set("threads", n) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return SIF_OK;
 }
 
 static int run_and_compare(
@@ -884,7 +884,7 @@ static int run_and_compare(
 
   printf("%s\n", label);
   if (start(threads) != SIF_OK) {
-    printf("  FAIL: sif_system_init with %u threads\n", threads);
+    printf("  FAIL: settings with %u threads\n", threads);
     failures++;
     return 0;
   }
@@ -906,7 +906,6 @@ int main(void) {
 
   printf("reference on 1 thread\n");
   if (start(thread_counts[0]) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
     return 1;
   }
   products_t ref;

@@ -46,23 +46,18 @@ class _WrapCounts(TypedDict):
     nonfinite: int
 
 def system_init(threads: int = 0, skip_tuning: bool = False) -> None:
-    """Starts FFTW, loads the settings and sets the thread count; without it,
-    each starts on first use.
+    """Deprecated, removed in the next release: sets the threads setting and,
+    for skip_tuning, fft_tuning_max_gib to 0, for this process.
 
     Args:
-        threads: Maximum number of threads; 0 for the OpenMP default.
+        threads: Number of threads; 0 leaves the setting as it is.
         skip_tuning: Use estimated FFTW plans instead of tuned ones.
     """
 
 def system_finalise() -> None:
-    """Releases FFTW and the settings, saving changed settings; they start
-    again on next use."""
-
-def init(threads: int = 0, skip_tuning: bool = False) -> None:
-    """Deprecated alias of system_init()."""
-
-def finalise() -> None:
-    """Deprecated alias of system_finalise()."""
+    """Releases FFTW and the settings, saving changed settings, and puts back
+    OpenMP's thread count; each starts again on next use.
+    """
 
 def field_from_numpy(x: ArrayLike | None = None, y: ArrayLike | None = None,
                      z: ArrayLike | None = None, *,
@@ -153,15 +148,16 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: ArrayLike,
                               ) -> PowerSpectrum: ...
 
 def set_setting(key: str, value: str | int | float | bool | None,
-                persist: bool = True) -> None:
+                persist: bool = False) -> None:
     """Sets a runtime setting.
 
     Args:
         key: Setting: fft_wisdom_dir, fft_tuning_max_gib,
             cic_tile_particles, scratch_directory, pk_cache_directory,
-            pk_cache_enabled or cache_max_age_days.
-        value: Value; None, with persist=False, removes it.
-        persist: Save to the settings file; False for this process only.
+            pk_cache_enabled, cache_max_age_days or threads (this process
+            only). log_level is set through Python's logging.
+        value: Value; None, without persist, unsets it.
+        persist: Also save it to the settings file, written now.
     """
 
 class _Cleaned(TypedDict):
@@ -188,7 +184,8 @@ def get_setting(key: str, fallback: None = None) -> str | None:
     """Value of a runtime setting.
 
     Args:
-        key: Setting name.
+        key: Setting name; log_level gives the level in force, which is
+            Python's logging's.
         fallback: Returned for an unknown key, or if the settings cannot
             be loaded.
 

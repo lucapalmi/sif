@@ -39,6 +39,10 @@
 #  include <omp.h>
 #endif
 
+#ifdef _OPENMP
+#  include <omp.h>
+#endif
+
 #include "test_util.h"
 
 static int failures = 0;
@@ -542,7 +546,7 @@ static void test_settings(void) {
   setenv("SIF_HOME", home, 1);
   setenv("SIF_PK_CACHE_ENABLED", "no", 1);
   unsetenv("SIF_TEST_UNSET_VAR");
-  CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "init failed");
+  CHECK(sif_setting_set("log_level", "warning") == SIF_OK, "load failed");
 
   /* Each layer, and a bad value in one. */
   CHECK(sif__setting_number("fft_tuning_max_gib") == 8.0,
@@ -575,7 +579,7 @@ static void test_settings(void) {
   /* What a write refuses. */
   CHECK(sif_setting_set(NULL, "x") == SIF_ERR_INVALID,
     "a NULL key should be SIF_ERR_INVALID");
-  CHECK(sif_setting_set("fft_tuning_max_gib", NULL) == SIF_ERR_INVALID,
+  CHECK(sif_setting_save("fft_tuning_max_gib", NULL) == SIF_ERR_INVALID,
     "a NULL value should be SIF_ERR_INVALID");
   CHECK(sif_setting_set("fft_tuning_max_gb", "2") == SIF_ERR_INVALID,
     "a misspelt key should be SIF_ERR_INVALID");
@@ -597,43 +601,54 @@ static void test_settings(void) {
   memset(long_value, 'a', sizeof(long_value) - 1);
   long_value[sizeof(long_value) - 1] = '\0';
   CHECK(
-    sif_setting_override("scratch_directory", long_value) == SIF_ERR_INVALID,
+    sif_setting_set("scratch_directory", long_value) == SIF_ERR_INVALID,
     "a value longer than the table holds should be SIF_ERR_INVALID");
-  CHECK(sif_setting_override("pk_cache_enabled", "maybe") ==
+  CHECK(sif_setting_set("pk_cache_enabled", "maybe") ==
           SIF_ERR_INVALID,
     "a flag that is not one should be SIF_ERR_INVALID");
   CHECK(sif__setting_number("fft_tuning_max_gib") == 8.0,
     "a refused write should leave the setting unchanged");
 
-  /* Precedence: an override over the environment over the file. */
-  CHECK(sif_setting_set("pk_cache_enabled", "1") == SIF_OK, "set failed");
+  /* Precedence: this process's value over the environment over the file. */
+  CHECK(sif_setting_save("pk_cache_enabled", "1") == SIF_OK, "set failed");
   CHECK(!sif__setting_flag("pk_cache_enabled"),
     "the environment should still win over the file");
-  CHECK(sif_setting_override("pk_cache_enabled", "on") == SIF_OK,
+  CHECK(sif_setting_set("pk_cache_enabled", "on") == SIF_OK,
     "override failed");
   CHECK(sif__setting_flag("pk_cache_enabled"),
     "an override should win over the environment");
-  CHECK(sif_setting_override("pk_cache_enabled", NULL) == SIF_OK,
+  CHECK(sif_setting_set("pk_cache_enabled", NULL) == SIF_OK,
     "clearing the override failed");
   CHECK(!sif__setting_flag("pk_cache_enabled"),
     "a cleared override should give the environment back");
 
-  CHECK(sif_setting_override("fft_tuning_max_gib", "2") == SIF_OK,
+  CHECK(sif_setting_set("fft_tuning_max_gib", "2") == SIF_OK,
     "override failed");
-  CHECK(sif_setting_set("fft_tuning_max_gib", "4") == SIF_OK, "set failed");
+  CHECK(sif_setting_save("fft_tuning_max_gib", "4") == SIF_OK, "set failed");
   CHECK(sif__setting_number("fft_tuning_max_gib") == 2.0,
-    "an override should win over a later set");
-  CHECK(sif_setting_override("fft_tuning_max_gib", NULL) == SIF_OK,
+    "this process's value should win over a later save");
+  CHECK(sif_setting_set("fft_tuning_max_gib", NULL) == SIF_OK,
     "clearing the override failed");
   CHECK(sif__setting_number("fft_tuning_max_gib") == 4.0,
-    "with no override, the set value should read");
+    "with no value for this process, the saved one should read");
+
+  /* Saved at once, not at finalise. */
+  char now[4096] = {0};
+  f = fopen(cfg, "r");
+  if (f) {
+    size_t n = fread(now, 1, sizeof(now) - 1, f);
+    now[n] = '\0';
+    fclose(f);
+  }
+  CHECK(file_has_line(now, "fft_tuning_max_gib = 4"),
+    "sif_setting_save() should write the file before it returns");
 
   /* A directory is created where it is read. */
   /* A value that only outgrows the table once expanded is refused where it
    * is read, not cut short into another directory. */
   setenv("SIF_TEST_LONG", long_value, 1);
   CHECK(
-    sif_setting_override("pk_cache_directory", "$SIF_TEST_LONG/x") == SIF_OK,
+    sif_setting_set("pk_cache_directory", "$SIF_TEST_LONG/x") == SIF_OK,
     "override failed");
   CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_ERR_INVALID,
     "a path truncated by its expansion should be SIF_ERR_INVALID");
@@ -641,7 +656,7 @@ static void test_settings(void) {
 
   char made[PATH_MAX + 16];
   snprintf(made, sizeof(made), "%s/made/here", abs_home);
-  CHECK(sif_setting_override("pk_cache_directory", "$SIF_HOME/made/here") ==
+  CHECK(sif_setting_set("pk_cache_directory", "$SIF_HOME/made/here") ==
           SIF_OK,
     "override failed");
   CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_OK,
@@ -683,11 +698,11 @@ static void test_settings(void) {
   chmod(cfg, 0);
   if (access(cfg, R_OK) != 0) { /* root reads it regardless */
     setenv("SIF_HOME", home, 1);
-    CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "init failed");
+    CHECK(sif_setting_set("log_level", "warning") == SIF_OK, "load failed");
     CHECK(sif__setting_number("fft_tuning_max_gib") ==
             strtod(SIF__FFT_TUNING_MAX_GIB_DEFAULT, NULL),
       "an unreadable file should leave the defaults");
-    CHECK(sif_setting_set("fft_tuning_max_gib", "9") == SIF_OK, "set failed");
+    CHECK(sif_setting_save("fft_tuning_max_gib", "9") == SIF_OK, "set failed");
     sif_system_finalise();
     unsetenv("SIF_HOME");
     chmod(cfg, 0644);
@@ -709,12 +724,13 @@ static void test_settings(void) {
   rmdir(wisdom);
   rmdir(home);
 
-  CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "re-init failed");
+  CHECK(test_configure("warning", false) == 0, "settings refused");
   printf("  ok\n");
 }
 
-/* sif_setting_check() judges as a write would, without the library; and
- * settings handed to sif_system_init() are in place before it reads any. */
+/* sif_setting_check() judges as a write would, without the library; and the
+ * deprecated sif_system_init() still applies what it is handed before FFTW
+ * reads any of it. */
 static void test_settings_at_init(void) {
   printf("settings at init\n");
 
@@ -745,6 +761,9 @@ static void test_settings_at_init(void) {
   sif_config_t cfg = {
     .log_level = SIF_LOG_LEVEL_WARNING, .settings = good, .n_settings = 2};
   CHECK(sif_system_init(&cfg) == SIF_OK, "init with settings failed");
+  CHECK(sif_setting_get("log_level", NULL) &&
+          strcmp(sif_setting_get("log_level", NULL), "warning") == 0,
+    "init's log_level should be the log_level setting");
   CHECK(sif__setting_number("fft_tuning_max_gib") == 5.0,
     "a setting given at init should read back");
   struct stat st;
@@ -764,20 +783,92 @@ static void test_settings_at_init(void) {
     "a refused setting at init should not be stored (found %s)", cap);
   sif_system_finalise();
 
-  CHECK(sif_system_init(SIF_CONFIG_QUIET) == SIF_OK, "re-init failed");
+  CHECK(sif_system_init(NULL) == SIF_OK,
+    "a second sif_system_init should return SIF_OK");
+  sif_system_finalise();
+
+  CHECK(test_configure("warning", false) == 0, "settings refused");
+  printf("  ok\n");
+}
+
+/*
+ * The settings that act when written: log_level, any case, sets the level the
+ * macros filter on; threads sets OpenMP's, is never saved, and its file line
+ * is ignored; unsetting it gives OpenMP's own back.
+ */
+static void test_session_settings(void) {
+  printf("log_level and threads\n");
+
+  CHECK(sif_setting_set("log_level", "ERROR") == SIF_OK, "ERROR refused");
+  CHECK(sif__log_level == SIF_LOG_LEVEL_ERROR, "level %u, expected ERROR",
+    sif__log_level);
+  CHECK(sif_setting_set("log_level", "loud") == SIF_ERR_INVALID,
+    "an unknown level should be SIF_ERR_INVALID");
+  CHECK(sif_setting_set("log_level", NULL) == SIF_OK, "unset refused");
+  CHECK(sif__log_level == SIF_LOG_LEVEL_INFO ||
+          getenv("SIF_LOG_LEVEL") != NULL,
+    "an unset log_level should read as info, got %u", sif__log_level);
+  CHECK(sif_setting_set("log_level", "warning") == SIF_OK, "warning refused");
+
+  CHECK(sif_setting_set("threads", "0") == SIF_ERR_INVALID,
+    "0 threads should be SIF_ERR_INVALID");
+  CHECK(sif_setting_save("threads", "2") == SIF_ERR_INVALID,
+    "threads should not be saved");
+#ifdef _OPENMP
+  const int before = omp_get_max_threads();
+  CHECK(sif_setting_set("threads", "3") == SIF_OK, "3 threads refused");
+  CHECK(omp_get_max_threads() == 3, "threads: OpenMP has %d, expected 3",
+    omp_get_max_threads());
+  CHECK(sif_setting_set("threads", NULL) == SIF_OK, "unset refused");
+  CHECK(omp_get_max_threads() == before,
+    "unset threads: OpenMP has %d, expected its own %d back",
+    omp_get_max_threads(), before);
+#endif
+
+  /* A threads line in the file is ignored, and the file keeps no such line
+   * once rewritten. */
+  const char* home = "sif_session_test";
+  char cfg[128];
+  snprintf(cfg, sizeof(cfg), "%s/config", home);
+  sif_system_finalise();
+  mkdir(home, 0777);
+  FILE* f = fopen(cfg, "w");
+  CHECK(f != NULL, "cannot write %s", cfg);
+  if (!f)
+    return;
+  fputs("threads = 2\nlog_level = error\n", f);
+  fclose(f);
+  setenv("SIF_HOME", home, 1);
+  CHECK(strcmp(sif_setting_get("threads", "x"), "0") == 0,
+    "a threads line in the file should be ignored, got %s",
+    sif_setting_get("threads", "x"));
+  CHECK(strcmp(sif_setting_get("log_level", "x"), "error") == 0,
+    "log_level from the file should read");
+  CHECK(sif__log_level == SIF_LOG_LEVEL_ERROR,
+    "log_level from the file should set the level, got %u", sif__log_level);
+  CHECK(sif_setting_save("fft_tuning_max_gib", "3") == SIF_OK, "save failed");
+  sif_system_finalise();
+  unsetenv("SIF_HOME");
+  char text[4096] = {0};
+  f = fopen(cfg, "r");
+  if (f) {
+    size_t n = fread(text, 1, sizeof(text) - 1, f);
+    text[n] = '\0';
+    fclose(f);
+  }
+  CHECK(!strstr(text, "\nthreads =") && strncmp(text, "threads =", 9) != 0,
+    "threads should not be written to the file:\n%s", text);
+  CHECK(file_has_line(text, "log_level = error"),
+    "the file's log_level should be kept");
+  remove(cfg);
+  rmdir(home);
+
+  CHECK(test_configure("warning", false) == 0, "settings refused");
   printf("  ok\n");
 }
 
 int main(void) {
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
-    return 1;
-  }
-
-  /* A second call keeps the first configuration and reports success: the
-   * library is up, which is all the caller asked for. */
-  if (sif_system_init(SIF_CONFIG_QUIET) != SIF_OK) {
-    printf("FAIL: a second sif_system_init should return SIF_OK\n");
+  if (test_configure("warning", false) != 0) {
     return 1;
   }
 
@@ -793,6 +884,7 @@ int main(void) {
   test_timer();
   test_settings();
   test_settings_at_init();
+  test_session_settings();
 
   sif_system_finalise();
 

@@ -1027,8 +1027,6 @@ expect_error "logging to logged.log" "a run logging to a file"
 untimed=$(grep -cvE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]{3} \[(TRACE|DEBUG|INFO|WARNING|ERROR)\] |^    ' logged.log)
 [ "$untimed" -eq 0 ] || fail "$untimed log line(s) without the time: $(head -3 logged.log)"
 grep -q '\[INFO\] finder.exodus: ' logged.log || fail "the finder's lines are not in the log"
-grep -q '\[INFO\] core.system: initialised' logged.log ||
-  fail "init's own lines are not in the log"
 grep -q '\[INFO\]' err.txt out.txt && fail "the log also went to the terminal"
 
 # Appended to, not replaced; --log-file wins over run.log_file.

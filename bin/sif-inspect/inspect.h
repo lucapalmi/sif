@@ -12,7 +12,7 @@
 #include "sif/io/file_info.h"
 
 /* Describe @p path with sif_file_info_read(), to stdout. The library is
- * initialised. Returns the exit status: 0, or 2 for a file that cannot be
+ * set up. Returns the exit status: 0, or 2 for a file that cannot be
  * read. */
 int inspect_describe(const char* path, sif_file_format_t format);
 

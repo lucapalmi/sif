@@ -8,10 +8,10 @@
  * @file settings.h
  * @brief Runtime settings.
  *
- * A key's value comes from, in order: sif_setting_override() or
- * sif_config_t::settings; the environment variable `SIF_<KEY>`; the file
- * `$SIF_HOME/config` (`$HOME/.sif/config` if SIF_HOME is unset); the default.
- * Values may reference environment variables.
+ * A key's value comes from, in order: sif_setting_set(); the environment
+ * variable `SIF_<KEY>`; the file `$SIF_HOME/config` (`$HOME/.sif/config` if
+ * SIF_HOME is unset), which sif_setting_save() writes; the default. Values may
+ * reference environment variables.
  *
  * Keys and defaults:
  *
@@ -22,6 +22,9 @@
  * - `pk_cache_directory`: `$SIF_HOME/pk_cache`
  * - `pk_cache_enabled`: `1`
  * - `cache_max_age_days`: `30`
+ * - `log_level`: `info`; `trace`, `debug`, `info`, `warning`, `error` or
+ *   `none`
+ * - `threads`: OpenMP's default; for each process only, never saved
  *
  * @warning Not thread-safe for writes.
  */
@@ -41,24 +44,24 @@
 #define SIF__CIC_TILE_PARTICLES_DEFAULT "67108864"
 
 /**
- * @brief Set a setting and save it to the settings file.
+ * @brief Set a setting for this process.
  *
  * @param key Setting name.
- * @param value Value, at most 255 characters; may reference environment
- * variables.
+ * @param value Value, at most 255 characters, may reference environment
+ * variables; NULL to unset it.
  * @return SIF_OK, SIF_ERR_INVALID, or SIF_ERR_ALLOC if the settings cannot
  * be loaded.
  */
 SIF_NODISCARD int sif_setting_set(const char* key, const char* value);
 
 /**
- * @brief Set a setting for this process only, without saving it.
+ * @brief Save a setting to the settings file, which is written now.
  *
- * @param key Setting name.
- * @param value Value, or NULL to remove the override.
- * @return As sif_setting_set().
+ * @param key Setting name; not one set for each process only.
+ * @param value Value, as sif_setting_set(); not NULL.
+ * @return As sif_setting_set(), or SIF_ERR_IO if the file cannot be written.
  */
-SIF_NODISCARD int sif_setting_override(const char* key, const char* value);
+SIF_NODISCARD int sif_setting_save(const char* key, const char* value);
 
 /**
  * @brief Check whether a value is valid for a setting, without setting it.

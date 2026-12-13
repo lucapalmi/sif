@@ -259,11 +259,6 @@ static void run_thread_independence(void) {
 static int volume_logged(
   const sif_field_t* f, sif_real* v, char* log, size_t size) {
 
-  sif_config_t warn = {
-    .fft_config = NULL, .omp_config = NULL, .log_level = SIF_LOG_LEVEL_WARNING};
-  sif_config_t quiet = warn;
-  quiet.log_level = SIF_LOG_LEVEL_ERROR;
-
   log[0] = '\0';
   FILE* cap = tmpfile();
   if (!cap)
@@ -272,13 +267,11 @@ static int volume_logged(
   const int saved = dup(2);
   dup2(fileno(cap), 2);
 
-  sif_system_finalise();
-  int status = sif_system_init(&warn);
+  int status = sif_setting_set("log_level", "warning");
   if (status == SIF_OK)
     status = sif_survey_volume(f, NULL, v);
   fflush(stderr);
-  sif_system_finalise();
-  if (sif_system_init(&quiet) != SIF_OK)
+  if (sif_setting_set("log_level", "error") != SIF_OK)
     status = SIF_ERR_INVALID;
 
   dup2(saved, 2);
@@ -418,10 +411,7 @@ static void run_refusals(void) {
 }
 
 int main(void) {
-  sif_config_t cfg = {
-    .fft_config = NULL, .omp_config = NULL, .log_level = SIF_LOG_LEVEL_ERROR};
-  if (sif_system_init(&cfg) != SIF_OK) {
-    printf("FAIL: sif_system_init\n");
+  if (test_configure("error", false) != 0) {
     return 1;
   }
 

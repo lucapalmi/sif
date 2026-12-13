@@ -8,27 +8,26 @@
 
 #include "sif/core/settings.h"
 #include "sif/utils/logger.h"
-#include "sif/utils/timer.h"
 
 #include "core/settings_internal.h"
 #include "core/threads_internal.h"
-#include "io/fits_internal.h"
-#include "io/hdf5_internal.h"
 #include "math/fft.h"
 
 #include <stdbool.h>
+#include <stdio.h>
 
 #define TAG "core.system"
 
-/* --- lifetime --- */
+/* --- deprecated: configuration through the settings --- */
 
-/* Each subsystem starts itself on first use and keeps its own state; init
- * only starts them early and configures them. This is whether it has run, and
- * the clock finalise reports. */
+/* Whether sif_system_init() has run since the last sif_system_finalise(). */
 static bool initialised = false;
-static sif_timer_t total_runtime_timer;
 
 int sif_system_init(sif_config_t* config) {
+  SIF_LOG_WARNING(TAG,
+    "sif_system_init(): deprecated, removed in the next release: set "
+    "log_level, threads and fft_tuning_max_gib with sif_setting_set()");
+
   /* Idempotent rather than an error: the library is up, which is what the
    * caller asked for. The configuration of the first call stays in force. */
   if (initialised) {
@@ -36,87 +35,60 @@ int sif_system_init(sif_config_t* config) {
     return SIF_OK;
   }
 
-  /* The logger first: everything below here logs. */
-  sif_log_level_set(config ? config->log_level : SIF_LOG_LEVEL_INFO);
-
-  sif_timer_start(&total_runtime_timer);
-
-  sif__threads_start(
-    (config && config->omp_config) ? config->omp_config->n_threads : 0);
-
-  /* Started here rather than on first use so that a problem shows at
-   * start-up: an unreadable settings file, FFTW that cannot start. Whatever a
-   * failure leaves running is what first use would have started anyway. */
   int status = sif__settings_start();
   if (status != SIF_OK)
     return status;
 
-  /* The caller's settings go in before anything reads one: the wisdom
-   * directory FFTW is started with, among others. */
+  /* What the configuration held, as the settings that now hold it. */
+  static const char* const levels[] = {
+    "trace", "debug", "info", "warning", "error", "none"};
+  if (config) {
+    const uint8_t level = config->log_level > SIF_LOG_LEVEL_NONE
+                            ? SIF_LOG_LEVEL_NONE
+                            : config->log_level;
+    status = sif_setting_set("log_level", levels[level]);
+    if (status != SIF_OK)
+      return status;
+  }
+  if (config && config->omp_config && config->omp_config->n_threads > 0) {
+    char n[16];
+    snprintf(n, sizeof(n), "%u", config->omp_config->n_threads);
+    status = sif_setting_set("threads", n);
+    if (status != SIF_OK)
+      return status;
+  }
+  if (config && config->fft_config && config->fft_config->skip_tuning) {
+    status = sif_setting_set("fft_tuning_max_gib", "0");
+    if (status != SIF_OK)
+      return status;
+  }
   for (size_t i = 0; config && i < config->n_settings; i++) {
     const sif_setting_t* kv = &config->settings[i];
-    status = sif_setting_override(kv->key, kv->value);
+    status = sif_setting_set(kv->key, kv->value);
     if (status != SIF_OK)
       return status;
   }
 
-  sif__fft_configure(
-    (config && config->fft_config) ? config->fft_config->skip_tuning : false);
+  /* Started now rather than on first use, as init always did. */
   status = sif__fft_start();
   if (status != SIF_OK)
     return status;
 
   initialised = true;
-
-  /* Said at start-up so that a build that came out without HDF5 or cfitsio
-   * -- an AUTO configure on a machine where it was not loaded -- is visible
-   * in the log of the first run, not discovered at the first call. */
-  char hdf5[64];
-  sif__hdf5_describe(hdf5, sizeof(hdf5));
-  char fits[64];
-  sif__fits_describe(fits, sizeof(fits));
-
-  SIF_LOG_INFO(TAG, "initialised: %d threads, %s, %s", sif__threads_max(),
-    hdf5, fits);
-
-  SIF_LOG_FLUSH();
   return SIF_OK;
 }
 
-void sif_system_finalise(void) {
-  if (initialised) {
-    sif_timer_stop(&total_runtime_timer);
-    double total_time = sif_timer_elapsed_ms(&total_runtime_timer);
-    SIF_LOG_INFO(TAG, "finalised after %.2f s", total_time / 1000);
-  }
+/* --- lifetime --- */
 
+void sif_system_finalise(void) {
   /* Flush before tearing anything down: the teardown below can abort the
    * process on a broken FFTW state, and a buffered log line would be lost. */
   SIF_LOG_FLUSH();
 
-  /* Whatever is running, whether init or first use started it; each is a
-   * no-op otherwise. FFTW first: its start read the settings. */
+  /* Whatever is running, whether first use or sif_system_init() started it;
+   * each is a no-op otherwise. FFTW first: its start read the settings. */
   sif__fft_stop();
   sif__settings_stop(); /* saves the table if anything changed */
   sif__threads_stop();
   initialised = false;
-}
-
-/* --- deprecated names --- */
-
-/* Kept for one release so existing callers keep building. The warning is
- * logged as well as declared: a caller that builds with deprecation warnings
- * off, or through the Python bindings, still hears about it. */
-int sif_init(sif_config_t* config) {
-  SIF_LOG_WARNING(TAG,
-    "sif_init(): deprecated, removed in the next release: call "
-    "sif_system_init()");
-  return sif_system_init(config);
-}
-
-void sif_finalise(void) {
-  SIF_LOG_WARNING(TAG,
-    "sif_finalise(): deprecated, removed in the next release: call "
-    "sif_system_finalise()");
-  sif_system_finalise();
 }

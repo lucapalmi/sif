@@ -1762,7 +1762,8 @@ static void read_run(
 }
 
 static int by_key(const void* a, const void* b) {
-  return strcmp(((const sif_setting_t*)a)->key, ((const sif_setting_t*)b)->key);
+  return strcmp(
+    ((const exodus_setting_t*)a)->key, ((const exodus_setting_t*)b)->key);
 }
 
 /*
@@ -1810,7 +1811,7 @@ static void read_settings(reader_t* r, int root, exodus_config_t* c) {
       if (value && sif_setting_check(key, value, why, sizeof why) != SIF_OK) {
         report(r, w, "%s", why);
       } else if (value) {
-        sif_setting_t* grown =
+        exodus_setting_t* grown =
           realloc(c->settings, (c->n_settings + 1) * sizeof(*c->settings));
         if (grown) {
           c->settings = grown;

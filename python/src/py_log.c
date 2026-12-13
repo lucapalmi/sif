@@ -197,6 +197,10 @@ static void sink_flush(void* ctx) {
   PyGILState_Release(gil);
 }
 
+/* The library's own, from utils/logger_internal.h, which the bindings do not
+ * include: the level is logging's in pysif, never the log_level setting's. */
+void sif__log_level_take(uint8_t level);
+
 /* --- what the bindings call, with the GIL held --- */
 
 void py_sif_log_sync(void) {
@@ -210,7 +214,7 @@ void py_sif_log_sync(void) {
   if (level < 0 || PyErr_Occurred())
     PyErr_WriteUnraisable(level_fn);
   else
-    sif_log_level_set((uint8_t)level);
+    sif__log_level_take((uint8_t)level);
   Py_XDECREF(result);
 
   PyErr_Restore(type, value, traceback);
@@ -234,7 +238,7 @@ PyObject* py_sif_log_sync_py(PyObject* module, PyObject* args) {
 PyObject* py_sif_log_level_py(PyObject* module, PyObject* args) {
   (void)module;
   (void)args;
-  return PyLong_FromLong(sif_log_level_get());
+  return PyLong_FromLong(sif__log_level);
 }
 
 PyObject* py_sif_log_install(PyObject* module, PyObject* args) {

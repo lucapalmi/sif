@@ -10,6 +10,7 @@
 
 #include "core/settings_internal.h"
 #include "core/threads_internal.h"
+#include "utils/logger_internal.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -48,6 +49,7 @@ typedef enum {
   SETTING_PATH,   /* a directory, created on first use */
   SETTING_FLAG,   /* 1/0, true/false, yes/no, on/off */
   SETTING_NUMBER, /* a number no smaller than setting_def_t::min */
+  SETTING_CHOICE, /* one of setting_def_t::choices, in any case */
 } setting_kind_t;
 
 /*
@@ -67,7 +69,17 @@ typedef struct {
   const char* fallback;
   double min;
   const char* doc;
+  /* Set for each process, never saved: the file and sif_setting_save()
+   * refuse it, the environment and sif_setting_set() do not. */
+  bool session_only;
+  /* SETTING_CHOICE: the values, NULL-terminated; a value reads as its index. */
+  const char* const* choices;
 } setting_def_t;
+
+/* In the order of the SIF_LOG_LEVEL_* constants, so a name's index is its
+ * level. */
+static const char* const log_levels[] = {
+  "trace", "debug", "info", "warning", "error", "none", NULL};
 
 static const setting_def_t registry[] = {
   {"fft_wisdom_dir", SETTING_PATH, "$SIF_HOME/wisdoms", 0.0,
@@ -86,6 +98,13 @@ static const setting_def_t registry[] = {
   {"cache_max_age_days", SETTING_NUMBER, "30", 1.0,
     "Days a cached power spectrum is kept unused; the default age of "
     "sif_clean()."},
+  {"log_level", SETTING_CHOICE, "info", 0.0,
+    "Least severe message logged: trace, debug, info, warning, error or none.",
+    false, log_levels},
+  /* "0" is no value a caller can give: it stands for unset, OpenMP's own
+   * default, and is read only as the default (settings_apply()). */
+  {"threads", SETTING_NUMBER, "0", 1.0,
+    "Threads the library runs on; OpenMP's default when unset.", true, NULL},
 };
 
 #define N_REGISTRY (sizeof(registry) / sizeof(registry[0]))
@@ -387,10 +406,25 @@ static bool parse_number(const char* s, double min, double* out) {
   return true;
 }
 
+/* The index of @p s among @p choices, any case; -1 if it is none of them. */
+static int parse_choice(const char* const* choices, const char* s) {
+  for (int i = 0; choices[i]; i++)
+    if (strcasecmp(s, choices[i]) == 0)
+      return i;
+  return -1;
+}
+
 /* What a value of this kind has to be, for the messages that refuse one. */
 static void describe_expected(
   const setting_def_t* def, char* out, size_t cap) {
   switch (def->kind) {
+  case SETTING_CHOICE: {
+    size_t len = (size_t)snprintf(out, cap, "one of ");
+    for (int i = 0; def->choices[i] && len < cap; i++)
+      len += (size_t)snprintf(out + len, cap - len, "%s%s", i ? ", " : "",
+        def->choices[i]);
+    break;
+  }
   case SETTING_FLAG:
     snprintf(out, cap, "1/0, true/false, yes/no or on/off");
     break;
@@ -408,6 +442,8 @@ static bool value_valid(const setting_def_t* def, const char* value) {
   double d;
   bool b;
   switch (def->kind) {
+  case SETTING_CHOICE:
+    return parse_choice(def->choices, value) >= 0;
   case SETTING_FLAG:
     return parse_flag(value, &b);
   case SETTING_NUMBER:
@@ -432,26 +468,28 @@ static bool value_valid(const setting_def_t* def, const char* value) {
  * written as a value; a setting at its default is written commented out, so a
  * later sif that changes the default is not held to the old one.
  */
-static void settings_save(void) {
+static int settings_save(void) {
   if (!settings || settings_filepath[0] == '\0' || !settings_modified)
-    return;
+    return SIF_OK;
 
   /* Created here rather than at load, so that a process that only reads its
    * settings leaves nothing behind. */
   if (sif__ensure_dir(settings_root) != SIF_OK)
-    return;
+    return SIF_ERR_IO;
 
   char tmp_path[PATH_CAP + 32];
   int written = snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%ld",
     settings_filepath, (long)getpid());
-  if (written < 0 || (size_t)written >= sizeof(tmp_path))
-    return;
+  if (written < 0 || (size_t)written >= sizeof(tmp_path)) {
+    SIF_LOG_WARNING(TAG, "%s: not saved: path too long", settings_filepath);
+    return SIF_ERR_INVALID;
+  }
 
   FILE* f = fopen(tmp_path, "w");
   if (!f) {
     SIF_LOG_WARNING(
       TAG, "%s: cannot open for writing: %s", tmp_path, strerror(errno));
-    return;
+    return SIF_ERR_IO;
   }
 
   fprintf(f,
@@ -463,7 +501,7 @@ static void settings_save(void) {
 
   for (uint32_t i = 0; i < settings_count; i++) {
     const entry_t* e = &settings[i];
-    if (!e->def)
+    if (!e->def || e->def->session_only)
       continue;
     fprintf(f, "\n# %s\n", e->def->doc);
     if (e->layers[LAYER_FILE].set)
@@ -494,10 +532,11 @@ static void settings_save(void) {
   if (ok && rename(tmp_path, settings_filepath) == 0) {
     SIF_LOG_DEBUG(TAG, "%s: saved", settings_filepath);
     settings_modified = false;
-  } else {
-    SIF_LOG_WARNING(TAG, "%s: not saved", settings_filepath);
-    remove(tmp_path);
+    return SIF_OK;
   }
+  SIF_LOG_WARNING(TAG, "%s: not saved", settings_filepath);
+  remove(tmp_path);
+  return SIF_ERR_IO;
 }
 
 /* A line of the file, into the file layer of its key. Unknown keys get an
@@ -529,6 +568,15 @@ static void settings_load_line(const char* key, const char* raw, uint32_t line) 
     e = &settings[settings_count++];
     memset(e, 0, sizeof(*e));
     copy_bounded(e->key, KEY_CAP, key);
+  }
+
+  if (e->def && e->def->session_only) {
+    char var[KEY_CAP + 4];
+    env_name(key, var, sizeof(var));
+    SIF_LOG_WARNING(TAG, "%s:%u: %s: set for each process, not in the file; "
+      "ignored. Delete the line, and use %s or sif_setting_set()",
+      settings_filepath, line, key, var);
+    return;
   }
 
   layer_store(&e->layers[LAYER_FILE], raw, line);
@@ -650,8 +698,13 @@ static int settings_root_resolve(char* out, size_t cap) {
   return SIF_OK;
 }
 
+static void settings_apply(entry_t* e);
+
 /* The load itself, under settings_lock. */
 static int settings_start_locked(void) {
+  /* Everything below may log, and a first message would otherwise have the
+   * logger load the settings, under the lock this thread holds. */
+  sif__log_level_settle();
 
   char root_dir[PATH_CAP];
   const int status = settings_root_resolve(root_dir, sizeof(root_dir));
@@ -700,6 +753,9 @@ static int settings_start_locked(void) {
    * for the user to edit. Loading an existing one is not a modification:
    * without this the first finalise would rewrite the file just read. */
   settings_modified = !settings_load();
+
+  for (uint32_t i = 0; i < settings_count; i++)
+    settings_apply(&settings[i]);
   return SIF_OK;
 }
 
@@ -719,7 +775,7 @@ int sif__settings_start(void) {
 
 void sif__settings_stop(void) {
   pthread_mutex_lock(&settings_lock);
-  settings_save();
+  (void)settings_save(); /* reported; the table goes regardless */
 
   free(settings);
   settings = NULL;
@@ -730,6 +786,10 @@ void sif__settings_stop(void) {
   settings_modified = false;
   settings_status = SIF_OK;
   pthread_mutex_unlock(&settings_lock);
+
+  /* The log level this table set goes with it: the next message reads it
+   * again. */
+  sif__log_level_unsettle();
 }
 
 /* --- public accessors --- */
@@ -799,7 +859,7 @@ int sif_setting_check(
 }
 
 /*
- * What sif_setting_set() and sif_setting_override() share: the checks, which
+ * What sif_setting_set() and sif_setting_save() share: the checks, which
  * refuse a write the table could not use, and the entry to write into.
  * @p value is NULL only when an override is being cleared.
  */
@@ -833,13 +893,33 @@ static int setting_write_check(
 
 int sif_setting_set(const char* key, const char* value) {
   entry_t* e = NULL;
+  const int status = setting_write_check("sif_setting_set", key, value, &e);
+  if (status != SIF_OK)
+    return status;
+
+  if (value)
+    layer_store(&e->layers[LAYER_SESSION], value, 0);
+  else
+    memset(&e->layers[LAYER_SESSION], 0, sizeof(layer_t));
+  e->warned = false;
+  settings_apply(e);
+  return SIF_OK;
+}
+
+int sif_setting_save(const char* key, const char* value) {
+  entry_t* e = NULL;
   if (!value) {
     SIF_LOG_ERROR(TAG, "%s: value: NULL", key ? key : "(NULL key)");
     return SIF_ERR_INVALID;
   }
-  const int status = setting_write_check("sif_setting_set", key, value, &e);
+  int status = setting_write_check("sif_setting_save", key, value, &e);
   if (status != SIF_OK)
     return status;
+  if (e->def->session_only) {
+    SIF_LOG_ERROR(TAG, "%s: not saved: set for each process only, with "
+      "sif_setting_set()", key);
+    return SIF_ERR_INVALID;
+  }
 
   if (settings_filepath[0] == '\0')
     SIF_LOG_WARNING(TAG,
@@ -853,8 +933,8 @@ int sif_setting_set(const char* key, const char* value) {
   }
   e->warned = false;
 
-  /* Saved, but not what this process reads: say so, or the set looks like it
-   * did nothing. */
+  /* Saved, but not what this process reads: say so, or the save looks like
+   * it did nothing. */
   int which;
   entry_effective(e, &which);
   if (which == LAYER_SESSION) {
@@ -867,22 +947,14 @@ int sif_setting_set(const char* key, const char* value) {
       TAG, "%s: saved, but %s takes precedence in this process", key,
       var);
   }
-  return SIF_OK;
-}
+  settings_apply(e);
 
-int sif_setting_override(const char* key, const char* value) {
-  entry_t* e = NULL;
-  const int status =
-    setting_write_check("sif_setting_override", key, value, &e);
-  if (status != SIF_OK)
-    return status;
-
-  if (value)
-    layer_store(&e->layers[LAYER_SESSION], value, 0);
-  else
-    memset(&e->layers[LAYER_SESSION], 0, sizeof(layer_t));
-  e->warned = false;
-  return SIF_OK;
+  /* Written now: nothing else is sure to write it, a process need not call
+   * sif_system_finalise(). */
+  pthread_mutex_lock(&settings_lock);
+  status = settings_save();
+  pthread_mutex_unlock(&settings_lock);
+  return status;
 }
 
 const char* sif_setting_get(const char* key, const char* fallback) {
@@ -916,7 +988,11 @@ static entry_t* setting_typed(const char* key, setting_kind_t kind) {
 static const char* setting_value_or_default(entry_t* e) {
   int which;
   const layer_t* l = entry_effective(e, &which);
-  if (l->unset_var[0] == '\0' && !l->truncated && value_valid(e->def, l->value))
+  /* The default is ours, and may be a value no caller can give ("0" threads,
+   * for unset). */
+  if (which == LAYER_DEFAULT ||
+      (l->unset_var[0] == '\0' && !l->truncated &&
+        value_valid(e->def, l->value)))
     return l->value;
 
   if (!e->warned) {
@@ -937,6 +1013,27 @@ static const char* setting_value_or_default(entry_t* e) {
     e->warned = true;
   }
   return e->layers[LAYER_DEFAULT].value;
+}
+
+/*
+ * The settings that act when they change rather than when read: the log level
+ * and the thread count, which the logger and OpenMP hold. Called on load and
+ * on every write.
+ */
+static void settings_apply(entry_t* e) {
+  if (!e->def)
+    return;
+  if (strcmp(e->key, "log_level") == 0) {
+    const int level = parse_choice(log_levels, setting_value_or_default(e));
+    sif__log_level_apply((uint8_t)(level < 0 ? SIF_LOG_LEVEL_INFO : level));
+  } else if (strcmp(e->key, "threads") == 0) {
+    double n = 0.0;
+    parse_number(setting_value_or_default(e), 0.0, &n);
+    if (n >= 1.0)
+      sif__threads_start((uint32_t)n);
+    else
+      sif__threads_stop();
+  }
 }
 
 double sif__setting_number(const char* key) {
