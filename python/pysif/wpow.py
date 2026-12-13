@@ -24,6 +24,7 @@ The backends are optional: each is imported when a function first needs it
 # same numbers are the same spectrum: same params, same cache entry.
 
 import hashlib
+import itertools
 import json
 import logging
 import math
@@ -61,6 +62,7 @@ _ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
           "a_s", "sigma8", "sigma12", "w0", "wa", "de_model", "t_cmb",
           "n_eff", "y_he", "m_nu", "nu_hierarchy")
 
+_DENSITY_NAMES = ("Omega_b", "Omega_cdm", "Omega_k", "omega_b", "omega_cdm", "omega_k")
 _HIERARCHIES = ("degenerate", "normal", "inverted")
 _SPECIES = ("cb", "m")
 _DE_MODELS = ("fluid", "ppf")
@@ -93,6 +95,11 @@ def _choice(fn, name, value, choices):
 
 def _k_array(fn, k):
     k = np.asarray(k, dtype=np.float64)
+    # The common case in one pass: ascending (which NaN fails) from > 0 to
+    # finite. The checks below only find what to report.
+    if (k.ndim == 1 and k.size >= 2 and k[0] > 0 and math.isfinite(k[-1])
+            and (k[1:] > k[:-1]).all()):
+        return k
     if k.ndim != 1 or k.size < 2:
         raise ValueError(f"{fn}: k: shape {k.shape} (expected 1-D, at least 2 values)")
     bad = np.flatnonzero(~np.isfinite(k) | (k <= 0))
@@ -107,6 +114,10 @@ def _k_array(fn, k):
 
 
 def _z_array(fn, z):
+    if type(z) is float or type(z) is int:  # the common case, quickly
+        zf = float(z)
+        if math.isfinite(zf) and zf > -1:
+            return np.array([zf]), True
     scalar = np.ndim(z) == 0
     za = np.atleast_1d(np.asarray(z, dtype=np.float64))
     if za.ndim != 1 or za.size == 0:
@@ -128,8 +139,7 @@ def _resolve(fn, given, fixed):
     values in sif's names (empty for _raw)."""
     # The system, from the density names: Omega_* (h units) or omega_*
     # (physical). Never both.
-    dens = {n: v for n, v in given.items()
-            if n.lower().startswith("omega_") and v is not None}
+    dens = {n: given[n] for n in _DENSITY_NAMES if given.get(n) is not None}
     upper = sorted(n for n in dens if n[0] == "O")
     lower = sorted(n for n in dens if n[0] == "o")
     if upper and lower:
@@ -404,13 +414,17 @@ class _CblEmulator:
                               "from its repository") from None
         return CosmoBolognaLib
 
+    _version = None
+
     def version(self):
-        from importlib.metadata import PackageNotFoundError, version
-        self._import()
-        try:
-            return version("CosmoBolognaLib")
-        except PackageNotFoundError:
-            return "unknown"
+        if self._version is None:  # reading the metadata takes ~0.1 ms
+            from importlib.metadata import PackageNotFoundError, version
+            self._import()
+            try:
+                self._version = version("CosmoBolognaLib")
+            except PackageNotFoundError:
+                self._version = "unknown"
+        return self._version
 
     def _check(self, fn, k, z, units, p, dens):
         """Everything CBL would refuse, as a ValueError."""
@@ -456,7 +470,9 @@ class _CblEmulator:
             raise ValueError(f"{fn}: {name}: {v:g} (expected > {m:.4g} with {be})")
 
         # The growth runs from a = 1e-4 to the largest a asked for: E(a)^2
-        # must stay positive on the way.
+        # must stay positive on the way, as it does when no term is negative.
+        if dens["k"] >= 0 and dens["de"] >= 0:
+            return
         a = np.geomspace(1e-4, max(1.0, 1.0 / (1.0 + z[0])), 4000)
         w0, wa = p["w0"], p["wa"]
         de = dens["de"] * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
@@ -493,24 +509,27 @@ class _CblEmulator:
 
         # Inside the modes, by more than CBL's round-off allowance.
         lo, hi = (x / h for x in self._K_RANGE)
-        kh = np.clip(k / h if physical else k, lo * (1 + 1e-11), hi * (1 - 1e-11))
+        kh = k / h if physical else k
+        lo, hi = lo * (1 + 1e-11), hi * (1 - 1e-11)
+        if kh[0] < lo or kh[-1] > hi:
+            kh = np.clip(kh, lo, hi)
 
         def table(kk, zz):  # (n_z, n_k), h units
-            return np.asarray(pkxi.Pk_matter(kk.tolist(), "CAMB_emulated", False,
-                                             [float(x) for x in zz], False, "test", 0),
-                              dtype=np.float64).reshape(len(zz), kk.size)
+            rows = pkxi.Pk_matter(kk.tolist(), "CAMB_emulated", False,
+                                  [float(x) for x in zz], False, "test", 0)
+            return np.fromiter(itertools.chain.from_iterable(rows), np.float64,
+                               len(zz) * kk.size).reshape(len(zz), kk.size)
 
-        # z < 0 is z = 0 grown forward.
-        future = z < 0
-        zs = z[~future]
-        if future.any():
-            zs = np.union1d(zs, [0.0])
-        pk = table(kh, zs)
-        out = np.empty((len(z), k.size))
-        for i, zi in enumerate(z):
-            out[i] = pk[int(np.searchsorted(zs, max(zi, 0.0)))]
+        # z < 0 is z = 0 grown forward; z is ascending.
+        if z[0] < 0:
+            future = z < 0
+            zs = np.union1d(z[~future], [0.0])
+            out = table(kh, zs)[np.searchsorted(zs, np.maximum(z, 0.0))]
+        else:
+            future = None
+            out = table(kh, z)
 
-        if future.any():
+        if future is not None:
             f0 = float(cbl.cosmology.f_ODE(cosmo, 0.0, 1e-8))
             omega = {"m": dens["b"] + dens["cdm"], "r": dens["r"], "k": dens["k"],
                      "de": dens["de"]}
@@ -657,8 +676,11 @@ def _compute(fn, kind, k, z, backend, given, fixed, cache):
             _log.debug("%s: from the cache, %s", fn, key)
 
     if pk is None:
-        zu, inverse = np.unique(za, return_inverse=True)
-        pk = getattr(be, kind)(fn, k, zu, units, species, params)[inverse]
+        if za.size == 1:
+            pk = getattr(be, kind)(fn, k, za, units, species, params)
+        else:
+            zu, inverse = np.unique(za, return_inverse=True)
+            pk = getattr(be, kind)(fn, k, zu, units, species, params)[inverse]
         if path:
             _cache_store(path, pk)
 
