@@ -862,7 +862,7 @@ grep -q '^  scratch_directory = "set_scratch",$' out.txt ||
 echo 'settings = { scrach_directory = "x" }' >>holes_set.lua
 run --check holes_set.lua
 expect_status 2 "a misspelt setting"
-expect_error "settings.scrach_directory: not a setting" "a misspelt setting"
+expect_error "settings.scrach_directory: not a setting; did you mean scratch_directory?" "a misspelt setting"
 
 run -D from=missing.txt --check holes.lua
 expect_status 2 "a prior that is not there"

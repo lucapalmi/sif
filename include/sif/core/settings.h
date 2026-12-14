@@ -77,13 +77,21 @@ SIF_NODISCARD int sif_setting_check(
   const char* key, const char* value, char* reason, size_t reason_size);
 
 /**
+ * @brief Read the settings file and the environment again, keeping what
+ * sif_setting_set() set for this process.
+ *
+ * @return SIF_OK, or SIF_ERR_ALLOC if the settings cannot be loaded.
+ */
+SIF_NODISCARD int sif_settings_reload(void);
+
+/**
  * @brief Look up a setting.
  *
  * @param key Setting name.
  * @param fallback Returned for an unknown key, or if the settings cannot be
  * loaded; may be NULL.
  * @return The expanded value, owned by the library and valid until the key
- * is next set, or @p fallback.
+ * is next set or the settings are reloaded or finalised, or @p fallback.
  */
 const char* sif_setting_get(const char* key, const char* fallback);
 

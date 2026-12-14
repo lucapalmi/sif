@@ -180,6 +180,10 @@ def clean(targets: str | Sequence[Literal["pk_cache", "scratch"]]
         dict: 'files' removed and 'bytes' freed.
     """
 
+def reload_settings() -> None:
+    """Reads the settings file and the SIF_* environment variables again,
+    keeping what set_setting() set for this process."""
+
 @overload
 def get_setting(key: str, fallback: None = None) -> str | None:
     """Value of a runtime setting.

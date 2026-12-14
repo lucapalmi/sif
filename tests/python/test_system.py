@@ -62,6 +62,16 @@ def test_set_setting_refuses(key, value, match):
         pysif.set_setting(key, value)
 
 
+@pytest.mark.parametrize("key, match", [
+    ("thread", r"did you mean threads\?"),
+    ("fft-tuning-max-gib", r"did you mean fft_tuning_max_gib\?"),
+    ("grid_cache_enabled", r"no longer a setting \(the grid cache"),
+])
+def test_unknown_key_suggests(key, match):
+    with pytest.raises(ValueError, match=match):
+        pysif.set_setting(key, 1)
+
+
 def test_set_setting_is_for_this_process():
     key = "cache_max_age_days"
     unset = pysif.get_setting(key)
@@ -83,6 +93,24 @@ def test_persist_writes_the_file_now():
             assert f"{key} = 12" in f.read().splitlines()
     finally:
         pysif.set_setting(key, saved, persist=True)
+
+
+def test_reload_settings_reads_the_environment_again(monkeypatch):
+    key, var = "cache_max_age_days", "SIF_CACHE_MAX_AGE_DAYS"
+    before = pysif.get_setting(key)
+    monkeypatch.setenv(var, "77")
+    assert pysif.get_setting(key) == before  # read once, at first use
+    try:
+        pysif.reload_settings()
+        assert pysif.get_setting(key) == "77"
+        pysif.set_setting(key, 5)
+        pysif.reload_settings()
+        assert pysif.get_setting(key) == "5"  # this process's value stays
+    finally:
+        pysif.set_setting(key, None)
+        monkeypatch.delenv(var)
+        pysif.reload_settings()
+    assert pysif.get_setting(key) == before
 
 
 def test_get_setting_stores_nothing():

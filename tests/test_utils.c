@@ -511,6 +511,17 @@ static void test_timer(void) {
   CHECK(sif_timer_stop(NULL) == SIF_ERR_INVALID, "NULL stop accepted");
 }
 
+/* @p path's text into @p out, empty if it cannot be read. */
+static void read_text(const char* path, char* out, size_t size) {
+  out[0] = '\0';
+  FILE* f = fopen(path, "r");
+  if (!f)
+    return;
+  const size_t n = fread(out, 1, size - 1, f);
+  out[n] = '\0';
+  fclose(f);
+}
+
 /* Whether the file holds @p line as a line of its own. */
 static int file_has_line(const char* text, const char* line) {
   const size_t n = strlen(line);
@@ -691,9 +702,11 @@ static void test_settings(void) {
     "the file's own value should be saved as written, not the override");
   CHECK(file_has_line(text, "# fft_wisdom_dir = $SIF_HOME/wisdoms"),
     "a setting at its default should be saved commented out");
-  CHECK(file_has_line(text, "from_the_future = 1") &&
-          file_has_line(text, "grid_cache_enabled = 1"),
-    "keys sif does not know, retired ones too, should be kept");
+  CHECK(file_has_line(text, "from_the_future = 1"),
+    "a key sif does not know, perhaps a newer sif's, should be kept");
+  CHECK(file_has_line(text, "# grid_cache_enabled = 1  # no longer a setting: "
+                            "the grid cache was removed"),
+    "a retired key should be kept commented out, saying why");
 
   /* A file there but unreadable is left alone, not replaced by the defaults
    * on the way out. */
@@ -741,10 +754,35 @@ static void test_settings_at_init(void) {
     sif_setting_check("fft_tuning_max_gib", "4", why, sizeof(why)) == SIF_OK &&
       why[0] == '\0',
     "a good value should pass, with no reason");
-  CHECK(sif_setting_check("fft_tuning_max_gb", "4", why, sizeof(why)) ==
-            SIF_ERR_INVALID &&
-          strstr(why, "not a setting") && strstr(why, "fft_tuning_max_gib"),
-    "a misspelt key should be refused, listing the keys: '%s'", why);
+  /* A misspelt key is refused with the keys close to it: one edit away,
+   * case and '-' aside, or starting with it; with none close, all of them. A
+   * retired key says why it went. */
+  static const struct {
+    const char* key;
+    const char* reason;
+  } unknown[] = {
+    {"fft_tuning_max_gb",
+      "not a setting; did you mean fft_tuning_max_gib?"},
+    {"thread", "not a setting; did you mean threads?"},
+    {"THREADS", "not a setting; did you mean threads?"},
+    {"fft-tuning-max-gib",
+      "not a setting; did you mean fft_tuning_max_gib?"},
+    {"log_levle", "not a setting; did you mean log_level?"},
+    {"pk_cache",
+      "not a setting; did you mean pk_cache_directory or pk_cache_enabled?"},
+    {"grid_cache_enabled",
+      "no longer a setting (the grid cache was removed)"},
+  };
+  for (size_t i = 0; i < sizeof(unknown) / sizeof(unknown[0]); i++) {
+    CHECK(sif_setting_check(unknown[i].key, "4", why, sizeof(why)) ==
+              SIF_ERR_INVALID &&
+            strcmp(why, unknown[i].reason) == 0,
+      "%s: '%s', expected '%s'", unknown[i].key, why, unknown[i].reason);
+  }
+  CHECK(sif_setting_check("xyz", "4", why, sizeof(why)) == SIF_ERR_INVALID &&
+          strstr(why, "not a setting; known: fft_wisdom_dir,") == why &&
+          strstr(why, "threads"),
+    "a key close to none should list them all: '%s'", why);
   CHECK(sif_setting_check("pk_cache_enabled", "maybe", why, sizeof(why)) ==
             SIF_ERR_INVALID &&
           strstr(why, "expected"),
@@ -870,11 +908,39 @@ static void test_session_settings(void) {
     "a threads line in the file should be ignored, got %s",
     sif_setting_get("threads", "x"));
 #endif
+  /* Commented out at once, not at the next save. */
+  char now[4096];
+  read_text(cfg, now, sizeof(now));
+  static const char* const disabled =
+    "# threads = 2  # for each process: SIF_THREADS or sif_setting_set()";
+  CHECK(file_has_line(now, disabled),
+    "a threads line should be commented out as the file is read:\n%s", now);
   CHECK(strcmp(sif_setting_get("log_level", "x"), "error") == 0,
     "log_level from the file should read");
   CHECK(sif__log_level == SIF_LOG_LEVEL_ERROR,
     "log_level from the file should set the level, got %u", sif__log_level);
   CHECK(sif_setting_save("fft_tuning_max_gib", "3") == SIF_OK, "save failed");
+
+  /* A hand edit is read on reload; what this process set stays. */
+  CHECK(sif_setting_set("cache_max_age_days", "9") == SIF_OK, "set failed");
+  f = fopen(cfg, "a");
+  if (f) {
+    fputs("log_level = debug\nfft_tuning_max_gib = 6\n", f);
+    fclose(f);
+  }
+  CHECK(sif_settings_reload() == SIF_OK, "reload failed");
+  CHECK(sif__setting_number("fft_tuning_max_gib") == 6.0,
+    "reload: fft_tuning_max_gib = %g, expected the file's 6",
+    sif__setting_number("fft_tuning_max_gib"));
+  CHECK(sif__log_level == SIF_LOG_LEVEL_DEBUG,
+    "reload: level %u, expected the file's debug", sif__log_level);
+  CHECK(sif__setting_number("cache_max_age_days") == 9.0,
+    "reload: cache_max_age_days = %g, expected this process's 9",
+    sif__setting_number("cache_max_age_days"));
+  CHECK(sif_setting_set("cache_max_age_days", NULL) == SIF_OK, "unset failed");
+  CHECK(sif_setting_save("log_level", "error") == SIF_OK, "save failed");
+  CHECK(sif_setting_save("fft_tuning_max_gib", "3") == SIF_OK, "save failed");
+
   sif_system_finalise();
   unsetenv("SIF_HOME");
   char text[4096] = {0};
@@ -886,6 +952,8 @@ static void test_session_settings(void) {
   }
   CHECK(!strstr(text, "\nthreads =") && strncmp(text, "threads =", 9) != 0,
     "threads should not be written to the file:\n%s", text);
+  CHECK(file_has_line(text, disabled),
+    "the commented-out line should survive a save:\n%s", text);
   CHECK(file_has_line(text, "log_level = error"),
     "the file's log_level should be kept");
   remove(cfg);

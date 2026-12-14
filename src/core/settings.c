@@ -169,6 +169,10 @@ typedef struct {
   char key[KEY_CAP];
   const setting_def_t* def; /* NULL for a key this version does not know */
   bool warned;              /* a malformed value has been reported */
+  /* A line sif commented out in the file -- a retired key, or one set for
+   * each process only -- kept as found and written back commented out. Its
+   * raw value is in the file layer; it is never read. */
+  bool disabled;
   layer_t layers[N_LAYERS];
 } entry_t;
 
@@ -513,13 +517,34 @@ static int settings_save(void) {
   bool header = false;
   for (uint32_t i = 0; i < settings_count; i++) {
     const entry_t* e = &settings[i];
-    if (e->def)
+    if (e->def || e->disabled)
       continue;
     if (!header) {
       fprintf(f, "\n# Not settings of this version of sif, kept as found.\n");
       header = true;
     }
     fprintf(f, "%s = %s\n", e->key, e->layers[LAYER_FILE].raw);
+  }
+
+  header = false;
+  for (uint32_t i = 0; i < settings_count; i++) {
+    const entry_t* e = &settings[i];
+    if (!e->disabled)
+      continue;
+    if (!header) {
+      fprintf(f, "\n# Commented out by sif: no longer settings, or set for "
+        "each process only.\n");
+      header = true;
+    }
+    const char* why = retired_why(e->key);
+    char var[KEY_CAP + 4];
+    env_name(e->key, var, sizeof(var));
+    if (why)
+      fprintf(f, "# %s = %s  # no longer a setting: %s\n", e->key,
+        e->layers[LAYER_FILE].raw, why);
+    else
+      fprintf(f, "# %s = %s  # for each process: %s or sif_setting_set()\n",
+        e->key, e->layers[LAYER_FILE].raw, var);
   }
 
   /* Check the writes before the rename. A full disk or an exceeded quota
@@ -539,19 +564,71 @@ static int settings_save(void) {
   return SIF_ERR_IO;
 }
 
-/* A line of the file, into the file layer of its key. Unknown keys get an
- * entry of their own, which is the only way the table grows. */
-static void settings_load_line(const char* key, const char* raw, uint32_t line) {
+/* Lines settings_load() commented out, which the file is rewritten for as
+ * soon as it has been read. */
+static bool settings_disabled_new = false;
+
+/* A line that cannot apply to any process, kept commented out: a retired key
+ * or one set for each process only. */
+static void settings_disable(const char* key, const char* raw, uint32_t line) {
+  if (settings_count == settings_capacity) {
+    const uint32_t grown_cap = settings_capacity * 2;
+    entry_t* grown = realloc(settings, grown_cap * sizeof(entry_t));
+    if (!grown) {
+      SIF_LOG_WARNING(TAG, "%s:%u: %s: dropped: out of memory",
+        settings_filepath, line, key);
+      return;
+    }
+    settings = grown;
+    settings_capacity = grown_cap;
+  }
+  entry_t* e = &settings[settings_count++];
+  memset(e, 0, sizeof(*e));
+  copy_bounded(e->key, KEY_CAP, key);
+  e->disabled = true;
+  layer_store(&e->layers[LAYER_FILE], raw, line);
+}
+
+static void describe_unknown(
+  const char* key, const char* aside, char* reason, size_t cap);
+
+/*
+ * A line of the file, into the file layer of its key. Unknown keys get an
+ * entry of their own, which is the only way the table grows. @p commented is
+ * a line behind a '#', which matters only if sif commented it out itself.
+ */
+static void settings_load_line(
+  const char* key, const char* raw, uint32_t line, bool commented) {
+  const setting_def_t* def = registry_find(key);
+  const char* retired = def ? NULL : retired_why(key);
+  const bool session = def && def->session_only;
+
+  if (retired || session) {
+    if (!commented) {
+      if (retired) {
+        SIF_LOG_WARNING(TAG,
+          "%s:%u: %s: no longer a setting (%s); commented out",
+          settings_filepath, line, key, retired);
+      } else {
+        char var[KEY_CAP + 4];
+        env_name(key, var, sizeof(var));
+        SIF_LOG_WARNING(TAG, "%s:%u: %s: set for each process, not in the "
+          "file; commented out. Use %s or sif_setting_set()",
+          settings_filepath, line, key, var);
+      }
+      settings_disabled_new = true;
+    }
+    settings_disable(key, raw, line);
+    return;
+  }
+  if (commented)
+    return;
+
   entry_t* e = settings_find(key);
   if (!e) {
-    const char* why = retired_why(key);
-    if (why)
-      SIF_LOG_WARNING(TAG,
-        "%s:%u: %s: no longer a setting (%s), ignored. Delete the line",
-        settings_filepath, line, key, why);
-    else
-      SIF_LOG_WARNING(TAG, "%s:%u: %s: not a setting (kept, not used)",
-        settings_filepath, line, key);
+    char why[512];
+    describe_unknown(key, " (kept, not used)", why, sizeof(why));
+    SIF_LOG_WARNING(TAG, "%s:%u: %s: %s", settings_filepath, line, key, why);
 
     if (settings_count == settings_capacity) {
       const uint32_t grown_cap = settings_capacity * 2;
@@ -568,15 +645,6 @@ static void settings_load_line(const char* key, const char* raw, uint32_t line) 
     e = &settings[settings_count++];
     memset(e, 0, sizeof(*e));
     copy_bounded(e->key, KEY_CAP, key);
-  }
-
-  if (e->def && e->def->session_only) {
-    char var[KEY_CAP + 4];
-    env_name(key, var, sizeof(var));
-    SIF_LOG_WARNING(TAG, "%s:%u: %s: set for each process, not in the file; "
-      "ignored. Delete the line, and use %s or sif_setting_set()",
-      settings_filepath, line, key, var);
-    return;
   }
 
   layer_store(&e->layers[LAYER_FILE], raw, line);
@@ -619,12 +687,23 @@ static bool settings_load(void) {
     }
 
     char* trimmed = trim_whitespace(line);
+    bool commented = false;
+    if (trimmed[0] == '#') {
+      /* A comment, unless it is a line sif commented out itself:
+       * "# key = value  # why". Those are read back, so that saving keeps
+       * them; settings_load_line() drops every other. */
+      trimmed = trim_whitespace(trimmed + 1);
+      char* note = strstr(trimmed, "  #");
+      if (note)
+        *note = '\0';
+      commented = true;
+    }
     if (trimmed[0] == '\0' || trimmed[0] == '#' || trimmed[0] == ';')
       continue;
 
     char* eq = strchr(trimmed, '=');
     if (!eq) {
-      if (n_no_eq++ == 0)
+      if (!commented && n_no_eq++ == 0)
         first_no_eq = lineno;
       continue;
     }
@@ -633,7 +712,7 @@ static bool settings_load(void) {
     char* key = trim_whitespace(trimmed);
     char* val = trim_whitespace(eq + 1);
     if (key[0] != '\0')
-      settings_load_line(key, val, lineno);
+      settings_load_line(key, val, lineno, commented);
   }
   fclose(f);
   if (n_long)
@@ -748,11 +827,26 @@ static int settings_start_locked(void) {
       SIF_LOG_DEBUG(TAG, "%s: %s = %s", var, e->key, env);
     }
   }
+  for (size_t i = 0; i < sizeof(retired) / sizeof(retired[0]); i++) {
+    char var[KEY_CAP + 4];
+    env_name(retired[i].key, var, sizeof(var));
+    if (getenv(var))
+      SIF_LOG_WARNING(TAG, "%s: no longer a setting (%s), ignored. Unset it",
+        var, retired[i].why);
+  }
 
   /* A first run writes the file, so that there is one listing every setting
    * for the user to edit. Loading an existing one is not a modification:
    * without this the first finalise would rewrite the file just read. */
+  settings_disabled_new = false;
   settings_modified = !settings_load();
+
+  /* Lines just commented out are written now, not at the next save: until
+   * then every process would warn about them again. */
+  if (settings_disabled_new) {
+    settings_modified = true;
+    (void)settings_save();
+  }
 
   for (uint32_t i = 0; i < settings_count; i++)
     settings_apply(&settings[i]);
@@ -792,6 +886,44 @@ void sif__settings_stop(void) {
   sif__log_level_unsettle();
 }
 
+int sif_settings_reload(void) {
+  /* What this process set survives: the reload is of the file and the
+   * environment. Kept by key, in registry order, which the table starts
+   * with. */
+  layer_t session[N_REGISTRY];
+  memset(session, 0, sizeof(session));
+
+  pthread_mutex_lock(&settings_lock);
+  SIF_ASSERT(!sif__threads_in_parallel() && "settings reloaded in a parallel "
+    "region");
+  for (size_t i = 0; settings && i < N_REGISTRY && i < settings_count; i++)
+    session[i] = settings[i].layers[LAYER_SESSION];
+
+  /* Not saved first: whatever sif_setting_save() stored is in the file
+   * already, and a process that only read its settings writes nothing. */
+  free(settings);
+  settings = NULL;
+  settings_count = 0;
+  settings_capacity = 0;
+  settings_modified = false;
+  settings_status = settings_start_locked();
+
+  if (settings_status == SIF_OK) {
+    for (size_t i = 0; i < N_REGISTRY; i++) {
+      if (!session[i].set)
+        continue;
+      settings[i].layers[LAYER_SESSION] = session[i];
+      settings_apply(&settings[i]);
+    }
+    SIF_LOG_DEBUG(TAG, "%s: reloaded", settings_filepath[0]
+                                          ? settings_filepath
+                                          : "settings");
+  }
+  const int status = settings_status;
+  pthread_mutex_unlock(&settings_lock);
+  return status;
+}
+
 /* --- public accessors --- */
 
 /*
@@ -827,14 +959,100 @@ static int value_problem(
   return 0;
 }
 
-/* "not a setting (known: ...)", for a key the registry does not hold. */
-static void describe_unknown(char* reason, size_t cap) {
-  size_t len = (size_t)snprintf(reason, cap, "not a setting (known: ");
+/*
+ * How many single-character edits -- insertions, deletions, substitutions and
+ * swaps of neighbours -- turn @p a into @p b, ignoring case and taking '-' for
+ * '_'; the optimal string alignment distance. Keys are short, so the full
+ * table is cheap.
+ */
+static size_t key_distance(const char* a, const char* b) {
+  size_t na = strlen(a), nb = strlen(b);
+  if (na >= KEY_CAP)
+    na = KEY_CAP - 1;
+  if (nb >= KEY_CAP)
+    nb = KEY_CAP - 1;
+  char ca[KEY_CAP], cb[KEY_CAP];
+  for (size_t i = 0; i < na; i++)
+    ca[i] = a[i] == '-' ? '_' : (char)tolower((unsigned char)a[i]);
+  for (size_t j = 0; j < nb; j++)
+    cb[j] = b[j] == '-' ? '_' : (char)tolower((unsigned char)b[j]);
+
+  size_t dist[KEY_CAP + 1][KEY_CAP + 1];
+  for (size_t i = 0; i <= na; i++)
+    dist[i][0] = i;
+  for (size_t j = 0; j <= nb; j++)
+    dist[0][j] = j;
+  for (size_t i = 1; i <= na; i++) {
+    for (size_t j = 1; j <= nb; j++) {
+      const size_t cost = ca[i - 1] == cb[j - 1] ? 0 : 1;
+      size_t best = dist[i - 1][j] + 1;
+      if (dist[i][j - 1] + 1 < best)
+        best = dist[i][j - 1] + 1;
+      if (dist[i - 1][j - 1] + cost < best)
+        best = dist[i - 1][j - 1] + cost;
+      if (i > 1 && j > 1 && ca[i - 1] == cb[j - 2] && ca[i - 2] == cb[j - 1] &&
+          dist[i - 2][j - 2] + 1 < best)
+        best = dist[i - 2][j - 2] + 1;
+      dist[i][j] = best;
+    }
+  }
+  return dist[na][nb];
+}
+
+/*
+ * Why @p key, which the registry does not hold, is refused, into @p reason:
+ * a retired key says why it went; otherwise the known keys closest to it, as
+ * git suggests commands -- within a third of its length in edits, or starting
+ * with it -- or, with none close, all of them. @p aside follows "not a
+ * setting".
+ */
+static void describe_unknown(
+  const char* key, const char* aside, char* reason, size_t cap) {
+  const char* why = retired_why(key);
+  if (why) {
+    snprintf(reason, cap, "no longer a setting (%s)", why);
+    return;
+  }
+
+  const size_t n = strlen(key);
+  const size_t near = n / 3 > 1 ? n / 3 : 1;
+  size_t best = (size_t)-1;
+  for (size_t i = 0; i < N_REGISTRY; i++) {
+    const size_t d = key_distance(key, registry[i].key);
+    if (d < best)
+      best = d;
+  }
+  bool close[N_REGISTRY];
+  size_t n_close = 0;
+  for (size_t i = 0; i < N_REGISTRY; i++) {
+    const bool prefix = n >= 3 && strncasecmp(registry[i].key, key, n) == 0;
+    close[i] = (best <= near && key_distance(key, registry[i].key) == best) ||
+               prefix;
+    n_close += close[i];
+  }
+
+  size_t len;
+  if (n_close > 0) {
+    len = (size_t)snprintf(
+      reason, cap, "not a setting%s; did you mean ", aside);
+    size_t k = 0;
+    for (size_t i = 0; i < N_REGISTRY && len < cap; i++) {
+      if (!close[i])
+        continue;
+      const char* sep = k == 0 ? "" : (k + 1 == n_close ? " or " : ", ");
+      len += (size_t)snprintf(
+        reason + len, cap - len, "%s%s", sep, registry[i].key);
+      k++;
+    }
+    if (len < cap)
+      snprintf(reason + len, cap - len, "?");
+    return;
+  }
+
+  len = (size_t)snprintf(reason, cap, "not a setting%s; known: ", aside);
   for (size_t i = 0; i < N_REGISTRY && len < cap; i++)
     len += (size_t)snprintf(
       reason + len, cap - len, "%s%s", i ? ", " : "", registry[i].key);
-  if (len < cap)
-    snprintf(reason + len, cap - len, ")");
 }
 
 int sif_setting_check(
@@ -849,7 +1067,7 @@ int sif_setting_check(
   }
   const setting_def_t* def = registry_find(key);
   if (!def) {
-    describe_unknown(why, cap);
+    describe_unknown(key, "", why, cap);
     return SIF_ERR_INVALID;
   }
   if (value_problem(def, value, why, cap))
@@ -877,7 +1095,7 @@ static int setting_write_check(
   entry_t* e = settings_find(key);
   char reason[512];
   if (!e || !e->def) {
-    describe_unknown(reason, sizeof(reason));
+    describe_unknown(key, "", reason, sizeof(reason));
     SIF_LOG_ERROR(TAG, "%s: %s", key, reason);
     return SIF_ERR_INVALID;
   }

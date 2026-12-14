@@ -167,6 +167,15 @@ static PyObject* py_sif_setting_get(
   return PyUnicode_FromString(result);
 }
 
+static PyObject* py_sif_settings_reload(PyObject* module, PyObject* args) {
+  py_sif_log_sync();
+  sif_error_clear();
+  const int status = sif_settings_reload();
+  if (status != SIF_OK)
+    return py_sif_raise(status, "reload_settings");
+  Py_RETURN_NONE;
+}
+
 static PyObject* py_sif_clean(
   PyObject* module, PyObject* args, PyObject* kwds) {
   PyObject* targets_obj = NULL;
@@ -361,6 +370,11 @@ static PyMethodDef sif_module_methods[] = {
     "        setting, 0 for every file.\n\n"
     "Returns:\n"
     "    dict: 'files' removed and 'bytes' freed."},
+  {"reload_settings", (PyCFunction)py_sif_settings_reload, METH_NOARGS,
+    "reload_settings()\n"
+    "--\n\n"
+    "Reads the settings file and the SIF_* environment variables again,\n"
+    "keeping what set_setting() set for this process."},
   {"get_setting", (PyCFunction)py_sif_setting_get, METH_VARARGS | METH_KEYWORDS,
     "get_setting(key, fallback=None)\n"
     "--\n\n"

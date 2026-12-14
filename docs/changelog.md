@@ -18,6 +18,10 @@ Current version: v0.6 release 1
   files.
 - Settings `log_level` (trace to none) and `threads` (this process only,
   never saved; `SIF_THREADS`).
+- A misspelt setting is refused with the keys close to it ("did you mean
+  threads?").
+- `sif_settings_reload()` / `pysif.reload_settings()`: read the settings file
+  and the environment again, keeping this process's values.
 
 ### Changed
 
@@ -30,6 +34,8 @@ Current version: v0.6 release 1
   process that uses it.
 - `threads` sets the team of sif's own parallel regions, from whichever thread
   calls in; OpenMP's own thread count is left alone.
+- Retired settings and `threads` lines in the settings file are commented out
+  by sif when read; a retired `SIF_*` variable gets a warning.
 - `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.
