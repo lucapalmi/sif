@@ -19,7 +19,7 @@ and they are loaded right after the configuration file.
 :class: tip
 
 The configuration file is an ASCII list of keys and values. Lines that start 
-with `#` are ignored comments
+with `#` are comments and are ignored
 ```asc
 # this is a comment
 fft_wisdom_dir = $HOME/.sif/wisdoms
@@ -28,7 +28,7 @@ pk_cache_enabled = 1
 
 :::
 
-The runtime API has always the priority over both the configuration file and 
+The runtime API always has priority over both the configuration file and 
 any environment variable. By default, values are kept in memory and valid only
 in that process, but they can optionally be recorded in the configuration file
 and become persistent. 
@@ -70,11 +70,10 @@ settings = {
 
 :::::
 
-:::::::{admonition} Settings loading
+:::::::{admonition} Loading and erasing settings
 :class: note
-The configuration file and the environments variables are loaded automatically
-when any option is first requested, but a manual reloading can be triggered as 
-follows
+The configuration file and the environment variables are loaded automatically
+when any option is first requested, but a manual reloading can be triggered with
 
 :::::{tab-set}
 
@@ -120,7 +119,37 @@ os.environ["SIF_FFT_WISDOM_DIR"] = "$HOME/my_wisdoms"
 #   fft_wisdom_dir = $HOME/my_wisdoms
 pysif.reload_settings()
 ```
+
+The in-memory settings (along with all the other internal states of the current
+process) can be erased with
+
+:::::{tab-set}
+
+::::{tab-item} Python
+```python
+import pysif
+
+pysif.system_finalise()
+```
+::::
+
+::::{tab-item} C
+```c
+#include "sif/core/system.h"
+
+sif_system_finalise();
+```
+::::
+
+:::::
+
+This call resets all the non-persistent settings and restarts the internal FFT
+state, which is required to modify the path of `fft_wisdom_dir` at runtime.
 :::::::
+
+
+
+
 
 ## Keys
 
@@ -136,29 +165,30 @@ followed by the key in capitals.
 | `pk_cache_directory` | `SIF_PK_CACHE_DIRECTORY` | `$SIF_HOME/pk_cache` | Where `pysif.wpow` caches power spectra |
 | `pk_cache_enabled` | `SIF_PK_CACHE_ENABLED` | `1` | Whether `pysif.wpow` uses that cache |
 | `cache_max_age_days` | `SIF_CACHE_MAX_AGE_DAYS` | `30` | Days an unused cached spectrum is kept; at least `1` |
-| `log_level` | `SIF_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error` or `none`; not used by pysif (see [Logging](#logging)) |
-| `threads` | `SIF_THREADS` | OpenMP's default | Threads the library runs on; per process only, never saved |
+| `log_level` | `SIF_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error` or `none`; not used by **pysif** (see [Special settings](#special-settings)) |
+| `threads` | `SIF_THREADS` | OpenMP's default | Threads the library runs on; per process only, never saved (see [Special settings](#special-settings)) |
 
 `SIF_HOME` is not a setting: it moves the directory holding the configuration
 file (`config`) and the default directories above, `$HOME/.sif` if unset.
 Values may use `$VAR` and `${VAR}`; `~` is not expanded.
 
-:::{admonition} Note
-:class: note
+## Special settings
 
-Ciao
+The following settings have a peculiar behaviour:
 
-:::
+- `log_level`: the logger of **pysif** is wired into the standard logger of 
+    Python, so its level is set via the logging API
+    ```python
+    import logging
 
+    logging.basicConfig()
+    logging.getLogger("pysif").setLevel(logging.INFO)
+    ```
+    Trying to set the log level through the library's API raises a `ValueError`
 
-## Logging
-
-% log_level in C; in Python, logging.getLogger("pysif").
-
-## Threads
-
-% For this process only, never saved; SIF_THREADS; sif's own regions only.
-
-## Reloading and releasing
-
-% reload_settings() / sif_settings_reload(); sif_system_finalise().
+- `threads`: because the number of OpenMP threads is generally sensitive to
+    the other parts of the program, this setting cannot be made persistent.
+    Using `persist=True` in Python or `sif_setting_save()` in C for the threads
+    will raise a `ValueError` or return `SIF_ERR_INVALID`, respectively. 
+    Putting `threads = ...` into the configuration file prints a warning the
+    next time the library loads it, and the line is commented out.
