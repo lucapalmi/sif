@@ -18,11 +18,10 @@ cbl = pytest.importorskip("CosmoBolognaLib")
 H = 0.6736
 OB, OC = 0.02237, 0.12
 K = np.geomspace(3e-4, 10.0, 300)  # 1/Mpc
-PHYS = dict(h=H, omega_b=OB, omega_cdm=OC, n_s=0.9649, backend="cbl_emulator")
-LCDM = dict(h=H, Omega_b=OB / H**2, Omega_cdm=OC / H**2, n_s=0.9649,
+PHYS = dict(h=H, omega_b=OB, omega_cdm=OC, n_s=0.9649, model="lcdm",
             backend="cbl_emulator")
-RAW = dict(omega_k=0.0, alpha_s=0.0, k_pivot=0.05, w0=-1.0, wa=0.0,
-           de_model="fluid", T_cmb=2.7255, N_eff=3.044, Y_He="bbn", m_nu=0.0)
+LCDM = dict(h=H, Omega_b=OB / H**2, Omega_cdm=OC / H**2, n_s=0.9649, model="lcdm",
+            backend="cbl_emulator")
 
 
 @pytest.fixture(autouse=True)
@@ -52,9 +51,21 @@ def test_matches_cbl(z):
     assert np.allclose(ps.pk, direct(z), rtol=1e-6)
 
 
+def test_curved_matches_cbl():
+    ps = wpow.matter_linear(K, 0.7, A_s=2.1e-9, omega_k=0.02 * H**2,
+                            **{**PHYS, "model": "klcdm"})
+    assert np.allclose(ps.pk, direct(0.7, ok=0.02), rtol=1e-6)
+
+
+def test_w0wa_matches_cbl():
+    ps = wpow.matter_linear(K, 0.7, A_s=2.1e-9, w0=-0.9, wa=-0.3,
+                            **{**PHYS, "model": "w0wacdm"})
+    assert np.allclose(ps.pk, direct(0.7, w0=-0.9, wa=-0.3), rtol=1e-6)
+
+
 def test_curved_w0wa_matches_cbl():
-    ps = wpow.matter_linear_raw(K, 0.7, A_s=2.1e-9, **{**PHYS, **RAW, "omega_k": 0.02 * H**2,
-                                                       "w0": -0.9, "wa": -0.3})
+    ps = wpow.matter_linear(K, 0.7, A_s=2.1e-9, omega_k=0.02 * H**2, w0=-0.9, wa=-0.3,
+                            **{**PHYS, "model": "kw0wacdm"})
     assert np.allclose(ps.pk, direct(0.7, ok=0.02, w0=-0.9, wa=-0.3), rtol=1e-6)
 
 
@@ -100,12 +111,7 @@ def test_not_cached(tmp_path):
 
 
 @pytest.mark.parametrize("kw, match", [
-    (dict(m_nu=0.06), "m_nu: 0.06 \\(expected 0.0 with backend='cbl_emulator'\\)"),
-    (dict(alpha_s=0.01), "alpha_s: 0.01"),
-    (dict(k_pivot=0.002), "k_pivot: 0.002"),
-    (dict(N_eff=3.5), "N_eff: 3.5"),
-    (dict(T_cmb=2.7), "T_cmb: 2.7"),
-    (dict(Y_He=0.25), "Y_He: 0.25"),
+    (dict(m_nu=0.06), "m_nu: 0.06 \\(expected 0 with backend='cbl_emulator'\\)"),
     (dict(omega_b=0.04), "omega_b: 0.04 \\(expected 0.01361 to 0.03176, the emulator's"),
     (dict(omega_cdm=0.01), "omega_cdm: 0.01"),
     (dict(omega_k=-0.2 * H**2), "omega_k: .* \\(expected > "),
@@ -114,7 +120,8 @@ def test_refusals(kw, match):
     if "m_nu" in kw:
         kw = dict(kw, nu_hierarchy="degenerate", species="m")
     with pytest.raises(ValueError, match=match):
-        wpow.matter_linear_raw(K, 0.0, A_s=2.1e-9, **{**PHYS, **RAW, **kw})
+        wpow.matter_linear(K, 0.0, A_s=2.1e-9,
+                           **{**PHYS, "model": "klcdm", "omega_k": 0.0, **kw})
 
 
 def test_training_range_in_h_units():
@@ -134,4 +141,5 @@ def test_refused_k_and_z(k, z, match):
 
 def test_expansion_must_stay_positive():
     with pytest.raises(ValueError, match="E\\(z\\)\\^2: .* \\(expected > 0\\)"):
-        wpow.matter_linear_raw(K, -0.9, A_s=2.1e-9, **{**PHYS, **RAW, "omega_k": 1.5 * H**2})
+        wpow.matter_linear(K, -0.9, A_s=2.1e-9, omega_k=1.5 * H**2,
+                           **{**PHYS, "model": "klcdm"})

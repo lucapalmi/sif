@@ -11,8 +11,8 @@ The backends are optional: each is imported when a function first needs it
 
 # How a call becomes a spectrum:
 #
-#   matter_linear() / matter_linear_raw()   the user's names, one model's
-#        |                                  fixed values filled in
+#   matter_linear()         the user's names, the model's fixed values filled in
+#        |
 #   _resolve()       one dict of sif's parameter names (the PowerSpectrum's
 #        |           params, in the order they are stored), checked
 #   _compute()       the cache, keyed on everything that changes the numbers
@@ -20,8 +20,8 @@ The backends are optional: each is imported when a function first needs it
 #   <backend>.matter_linear()   sif's names translated to the backend's
 #
 # A model fixes values rather than defaulting them, and the fixed values are
-# stored like the given ones, so an "lcdm" spectrum and a _raw one with the
-# same numbers are the same spectrum: same params, same cache entry.
+# stored like the given ones, so an "lcdm" spectrum and a flat "klcdm" one are
+# the same spectrum: same params, same cache entry.
 
 import hashlib
 import itertools
@@ -40,7 +40,7 @@ from . import _pysif
 if TYPE_CHECKING:
     from . import PowerSpectrum
 
-__all__ = ["matter_linear", "matter_linear_raw", "to_h_units", "to_physical"]
+__all__ = ["matter_linear", "to_h_units", "to_physical"]
 
 _log = logging.getLogger("pysif.wpow")
 
@@ -48,13 +48,18 @@ _log = logging.getLogger("pysif.wpow")
 # returns, so a fix is never hidden behind entries cached before it.
 _WRAPPER_VERSION = 1
 
-# The values the models fix, in sif's names. Densities and the curvature are
-# written per system below.
-_LCDM = {"w0": -1.0, "wa": 0.0, "de_model": "fluid", "t_cmb": 2.7255,
-         "n_eff": 3.044, "y_he": "bbn", "alpha_s": 0.0, "k_pivot": 0.05}
+# The values the models fix, in sif's names: a model's free parameters are the
+# ones missing here. The curvature is fixed the same in both unit systems.
+_LCDM = {"omega_k": 0.0, "w0": -1.0, "wa": 0.0, "de_model": "fluid",
+         "t_cmb": 2.7255, "n_eff": 3.044, "y_he": "bbn", "alpha_s": 0.0,
+         "k_pivot": 0.05}
 _MODELS = {
     "lcdm": _LCDM,
-    "w0wacdm": {**_LCDM, "de_model": "ppf"},
+    "klcdm": {n: v for n, v in _LCDM.items() if n != "omega_k"},
+    "w0wacdm": {**{n: v for n, v in _LCDM.items() if n not in ("w0", "wa")},
+                "de_model": "ppf"},
+    "kw0wacdm": {**{n: v for n, v in _LCDM.items()
+                    if n not in ("omega_k", "w0", "wa")}, "de_model": "ppf"},
 }
 
 # Order of the stored parameters.
@@ -65,7 +70,6 @@ _ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
 _DENSITY_NAMES = ("Omega_b", "Omega_cdm", "Omega_k", "omega_b", "omega_cdm", "omega_k")
 _HIERARCHIES = ("degenerate", "normal", "inverted")
 _SPECIES = ("cb", "m")
-_DE_MODELS = ("fluid", "ppf")
 
 
 # --- checks ---------------------------------------------------------------
@@ -136,7 +140,7 @@ def _resolve(fn, given, fixed):
     """sif's parameters from the user's: (params, units, species).
 
     given holds the user's names, None for not given; fixed, the model's
-    values in sif's names (empty for _raw)."""
+    values in sif's names."""
     # The system, from the density names: Omega_* (h units) or omega_*
     # (physical). Never both.
     dens = {n: given[n] for n in _DENSITY_NAMES if given.get(n) is not None}
@@ -149,13 +153,12 @@ def _resolve(fn, given, fixed):
     units = "physical" if physical else "h"
     prefix, sym = ("phys_", "omega") if physical else ("frac_", "Omega")
 
-    p = {}
+    p = dict(fixed)
     p["h"] = _number(fn, "h", given["h"], low=0, low_open=True)
     for d in ("b", "cdm", "k"):
-        name = f"{sym}_{d}"
-        if f"Omega_{d}" not in given:  # the model fixes it: flat
-            p[f"omega_{d}"] = 0.0
+        if f"omega_{d}" in p:  # fixed by the model
             continue
+        name = f"{sym}_{d}"
         if name not in dens:
             raise TypeError(f"{fn}: missing {name}")
         p[f"omega_{d}"] = _number(fn, name, dens[name], low=None if d == "k" else 0)
@@ -177,27 +180,9 @@ def _resolve(fn, given, fixed):
     else:
         raise TypeError(f"{fn}: missing A_s or {sigma}")
 
-    for name, key in (("w0", "w0"), ("wa", "wa"), ("alpha_s", "alpha_s")):
-        if key in fixed:
-            p[key] = fixed[key]
-        else:
-            p[key] = _number(fn, name, given[name])
-    p["k_pivot"] = fixed["k_pivot"] if "k_pivot" in fixed else \
-        _number(fn, "k_pivot", given["k_pivot"], low=0, low_open=True)
-    p["de_model"] = fixed["de_model"] if "de_model" in fixed else \
-        _choice(fn, "de_model", given["de_model"], _DE_MODELS)
-    p["t_cmb"] = fixed["t_cmb"] if "t_cmb" in fixed else \
-        _number(fn, "T_cmb", given["T_cmb"], low=0, low_open=True)
-    p["n_eff"] = fixed["n_eff"] if "n_eff" in fixed else \
-        _number(fn, "N_eff", given["N_eff"], low=0)
-    if "y_he" in fixed:
-        p["y_he"] = fixed["y_he"]
-    elif isinstance(given["Y_He"], str):
-        p["y_he"] = _choice(fn, "Y_He", given["Y_He"], ("bbn",))
-    else:
-        p["y_he"] = _number(fn, "Y_He", given["Y_He"], low=0, low_open=True)
-        if p["y_he"] >= 1:
-            raise ValueError(f"{fn}: Y_He: {p['y_he']:g} (expected 0 < Y_He < 1 or 'bbn')")
+    for name in ("w0", "wa"):
+        if name not in p:
+            p[name] = _number(fn, name, given[name])
 
     # Neutrinos: massless unless m_nu > 0, which then needs the rest.
     p["m_nu"] = _number(fn, "m_nu", given["m_nu"], low=0)
@@ -402,11 +387,6 @@ class _CblEmulator:
     # Training ranges, as CBL checks them: Omega at _H_REF.
     _OMEGA_RANGE = {"b": (0.03, 0.07), "cdm": (0.06, 0.7)}
     _Z_MAX = 9999.0
-    # The values the training fixed, as (user name, value).
-    _FIXED = {"alpha_s": ("alpha_s", 0.0), "k_pivot": ("k_pivot", 0.05),
-              "t_cmb": ("T_cmb", 2.7255), "n_eff": ("N_eff", 3.044),
-              "y_he": ("Y_He", "bbn"), "m_nu": ("m_nu", 0.0)}
-
     @staticmethod
     def _import():
         try:
@@ -431,11 +411,8 @@ class _CblEmulator:
     def _check(self, fn, k, z, units, p, dens):
         """Everything CBL would refuse, as a ValueError."""
         be = f"backend='{self.name}'"
-        for key, (name, value) in self._FIXED.items():
-            if p.get(key, value) != value:
-                v = p[key]
-                raise ValueError(f"{fn}: {name}: {v if isinstance(v, str) else format(v, 'g')} "
-                                 f"(expected {value!r} with {be})")
+        if p["m_nu"] != 0:
+            raise ValueError(f"{fn}: m_nu: {p['m_nu']:g} (expected 0 with {be})")
 
         h = p["h"]
         physical = units == "physical"
@@ -694,15 +671,17 @@ def _compute(fn, kind, k, z, backend, given, fixed, cache):
 
 def matter_linear(
     k: ArrayLike,
-    z: float | ArrayLike = 0.0,
+    z: float | ArrayLike,
     *,
-    model: Literal["lcdm", "w0wacdm"] = "lcdm",
-    backend: Literal["camb", "cbl_emulator"] = "camb",
+    model: Literal["lcdm", "klcdm", "w0wacdm", "kw0wacdm"],
+    backend: Literal["camb", "cbl_emulator"],
     h: float,
     Omega_b: float | None = None,
     Omega_cdm: float | None = None,
+    Omega_k: float | None = None,
     omega_b: float | None = None,
     omega_cdm: float | None = None,
+    omega_k: float | None = None,
     n_s: float,
     A_s: float | None = None,
     sigma8: float | None = None,
@@ -721,27 +700,30 @@ def matter_linear(
             with omega_* densities.
         z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
             the linear growth factor, with m_nu = 0 only.
-        model: 'lcdm' (flat, w0 = -1, wa = 0, N_eff = 3.044,
-            T_cmb = 2.7255 K, Y_He from BBN, no running, k_pivot =
-            0.05/Mpc) or 'w0wacdm' (the same with w0 and wa, PPF dark
-            energy).
+        model: 'lcdm' (flat, w0 = -1, wa = 0), 'klcdm' (the same with
+            curvature), 'w0wacdm' (flat, with w0 and wa, PPF dark energy) or
+            'kw0wacdm' (the same with curvature). All fix N_eff = 3.044, T_cmb = 2.7255 K, Y_He from BBN, no
+            running and k_pivot = 0.05/Mpc.
         backend: The code that computes it: 'camb', or 'cbl_emulator'
-            (CosmoBolognaLib's CAMB emulator: m_nu = 0, the lcdm values of
-            alpha_s, k_pivot, T_cmb, N_eff and Y_He, densities within its
+            (CosmoBolognaLib's CAMB emulator: m_nu = 0, densities within its
             training range, k from 1.5e-4 to 75 1/Mpc, z <= 9999).
         h: H0 / (100 km/s/Mpc).
         Omega_b: Baryon density parameter; with Omega_cdm, for h units.
         Omega_cdm: Cold dark matter density parameter.
+        Omega_k: Curvature density parameter; 'klcdm' and 'kw0wacdm' only.
         omega_b: Physical baryon density, Omega_b h^2; with omega_cdm, for
             physical units.
         omega_cdm: Physical cold dark matter density, Omega_cdm h^2.
+        omega_k: Physical curvature density, Omega_k h^2; 'klcdm' and
+            'kw0wacdm' only.
         n_s: Scalar spectral index.
         A_s: Primordial amplitude at k_pivot; used over sigma8 or sigma12.
         sigma8: Linear rms of the total matter in 8 Mpc/h spheres at z = 0;
             with Omega_* only.
         sigma12: The same in 12 Mpc spheres; with omega_* only.
-        w0: Dark energy w today; 'w0wacdm' only.
-        wa: Dark energy w slope in the scale factor; 'w0wacdm' only.
+        w0: Dark energy w today; 'w0wacdm' and 'kw0wacdm' only.
+        wa: Dark energy w slope in the scale factor; 'w0wacdm' and
+            'kw0wacdm' only.
         m_nu: Sum of the neutrino masses, in eV.
         nu_hierarchy: 'degenerate', 'normal' or 'inverted'; required when
             m_nu > 0.
@@ -757,106 +739,24 @@ def matter_linear(
     fixed = _MODELS.get(model)
     if fixed is None:
         raise ValueError(f"{fn}: model: {model!r} (expected {_one_of(_MODELS)})")
-    if model == "lcdm":
-        for name, v in (("w0", w0), ("wa", wa)):
-            if v is not None:
-                raise ValueError(f"{fn}: {name} is fixed by model='lcdm' "
-                                 f"({fixed[name]:g}). Use model='w0wacdm'")
-        fixed = dict(fixed)
-    else:
-        missing = [n for n, v in (("w0", w0), ("wa", wa)) if v is None]
-        if missing:
-            raise TypeError(f"{fn}: model='w0wacdm': missing {' and '.join(missing)}")
-        fixed = {n: v for n, v in fixed.items() if n not in ("w0", "wa")}
-    given = dict(h=h, Omega_b=Omega_b, Omega_cdm=Omega_cdm, omega_b=omega_b,
-                 omega_cdm=omega_cdm, n_s=n_s, A_s=A_s, sigma8=sigma8,
-                 sigma12=sigma12, w0=w0, wa=wa, m_nu=m_nu,
-                 nu_hierarchy=nu_hierarchy, species=species)
-    return _compute(fn, "matter_linear", k, z, backend, given, fixed, cache)
-
-
-def matter_linear_raw(
-    k: ArrayLike,
-    z: float | ArrayLike,
-    *,
-    backend: Literal["camb", "cbl_emulator"] = "camb",
-    h: float,
-    Omega_b: float | None = None,
-    Omega_cdm: float | None = None,
-    Omega_k: float | None = None,
-    omega_b: float | None = None,
-    omega_cdm: float | None = None,
-    omega_k: float | None = None,
-    n_s: float,
-    alpha_s: float,
-    k_pivot: float,
-    A_s: float | None = None,
-    sigma8: float | None = None,
-    sigma12: float | None = None,
-    w0: float,
-    wa: float,
-    de_model: Literal["fluid", "ppf"],
-    T_cmb: float,
-    N_eff: float,
-    Y_He: float | Literal["bbn"],
-    m_nu: float,
-    nu_hierarchy: Literal["degenerate", "normal", "inverted"] | None = None,
-    species: Literal["cb", "m"] | None = None,
-    cache: bool = True,
-) -> "PowerSpectrum":
-    """Linear matter power spectrum with every parameter given.
-
-    Args:
-        k: Wavenumbers, ascending: in h/Mpc with Omega_* densities, in 1/Mpc
-            with omega_* densities.
-        z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
-            the linear growth factor, with m_nu = 0 only.
-        backend: The code that computes it: 'camb', or 'cbl_emulator'
-            (CosmoBolognaLib's CAMB emulator: m_nu = 0, the lcdm values of
-            alpha_s, k_pivot, T_cmb, N_eff and Y_He, densities within its
-            training range, k from 1.5e-4 to 75 1/Mpc, z <= 9999).
-        h: H0 / (100 km/s/Mpc).
-        Omega_b: Baryon density parameter; with Omega_cdm and Omega_k, for
-            h units.
-        Omega_cdm: Cold dark matter density parameter.
-        Omega_k: Curvature density parameter.
-        omega_b: Physical baryon density, Omega_b h^2; with omega_cdm and
-            omega_k, for physical units.
-        omega_cdm: Physical cold dark matter density, Omega_cdm h^2.
-        omega_k: Physical curvature density, Omega_k h^2.
-        n_s: Scalar spectral index.
-        alpha_s: Running of the spectral index.
-        k_pivot: Pivot scale of A_s, n_s and alpha_s, in 1/Mpc.
-        A_s: Primordial amplitude at k_pivot; used over sigma8 or sigma12.
-        sigma8: Linear rms of the total matter in 8 Mpc/h spheres at z = 0;
-            with Omega_* only.
-        sigma12: The same in 12 Mpc spheres; with omega_* only.
-        w0: Dark energy w today.
-        wa: Dark energy w slope in the scale factor.
-        de_model: Dark energy perturbations: 'fluid' (w may not cross -1)
-            or 'ppf'.
-        T_cmb: CMB temperature today, in K.
-        N_eff: Effective number of neutrino species.
-        Y_He: Helium mass fraction, or 'bbn' for the BBN prediction.
-        m_nu: Sum of the neutrino masses, in eV.
-        nu_hierarchy: 'degenerate', 'normal' or 'inverted'; required when
-            m_nu > 0.
-        species: 'cb' (CDM and baryons) or 'm' (all matter); required when
-            m_nu > 0.
-        cache: Read and write the disk cache (pk_cache_* settings).
-
-    Returns:
-        PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
-        omega_*; (n_k,) for one z, (n_z, n_k) for an array.
-    """
+    for name, v, key in (("Omega_k", Omega_k, "omega_k"),
+                         ("omega_k", omega_k, "omega_k"),
+                         ("w0", w0, "w0"), ("wa", wa, "wa")):
+        if v is not None and key in fixed:
+            # The model that frees this one and keeps what this one frees.
+            curved = key == "omega_k" or "omega_k" not in fixed
+            dark = key != "omega_k" or "w0" not in fixed
+            other = ("k" if curved else "") + ("w0wacdm" if dark else "lcdm")
+            raise ValueError(f"{fn}: {name} is fixed by model={model!r} "
+                             f"({fixed[key]:g}). Use model={other!r}")
+    missing = [n for n, v in (("w0", w0), ("wa", wa)) if v is None and n not in fixed]
+    if missing:
+        raise TypeError(f"{fn}: model={model!r}: missing {' and '.join(missing)}")
     given = dict(h=h, Omega_b=Omega_b, Omega_cdm=Omega_cdm, Omega_k=Omega_k,
                  omega_b=omega_b, omega_cdm=omega_cdm, omega_k=omega_k, n_s=n_s,
-                 alpha_s=alpha_s, k_pivot=k_pivot, A_s=A_s, sigma8=sigma8,
-                 sigma12=sigma12, w0=w0, wa=wa, de_model=de_model, T_cmb=T_cmb,
-                 N_eff=N_eff, Y_He=Y_He, m_nu=m_nu, nu_hierarchy=nu_hierarchy,
-                 species=species)
-    return _compute("matter_linear_raw", "matter_linear", k, z, backend, given,
-                    {}, cache)
+                 A_s=A_s, sigma8=sigma8, sigma12=sigma12, w0=w0, wa=wa, m_nu=m_nu,
+                 nu_hierarchy=nu_hierarchy, species=species)
+    return _compute(fn, "matter_linear", k, z, backend, given, fixed, cache)
 
 
 def to_h_units(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":

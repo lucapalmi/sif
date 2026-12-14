@@ -7,7 +7,10 @@ cannot compute it. The library offers a data structure to handle power spectra
 (k, pk and metadata), with useful I/O and integration into the library's 
 ecosystem. **pysif** also has an exclusive module (`pysif.wpow`) that wraps
 several backends to compute the power spectrum into a single, uniform API and 
-adds some useful features.
+adds some useful features. The goal of `pysif.wpow` is not to replace the 
+original APIs, but rather to provide a simple and uniform way to compute the
+power spectrum in the most common scenarios; therefore, some 'exotic' features
+are deliberately not available.
 
 ## Data structure and I/O
 
@@ -79,23 +82,143 @@ are both valid and correctly parsed by LSPs.
 The `pysif.wpow` module wraps other Python packages into a simple and standard
 API, directly integrated into the **pysif** ecosystem. The backends (i.e. 
 the packages that actually compute the results) are not dependencies of **pysif**
-and must be installed separately. Using a backend that is not installed triggers
-an `ImportError`.
+and must be installed separately. The backend is chosen with the `backend` 
+parameter, and using a backend that is not installed triggers an `ImportError`.
+
+The `model` parameter specifies the assumed cosmological model, which sets 
+some parameters to specific values, and all the parameters required for a model
+must be specified. The two exceptions are `nu_hierarchy` and `species`, which 
+are not required when `m_nu=0` (the only default parameter).
+
+| Parameter | `model='lcdm'` | `model='klcdm'` | `model='w0wacdm'` | `model='kw0wacdm'` |
+| - | - | - | - | - |
+| `k` | required | required | required | required |
+| `z` | required | required | required | required |
+| `backend` | required | required | required | required |
+| `h` | required | required | required | required |
+| `Omega_b`, `Omega_cdm` or `omega_b`, `omega_cdm` | required | required | required | required |
+| `n_s` | required | required | required | required |
+| `A_s` or `sigma8` / `sigma12` | required | required | required | required |
+| `m_nu` [eV] | default `0` | default `0` | default `0` | default `0` |
+| `nu_hierarchy` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` |
+| `species` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` |
+| `w0`, `wa` | `-1`{.fixed}, `0`{.fixed} | `-1`{.fixed}, `0`{.fixed} | required | required |
+| `Omega_k` or `omega_k` | `0`{.fixed} | required | `0`{.fixed} | required |
+| `alpha_s` | `0`{.fixed} | `0`{.fixed} | `0`{.fixed} | `0`{.fixed} |
+| `k_pivot` [1/Mpc] | `0.05`{.fixed} | `0.05`{.fixed} | `0.05`{.fixed} | `0.05`{.fixed} |
+| `de_model` | `'fluid'`{.fixed} | `'fluid'`{.fixed} | `'ppf'`{.fixed} | `'ppf'`{.fixed} |
+| `T_cmb` [K] | `2.7255`{.fixed} | `2.7255`{.fixed} | `2.7255`{.fixed} | `2.7255`{.fixed} |
+| `N_eff` | `3.044`{.fixed} | `3.044`{.fixed} | `3.044`{.fixed} | `3.044`{.fixed} |
+| `Y_He` | `'bbn'`{.fixed} | `'bbn'`{.fixed} | `'bbn'`{.fixed} | `'bbn'`{.fixed} |
+
+The units of the output (k, pk) couple are defined by the units of the input
+densities: $\Omega_i$ will output a spectrum in h units, $\omega_i$ will output
+a spectrum in physical units. They cannot be mixed in the function call, and 
+are indicated by `Omega_b`, `Omega_cdm`, `Omega_k` and `omega_b`, `omega_cdm`,
+`omega_k`, respectively. The normalisation of the power spectrum can either be
+specified with $A_s$, or $\sigma_{8}$ (h units) or $\sigma_{12}$ (physical units).
+
+After the computation, the units of a power spectrum are carried inside the 
+object and can be easily converted using the helper functions
+```python
+# from physical to h units
+ps_h_units = pysif.wpow.to_h_units(ps_phys_units)
+
+# from h units to physical
+ps_phys_units = pysif.wpow.to_physical(ps_h_units)
+```
+
+This is a comparison between the raw `camb` API and the `pysif.wpow` wrapper
+on the same task of computing a power spectrum in physical units
+
+::::{tab-set} 
+
+:::{tab-item} CAMB
+```python
+import camb
+import numpy as np
+
+k = np.logspace(-3, 2, 600)
+z=0
+
+pars = camb.CAMBparams()
+pars.set_cosmology(
+    H0=67,
+    ombh2=0.02244,
+    omch2=0.1206,
+    mnu=0
+)
+pars.InitPower.set_params(As=2.127e-9, ns=0.96)
+
+pars.set_matter_power(redshifts=[z], kmax=np.max(k) * 1.1)
+
+results = camb.get_results(pars)
+
+pk_interp = results.get_matter_power_interpolator(
+    nonlinear=False,
+    hubble_units=False,
+    k_hunit=False
+)
+
+pk = pk_interp.P(z, k)
+```
+:::
+
+:::{tab-item} `pysif.wpow`
+```python
+import pysif
+import numpy as np
+
+k = np.logspace(-3, 2, 600)
+
+ps = pysif.wpow.matter_linear(np.logspace(-3, 2, 600), 0.00, model='lcdm', backend='camb',
+    h=0.67, omega_b=0.02244, omega_cdm=0.1206, n_s=0.96, A_s=2.127e-9)
+```
+:::
+
+::::
+
+
+
+
+
+### Extra functionalities
+
+The `pysif.wpow` module adds a couple of useful functionalities on top of the
+original programs.
+
+- Power spectra without massive neutrinos can be directly computed for 
+    $-1 < z < 0$. In particular, the $z=0$ spectrum is rescaled with the growth
+    factor computed at the requested redshift, obtained by solving the equation
+    
+    $$
+    \frac{d^2 D}{d(\ln a)^2} + \left(2 + \frac{d\ln E}{d\ln a}\right)\frac{dD}{d\ln a}
+    = \frac{3}{2}\,\Omega_m(a)\,D,
+    \qquad D(1) = 1,\quad D'(1) = f_0
+    $$
+
+    $$
+    P(k, z) = P(k, 0)\,D^2(z), \qquad E = H/H_0
+    $$
+
+- The computed power spectra are cached on disk, and following computations with
+    the same parameters are skipped in favour of the cached files. The cache
+    can be disabled for a single run with `cache=False` or persistently from 
+    the [settings](./settings.md). The cache is always disabled for emulators.
 
 
 ### Supported backends
 
 This is a list of the currently supported backends:
 
-- [CAMB](https://camb.readthedocs.io/en/latest/)
+- [CAMB](https://camb.readthedocs.io/en/latest/) - `'camb'`
     
     Supports: 
-    - $\Lambda$CDM, w0waCDM, curvature, running models
+    - $\Lambda$CDM, w0waCDM, curvature models
     - Massive neutrinos
-    - Customisable `k_pivot`, `T_cmb`, `N_eff`, `Y_He`
 
-    Curvature, running and the customisable parameters need
-    `matter_linear_raw()`.
+    Typical time per call (Apple M1, 8 threads): 60 ms for k up to 10 h/Mpc,
+    0.3 s up to 100 h/Mpc; about twice that with massive neutrinos. 
 
     Install with
     ```shell
@@ -103,7 +226,7 @@ This is a list of the currently supported backends:
     ```
     Credits: [Lewis, 2026](https://arxiv.org/abs/2607.14854)
 
-- [CosmoBolognaLib](https://federicomarulli.gitlab.io/CosmoBolognaLib/) CAMB emulator
+- [CosmoBolognaLib](https://federicomarulli.gitlab.io/CosmoBolognaLib/) CAMB emulator - `'cbl_emulator'`
 
     Supports:
     - $\Lambda$CDM, w0waCDM, curvature models
@@ -111,7 +234,10 @@ This is a list of the currently supported backends:
     Limitations:
     - $0.0136 < \omega_b < 0.0318$
     - $0.027 < \omega_{cdm} < 0.318$
-    - Maximum redshift of 9999
+    - Massless neutrinos only
+    - $1.5\times10^{-4}\; \mathrm{1/Mpc} < k < 75\; \mathrm{1/Mpc}$
+
+    Typical time per call: 0.2 ms (600 wavenumbers, one redshift).
 
     Install with
     ```shell
@@ -123,26 +249,3 @@ This is a list of the currently supported backends:
     ```
 
     Credits: [Marulli et al., 2016](https://arxiv.org/abs/1511.00012), Emmanuel Agati
-
-
-
-
-
-
-
-
-
-Power spectra objects carry their units (physical or h), and can be 
-easily converted with the dedicated functions
-
-```python
-import pysif
-
-# convert a spectrum to physical units
-ps = pysif.wpow.(k, pk, ...)
-
-```
-
-## The cache
-
-% pk_cache_enabled, pk_cache_directory, cache_max_age_days; pysif.clean().

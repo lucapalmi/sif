@@ -20,10 +20,10 @@ camb = pytest.importorskip("camb")
 
 K = np.logspace(-3, 1, 200)
 H = 0.6736
-LCDM = dict(h=H, Omega_b=0.0493, Omega_cdm=0.2645, n_s=0.9649)
-PHYS = dict(h=H, omega_b=0.0493 * H**2, omega_cdm=0.2645 * H**2, n_s=0.9649)
-RAW = dict(Omega_k=0.0, alpha_s=0.0, k_pivot=0.05, w0=-1.0, wa=0.0,
-           de_model="fluid", T_cmb=2.7255, N_eff=3.044, Y_He="bbn", m_nu=0.0)
+LCDM = dict(h=H, Omega_b=0.0493, Omega_cdm=0.2645, n_s=0.9649, model="lcdm",
+            backend="camb")
+PHYS = dict(h=H, omega_b=0.0493 * H**2, omega_cdm=0.2645 * H**2, n_s=0.9649,
+            model="lcdm", backend="camb")
 
 
 @pytest.fixture(autouse=True)
@@ -86,10 +86,28 @@ def test_units_follow_the_densities():
     assert wpow.to_physical(phys) is phys
 
 
-def test_raw_is_lcdm_with_the_same_numbers():
+def test_flat_klcdm_is_lcdm():
     a = wpow.matter_linear(K, 0.0, A_s=2.1e-9, **LCDM)
-    b = wpow.matter_linear_raw(K, 0.0, A_s=2.1e-9, **LCDM, **RAW)
-    assert np.array_equal(a.pk, b.pk) and a.params == b.params
+    b = wpow.matter_linear(K, 0.0, A_s=2.1e-9, **{**LCDM, "model": "klcdm"}, Omega_k=0.0)
+    assert np.array_equal(a.pk, b.pk)
+
+
+def test_flat_kw0wacdm_is_w0wacdm():
+    kw = dict(LCDM, w0=-0.9, wa=-0.3, A_s=2.1e-9)
+    a = wpow.matter_linear(K, 0.0, **{**kw, "model": "w0wacdm"})
+    b = wpow.matter_linear(K, 0.0, **{**kw, "model": "kw0wacdm"}, Omega_k=0.0)
+    assert np.array_equal(a.pk, b.pk)
+
+
+@pytest.mark.parametrize("kw, name, value", [
+    (LCDM, "Omega_k", 0.05), (PHYS, "omega_k", 0.05 * H**2)])
+def test_curvature(kw, name, value):
+    k = K if name == "Omega_k" else K * H
+    flat = wpow.matter_linear(k, 0.0, A_s=2.1e-9, **kw)
+    curved = wpow.matter_linear(k, 0.0, A_s=2.1e-9, **{**kw, "model": "klcdm", name: value})
+    prefix = "frac_" if name == "Omega_k" else "phys_"
+    assert curved.params[prefix + name.replace("Omega", "omega")] == value
+    assert not np.allclose(curved.pk, flat.pk, rtol=1e-2)
 
 
 def test_massive_neutrinos():
@@ -101,8 +119,8 @@ def test_massive_neutrinos():
 
 
 def test_w0wa():
-    ps = wpow.matter_linear(K, 0.0, model="w0wacdm", w0=-0.9, wa=-0.3,
-                            A_s=2.1e-9, **LCDM)
+    ps = wpow.matter_linear(K, 0.0, w0=-0.9, wa=-0.3, A_s=2.1e-9,
+                            **{**LCDM, "model": "w0wacdm"})
     assert ps.params["de_model"] == "ppf" and ps.params["wa"] == -0.3
 
 
@@ -123,7 +141,8 @@ def test_cache(tmp_path):
         assert np.array_equal(a.pk, b.pk) and a.params == b.params
 
         # The same numbers through _raw are the same entry.
-        wpow.matter_linear_raw(K, [0.0, 1.0], sigma8=0.8, **LCDM, **RAW)
+        wpow.matter_linear(K, [0.0, 1.0], sigma8=0.8, Omega_k=0.0,
+                           **{**LCDM, "model": "klcdm"})
         assert len(list(tmp_path.glob("*.npy"))) == 1
 
         # Half a file is a miss, and is rewritten.
@@ -154,7 +173,14 @@ def test_cache(tmp_path):
     (dict(sigma12=0.8), ValueError, "Give sigma8 or A_s"),
     (dict(w0=-0.9), ValueError, "fixed by model='lcdm'"),
     (dict(model="w0wacdm", w0=-1.0), TypeError, "missing wa"),
-    (dict(model="wcdm"), ValueError, "'lcdm' or 'w0wacdm'"),
+    (dict(model="wcdm"), ValueError, "'w0wacdm' or 'kw0wacdm'"),
+    (dict(Omega_k=0.01), ValueError, "Use model='klcdm'"),
+    (dict(model="klcdm"), TypeError, "missing Omega_k"),
+    (dict(model="klcdm", Omega_k=0.0, w0=-0.9), ValueError, "Use model='kw0wacdm'"),
+    (dict(model="w0wacdm", w0=-1.0, wa=0.0, Omega_k=0.01), ValueError,
+     "Use model='kw0wacdm'"),
+    (dict(model="kw0wacdm", Omega_k=0.0), TypeError, "missing w0 and wa"),
+    (dict(model="kw0wacdm", w0=-1.0, wa=0.0), TypeError, "missing Omega_k"),
     (dict(m_nu=0.1), TypeError, "missing nu_hierarchy and species"),
     (dict(m_nu=0.05, nu_hierarchy="inverted", species="cb"), ValueError,
      "below the inverted hierarchy's minimum"),
@@ -170,6 +196,14 @@ def test_refusals(kw, error, match):
     args = {n: v for n, v in args.items() if v is not None}
     with pytest.raises(error, match=match):
         wpow.matter_linear(K, 0.0, **args)
+
+
+@pytest.mark.parametrize("name", ["z", "model", "backend"])
+def test_z_model_and_backend_are_required(name):
+    args = {**LCDM, "A_s": 2.1e-9, "z": 0.0}
+    del args[name]
+    with pytest.raises(TypeError, match=name):
+        wpow.matter_linear(K, **args)
 
 
 @pytest.mark.parametrize("k, z, match", [
@@ -229,7 +263,7 @@ def test_missing_backend(monkeypatch):
         wpow.matter_linear(K, 0.0, A_s=2.1e-9, **LCDM)
     monkeypatch.setitem(sys.modules, "CosmoBolognaLib", None)
     with pytest.raises(ImportError, match="CosmoBolognaLib not installed"):
-        wpow.matter_linear(K, 0.0, A_s=2.1e-9, backend="cbl_emulator", **LCDM)
+        wpow.matter_linear(K, 0.0, A_s=2.1e-9, **{**LCDM, "backend": "cbl_emulator"})
 
 
 def test_clean_targets():
