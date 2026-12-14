@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -171,8 +173,9 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.SIF__FFT_TUNING_MAX_GIB_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF__FFT_TUNING_MAX_GIB_DEFAULT</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF__CIC_TILE_PARTICLES_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF__CIC_TILE_PARTICLES_DEFAULT</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_setting_set"><code class="docutils literal notranslate"><span class="pre">sif_setting_set()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_setting_override"><code class="docutils literal notranslate"><span class="pre">sif_setting_override()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_setting_save"><code class="docutils literal notranslate"><span class="pre">sif_setting_save()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_setting_check"><code class="docutils literal notranslate"><span class="pre">sif_setting_check()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_settings_reload"><code class="docutils literal notranslate"><span class="pre">sif_settings_reload()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_setting_get"><code class="docutils literal notranslate"><span class="pre">sif_setting_get()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -223,10 +226,11 @@ data-aria-dark="Switch to auto color mode">
 <dt class="sig sig-object c" id="c.SIF_CORE_SETTINGS_H">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_CORE_SETTINGS_H</span></span></span><a class="headerlink" href="#c.SIF_CORE_SETTINGS_H" title="Link to this definition">#</a><br /></dt>
 <dd><p>Runtime settings.</p>
-<p>A key’s value comes from, in order: sif_setting_override() or
-sif_config_t::settings; the environment variable <code class="code docutils literal notranslate"><span class="pre">SIF_&lt;KEY&gt;</span></code>; the file
-<code class="code docutils literal notranslate"><span class="pre">$SIF_HOME/config</span></code> (<code class="code docutils literal notranslate"><span class="pre">$HOME/.sif/config</span></code> if SIF_HOME is unset); the default.
-Values may reference environment variables.</p>
+<p>A key’s value comes from, in order: sif_setting_set(); the environment
+variable <code class="code docutils literal notranslate"><span class="pre">SIF_&lt;KEY&gt;</span></code>; the file <code class="code docutils literal notranslate"><span class="pre">$SIF_HOME/config</span></code> (<code class="code docutils literal notranslate"><span class="pre">$HOME/.sif/config</span></code> if
+SIF_HOME is unset); the default. Values may reference environment variables.
+The file is created with every setting listed when it is first found
+missing, and rewritten by sif_setting_save().</p>
 <p>Keys and defaults:</p>
 <ul class="simple">
 <li><p><code class="code docutils literal notranslate"><span class="pre">fft_wisdom_dir</span></code>: <code class="code docutils literal notranslate"><span class="pre">$SIF_HOME/wisdoms</span></code></p></li>
@@ -236,11 +240,12 @@ Values may reference environment variables.</p>
 <li><p><code class="code docutils literal notranslate"><span class="pre">pk_cache_directory</span></code>: <code class="code docutils literal notranslate"><span class="pre">$SIF_HOME/pk_cache</span></code></p></li>
 <li><p><code class="code docutils literal notranslate"><span class="pre">pk_cache_enabled</span></code>: <code class="code docutils literal notranslate"><span class="pre">1</span></code></p></li>
 <li><p><code class="code docutils literal notranslate"><span class="pre">cache_max_age_days</span></code>: <code class="code docutils literal notranslate"><span class="pre">30</span></code></p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">log_level</span></code>: <code class="code docutils literal notranslate"><span class="pre">info</span></code>; <code class="code docutils literal notranslate"><span class="pre">trace</span></code>, <code class="code docutils literal notranslate"><span class="pre">debug</span></code>, <code class="code docutils literal notranslate"><span class="pre">info</span></code>, <code class="code docutils literal notranslate"><span class="pre">warning</span></code>, <code class="code docutils literal notranslate"><span class="pre">error</span></code> or
+<code class="code docutils literal notranslate"><span class="pre">none</span></code></p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">threads</span></code>: OpenMP’s default, which sif_setting_get() gives as a number;
+for each process only, never saved</p></li>
 </ul>
-<div class="admonition warning">
-<p class="admonition-title">Warning</p>
-<p>Not thread-safe for writes.</p>
-</div>
+<p>Every function may be called from any thread, outside parallel regions.</p>
 </dd></dl>
 
 <dl class="c macro">
@@ -263,44 +268,37 @@ Values may reference environment variables.</p>
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_setting_set">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_setting_set</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_setting_set" title="Link to this definition">#</a><br /></dt>
-<dd><p>Set a setting and save it to the settings file.</p>
+<dd><p>Set a setting for this process.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> – Setting name.</p></li>
-<li><p><strong>value</strong> – Value, at most 255 characters; may reference environment
-variables.</p></li>
+<li><p><strong>value</strong> – Value, at most 255 characters, may reference environment
+variables; NULL to unset it.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID, or SIF_ERR_UNINITIALISED.</p>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID, or SIF_ERR_ALLOC if the settings cannot
+be loaded.</p>
 </dd>
 </dl>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Requires sif_system_init().</p>
-</div>
 </dd></dl>
 
 <dl class="c function">
-<dt class="sig sig-object c" id="c.sif_setting_override">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_setting_override</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_setting_override" title="Link to this definition">#</a><br /></dt>
-<dd><p>Set a setting for this process only, without saving it.</p>
+<dt class="sig sig-object c" id="c.sif_setting_save">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_setting_save</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_setting_save" title="Link to this definition">#</a><br /></dt>
+<dd><p>Save a setting to the settings file, which is written now.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>key</strong> – Setting name.</p></li>
-<li><p><strong>value</strong> – Value, or NULL to remove the override.</p></li>
+<li><p><strong>key</strong> – Setting name; not one set for each process only.</p></li>
+<li><p><strong>value</strong> – Value, as sif_setting_set(); not NULL.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>As sif_setting_set().</p>
+<dd class="field-even"><p>As sif_setting_set(), or SIF_ERR_IO if the file cannot be written.</p>
 </dd>
 </dl>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>Requires sif_system_init().</p>
-</div>
 </dd></dl>
 
 <dl class="c function">
@@ -323,6 +321,18 @@ variables.</p></li>
 </dd></dl>
 
 <dl class="c function">
+<dt class="sig sig-object c" id="c.sif_settings_reload">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_settings_reload</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_settings_reload" title="Link to this definition">#</a><br /></dt>
+<dd><p>Read the settings file and the environment again, keeping what
+sif_setting_set() set for this process.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>SIF_OK, or SIF_ERR_ALLOC if the settings cannot be loaded.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
 <dt class="sig sig-object c" id="c.sif_setting_get">
 <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_setting_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">fallback</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_setting_get" title="Link to this definition">#</a><br /></dt>
 <dd><p>Look up a setting.</p>
@@ -330,13 +340,14 @@ variables.</p></li>
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> – Setting name.</p></li>
-<li><p><strong>fallback</strong> – Returned for an unknown key or before sif_system_init();
-may be NULL.</p></li>
+<li><p><strong>fallback</strong> – Returned for an unknown key, or if the settings cannot be
+loaded; may be NULL.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The expanded value, owned by the library and valid until the key
-is next set, or <code class="docutils literal notranslate"><span class="pre">fallback</span></code>.</p>
+is next set or the settings are reloaded or finalised, from any thread; or
+<code class="docutils literal notranslate"><span class="pre">fallback</span></code>.</p>
 </dd>
 </dl>
 </dd></dl>

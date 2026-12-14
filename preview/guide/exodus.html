@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="catalogues.html">Catalogues</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
@@ -421,7 +423,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <input id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-4">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">set_setting</span><span class="p">(</span><span class="s2">"scratch_directory"</span><span class="p">,</span> <span class="s2">"/ptmp/me/sif-scratch"</span><span class="p">,</span> <span class="n">persist</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">pysif</span><span class="o">.</span><span class="n">set_setting</span><span class="p">(</span><span class="s2">"scratch_directory"</span><span class="p">,</span> <span class="s2">"/ptmp/me/sif-scratch"</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">voids</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">exodus</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">mesh</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">save_memory</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </span></pre></div>
 </div>
@@ -429,12 +431,11 @@ Python</label><div class="sd-tab-content docutils">
 <input id="sd-tab-item-5" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-5">
 C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_setting_override</span><span class="p">(</span><span class="s">"scratch_directory"</span><span class="p">,</span><span class="w"> </span><span class="s">"/ptmp/me/sif-scratch"</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span>
-</span><span data-line="2"><span class="w">    </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="3"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
-</span><span data-line="5"><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">voids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span>
-</span><span data-line="6"><span class="w">  </span><span class="n">SIF_EXODUS_EXCURSION_SET</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_setting_set</span><span class="p">(</span><span class="s">"scratch_directory"</span><span class="p">,</span><span class="w"> </span><span class="s">"/ptmp/me/sif-scratch"</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="2"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="n">sif_finder_exodus_extras_t</span><span class="w"> </span><span class="n">extras</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">save_memory</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
+</span><span data-line="4"><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">voids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_exodus</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span>
+</span><span data-line="5"><span class="w">  </span><span class="n">SIF_EXODUS_EXCURSION_SET</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">extras</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
@@ -457,7 +458,7 @@ can remove prior ones.</p></li>
 <label class="sd-tab-label" for="sd-tab-item-6">
 sif-exodus</label><div class="sd-tab-content docutils">
 <div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">-- checkpoint: &lt;output&gt;.ckpt by default, so resubmitting resumes;</span>
-</span><span data-line="2"><span class="c1">-- run.checkpoint = "path" or false (--checkpoint, --no-checkpoint)</span>
+</span><span data-line="2"><span class="c1">-- finder.checkpoint = "path" or false (--checkpoint, --no-checkpoint)</span>
 </span><span data-line="3"><span class="nv">finder</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">radii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nf">ladder</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mf">0.05</span><span class="p">),</span><span class="w"> </span><span class="nv">threshold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mf">0.7</span><span class="p">,</span>
 </span><span data-line="4"><span class="w">  </span><span class="nv">variant</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"excursion-set"</span><span class="w"> </span><span class="p">}</span>
 </span><span data-line="5"><span class="nv">prior</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"voids_large.h5"</span>

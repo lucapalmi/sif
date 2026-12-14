@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -173,8 +175,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif__log_flush"><code class="docutils literal notranslate"><span class="pre">sif__log_flush()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif__log_level"><code class="docutils literal notranslate"><span class="pre">sif__log_level</span></code></a></li>
 <li><a class="reference internal" href="#c.sif__log_captures"><code class="docutils literal notranslate"><span class="pre">sif__log_captures</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_log_level_get"><code class="docutils literal notranslate"><span class="pre">sif_log_level_get()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_log_level_set"><code class="docutils literal notranslate"><span class="pre">sif_log_level_set()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_log_record_t"><code class="docutils literal notranslate"><span class="pre">sif_log_record_t</span></code></a><ul>
 <li><a class="reference internal" href="#c.sif_log_record_t.level"><code class="docutils literal notranslate"><span class="pre">level</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_log_record_t.tag"><code class="docutils literal notranslate"><span class="pre">tag</span></code></a></li>
@@ -281,21 +281,6 @@ data-aria-dark="Switch to auto color mode">
 <dd><p>Number of active log captures. Not part of the API.</p>
 </dd></dl>
 
-<p>Minimum level a message must reach to be logged. Not thread-safe.
-&#64;{</p>
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_log_level_get">
-<span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_level_get</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_level_get" title="Link to this definition">#</a><br /></dt>
-<dd><p>The runtime level; one of the SIF_LOG_LEVEL_* constants.</p>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_log_level_set">
-<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_log_level_set</span></span></span><span class="sig-paren">(</span><span class="n"><span class="pre">uint8_t</span></span><span class="w"> </span><span class="n"><span class="pre">level</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_log_level_set" title="Link to this definition">#</a><br /></dt>
-<dd><p>Set the runtime level, a SIF_LOG_LEVEL_* constant.</p>
-</dd></dl>
-
-<p>&#64;}</p>
 <p>Where logged messages go. A sink must be safe to call from several
 threads; setting one is not thread-safe.
 &#64;{</p>

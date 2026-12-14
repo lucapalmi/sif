@@ -318,6 +318,28 @@ html.dark .yue figure.light-only {
   border-bottom: 1px solid var(--sy-c-border);
 }
 
+/* A value set for the user (`x`{.fixed} in a cell): the cell reads as
+ * disabled, apart from the ones to fill in. */
+.yue .table-wrapper table:has(code.fixed) th,
+.yue .table-wrapper table:has(code.fixed) td {
+  padding-left: 0.6rem;
+}
+
+.yue .table-wrapper td:has(code.fixed) {
+  background: var(--sy-c-surface);
+}
+
+.yue .table-wrapper code.fixed {
+  background: none;
+  border: 0;
+  color: var(--sy-c-light);
+}
+
+/* Code in a header is a name, not a label: its case is part of it. */
+.yue .table-wrapper th code {
+  text-transform: none;
+}
+
 .yue .table-wrapper td {
   border-top: 1px solid var(--sy-c-divider);
 }

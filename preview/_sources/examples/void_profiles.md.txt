@@ -9,8 +9,6 @@ Density and velocity profiles of any void catalogue, in Python and C.
 import numpy as np
 import pysif
 
-# no pysif.system_init(): only the finders and grid statistics need it
-
 # any catalogue, from any finder
 catalogue = pysif.io.read_catalogue_ascii("path/to/voids.txt")
 
@@ -66,8 +64,6 @@ int main(void) {
   sif_density_profiles_t* dens = NULL;
   sif_velocity_profiles_t* vel = NULL;
   int status = -1;
-
-  // no sif_system_init(): only the finders and grid statistics need it
 
   // any catalogue, from any finder; NULL: columns from the header
   catalogue = sif_catalogue_read_ascii("path/to/voids.txt", NULL);

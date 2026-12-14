@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
@@ -294,13 +296,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.catalogue_from_numpy"><code class="docutils literal notranslate"><span class="pre">catalogue_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.clean"><code class="docutils literal notranslate"><span class="pre">clean()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.field_from_numpy"><code class="docutils literal notranslate"><span class="pre">field_from_numpy()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.finalise"><code class="docutils literal notranslate"><span class="pre">finalise()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.get_setting"><code class="docutils literal notranslate"><span class="pre">get_setting()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.init"><code class="docutils literal notranslate"><span class="pre">init()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.power_spectrum_from_numpy"><code class="docutils literal notranslate"><span class="pre">power_spectrum_from_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.reload_settings"><code class="docutils literal notranslate"><span class="pre">reload_settings()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.set_setting"><code class="docutils literal notranslate"><span class="pre">set_setting()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.system_finalise"><code class="docutils literal notranslate"><span class="pre">system_finalise()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.system_init"><code class="docutils literal notranslate"><span class="pre">system_init()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -343,8 +343,7 @@ data-aria-dark="Switch to auto color mode">
 <p id="module-pysif">sif: cosmic void finding and analysis.</p>
 <p>Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow. The finders, the grid-based
-delta statistics and the settings need system_init() first.</p>
+Boltzmann codes in wpow.</p>
 <p>pysif.real is the NumPy scalar type matching the library’s precision.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pysif.Bitmask">
@@ -1083,8 +1082,10 @@ if unknown.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pysif.PowerSpectrum">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">PowerSpectrum</span></span><a class="headerlink" href="#pysif.PowerSpectrum" title="Link to this definition">#</a></dt>
-<dd><p>A tabulated power spectrum with its metadata; unpacks as
-k, pk = ps.</p>
+<dd><p>A tabulated power spectrum with its metadata.</p>
+<p>Behaves as the pair (k, pk): k, pk = ps, ps[0], len(ps) == 2.
+Quirk: type checkers take it for a tuple, but isinstance(ps, tuple)
+is False and tuple methods are missing.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.PowerSpectrum.backend">
 <span class="sig-name descname"><span class="pre">backend</span></span><a class="headerlink" href="#pysif.PowerSpectrum.backend" title="Link to this definition">#</a></dt>
@@ -1387,7 +1388,6 @@ k, pk = ps.</p>
 <dt class="sig sig-object py" id="pysif.clean">
 <span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">clean</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">targets</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">('pk_cache',</span> <span class="pre">'scratch')</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">max_age_days</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.clean" title="Link to this definition">#</a></dt>
 <dd><p>Removes sif’s files not modified for max_age_days.</p>
-<p>Requires pysif.system_init().</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1434,20 +1434,16 @@ setting, 0 for every file.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pysif.finalise">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">finalise</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.finalise" title="Link to this definition">#</a></dt>
-<dd><p>Deprecated alias of system_finalise().</p>
-</dd></dl>
-
-<dl class="py function">
 <dt class="sig sig-object py" id="pysif.get_setting">
 <span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">get_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">fallback</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.get_setting" title="Link to this definition">#</a></dt>
 <dd><p>Value of a runtime setting.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>key</strong> – Setting name.</p></li>
-<li><p><strong>fallback</strong> – Returned for an unknown key or before system_init().</p></li>
+<li><p><strong>key</strong> – Setting name; log_level gives the level in force, which is
+Python’s logging’s.</p></li>
+<li><p><strong>fallback</strong> – Returned for an unknown key, or if the settings cannot
+be loaded.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1457,12 +1453,6 @@ setting, 0 for every file.</p></li>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
 </dd>
 </dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pysif.init">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">init</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_tuning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.init" title="Link to this definition">#</a></dt>
-<dd><p>Deprecated alias of system_init().</p>
 </dd></dl>
 
 <dl class="py function">
@@ -1496,18 +1486,25 @@ str; densities as frac_omega_* (Omega) or phys_omega_*
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.reload_settings">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">reload_settings</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.reload_settings" title="Link to this definition">#</a></dt>
+<dd><p>Reads the settings file and the SIF_* environment variables again,
+keeping what set_setting() set for this process.</p>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.set_setting">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">set_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">persist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">True</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.set_setting" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">set_setting</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">persist</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.set_setting" title="Link to this definition">#</a></dt>
 <dd><p>Sets a runtime setting.</p>
-<p>Requires pysif.system_init().</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>key</strong> – Setting: fft_wisdom_dir, fft_tuning_max_gib,
 cic_tile_particles, scratch_directory, pk_cache_directory,
-pk_cache_enabled or cache_max_age_days.</p></li>
-<li><p><strong>value</strong> – Value; None, with persist=False, removes it.</p></li>
-<li><p><strong>persist</strong> – Save to the settings file; False for this process only.</p></li>
+pk_cache_enabled, cache_max_age_days or threads (this process
+only). log_level is set through Python’s logging.</p></li>
+<li><p><strong>value</strong> – Value; None, without persist, unsets it.</p></li>
+<li><p><strong>persist</strong> – Also save it to the settings file, written now.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1516,23 +1513,9 @@ pk_cache_enabled or cache_max_age_days.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.system_finalise">
 <span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">system_finalise</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.system_finalise" title="Link to this definition">#</a></dt>
-<dd><p>Releases what system_init() acquired, saving changed settings.</p>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pysif.system_init">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">system_init</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">threads</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">skip_tuning</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.system_init" title="Link to this definition">#</a></dt>
-<dd><p>Initialises FFTW, the settings and the thread count.</p>
-<p>Needed by the finders, delta_moments_grid, delta_distribution_grid and the
-settings functions.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>threads</strong> – Maximum number of threads; 0 for the OpenMP default.</p></li>
-<li><p><strong>skip_tuning</strong> – Use estimated FFTW plans instead of tuned ones.</p></li>
-</ul>
-</dd>
-</dl>
+<dd><p>Releases sif’s FFT state and the settings, saving changed settings;
+each starts again on next use. FFTW itself, which other code may share,
+stays up.</p>
 </dd></dl>
 
 </section>

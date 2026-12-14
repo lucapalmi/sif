@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -187,6 +189,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_alloc"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_alloc()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_free"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_power_spectrum_assign"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_assign()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_set_origin"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_set_origin()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_check"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_check()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_copy"><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_copy()</span></code></a></li>
@@ -355,6 +358,26 @@ invalid input or a failed allocation.</p>
 <dt class="sig sig-object c" id="c.sif_power_spectrum_free">
 <span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_power_spectrum_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_power_spectrum_t" title="sif_power_spectrum_t"><span class="n"><span class="pre">sif_power_spectrum_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">ps</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_power_spectrum_free" title="Link to this definition">#</a><br /></dt>
 <dd><p>Releases a power spectrum. Accepts NULL.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_power_spectrum_assign">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_power_spectrum_assign</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_power_spectrum_t" title="sif_power_spectrum_t"><span class="n"><span class="pre">sif_power_spectrum_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">ps</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">z</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_power_spectrum_assign" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copies k, P(k) and the redshifts into a power spectrum, checked as
+by sif_power_spectrum_check(). Refused values leave it as it was.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>ps</strong> – Power spectrum</p></li>
+<li><p><strong>k</strong> – Wavenumbers, n_k, positive and ascending, in the units of <code class="docutils literal notranslate"><span class="pre">ps</span></code></p></li>
+<li><p><strong>pk</strong> – P(k), n_z * n_k: pk[iz * n_k + ik]</p></li>
+<li><p><strong>z</strong> – Redshifts, n_z, above -1</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="c function">

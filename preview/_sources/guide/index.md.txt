@@ -11,4 +11,6 @@ fields
 catalogues
 exodus
 models
+power_spectra
+settings
 ```

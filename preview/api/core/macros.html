@@ -11,7 +11,7 @@
     <link rel="stylesheet" type="text/css" href="../../_static/sphinx-design.min.css?v=95c83b7e" />
     <link media="print" rel="stylesheet" type="text/css" href="../../_static/print.css?v=20ff2c19" />
     <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
-    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=7700bcde" />
+    <link rel="stylesheet" type="text/css" href="../../_static/custom.css?v=1a3167f4" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -645,7 +647,12 @@ amplitudes.
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.SIF_ERR_UNINITIALISED">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_ERR_UNINITIALISED</span></span></span><a class="headerlink" href="#c.SIF_ERR_UNINITIALISED" title="Link to this definition">#</a><br /></dt>
-<dd><p>sif_system_init() has not been called.</p>
+<dd><dl class="simple">
+<dt>No longer returned: everything starts on first use. Kept for existing</dt><dd><ul class="simple">
+<li><p>callers.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <p>&#64;}</p>
@@ -677,7 +684,8 @@ amplitudes.
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.SIF_LOG_LEVEL_TRACE">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_LOG_LEVEL_TRACE</span></span></span><a class="headerlink" href="#c.SIF_LOG_LEVEL_TRACE" title="Link to this definition">#</a><br /></dt>
-<dd><p>Verbosity threshold, set through sif_config_t::log_level.
+<dd><p>Message levels, as log sinks receive them; the threshold is the
+<code class="code docutils literal notranslate"><span class="pre">log_level</span></code> setting.
 &#64;{</p>
 </dd></dl>
 
