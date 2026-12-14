@@ -27,6 +27,7 @@
 
 #include "exodus_internal.h"
 #include "utils.h"
+#include "core/threads_internal.h"
 
 #define TAG "finder.exodus"
 
@@ -101,7 +102,7 @@ static void survey_close_pass(const sif_bitmask_t* src, sif_bitmask_t* dst,
   SIF_ASSERT(cleared == SIF_OK);
   (void)cleared;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t line = 0; line < n2; line++) {
     const uint64_t base = (line / n) * step_a + (line % n) * step_b;
 
@@ -167,7 +168,7 @@ int sif__exodus_survey_occupancy(sif_bitmask_t** occupied,
   const uint32_t n = grid->n_cells;
   const sif_real inv_l = 1.0f / grid->cell_length;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t p = 0; p < rm->n_particles; p++) {
     const uint32_t ix = survey_node(rm->x[p], inv_l, n);
     const uint32_t iy = survey_node(rm->y[p], inv_l, n);
@@ -228,7 +229,7 @@ int sif__exodus_survey_occupancy(sif_bitmask_t** occupied,
 void sif__exodus_survey_contrast(sif_real* data, const sif_real* randoms,
   const sif_bitmask_t* occupied, sif_real alpha, uint64_t n_cells_total) {
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t c = 0; c < n_cells_total; c++) {
     const sif_real expected = alpha * randoms[c];
     data[c] = (sif_bitmask_get(occupied, c) && expected > 0.0f)
@@ -307,7 +308,7 @@ uint8_t* sif__exodus_survey_rows(const sif_bitmask_t* occupied, uint32_t n) {
     SIF_LOG_ERROR(TAG, "failed to allocate %u^2 row flags", n);
     return NULL;
   }
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t r = 0; r < (uint64_t)n * n; r++) {
     uint8_t any = 0;
     for (uint32_t z = 0; z < n && !any; z++)
@@ -332,7 +333,7 @@ int sif__exodus_survey_footprint(
   if (sif_catalogue_reserve_footprint(cat) != SIF_OK)
     return SIF_ERR_ALLOC;
 
-#pragma omp parallel for schedule(dynamic, 16)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic, 16)
   for (uint64_t i = 0; i < cat->n_voids; i++) {
     survey_void_footprint(occupied, grid->n_cells, grid->cell_length,
       grid->box_length, cat->cx[i], cat->cy[i], cat->cz[i], cat->radii[i],
@@ -349,7 +350,8 @@ static void mesh_extent(
   sif_real x0 = mesh->box_length, y0 = x0, z0 = x0;
   sif_real x1 = 0.0f, y1 = 0.0f, z1 = 0.0f;
 
-#pragma omp parallel for schedule(static) reduction(min : x0, y0, z0)          \
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(min : x0, y0, z0)                                 \
   reduction(max : x1, y1, z1)
   for (uint64_t p = 0; p < mesh->n_particles; p++) {
     x0 = SIF_REAL_MIN(x0, mesh->x[p]);
@@ -595,7 +597,8 @@ static int survey_field_extent(
   sif_real x1 = hi[0], y1 = hi[1], z1 = hi[2];
   uint64_t bad = 0;
 
-#pragma omp parallel for schedule(static) reduction(min : x0, y0, z0)          \
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(min : x0, y0, z0)                                 \
   reduction(max : x1, y1, z1) reduction(+ : bad)
   for (uint64_t p = 0; p < field->n_particles; p++) {
     const sif_real x = field->x[p], y = field->y[p], z = field->z[p];

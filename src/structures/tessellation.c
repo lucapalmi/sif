@@ -12,6 +12,7 @@
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"
 #include "structures/chain_mesh_internal.h"
+#include "core/threads_internal.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -160,7 +161,7 @@ sif_tessellation_t* sif_tessellation_alloc(const sif_chain_mesh_t* mesh,
     n_samples, n_tracers, samples_per_tracer);
 
   /* --- ownership pass --- */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t c = 0; c < total_cells; c++) {
     const uint64_t n_c = cell_sample_count(c, base, rem);
     if (n_c == 0)
@@ -214,7 +215,7 @@ sif_tessellation_t* sif_tessellation_alloc(const sif_chain_mesh_t* mesh,
   /* --- volumes, and the weight each sample carries --- */
   uint64_t n_empty = 0;
 
-#pragma omp parallel for schedule(static) reduction(+ : n_empty)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : n_empty)
   for (uint64_t i = 0; i < n_tracers; i++) {
     tess->volumes[i] =
       (sif_real)((double)counts[i] * (double)tess->sample_volume);
@@ -227,7 +228,7 @@ sif_tessellation_t* sif_tessellation_alloc(const sif_chain_mesh_t* mesh,
   sif_real* sw = tess->samples->weights;
   const sif_real* mw = mesh->weights;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t j = 0; j < n_samples; j++) {
     const uint64_t owner = owners[j];
 
@@ -249,7 +250,7 @@ sif_tessellation_t* sif_tessellation_alloc(const sif_chain_mesh_t* mesh,
     sif_real* svy = tess->samples->vy;
     sif_real* svz = tess->samples->vz;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint64_t j = 0; j < n_samples; j++) {
       const uint64_t owner = owners[j];
 

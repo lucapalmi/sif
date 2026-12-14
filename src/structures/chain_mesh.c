@@ -215,7 +215,7 @@ sif_chain_mesh_t* sif_chain_mesh_alloc_consume(
    * copies them; this one has no copy to fold into, so it folds the columns
    * it is about to take over -- which the field is giving up anyway. */
   if (n_edge > 0) {
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint64_t i = 0; i < field->n_particles; i++) {
       field->x[i] = sif__box_fold(field->x[i], box_length);
       field->y[i] = sif__box_fold(field->y[i], box_length);
@@ -409,7 +409,7 @@ static int chain_mesh_canon_cmp(const void* a, const void* b) {
 static void chain_mesh_canonicalise(sif_chain_mesh_t* mesh) {
   const uint64_t n_c = mesh->total_cells;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     /* Grown to the largest cell this thread meets and reused for every cell
      * after it, so the allocator is not in the inner loop. */
@@ -535,7 +535,7 @@ static void chain_mesh_canonicalise(sif_chain_mesh_t* mesh) {
 static void chain_mesh_gather(
   sif_real* dst, const sif_real* src, const uint64_t* perm, uint64_t n) {
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < n; i++)
     dst[i] = src[perm[i]];
 }
@@ -554,7 +554,7 @@ static void chain_mesh_permute_column(
 
   chain_mesh_gather(scratch, arr, perm, n);
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < n; i++)
     arr[i] = scratch[i];
 }
@@ -632,7 +632,7 @@ static int chain_mesh_sum_weights(sif_chain_mesh_t* mesh) {
   double block_total[WEIGHT_BLOCKS];
   const uint64_t block = (mesh->total_cells + WEIGHT_BLOCKS - 1) / WEIGHT_BLOCKS;
 
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int b = 0; b < WEIGHT_BLOCKS; b++) {
     const uint64_t c_start = (uint64_t)b * block;
     const uint64_t c_end = (c_start + block < mesh->total_cells)
@@ -678,13 +678,13 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
   const sif_real box = mesh->box_length;
 
 /* PASS 0: NUMA-Aware First Touch */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t c = 0; c <= n_c; c++) {
     mesh->cell_offsets[c] = 0;
   }
 
 /* PASS 1: Count particles per cell (Run-Length Encoded Atomics) */
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     int tid = sif__threads_id();
     int num_threads = sif__threads_team();
@@ -729,12 +729,12 @@ static int chain_mesh_create(sif_chain_mesh_t* mesh, const sif_field_t* field,
   if (!write_pos)
     return SIF_ERR_ALLOC;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t c = 0; c < n_c; c++) {
     write_pos[c] = mesh->cell_offsets[c];
   }
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     int tid = sif__threads_id();
     int num_threads = sif__threads_team();

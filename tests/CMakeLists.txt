@@ -114,6 +114,12 @@ foreach(test_name IN LISTS SIF_TESTS)
   )
 endforeach()
 
+# A source check rather than a run: every parallel region asks for the
+# `threads` setting's team.
+add_test(NAME check_omp_team
+  COMMAND sh ${CMAKE_CURRENT_SOURCE_DIR}/check_omp_team.sh
+    ${PROJECT_SOURCE_DIR}/src)
+
 # The command-line programs, from the outside: a shell script per program,
 # run against the executable the build made.
 if(SIF_BUILD_PROGRAMS)

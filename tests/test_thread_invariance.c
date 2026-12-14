@@ -32,9 +32,8 @@
  * The thread counts include ones that divide nothing in sight, so a partition
  * derived from the thread count cannot line up with a grid's by accident, and
  * one above any slab or block count the library uses. Each count is set
- * through the `threads` setting, which is where the library reads the thread
- * count it sizes its work from; omp_set_num_threads() alone would miss
- * anything reading the cached value.
+ * through the `threads` setting, the team every region of the library asks
+ * for and the count it sizes its work from.
  *
  * To add a stage: compute it in compute(), and put() each output under a name
  * of its own. Nothing else needs to change.

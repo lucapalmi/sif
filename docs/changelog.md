@@ -28,6 +28,8 @@ Current version: v0.6 release 1
 - In pysif, `log_level` is set through `logging.getLogger("pysif")`.
 - `sif_system_finalise()` leaves FFTW itself up, for other code in the
   process that uses it.
+- `threads` sets the team of sif's own parallel regions, from whichever thread
+  calls in; OpenMP's own thread count is left alone.
 - `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.

@@ -12,6 +12,7 @@
 #include "sif/utils/logger.h"
 #include "sif/utils/sort.h"
 #include "utils/logger_internal.h"
+#include "core/threads_internal.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -57,7 +58,8 @@ static int fill_histogram(sif_size_function_t* vsf, const sif_catalogue_t* cat,
  * explicitly; the alternative is the hand-rolled per-thread scratch that
  * sif__fft_spectral_moments uses, and here the loop is over voids rather than
  * over cells, so the reduction's clarity is worth more than the control. */
-#pragma omp parallel for schedule(static) reduction(+ : out_counts[ : n_bins])
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(+ : out_counts[ : n_bins])
   for (uint64_t i = 0; i < cat->n_voids; i++) {
     const sif_real r = cat->radii[i];
     if (r < true_r_min || r > true_r_max)

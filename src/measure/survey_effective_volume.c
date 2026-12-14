@@ -34,6 +34,7 @@
 #include "sif/structures/bitmask.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <string.h>
@@ -99,7 +100,7 @@ static double largest_radius(const sif_bitmask_t* occupied, uint32_t n,
 
   uint32_t lo[3] = {n, n, n}, hi[3] = {0, 0, 0};
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     uint32_t tlo[3] = {n, n, n}, thi[3] = {0, 0, 0};
 #pragma omp for schedule(static) nowait
@@ -203,7 +204,7 @@ int sif_survey_effective_volume(const sif_chain_mesh_t* random_mesh,
     status = SIF_ERR_ALLOC;
     goto done;
   }
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t c = 0; c < mask->total_cells; c++)
     mask->values[c] = (sif_real)sif_bitmask_get(occupied, c);
 
@@ -247,7 +248,7 @@ int sif_survey_effective_volume(const sif_chain_mesh_t* random_mesh,
         goto done;
       }
 
-#pragma omp parallel for schedule(static) reduction(+ : kept)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : kept)
       for (uint64_t c = 0; c < mask->total_cells; c++)
         kept += sif_bitmask_get(occupied, c) && count[c] >= cut;
     }

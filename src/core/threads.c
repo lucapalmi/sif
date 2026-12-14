@@ -14,24 +14,31 @@
 
 #define TAG "core.threads"
 
-/* The ceiling read back by sif__threads_start(); 0 when it has not run. */
+/*
+ * The `threads` setting: the team every parallel region of the library asks
+ * for, through SIF_OMP_TEAM; 0 when unset. Kept here rather than set with
+ * omp_set_num_threads(), which would change it for the calling thread only --
+ * another Python thread calling in would get OpenMP's default -- and for any
+ * other OpenMP code that thread runs. Written by the settings, read from any
+ * thread, hence atomic.
+ */
 static uint32_t max_threads = 0;
 
-/* OpenMP's own ceiling before the first sif__threads_start() changed it, for
- * sif__threads_stop() to put back; 0 until then. */
-static int runtime_default = 0;
-
 void sif__threads_start(uint32_t n_threads) {
-#ifdef _OPENMP
-  if (n_threads > 0) {
-    if (runtime_default == 0)
-      runtime_default = omp_get_max_threads();
-    omp_set_num_threads((int)n_threads);
+  if (n_threads == 0) {
+    sif__threads_stop();
+    return;
   }
-  /* Read back rather than trusting the request: OMP_THREAD_LIMIT, a cgroup or
-   * the batch scheduler may cap us below it, and every work-splitting decision
-   * in the library sizes its buffers from this number. */
-  max_threads = (uint32_t)omp_get_max_threads();
+#ifdef _OPENMP
+  /* OMP_THREAD_LIMIT caps any team; what is asked beyond it never runs, and
+   * the count every buffer is sized from should say so. */
+  const int limit = omp_get_thread_limit();
+  if (limit > 0 && n_threads > (uint32_t)limit) {
+    SIF_LOG_WARNING(TAG,
+      "threads: %u, but OMP_THREAD_LIMIT allows %d; running on %d", n_threads,
+      limit, limit);
+    n_threads = (uint32_t)limit;
+  }
 
   /* omp_get_num_procs() counts the processors this process may run on -- the
    * affinity mask it started with, not the machine. Fewer of them than
@@ -42,36 +49,35 @@ void sif__threads_start(uint32_t n_threads) {
    * the mask is inherited -- or a cpu-bind or cgroup narrower than intended.
    * Running this way is not an error, so it is a warning. */
   const int n_procs = omp_get_num_procs();
-  if (n_procs > 0 && max_threads > (uint32_t)n_procs) {
+  if (n_procs > 0 && n_threads > (uint32_t)n_procs) {
     SIF_LOG_WARNING(TAG,
       "%u threads but %d processor%s available to this process: the threads "
       "will share them. Check the CPU affinity this process inherited "
       "(taskset -p, or Cpus_allowed_list in /proc/self/status)",
-      max_threads, n_procs, n_procs == 1 ? "" : "s");
+      n_threads, n_procs, n_procs == 1 ? "" : "s");
   }
 #else
-  max_threads = 1;
   if (n_threads > 1) {
     SIF_LOG_WARNING(TAG,
-      "requested %u threads, but compiled without OpenMP", n_threads);
+      "threads: %u, but sif was built without OpenMP; running on 1",
+      n_threads);
   }
+  n_threads = 1;
 #endif
+  __atomic_store_n(&max_threads, n_threads, __ATOMIC_RELAXED);
 }
 
 void sif__threads_stop(void) {
-#ifdef _OPENMP
-  if (runtime_default > 0)
-    omp_set_num_threads(runtime_default);
-#endif
-  max_threads = 0;
+  __atomic_store_n(&max_threads, 0u, __ATOMIC_RELAXED);
 }
 
 int sif__threads_max(void) {
-  if (max_threads > 0)
-    return (int)max_threads;
+  const uint32_t n = __atomic_load_n(&max_threads, __ATOMIC_RELAXED);
+  if (n > 0)
+    return (int)n;
 
-  /* Not started: the runtime's own ceiling, which is what a caller that never
-   * asked for anything else expects. */
+  /* Unset: the runtime's own ceiling for the calling thread, which is what a
+   * caller that never asked for anything else expects. */
 #ifdef _OPENMP
   return omp_get_max_threads();
 #else

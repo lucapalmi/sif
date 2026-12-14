@@ -10,6 +10,7 @@
 #include "sif/utils/logger.h"
 
 #include "cosmology_internal.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -155,13 +156,13 @@ int sif__distance_table_build(
    * table does not depend on the thread count. */
   int bad = 0;
   distance[0] = 0.0;
-#pragma omp parallel for schedule(static) reduction(| : bad)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(| : bad)
   for (uint64_t i = 1; i < n; i++)
     distance[i] = integrate(cosmo, (double)(i - 1) * dz, (double)i * dz, &bad);
   for (uint64_t i = 1; i < n && !bad; i++)
     distance[i] += distance[i - 1];
 
-#pragma omp parallel for schedule(static) reduction(| : bad)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(| : bad)
   for (uint64_t i = 0; i < n; i++) {
     const double v = e2(cosmo, (double)i * dz);
     if (v > 0.0)

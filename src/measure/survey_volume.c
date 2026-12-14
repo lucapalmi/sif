@@ -44,6 +44,7 @@
 #include "sif/structures/bitmask.h"
 #include "sif/utils/logger.h"
 #include "utils/log_layout.h"
+#include "core/threads_internal.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -366,7 +367,7 @@ static void sky_cell(
 static void box_sum(float* a, float* tmp, const sky_grid_t* g, uint32_t k) {
   const uint32_t nm = g->n_mu, np = g->n_phi;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t j = 0; j < np; j++) {
     double s = 0.0;
     for (uint32_t i = 0; i < k && i < nm; i++)
@@ -380,7 +381,7 @@ static void box_sum(float* a, float* tmp, const sky_grid_t* g, uint32_t k) {
     }
   }
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t i = 0; i < nm; i++) {
     const float* x = tmp + (uint64_t)i * np;
     float* out = a + (uint64_t)i * np;
@@ -450,7 +451,7 @@ static void scan_randoms(
 
   scan_block_t blocks[REDUCE_BLOCKS];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(p->n_particles, b, &lo, &hi);
@@ -501,7 +502,7 @@ static void sky_window(
 
   double w[REDUCE_BLOCKS][4];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(p->n_particles, b, &lo, &hi);
@@ -539,7 +540,7 @@ static int sky_occupied(const sif_field_t* p, const sky_frame_t* f,
     return SIF_ERR_ALLOC;
   }
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t n = 0; n < p->n_particles; n++) {
     double mu, phi;
     uint32_t i, j;
@@ -685,7 +686,7 @@ static void count_randoms(const sif_field_t* p, const sky_frame_t* f,
 
   const uint64_t n_patches = (uint64_t)pg->n_mu * pg->n_phi;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(p->n_particles, b, &lo, &hi);
@@ -725,7 +726,7 @@ static void level_counts(
   const uint32_t b = 1u << l;
   const sky_grid_t c = sky_grid_level(g, l);
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t i = 0; i < c.n_mu; i++)
     for (uint32_t j = 0; j < c.n_phi; j++) {
       uint32_t s = 0;
@@ -743,7 +744,7 @@ static uint64_t level_interior(
 
   const uint64_t n_cells = (uint64_t)c->n_mu * c->n_phi;
   uint64_t n_interior = 0;
-#pragma omp parallel for schedule(static) reduction(+ : n_interior)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : n_interior)
   for (uint64_t q = 0; q < n_cells; q++) {
     interior[q] = (uint8_t)sky_interior(
       counts, c, (uint32_t)(q / c->n_phi), (uint32_t)(q % c->n_phi));
@@ -932,7 +933,7 @@ static int solid_angle(
     /* The cells the level above handed down that hold randoms; at the top,
      * all of them. An empty cell counts for nothing wherever it is: the
      * cells measured hold LEVEL_RANDOMS, and an empty one is a hole. */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint64_t q = 0; q < n_l; q++) {
       const uint64_t parent =
         (q / c.n_phi / 2) * (c.n_phi / 2) + (q % c.n_phi) / 2;
@@ -943,12 +944,12 @@ static int solid_angle(
     const int may_split =
       l > 0 && (double)n_interior[l - 1] >= SUPPORT_CELLS;
     if (may_split) {
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
       for (uint64_t q = 0; q < n_l; q++)
         near_interior(cl, interior, &c, q, &num[q], &den[q]);
     }
     uint64_t remaining = 0;
-#pragma omp parallel for schedule(static) reduction(+ : remaining)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : remaining)
     for (uint64_t q = 0; q < n_l; q++) {
       split[q] = active[q] && may_split &&
                  level_dense(cl, interior, num, den, &c, q);
@@ -959,7 +960,7 @@ static int solid_angle(
     /* 2. Each measured cell's box. */
     const uint32_t k_cover = c.n_mu > c.n_phi ? c.n_mu : c.n_phi;
     for (uint32_t k = 1; remaining > 0; k *= 2) {
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
       for (uint64_t q = 0; q < n_l; q++) {
         const int in = interior[q] && cl[q] > 0;
         num[q] = in ? (float)cl[q] : 0.0f;
@@ -970,7 +971,7 @@ static int solid_angle(
 
       const int last = k >= k_cover;
       uint64_t taken = 0;
-#pragma omp parallel for schedule(static) reduction(+ : taken)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : taken)
       for (uint64_t q = 0; q < n_l; q++) {
         if (!active[q] || split[q] || box_den[q] > 0.0f ||
             (double)den[q] < SUPPORT_CELLS)
@@ -990,7 +991,7 @@ static int solid_angle(
 
     /* 3. Measure. */
     double partial[REDUCE_BLOCKS];
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (int b = 0; b < REDUCE_BLOCKS; b++) {
       uint64_t lo, hi;
       block_bounds(n_l, b, &lo, &hi);

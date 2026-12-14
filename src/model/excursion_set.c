@@ -16,6 +16,7 @@
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"
+#include "core/threads_internal.h"
 
 #include <float.h>
 #include <math.h>
@@ -309,7 +310,7 @@ sif_real* sif_svdw_multiplicity_function(
 
   uint32_t n_bad = 0;
 
-#pragma omp parallel for schedule(static) reduction(+ : n_bad)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : n_bad)
   for (uint32_t i = 0; i < n; i++) {
     if (!(sigma[i] > 0.0f)) {
       n_bad++;
@@ -448,7 +449,7 @@ uint64_t* sif_ep_first_crossing_counts(const sif_real* radii, uint32_t n_radii,
 
   int alloc_failed = 0;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     /* Per-thread histogram. The critical section below runs once per thread,
      * not once per path -- do not "fix" it into an atomic in the inner loop. */
@@ -625,7 +626,7 @@ int sif_ep_first_crossing_joint_counts(const sif_real* radii, uint32_t n_radii,
 
   int alloc_failed = 0;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     /* Rows in walk order: local[row * n + j]. */
     uint64_t* local = calloc(n_out, sizeof(uint64_t));

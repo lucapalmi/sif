@@ -20,6 +20,7 @@
 #include "sif/utils/logger.h"
 #include "structures/field_internal.h"
 #include "utils/logger_internal.h"
+#include "core/threads_internal.h"
 
 #include <stdio.h>
 #include <sys/stat.h>
@@ -319,7 +320,7 @@ static void grid_cic_reduce_ghost_cells(grid_slab_t* slabs, int n_threads) {
 static void grid_cic_merge_slabs_to_grid(sif_grid_t* grid,
   const grid_slab_t* slabs, int n_threads, sif_real inv_cell_volume) {
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int t = 0; t < n_threads; t++) {
     const grid_slab_t* slab = &slabs[t];
     const uint32_t N = grid->n_cells;
@@ -462,7 +463,7 @@ static void grid_cic_deposit_tile(grid_slab_t* slabs, int n_slabs,
 
 /* pass 1: how many particles each (chunk, slab) pair owns. Each chunk writes
  * its own row, so the counts need no synchronisation. */
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < n_chunks; c++) {
     uint64_t start = tile_lo + (uint64_t)c * chunk_size;
     uint64_t end =
@@ -499,7 +500,7 @@ static void grid_cic_deposit_tile(grid_slab_t* slabs, int n_slabs,
  *
  * Indices rather than copies of the coordinates: 8 bytes per particle instead
  * of 24 (or 32 with weights), at the price of the indirect read in pass 4. */
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < n_chunks; c++) {
     uint64_t start = tile_lo + (uint64_t)c * chunk_size;
     uint64_t end =
@@ -518,7 +519,7 @@ static void grid_cic_deposit_tile(grid_slab_t* slabs, int n_slabs,
 
 /* pass 4: deposit. One thread per slab, each over its own contiguous run,
  * writing only into memory it owns. */
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int32_t slab_idx = 0; slab_idx < n_slabs; slab_idx++) {
 
     /* Pass 3 left every offset advanced to the end of its (chunk, slab) run,
@@ -798,7 +799,7 @@ static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
     sif_real_complex* out = ws->delta_k_cpy;
     const sif_real_complex* plain = ws->delta_k;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint32_t ix = 0; ix < N; ix++) {
       const int32_t kx = (ix > half) ? (int32_t)ix - (int32_t)N : (int32_t)ix;
       for (uint32_t iy = 0; iy < N; iy++) {
@@ -947,7 +948,7 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
   double block_mass[GRID_SUM_BLOCKS];
   const uint64_t block = (total_cells + GRID_SUM_BLOCKS - 1) / GRID_SUM_BLOCKS;
 
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int b = 0; b < GRID_SUM_BLOCKS; b++) {
     const uint64_t start = (uint64_t)b * block;
     const uint64_t end =
@@ -981,7 +982,7 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
 
   /* compute overdensity field */
   sif_real* d_ptr = SIF_ASSUME_ALIGNED(grid->values);
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < total_cells; i++) {
     d_ptr[i] = d_ptr[i] * rho_mean_inv - 1.0f;
   }

@@ -8,6 +8,7 @@
 
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdint.h>
@@ -74,7 +75,7 @@ sif_real* sif_array_full(uint64_t size, sif_real fill_value) {
   if (!arr)
     return NULL;
 
-#pragma omp parallel for simd schedule(static)
+#pragma omp parallel for simd SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < size; i++) {
     arr[i] = fill_value;
   }
@@ -105,7 +106,7 @@ sif_real* sif_array_linspace(sif_real start, sif_real stop, uint64_t num) {
 
   /* start + i * step, not a running total: the multiplication carries one
    * rounding error whatever i is, while accumulation carries i of them. */
-#pragma omp parallel for simd schedule(static)
+#pragma omp parallel for simd SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < num; i++) {
     arr[i] = start + ((sif_real)i * step);
   }
@@ -154,7 +155,7 @@ sif_real* sif_array_arange(
   if (!arr)
     return NULL;
 
-#pragma omp parallel for simd schedule(static)
+#pragma omp parallel for simd SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < size; i++) {
     arr[i] = start + ((sif_real)i * step);
   }
@@ -186,7 +187,7 @@ sif_real* sif_array_logspace(
 
   /* The exponents are what is evenly spaced; spacing the values themselves
    * and taking logs afterwards would put the samples in the wrong places. */
-#pragma omp parallel for simd schedule(static)
+#pragma omp parallel for simd SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < num; i++) {
     const sif_real exponent = start + ((sif_real)i * step);
     arr[i] = SIF_REAL_POW(base, exponent);
@@ -221,7 +222,7 @@ sif_real sif_array_sum(const sif_real* arr, uint64_t size) {
 
   double partials[REDUCE_BLOCKS];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(size, b, &lo, &hi);
@@ -253,7 +254,7 @@ sif_real sif_array_min(const sif_real* arr, uint64_t size) {
 
   sif_real partials[REDUCE_BLOCKS];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(size, b, &lo, &hi);
@@ -289,7 +290,7 @@ sif_real sif_array_max(const sif_real* arr, uint64_t size) {
 
   sif_real partials[REDUCE_BLOCKS];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (int b = 0; b < REDUCE_BLOCKS; b++) {
     uint64_t lo, hi;
     block_bounds(size, b, &lo, &hi);

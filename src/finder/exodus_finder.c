@@ -1158,7 +1158,8 @@ int sif__exodus_check_weights(const sif_chain_mesh_t* mesh) {
   uint64_t n_negative = 0;
   uint64_t n_nonfinite = 0;
 
-#pragma omp parallel for schedule(static) reduction(+ : n_negative, n_nonfinite)
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(+ : n_negative, n_nonfinite)
   for (uint64_t p = 0; p < mesh->n_particles; p++) {
     const int kind = classify_weight(mesh->weights[p]);
     n_nonfinite += (kind == WEIGHT_NONFINITE);

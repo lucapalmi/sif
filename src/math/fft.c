@@ -471,7 +471,7 @@ static int fft_pencils(
   const size_t block_bytes = FFT_PENCIL_BLOCK * sizeof(sif_real_complex);
   int failed = 0;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     sif_real_complex* g = real_fftw_malloc(
       (uint64_t)n * FFT_PENCIL_BLOCK * sizeof(sif_real_complex));
@@ -629,7 +629,7 @@ static sif_real* fft_build_filter_lut(sif_filter_type_t filter, sif_real r,
   const sif_real gfactor = (sif_real)(sigma * 2.0 * SIF_PI / box_length);
   const sif_real gfactor2 = gfactor * gfactor;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t k2 = 0; k2 <= max_k2; k2++) {
     if (k2 == 0) {
       /* W(0) = 1 for any normalised window: the k = 0 mode is the mean, which
@@ -680,7 +680,7 @@ static int fft_forward_streamed(sif_fft_workspace_t* ws) {
   sif_real_complex* out = ws->delta_k_cpy;
   int failed = SIF_OK;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     sif_real* plane = real_fftw_malloc(plane_bytes);
     if (!plane) {
@@ -758,7 +758,7 @@ int sif__fft_workspace_stream(
   int failed = 0;
   if (status == SIF_OK) {
     const char* values = (const char*)grid->values;
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint32_t x = 0; x < n; x++) {
       int stop;
 #pragma omp atomic read
@@ -841,7 +841,7 @@ int sif__fft_apply_filter_smoothed(sif_fft_workspace_t* ws,
   const double* cic = ws->window_axis;
   const double* wsa = ws->window_wsa;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t ix = 0; ix < N; ix++) {
     int32_t kx = (ix > N_half) ? (int32_t)ix - (int32_t)N : (int32_t)ix;
     uint32_t kx2 = (uint32_t)(kx * kx);
@@ -889,7 +889,7 @@ int sif__fft_apply_kernel(
   const sif_real_complex* a = ws->delta_k;
   const sif_real_complex* b = kernel->delta_k;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < complex_cells; i++) {
     const sif_real re = a[i][0] * b[i][0] - a[i][1] * b[i][1];
     const sif_real im = a[i][0] * b[i][1] + a[i][1] * b[i][0];
@@ -918,7 +918,7 @@ int sif__fft_grid_forward(sif_fft_workspace_t* ws, const sif_grid_t* grid) {
   SIF_ASSERT(real_fftw_alignment_of(in) == 0);
 
   /* r2c leaves its input alone, so the caller's grid survives. */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t x = 0; x < n; x++)
     real_fftw_execute_dft_r2c(
       ws->plane_r2c, in + x * plane_reals, ws->delta_k + x * plane_modes);
@@ -952,7 +952,7 @@ sif_real* sif__fft_grid_backward(sif_fft_workspace_t* ws) {
    * into a buffer of its own, and only once the whole chunk has read its
    * spectrum does any of it write back.
    */
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     const uint32_t team = (uint32_t)omp_get_num_threads();
     const uint32_t me = (uint32_t)omp_get_thread_num();
@@ -1090,7 +1090,7 @@ sif_real* sif__fft_grid_backward_rows(sif_fft_workspace_t* ws,
   /* As sif__fft_grid_backward(): a chunk of planes, one a thread, read into
    * buffers of the threads' own before any is written back over the
    * spectrum. */
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     const uint32_t team = (uint32_t)omp_get_num_threads();
     const uint32_t me = (uint32_t)omp_get_thread_num();
@@ -1343,7 +1343,7 @@ int sif__fft_deconvolve_window(sif_fft_workspace_t* ws, int order,
   if (!axis && !wsa)
     return SIF_ERR_ALLOC;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t ix = 0; ix < N; ix++) {
     const double wx = axis ? axis[ix] : 1.0;
     for (uint32_t iy = 0; iy < N; iy++) {
@@ -1426,7 +1426,7 @@ int sif__fft_randomise_phases(
    * at k_z' = N - k_z, which the r2c layout does not store, so every entry
    * here is an independent degree of freedom and can be overwritten directly.
    */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t ix = 0; ix < N; ix++) {
     for (uint32_t iy = 0; iy < N; iy++) {
       for (uint32_t iz = 0; iz < z_dim; iz++) {
@@ -1466,7 +1466,7 @@ int sif__fft_randomise_phases(
     if ((2 * iz) % N != 0)
       continue;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint32_t ix = 0; ix < N; ix++) {
       const uint32_t jx = (N - ix) % N;
 
@@ -1586,7 +1586,7 @@ int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
   /* Isotropic cut at half the Nyquist frequency, in integer mode units. */
   const double high_k2 = (double)N * (double)N / 16.0;
 
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (uint32_t b = 0; b < n_blocks; b++) {
     double* local = scratch + (size_t)b * stride;
     double* l_sum = local;

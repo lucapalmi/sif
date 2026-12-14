@@ -18,6 +18,7 @@
 #include "structures/catalogue_internal.h"
 #include "utils/logger_internal.h"
 #include "utils/meta.h"
+#include "core/threads_internal.h"
 
 #define TAG "structures.catalogue"
 
@@ -363,7 +364,7 @@ int sif_catalogue_to_sky(sif_catalogue_t* catalogue, const sif_cosmology_t* cosm
 
   const double deg = 180.0 / 3.14159265358979323846;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < n; i++) {
     const double x = catalogue->cx[i], y = catalogue->cy[i], z = catalogue->cz[i];
     const double d = sqrt(x * x + y * y + z * z);
@@ -441,7 +442,7 @@ int sif_catalogue_to_cartesian(
 
   const double deg = 3.14159265358979323846 / 180.0;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < n; i++) {
     const double d = sif__distance_table_eval(&table, (double)red[i]);
     const double a = (double)ra[i] * deg, b = (double)dec[i] * deg;

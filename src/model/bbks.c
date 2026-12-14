@@ -22,6 +22,7 @@
 #include "sif/utils/logger.h"
 #include "structures/results_internal.h"
 #include "utils/log_tally.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -212,7 +213,7 @@ sif_real* sif_bbks_number_density_differential(const sif_real* nu,
 
   const double four_pi_sq = 4.0 * SIF_PI * SIF_PI; /* (2 pi)^2 */
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t i = 0; i < size; i++) {
     const double n = (double)nu[i];
     const double rs = (double)r_star[i];
@@ -376,7 +377,7 @@ sif_real* sif_bbks_number_density_cumulative(
 
   uint32_t n_outside = 0;
 
-#pragma omp parallel for schedule(dynamic) reduction(+ : n_outside)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic) reduction(+ : n_outside)
   for (uint32_t r = 0; r < moments->n_radii; r++) {
     const double s0 = (double)sigma_0[r];
     const double g = (double)gamma[r];

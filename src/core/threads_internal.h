@@ -17,21 +17,25 @@
 #include <stdint.h>
 
 /**
- * @brief Set the thread ceiling and record the one in force. The `threads`
- * setting calls it.
+ * @brief Set the team the library's parallel regions ask for. The `threads`
+ * setting calls it; OpenMP's own setting is left alone.
  *
- * @param n_threads Requested ceiling; 0 keeps the OpenMP runtime's default.
+ * @param n_threads Team size; 0 is sif__threads_stop().
  */
 void sif__threads_start(uint32_t n_threads);
 
-/**
- * @brief Put back OpenMP's ceiling from before the first
- * sif__threads_start(), and forget the recorded one.
- */
+/** @brief Forget the team size: regions get the OpenMP runtime's default. */
 void sif__threads_stop(void);
 
-/** @brief Thread ceiling: the recorded one, else the OpenMP runtime's. */
+/** @brief Team size the library asks for: the set one, else the runtime's. */
 int sif__threads_max(void);
+
+/**
+ * @brief The clause every `#pragma omp parallel` of the library carries, so
+ * that the `threads` setting holds for whichever thread calls in. Pragmas are
+ * macro-expanded, so it goes straight into one.
+ */
+#define SIF_OMP_TEAM num_threads(sif__threads_max())
 
 /** @brief Threads in the current team. */
 int sif__threads_team(void);

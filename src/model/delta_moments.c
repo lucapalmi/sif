@@ -17,6 +17,7 @@
 #include "sif/utils/logger.h"
 #include "structures/results_internal.h"
 #include "utils/log_tally.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -209,7 +210,7 @@ sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
   const double prefactor = 1.0 / (2.0 * SIF_PI * SIF_PI);
   const uint8_t n_moments = m->n_moments;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t r = 0; r < n_radii; r++) {
     const double R = (double)radii[r];
 
@@ -297,7 +298,7 @@ int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
    * tally keeps only a count and extrema, so the order does not matter. */
   sif_log_tally_t zero = {0}, high_k = {0};
 
-#pragma omp parallel for schedule(static) if (n_radii > 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (n_radii > 1)
   for (uint32_t r = 0; r < n_radii; r++) {
     double fraction;
     const double s =
@@ -420,7 +421,7 @@ int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
   const double x_min = log(PEAK_R_MIN);
   const double step = (log(PEAK_R_MAX) - x_min) / (PEAK_N_GRID - 1);
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t g = 0; g < n_grid; g++) {
     x[g] = radii ? log((double)radii[g]) : x_min + step * g;
     sigma[g] = sigma_at(k, pk, n_points, gaussian, exp(x[g]), NULL);
@@ -440,7 +441,7 @@ int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
     }
   }
 
-#pragma omp parallel for schedule(dynamic) if (n_nu > 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic) if (n_nu > 1)
   for (uint32_t i = 0; i < n_nu; i++) {
     const double target = delta / (double)nu[i];
 
@@ -524,7 +525,7 @@ sif_real* sif_delta_sigma_slope_pk(const sif_real* k, const sif_real* pk,
    * as does the 1/(2 pi^2), leaving a ratio of two integrals over the same
    * measure -- which is why this needs no separate normalisation.
    */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint32_t r = 0; r < n_radii; r++) {
     const double R = (double)radii[r];
 
@@ -707,7 +708,7 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
       (n_points - base < COV_K_BLOCK) ? n_points - base : COV_K_BLOCK;
 
     /* The only transcendentals in the whole routine. */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint32_t i = 0; i < n_radii; i++) {
       const double R = (double)radii[i];
       double* Ai = block + (size_t)i * COV_K_BLOCK;
@@ -752,7 +753,7 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
 
     /* S += A A^T over this block of k. Rows are uneven because the triangle
      * is packed, hence the dynamic schedule. */
-#pragma omp parallel for schedule(dynamic, 4)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic, 4)
     for (uint32_t i = 0; i < n_radii; i++) {
       const double* Ai = block + (size_t)i * COV_K_BLOCK;
 

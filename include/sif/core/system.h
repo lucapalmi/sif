@@ -68,9 +68,9 @@ SIF_DEPRECATED("use sif_setting_set()")
 SIF_NODISCARD int sif_system_init(sif_config_t* config);
 
 /**
- * @brief Release sif's FFT state and the settings, saving changed settings,
- * and put back OpenMP's thread count. Each starts again on next use; FFTW
- * itself, which other code may share, stays up.
+ * @brief Release sif's FFT state and the settings, saving changed settings.
+ * Each starts again on next use; FFTW itself, which other code may share,
+ * stays up.
  */
 void sif_system_finalise(void);
 

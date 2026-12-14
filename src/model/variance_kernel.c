@@ -33,6 +33,7 @@
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "utils/logger_internal.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdbool.h>
@@ -287,7 +288,7 @@ sif_variance_kernel_t* sif_variance_kernel_alloc(const sif_real* k,
     (double)k[0], (double)k[n_k - 1], gaussian ? "Gaussian" : "top-hat");
 
   /* Cost grows with the radius, so the largest radii are dealt out first. */
-#pragma omp parallel for schedule(dynamic, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic, 1)
   for (uint32_t jj = 0; jj < n_radii; jj++) {
     const uint32_t j = n_radii - 1 - jj;
     double* rows[N_ROWS];
@@ -398,7 +399,7 @@ sif_walk_t* sif_walk_pk(
    * multiply-adds the threads cost more than they save. */
   const uint32_t n_rows = N_ROWS * n + 1;
   const double work = (double)n_rows * (double)n_k;
-#pragma omp parallel for schedule(static) if (work > 2e5)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (work > 2e5)
   for (uint32_t r = 0; r < n_rows; r++)
     rows[r] = dot(kernel->_weights + (size_t)r * n_k, p, n_k);
 

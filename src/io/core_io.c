@@ -34,7 +34,7 @@ int sif__io_pread_parallel(
    * and no race between the write here and a bare read in a loop condition. */
   int failed = 0;
 
-#pragma omp parallel
+#pragma omp parallel SIF_OMP_TEAM
   {
     const int tid = sif__threads_id();
     const int num_t = sif__threads_team();

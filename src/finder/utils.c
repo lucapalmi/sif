@@ -255,7 +255,8 @@ static void sort_candidates_fast(sif_candidate_t* a, uint64_t n) {
   }
 
   depth_key_t key_min = ~(depth_key_t)0, key_max = 0;
-#pragma omp parallel for reduction(min : key_min) reduction(max : key_max) \
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  reduction(min : key_min) reduction(max : key_max)                            \
   if (n > SIF_QUICKSORT_TASK_CUTOFF)
   for (uint64_t i = 0; i < n; i++) {
     const depth_key_t k = depth_key(a[i].delta);
@@ -457,7 +458,7 @@ int sif__finder_scan_candidates(const char* tag, const sif_grid_t* grid,
   const uint64_t chunk = total_cells / FINDER_SCAN_CHUNKS;
 
   /* pass 1: count per chunk */
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
     const uint64_t start = (uint64_t)c * chunk;
     const uint64_t end =
@@ -507,7 +508,7 @@ int sif__finder_scan_candidates(const char* tag, const sif_grid_t* grid,
   sif_candidate_t* candidates = buf->items;
 
   /* pass 2: write, each chunk into its own reserved span */
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
     const uint64_t start = (uint64_t)c * chunk;
     const uint64_t end =
@@ -735,7 +736,7 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
    * clear. */
   const uint64_t n_words = below->n_words;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t w = 0; w < n_words; w++) {
     const uint64_t first = w * 64;
     const uint64_t last = first + 64 < total_cells ? first + 64 : total_cells;
@@ -752,14 +753,14 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
     (n_words + FINDER_SCAN_CHUNKS - 1) / FINDER_SCAN_CHUNKS;
 
   uint64_t n_below = 0;
-#pragma omp parallel for schedule(static) reduction(+ : n_below)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : n_below)
   for (uint64_t w = 0; w < n_words; w++)
     n_below += SIF_POPCOUNT_U64(below->words[w]);
 
   if (n_below == 0)
     return SIF_OK;
 
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
     const uint64_t w_end = chunk_start(c + 1, chunk, n_words);
     sif_real s[27];
@@ -815,7 +816,7 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
    * on how its neighbours fared. */
   sif_candidate_t* cand = candidates->items;
 
-#pragma omp parallel for schedule(static, 1)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
   for (int c = 0; c < FINDER_SCAN_CHUNKS; c++) {
     const uint64_t w_end = chunk_start(c + 1, chunk, n_words);
     sif_real s[27];
@@ -855,7 +856,8 @@ int sif__finder_scan_refined(const char* tag, sif_grid_t* grid,
   sif_offset_t* off = offsets->items;
   uint64_t n_fallback = 0;
 
-#pragma omp parallel for schedule(dynamic, 256) reduction(+ : n_fallback)
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(dynamic, 256) reduction(+ : n_fallback)
   for (uint64_t k = 0; k < n_below; k++) {
     if (!cand[k].refined)
       continue;
@@ -1158,7 +1160,7 @@ static SIF_ALWAYS_INLINE void paint_sphere(sif_bitmask_t* mask, sif_real cx,
   /* Threads write bits that share 64-bit words, so the atomic setter is
    * mandatory here. Setting a bit is idempotent, so the result does not depend
    * on the schedule. */
-#pragma omp parallel for schedule(static) if (span > 24)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (span > 24)
   for (int32_t dx = -cell_radius; dx <= cell_radius; dx++) {
     const int32_t global_x = centre_ix + dx;
     const sif_real px = (sif_real)global_x * cell_length;

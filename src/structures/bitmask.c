@@ -7,6 +7,7 @@
 #include "sif/structures/bitmask.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
+#include "core/threads_internal.h"
 
 #include <stdlib.h>
 #include <string.h>
@@ -88,7 +89,7 @@ uint64_t sif_bitmask_count_set(const sif_bitmask_t* mask) {
    * The reduction is over integers, so it is exact and the answer does not
    * depend on the thread count.
    */
-#pragma omp parallel for schedule(static) reduction(+ : count)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) reduction(+ : count)
   for (uint64_t i = 0; i < n_words; i++) {
     count += SIF_POPCOUNT_U64(words[i]);
   }

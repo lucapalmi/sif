@@ -21,6 +21,7 @@
 #include "sif/model/delta_moments.h"
 
 #include "sif/utils/logger.h"
+#include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdlib.h>
@@ -185,11 +186,11 @@ int sif__ep_vic_hazard(const double* cov, const double* S, const double* B,
         j >= i ? cov[SIF_COV_INDEX(j, i)] : cov[SIF_COV_INDEX(i, j)];
 
   /* np.gradient(M, S, axis=1), (axis=0), and of A along axis 0. */
-#pragma omp parallel for schedule(static) if (n > 64)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (n > 64)
   for (uint32_t j = 0; j < n; j++)
     for (uint32_t i = 0; i < n; i++)
       A[(size_t)j * n + i] = gradient(M + (size_t)j * n, 1, S, n, i);
-#pragma omp parallel for schedule(static) if (n > 64)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (n > 64)
   for (uint32_t j = 0; j < n; j++)
     for (uint32_t i = 0; i < n; i++) {
       Dm[(size_t)j * n + i] = gradient(M + i, n, S, n, j);
@@ -205,7 +206,7 @@ int sif__ep_vic_hazard(const double* cov, const double* S, const double* B,
   /* Each radius independent of the others, and each written once: the same
    * answer, to the bit, whatever the thread count. Dynamic, because the work
    * per radius falls with i. */
-#pragma omp parallel for schedule(dynamic, 4) if (n > 64)
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic, 4) if (n > 64)
   for (uint32_t i = 0; i < n - 3; i++) {
     const double Si = S[i];
     const double det = Si * dvar[i] - 0.25;

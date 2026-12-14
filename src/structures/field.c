@@ -265,7 +265,7 @@ int sif_field_assign_velocities(sif_field_t* field, const sif_real* vx,
 
   if (permute) {
     const uint64_t* perm = field->original_indices;
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint64_t i = 0; i < field->n_particles; i++) {
       const uint64_t src = perm[i];
       new_vx[i] = vx[src];
@@ -307,7 +307,7 @@ int sif_field_assign_weights(sif_field_t* field, const sif_real* weights) {
 
   if (permute) {
     const uint64_t* perm = field->original_indices;
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (uint64_t i = 0; i < field->n_particles; i++)
       new_weights[i] = weights[perm[i]];
   } else {
@@ -377,7 +377,7 @@ int sif_field_wrap_periodic(sif_field_t* field, sif_real box_length,
   uint64_t nonfinite = 0;
   uint64_t first_nonfinite = UINT64_MAX;
 
-#pragma omp parallel for schedule(static)                                      \
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)                         \
   reduction(+ : boundary, wrapped, nonfinite) reduction(min : first_nonfinite)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     const uint64_t before = nonfinite;
@@ -445,7 +445,8 @@ int sif_field_refresh_bounds(sif_field_t* field) {
    * into an arbitrary cell of the Morton curve. */
   uint64_t nonfinite = 0;
   uint64_t first = UINT64_MAX;
-#pragma omp parallel for schedule(static) reduction(+ : nonfinite)            \
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(+ : nonfinite)                                    \
   reduction(min : first)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     if (!isfinite(field->x[i]) || !isfinite(field->y[i]) ||
@@ -469,7 +470,8 @@ int sif_field_refresh_bounds(sif_field_t* field) {
   sif_real max_x = -SIF_REAL_MAX_VAL, max_y = -SIF_REAL_MAX_VAL,
            max_z = -SIF_REAL_MAX_VAL;
 
-#pragma omp parallel for simd reduction(min : min_x, min_y, min_z)             \
+#pragma omp parallel for simd SIF_OMP_TEAM                                     \
+  reduction(min : min_x, min_y, min_z)                                         \
   reduction(max : max_x, max_y, max_z)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     min_x = SIF_REAL_MIN(min_x, field->x[i]);
@@ -621,7 +623,7 @@ static int radix_sort_morton_parallel(particle_sort_t* array, uint64_t n) {
     memset(global_counts, 0, (size_t)n_chunks * 256 * sizeof(uint64_t));
 
     /* count: how many of each byte value each chunk holds */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (int c = 0; c < n_chunks; c++) {
       const uint64_t start = (uint64_t)c * chunk;
       const uint64_t end = (c == n_chunks - 1) ? n : start + chunk;
@@ -645,7 +647,7 @@ static int radix_sort_morton_parallel(particle_sort_t* array, uint64_t n) {
     }
 
     /* scatter: each chunk writes into runs no other chunk touches */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
     for (int c = 0; c < n_chunks; c++) {
       const uint64_t start = (uint64_t)c * chunk;
       const uint64_t end = (c == n_chunks - 1) ? n : start + chunk;
@@ -717,7 +719,7 @@ int sif_field_sort_morton(sif_field_t* field) {
     return SIF_ERR_ALLOC;
   }
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     const uint32_t qx = sif_field_quantise(field->x[i], origin_x, inv_side);
     const uint32_t qy = sif_field_quantise(field->y[i], origin_y, inv_side);
@@ -781,7 +783,7 @@ int sif_field_sort_morton(sif_field_t* field) {
   /* Apply the sorted permutation to ALL arrays in one parallel pass. This is a
    * gather through an index array, so it does not vectorise: plain
    * parallel for. */
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     uint64_t old_idx = sort_array[i].original_index;
 
@@ -854,7 +856,7 @@ int sif_field_translate(sif_field_t* field, const sif_real offset[3]) {
 
   const sif_real ox = offset[0], oy = offset[1], oz = offset[2];
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < field->n_particles; i++) {
     field->x[i] += ox;
     field->y[i] += oy;
@@ -896,7 +898,8 @@ int sif__field_check_in_box(const sif_real* x, const sif_real* y,
 
   /* sif__box_accepts() is false for NaN, which would otherwise cast to a
    * garbage cell index. */
-#pragma omp parallel for schedule(static) reduction(+ : n_bad, edge)          \
+#pragma omp parallel for SIF_OMP_TEAM                                          \
+  schedule(static) reduction(+ : n_bad, edge)                                  \
   reduction(min : first)
   for (uint64_t i = 0; i < n; i++) {
     const sif_real px = x[i], py = y[i], pz = z[i];
@@ -964,7 +967,7 @@ int sif_field_convert_sky_coordinates(
   uint64_t first = UINT64_MAX;
   double z_max = 0.0;
 
-#pragma omp parallel for schedule(static)                                      \
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)                         \
   reduction(+ : bad_ra, bad_dec, bad_z, bad) reduction(max : z_max)            \
   reduction(min : first)
   for (uint64_t i = 0; i < n; i++) {
@@ -1002,7 +1005,7 @@ int sif_field_convert_sky_coordinates(
 
   const double deg = 3.14159265358979323846 / 180.0;
 
-#pragma omp parallel for schedule(static)
+#pragma omp parallel for SIF_OMP_TEAM schedule(static)
   for (uint64_t i = 0; i < n; i++) {
     const double d = sif__distance_table_eval(&table, (double)red[i]);
     const double a = (double)ra[i] * deg, b = (double)dec[i] * deg;

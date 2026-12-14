@@ -17,6 +17,7 @@
  */
 
 #include "core/settings_internal.h"
+#include "core/threads_internal.h"
 #include "sif/core/macros.h"
 #include "sif/core/settings.h"
 #include "sif/core/system.h"
@@ -28,6 +29,7 @@
 #include "sif/utils/timer.h"
 
 #include <limits.h>
+#include <pthread.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -793,9 +795,16 @@ static void test_settings_at_init(void) {
 
 /*
  * The settings that act when written: log_level, any case, sets the level the
- * macros filter on; threads sets OpenMP's, is never saved, and its file line
- * is ignored; unsetting it gives OpenMP's own back.
+ * macros filter on; threads sets the team of the library's regions, for every
+ * calling thread and without touching OpenMP's own count, is never saved,
+ * and its file line is ignored; unsetting it gives OpenMP's own back.
  */
+/* What the library's regions ask for, seen from a thread of its own. */
+static void* threads_seen(void* out) {
+  *(int*)out = sif__threads_max();
+  return NULL;
+}
+
 static void test_session_settings(void) {
   printf("log_level and threads\n");
 
@@ -817,8 +826,16 @@ static void test_session_settings(void) {
 #ifdef _OPENMP
   const int before = omp_get_max_threads();
   CHECK(sif_setting_set("threads", "3") == SIF_OK, "3 threads refused");
-  CHECK(omp_get_max_threads() == 3, "threads: OpenMP has %d, expected 3",
-    omp_get_max_threads());
+  CHECK(sif__threads_max() == 3, "threads: the library asks for %d, not 3",
+    sif__threads_max());
+  CHECK(omp_get_max_threads() == before,
+    "threads: OpenMP's own count changed to %d (was %d)",
+    omp_get_max_threads(), before);
+  pthread_t other;
+  int seen = 0;
+  CHECK(pthread_create(&other, NULL, threads_seen, &seen) == 0 &&
+          pthread_join(other, NULL) == 0 && seen == 3,
+    "threads: another thread's regions ask for %d, not 3", seen);
   CHECK(strcmp(sif_setting_get("threads", ""), "3") == 0,
     "threads should read 3, got %s", sif_setting_get("threads", ""));
   CHECK(sif_setting_set("threads", NULL) == SIF_OK, "unset refused");
