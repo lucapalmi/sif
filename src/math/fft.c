@@ -42,6 +42,20 @@ static inline uint64_t fft_complex_count(uint32_t n) {
  * sif__fft_spectral_moments(). */
 #define SPECTRAL_MOMENT_BLOCKS 64u
 
+/*
+ * FFTW's planner is one process-wide state: only executing a plan is
+ * thread-safe. Creating and destroying plans, importing and exporting wisdom,
+ * plan_with_nthreads and init_threads all go through this lock, so that two
+ * threads calling into sif -- Python threads, most often -- may each plan.
+ * Held across a whole planning, wisdom comparison and save included: the
+ * comparison only says what this planning added if no other ran meanwhile.
+ */
+static pthread_mutex_t planner_lock = PTHREAD_MUTEX_INITIALIZER;
+
+/* Whether FFTW's threads are up: once per process, since nothing tears them
+ * down any more; see sif__fft_manager_finalise(). */
+static bool planner_threads = false;
+
 sif_fft_manager_t* sif__fft_manager_init(
   bool skip_tuning, const char* wisdom_dir) {
   sif_fft_manager_t* mgr = malloc(sizeof(sif_fft_manager_t));
@@ -58,7 +72,12 @@ sif_fft_manager_t* sif__fft_manager_init(
 
   /* Zero is FFTW's failure, and planning with threads after it is not
    * something FFTW promises to survive. */
-  if (!real_fftw_init_threads()) {
+  pthread_mutex_lock(&planner_lock);
+  if (!planner_threads)
+    planner_threads = real_fftw_init_threads() != 0;
+  const bool threads_up = planner_threads;
+  pthread_mutex_unlock(&planner_lock);
+  if (!threads_up) {
     SIF_LOG_ERROR(TAG, "FFTW could not initialise its threads");
     free(mgr->wisdom_dir);
     free(mgr);
@@ -72,14 +91,12 @@ void sif__fft_manager_finalise(sif_fft_manager_t* mgr) {
   if (!mgr)
     return;
 
+  /* FFTW itself stays up: fftw_cleanup() tears down the planner for the
+   * whole process, which would take the plans and wisdom of anything else
+   * using FFTW with it. sif's own plans went with their workspaces, and what
+   * is left -- the planner's tables and the wisdom learned -- is FFTW's to
+   * keep, and the next start reuses it. */
   free(mgr->wisdom_dir);
-
-  /* NOTE: this tears down FFTW state process-wide, not just sif's. Anything
-   * else in the same process using FFTW loses its plans and accumulated
-   * wisdom. Acceptable while sif owns FFTW initialisation, but it is the
-   * reason sif_system_finalise must not be called from a library context. */
-  real_fftw_cleanup_threads();
-  real_fftw_cleanup();
   free(mgr);
 }
 
@@ -205,7 +222,10 @@ static void fft_load_wisdom(const sif_fft_manager_t* mgr) {
   char path[PATH_CAP];
   fft_wisdom_path(mgr->wisdom_dir, path, sizeof(path));
 
-  if (real_fftw_import_wisdom_from_filename(path) != 0)
+  pthread_mutex_lock(&planner_lock);
+  const int loaded = real_fftw_import_wisdom_from_filename(path);
+  pthread_mutex_unlock(&planner_lock);
+  if (loaded != 0)
     SIF_LOG_DEBUG(TAG, "%s: wisdom loaded", path);
 }
 
@@ -223,6 +243,8 @@ static void fft_load_wisdom(const sif_fft_manager_t* mgr) {
  * -- and holding it in memory until the workspace is released means a job that
  * is killed, or that dies later for unrelated reasons, throws away everything
  * it paid for and the next run starts from nothing.
+ *
+ * Under planner_lock, which the planning that calls it holds.
  */
 static void fft_save_wisdom(const sif_fft_manager_t* mgr) {
   if (!mgr || !mgr->wisdom_dir)
@@ -385,6 +407,7 @@ static int fft_plan_stage(sif_fft_workspace_t* ws, int forward) {
   sif_real_complex* pencils =
     real_fftw_malloc((uint64_t)n * FFT_PENCIL_BLOCK * sizeof(sif_real_complex));
 
+  pthread_mutex_lock(&planner_lock);
   char* before = NULL;
   if (fft_is_tuned(ws))
     before = real_fftw_export_wisdom_to_string();
@@ -416,6 +439,7 @@ static int fft_plan_stage(sif_fft_workspace_t* ws, int forward) {
     free(after);
   }
   free(before);
+  pthread_mutex_unlock(&planner_lock);
 
   real_fftw_free(plane_r);
   real_fftw_free(plane_c);
@@ -525,8 +549,11 @@ int sif__fft_workspace_init_backward(
 }
 
 static void fft_destroy_plan(sif_real_fftw_plan* p) {
-  if (*p)
+  if (*p) {
+    pthread_mutex_lock(&planner_lock);
     real_fftw_destroy_plan(*p);
+    pthread_mutex_unlock(&planner_lock);
+  }
   *p = NULL;
 }
 
@@ -989,6 +1016,7 @@ static int fft_plan_rows(sif_fft_workspace_t* ws) {
     real_fftw_malloc((uint64_t)n * hp * sizeof(sif_real_complex));
   sif_real* out = real_fftw_malloc(fft_plane_reals(n) * sizeof(sif_real));
 
+  pthread_mutex_lock(&planner_lock);
   char* before = NULL;
   if (fft_is_tuned(ws))
     before = real_fftw_export_wisdom_to_string();
@@ -1023,6 +1051,7 @@ static int fft_plan_rows(sif_fft_workspace_t* ws) {
     free(after);
   }
   free(before);
+  pthread_mutex_unlock(&planner_lock);
   real_fftw_free(in);
   real_fftw_free(mid);
   real_fftw_free(out);

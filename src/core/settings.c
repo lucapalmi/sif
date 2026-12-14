@@ -963,7 +963,16 @@ const char* sif_setting_get(const char* key, const char* fallback) {
 
   /* An unknown key the file held is kept for saving, not for reading. */
   const entry_t* e = settings_find(key);
-  const layer_t* l = (e && e->def) ? entry_effective(e, NULL) : NULL;
+  int which = LAYER_DEFAULT;
+  const layer_t* l = (e && e->def) ? entry_effective(e, &which) : NULL;
+
+  /* Unset threads is stored as "0", which no caller can give; it reads as
+   * the count OpenMP runs on. */
+  if (l && which == LAYER_DEFAULT && strcmp(e->key, "threads") == 0) {
+    static char in_force[16];
+    snprintf(in_force, sizeof(in_force), "%d", sif__threads_max());
+    return in_force;
+  }
   return l ? l->value : fallback;
 }
 

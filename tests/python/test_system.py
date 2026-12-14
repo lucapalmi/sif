@@ -91,6 +91,8 @@ def test_get_setting_stores_nothing():
 
 
 def test_threads_is_for_this_process():
+    unset = pysif.get_setting("threads")
+    assert int(unset) >= 1  # the count in force, not a stand-in
     pysif.set_setting("threads", 2)
     try:
         assert pysif.get_setting("threads") == "2"
@@ -100,6 +102,7 @@ def test_threads_is_for_this_process():
             pysif.set_setting("threads", 0)
     finally:
         pysif.set_setting("threads", None)
+    assert pysif.get_setting("threads") == unset
 
 
 def test_log_level_is_pythons():

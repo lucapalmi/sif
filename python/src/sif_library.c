@@ -252,8 +252,9 @@ static PyMethodDef sif_module_methods[] = {
   {"system_finalise", (PyCFunction)py_sif_system_finalise, METH_NOARGS,
     "system_finalise()\n"
     "--\n\n"
-    "Releases FFTW and the settings, saving changed settings, and puts back\n"
-    "OpenMP's thread count; each starts again on next use."},
+    "Releases sif's FFT state and the settings, saving changed settings, and\n"
+    "puts back OpenMP's thread count; each starts again on next use. FFTW\n"
+    "itself, which other code may share, stays up."},
   {"_log_install", (PyCFunction)py_sif_log_install, METH_VARARGS,
     "_log_install(emit, c_level)\n"
     "--\n\n"

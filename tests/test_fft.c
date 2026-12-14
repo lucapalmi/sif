@@ -400,7 +400,10 @@ static void test_tuning_cap_and_wisdom(void) {
     fclose(f);
 
   /* 2. Uncapped: the same workspace tunes, and now the file is worth writing.
+   *    FFTW outlives a manager, so what earlier tests measured is still
+   *    known; forgotten, or this planning would learn nothing worth saving.
    */
+  real_fftw_forget_wisdom();
   CHECK(sif_setting_set("fft_tuning_max_gib", "1024") == SIF_OK,
     "setting fft_tuning_max_gib to 1024 failed");
   mgr = sif__fft_manager_init(false, dir);
@@ -468,12 +471,7 @@ static void test_tuning_cap_and_wisdom(void) {
 
   /* Still a valid file after all that rewriting -- a truncated one is worse
    * than none, since FFTW refuses it and every later run silently estimates.
-   *
-   * init_threads first: the manager finalise above ran fftw_cleanup(), which
-   * resets the planner, and an import into a torn-down planner fails whatever
-   * the file says. The library never hits that -- it loads from
-   * workspace_alloc, after a manager exists -- but the test would. */
-  real_fftw_init_threads();
+   * Forgotten first, so the import has to come from the file. */
   real_fftw_forget_wisdom();
   CHECK(real_fftw_import_wisdom_from_filename(expected) != 0,
     "the accumulated wisdom file no longer imports");

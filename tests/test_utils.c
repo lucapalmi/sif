@@ -819,10 +819,17 @@ static void test_session_settings(void) {
   CHECK(sif_setting_set("threads", "3") == SIF_OK, "3 threads refused");
   CHECK(omp_get_max_threads() == 3, "threads: OpenMP has %d, expected 3",
     omp_get_max_threads());
+  CHECK(strcmp(sif_setting_get("threads", ""), "3") == 0,
+    "threads should read 3, got %s", sif_setting_get("threads", ""));
   CHECK(sif_setting_set("threads", NULL) == SIF_OK, "unset refused");
   CHECK(omp_get_max_threads() == before,
     "unset threads: OpenMP has %d, expected its own %d back",
     omp_get_max_threads(), before);
+  char own[16];
+  snprintf(own, sizeof(own), "%d", before);
+  CHECK(strcmp(sif_setting_get("threads", ""), own) == 0,
+    "unset threads should read as OpenMP's %s, got %s", own,
+    sif_setting_get("threads", ""));
 #endif
 
   /* A threads line in the file is ignored, and the file keeps no such line
@@ -839,9 +846,13 @@ static void test_session_settings(void) {
   fputs("threads = 2\nlog_level = error\n", f);
   fclose(f);
   setenv("SIF_HOME", home, 1);
-  CHECK(strcmp(sif_setting_get("threads", "x"), "0") == 0,
+#ifdef _OPENMP
+  char unset[16];
+  snprintf(unset, sizeof(unset), "%d", omp_get_max_threads());
+  CHECK(strcmp(sif_setting_get("threads", "x"), unset) == 0,
     "a threads line in the file should be ignored, got %s",
     sif_setting_get("threads", "x"));
+#endif
   CHECK(strcmp(sif_setting_get("log_level", "x"), "error") == 0,
     "log_level from the file should read");
   CHECK(sif__log_level == SIF_LOG_LEVEL_ERROR,

@@ -24,7 +24,8 @@
  * - `cache_max_age_days`: `30`
  * - `log_level`: `info`; `trace`, `debug`, `info`, `warning`, `error` or
  *   `none`
- * - `threads`: OpenMP's default; for each process only, never saved
+ * - `threads`: OpenMP's default, which sif_setting_get() gives as a number;
+ *   for each process only, never saved
  *
  * @warning Not thread-safe for writes.
  */

@@ -55,8 +55,9 @@ def system_init(threads: int = 0, skip_tuning: bool = False) -> None:
     """
 
 def system_finalise() -> None:
-    """Releases FFTW and the settings, saving changed settings, and puts back
-    OpenMP's thread count; each starts again on next use.
+    """Releases sif's FFT state and the settings, saving changed settings, and
+    puts back OpenMP's thread count; each starts again on next use. FFTW
+    itself, which other code may share, stays up.
     """
 
 def field_from_numpy(x: ArrayLike | None = None, y: ArrayLike | None = None,

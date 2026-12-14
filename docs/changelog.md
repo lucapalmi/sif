@@ -26,6 +26,8 @@ Current version: v0.6 release 1
 - `sif_setting_set()` is for this process; `sif_setting_save()` writes the
   settings file at once. `pysif.set_setting()` saves only with `persist=True`.
 - In pysif, `log_level` is set through `logging.getLogger("pysif")`.
+- `sif_system_finalise()` leaves FFTW itself up, for other code in the
+  process that uses it.
 - `pysif.set_setting()` takes bools and numbers, as documented.
 - `model.spherical_map_nonlinear()`, `model.spherical_map_linear()` and
   `model.bbks_g()` take arrays as well as numbers.
@@ -45,6 +47,11 @@ Current version: v0.6 release 1
   deprecated since v0.2.2, and the "initialised" log line.
 - The grid cache (`grid_cache_enabled`, `cache_directory`): assignment is
   rarely the bottleneck. A settings file that still sets them gets a warning.
+
+### Fixed
+
+- Planning FFTs from several threads at once (e.g. Python threads) no longer
+  corrupts FFTW's planner and aborts.
 
 ## v0.6.1 -- 10/12/2026
 
