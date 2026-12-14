@@ -5,10 +5,12 @@ spectrum.
 
 ## SvdW and Vdn
 
-The excursion-set model with a constant void barrier and a collapse barrier
-$\delta_c$ (void-in-cloud), mapped to Eulerian radii by spherical expansion.
-Svdw ([Sheth & van de Weygaert, 2004](https://arxiv.org/abs/astro-ph/0311260)) 
-conserves number, Vdn ([Jennings et al., 2013](https://arxiv.org/abs/1304.6087)) volume.
+These are the standard excursion-set based model for the void size function,
+with a constant void barrier and a collapse barrier $\delta_c$ for 
+void-in-cloud. For the mapping to non-linear space, Svdw
+([Sheth & van de Weygaert, 2004](https://arxiv.org/abs/astro-ph/0311260)) 
+conserves number, Vdn ([Jennings et al., 2013](https://arxiv.org/abs/1304.6087))
+volume.
 
 :::::{tab-set}
 
@@ -20,7 +22,6 @@ import pysif
 vsf = pysif.model.size_function_svdw(k, pk, radii, delta_nl=-0.7,
                                      delta_c=1.686)
 vsf = pysif.model.size_function_vdn(k, pk, radii, delta_nl=-0.7)
-print(vsf.r_centres, vsf.vsf)
 ```
 ::::
 
@@ -35,20 +36,17 @@ sif_size_function_t* vsf = sif_size_function_vdn(k, pk, n_k, radii,
 
 :::::
 
-| Argument | | |
-|---|---|---|
-| `delta_nl` | | **non-linear** void threshold |
-| `delta_c` | | collapse barrier |
-| `method` | `"b94"` (default) | linear ↔ non-linear mapping: Bernardeau 1994 fit |
-| | `"eds"` | exact, Einstein-de Sitter |
-| | `"lcdm"` | exact, flat ΛCDM; needs `omega_m` at the voids' epoch |
-| `units` | `"ln_r"` (default) | `dn/dlnR` |
-| | `"r"` | `dn/dR` |
+The functions require the power spectrum (k, pk) in h units, an array of radii,
+and the **non-linear** void threshold `delta_nl`. The threshold is converted to
+linear with the method specified the `method` parameter ([Bernardeau94](https://arxiv.org/abs/astro-ph/9403020) 
+by default), and the spherical collapse barrier can be specified with `delta_c`
+(by default, the standard 1.686). Finally, the function outputs the void size
+function in `dn/dlnR` units by default, or in `dn/dR` units with `units='r'`.
 
 ## EVM
 
-The excursion-peak model calibrated on simulations, with an effective mapping
-to non linear space
+This is the calibration of the excursion-peak model ([Verza et al., 2024](https://arxiv.org/abs/2401.14451))
+with an effective mapping to non-linear space, also calibrated on simulations.
 
 :::::{tab-set}
 
@@ -67,39 +65,42 @@ sif_size_function_t* vsf = sif_size_function_evm(k, pk, n_k, radii,
 
 :::::
 
-- `h` is needed for $\sigma_{12}$, $\sigma$ at 12 Mpc, which the barrier
-  scales with.
-- `method` and `units` as for SvdW and Vdn.
-- Domain $\sigma_{12}$ 0.39-1.0 and, at z = 0, $-0.84 < \delta_{\rm NL} < -0.19$;
-  outside it sif warns.
+This model accepts the same parameters as [Svdw and Vdn](#svdw-and-vdn), but it
+also requires `h` to compute interally the value of $\sigma_{12}$ (i.e. 
+$\sigma$ at 12 Mpc). 
+
+The domain of the mapping is $0.39 < \sigma_{12} < 1.0$  and, at z = 0, 
+$-0.84 < \delta_{\rm NL} < -0.19$; outside of it, the library warns.
+
 
 ## Multiplicity function
 
-The SvdW and Vdn analytical formula assumes uncorrelated steps of the random 
-walk (sharp-k filter). Voids are better represented by a top-hat filter, 
-whose steps are correlated and have no closed form. `multiplicity=` selects
-how the multiplicity function is computed.
+The multiplicity function is the quantity computed by the excursion-set 
+framework, from which the void size function is then derived. The SvdW and Vdn
+analytical formula assumes uncorrelated steps of the random walk (sharp-k 
+filter). Voids are better represented by a top-hat filter, whose steps are 
+correlated and have no closed form. `multiplicity` selects how the multiplicity
+function is computed.
 
 | `multiplicity` | | Models |
 |---|---|---|
 | `"analytic"` | the sharp-k formula | SvdW, Vdn (default) |
 | `"montecarlo"` | correlated top-hat walks | all |
-| `"emulator"` | the Monte Carlo, emulated | all; EVM default |
+| `"emulator"` | emulated Monte Carlo | all; EVM default |
 
 ### Monte Carlo
 
-Random walks of the top-hat smoothed field, drawn with its covariance between
-every pair of radii. `n_paths` is required, `seed` optional; both are ignored
-by the other sources. The Monte Carlo computation is the one developed by
-[Verza et al., 2024](https://arxiv.org/abs/2401.14451).
+The code computes the random walks of the top-hat smoothed field, drawn with 
+its covariance between every pair of radii. `n_paths` is required, `seed` is
+optional; both are ignored by the other sources. The Monte Carlo computation 
+is the one developed by [Verza et al., 2024](https://arxiv.org/abs/2401.14451).
 
 :::::{tab-set}
 
 ::::{tab-item} Python
 ```python
 vsf = pysif.model.size_function_vdn(k, pk, radii, delta_nl=-0.7,
-                                    multiplicity="montecarlo",
-                                    n_paths=10**6, seed=1)
+            multiplicity="montecarlo", n_paths=10**6, seed=1)
 ```
 ::::
 
@@ -117,18 +118,19 @@ Expect several seconds from $10^6$-$10^7$ walks, depending on your hardware.
 
 ### Emulator
 
-A neural network trained on converged Monte Carlo runs: the same answer in
-~0.2 ms.
+This is a neural network trained on converged Monte Carlo runs: it gives the 
+same answer in ~0.2 ms.
 
 ```python
 vsf = pysif.model.size_function_vdn(k, pk, radii, delta_nl=-0.7,
-                                    multiplicity="emulator")
+            multiplicity="emulator")
+
 if not vsf.domain["in_domain"]:
     print("outside the trained domain, expect", vsf.domain["expected_error"])
 ```
 
 **Accuracy**, against $10^{10}$-path Monte Carlo: 0.04% median, 0.10% rms
-(0.13% with void-in-cloud).
+(0.13% for SvdW and Vdn).
 
 Any call outside the trained domain is flagged: `SizeFunction.domain` reports
 `in_domain`, `n_bins_outside` and the `expected_error`. It is `None` when the
@@ -137,7 +139,7 @@ emulator was not used.
 ## Repeated evaluations for MCMC
 
 For inference, where the model runs once per step of a chain, build a
-`VarianceKernel` once: a linear map from P(k) on fixed nodes to $\sigma(R)$.
+`VarianceKernel`, which is a linear map from P(k) on fixed nodes to $\sigma(R)$.
 Building it takes ~80 ms; each spectrum then costs ~0.1 ms instead of a full
 integration.
 
@@ -150,7 +152,8 @@ kernel = pysif.model.VarianceKernel()
 for theta in chain:
     pk = linear_pk(theta, kernel.k)    # P(k) on the kernel's nodes, from any source
     vsf = pysif.model.size_function_evm(pk=pk, kernel=kernel, radii=radii,
-                                        delta_nl=-0.7, h=0.67)
+                delta_nl=-0.7, h=0.67)
+
 ```
 ::::
 
