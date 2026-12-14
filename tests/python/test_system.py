@@ -40,7 +40,7 @@ FIRST_USE = textwrap.dedent("""
 """)
 
 
-def test_first_use_without_system_init(tmp_path):
+def test_first_use(tmp_path):
     env = {**os.environ, "SIF_HOME": str(tmp_path)}
     out = subprocess.run([sys.executable, "-c", FIRST_USE], env=env,
                          capture_output=True, text=True, check=True).stdout
@@ -147,14 +147,6 @@ def test_log_level_is_pythons():
         logger.setLevel(saved)
 
 
-def test_system_init_is_deprecated():
-    unset = pysif.get_setting("threads")
-    with pytest.warns(FutureWarning, match=r"pysif\.system_init\(\)"):
-        pysif.system_init(threads=2, skip_tuning=True)
-    try:
-        assert pysif.get_setting("threads") == "2"
-        assert float(pysif.get_setting("fft_tuning_max_gib")) == 0
-    finally:
-        pysif.set_setting("threads", None)
-    assert pysif.get_setting("threads") == unset
-    assert not hasattr(pysif, "init") and not hasattr(pysif, "finalise")
+def test_no_init():
+    assert not any(hasattr(pysif, name)
+                   for name in ("system_init", "init", "finalise"))

@@ -73,8 +73,8 @@ static bool scratch_file(const char* name) {
 
 static int clean_dir(const char* key, bool (*match)(const char*),
   double max_age_days, uint64_t* n_files, uint64_t* n_bytes) {
-  const char* dir = sif_setting_get(key, NULL);
-  if (!dir || !*dir)
+  char dir[SIF__SETTING_CAP];
+  if (sif__setting_copy(key, dir, sizeof(dir)) != SIF_OK || !*dir)
     return SIF_OK;
 
   DIR* d = opendir(dir);

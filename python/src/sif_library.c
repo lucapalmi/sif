@@ -26,49 +26,6 @@ extern PyObject* py_sif_init_finders(void);
  * GLOBAL LIBRARY FUNCTIONS
  * ========================================================================== */
 
-/* The deprecated configuration call: its arguments are settings now. A
- * FutureWarning rather than a DeprecationWarning: the people calling it are
- * writing analysis scripts, not libraries, and DeprecationWarning is hidden
- * from them by default. */
-static PyObject* py_sif_system_init(
-  PyObject* module, PyObject* args, PyObject* kwds) {
-  int threads = 0;
-  int skip_tuning = 0;
-
-  static char* kwlist[] = {"threads", "skip_tuning", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "|ip", kwlist, &threads, &skip_tuning)) {
-    return NULL;
-  }
-  if (threads < 0) {
-    PyErr_Format(PyExc_ValueError,
-      "system_init: threads: %d (expected 0 for the default, or more)",
-      threads);
-    return NULL;
-  }
-  if (PyErr_WarnEx(PyExc_FutureWarning,
-        "pysif.system_init(): deprecated, removed in the next release: use "
-        "pysif.set_setting('threads', n) and "
-        "pysif.set_setting('fft_tuning_max_gib', 0)",
-        1) < 0)
-    return NULL;
-
-  sif_error_clear();
-  int status = SIF_OK;
-  if (threads > 0) {
-    char n[16];
-    snprintf(n, sizeof(n), "%d", threads);
-    status = sif_setting_set("threads", n);
-  }
-  if (status == SIF_OK && skip_tuning)
-    status = sif_setting_set("fft_tuning_max_gib", "0");
-  if (status != SIF_OK)
-    return py_sif_raise(status, "system_init");
-
-  Py_RETURN_NONE;
-}
-
 static PyObject* py_sif_system_finalise(PyObject* module, PyObject* args) {
   py_sif_log_sync();
   sif_system_finalise();
@@ -250,14 +207,6 @@ static PyObject* py_sif_clean(
  * ========================================================================== */
 
 static PyMethodDef sif_module_methods[] = {
-  {"system_init", (PyCFunction)py_sif_system_init, METH_VARARGS | METH_KEYWORDS,
-    "system_init(threads=0, skip_tuning=False)\n"
-    "--\n\n"
-    "Deprecated, removed in the next release: sets the threads setting and,\n"
-    "for skip_tuning, fft_tuning_max_gib to 0, for this process.\n\n"
-    "Args:\n"
-    "    threads: Number of threads; 0 leaves the setting as it is.\n"
-    "    skip_tuning: Use estimated FFTW plans instead of tuned ones."},
   {"system_finalise", (PyCFunction)py_sif_system_finalise, METH_NOARGS,
     "system_finalise()\n"
     "--\n\n"

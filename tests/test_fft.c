@@ -363,10 +363,9 @@ static void test_tuning_cap_and_wisdom(void) {
   mkdir(dir, 0777);
   remove(expected);
 
-  /* The ceiling is a setting, and sif_setting_set() fails until the table
-   * exists. The rest of this file talks to the fft wrapper directly, so bring
-   * up just the settings and take them down again -- into the test directory,
-   * so nothing lands in a real config file. */
+  /* The ceiling is a setting. The rest of this file talks to the fft wrapper
+   * directly, so bring up just the settings and take them down again -- in
+   * the test directory, so nothing lands in a real config file. */
   const char* home = getenv("SIF_HOME");
   char saved_home[512] = {0};
   if (home)

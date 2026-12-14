@@ -665,15 +665,12 @@ static void test_chain_mesh(void) {
 }
 
 /*
- * This suite never calls sif_system_init(), which makes it the place to check
- * that what used to need it starts on first use: the finders and the grid
- * statistics start FFTW, the setting functions load the settings, and
- * sif_system_finalise() releases both for the next use to start again. Then
- * that the deprecated sif_system_init() after first use keeps what is running
- * and applies its settings.
+ * Everything starts on first use: the finders and the grid statistics start
+ * FFTW, the setting functions load the settings, and sif_system_finalise()
+ * releases both for the next use to start again.
  */
 static void test_first_use(void) {
-  printf("first use, without sif_system_init\n");
+  printf("first use\n");
 
   sif_grid_t* g = sif_grid_alloc(16, 100.0f);
   CHECK(g != NULL, "grid allocation failed");
@@ -715,19 +712,6 @@ static void test_first_use(void) {
       "round %d: fft_tuning_max_gib = %s after finalise, expected %s, as "
       "loaded", round, v, loaded);
   }
-
-  sif_delta_moments_t* m = sif_delta_moments_grid(g, radii, 2, 2, 0, 1, 0);
-  sif_delta_moments_free(m);
-  const sif_setting_t kv[] = {{"cic_tile_particles", "1000"}};
-  sif_config_t cfg = {.log_level = SIF_LOG_LEVEL_ERROR,
-    .settings = kv,
-    .n_settings = 1};
-  CHECK(sif_system_init(&cfg) == SIF_OK,
-    "sif_system_init() after first use should succeed");
-  const char* v = sif_setting_get("cic_tile_particles", "");
-  CHECK(strcmp(v, "1000") == 0,
-    "cic_tile_particles = %s after init, expected init's 1000", v);
-  sif_system_finalise();
 
   sif_grid_free(g);
   printf("  ok\n");

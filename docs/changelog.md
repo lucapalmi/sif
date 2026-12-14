@@ -41,13 +41,11 @@ Current version: v0.6 release 1
   `model.bbks_g()` take arrays as well as numbers.
 - Shorter P(k)-table, grid and emulator warning.
 
-### Deprecated
+### Removed
 
 - `sif_system_init()` / `pysif.system_init()`, `sif_config_t` and the
   `SIF_CONFIG_*` presets: set `log_level`, `threads` and
   `fft_tuning_max_gib` instead (0 for `skip_tuning`).
-
-### Removed
 
 - `sif_setting_override()` (now `sif_setting_set()`), `sif_log_level_get()`
   and `sif_log_level_set()` (the `log_level` setting).
@@ -60,6 +58,7 @@ Current version: v0.6 release 1
 
 - Planning FFTs from several threads at once (e.g. Python threads) no longer
   corrupts FFTW's planner and aborts.
+- Settings can be written while other threads read them.
 
 ## v0.6.1 -- 10/12/2026
 

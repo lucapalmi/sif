@@ -45,15 +45,6 @@ class _WrapCounts(TypedDict):
     wrapped: int
     nonfinite: int
 
-def system_init(threads: int = 0, skip_tuning: bool = False) -> None:
-    """Deprecated, removed in the next release: sets the threads setting and,
-    for skip_tuning, fft_tuning_max_gib to 0, for this process.
-
-    Args:
-        threads: Number of threads; 0 leaves the setting as it is.
-        skip_tuning: Use estimated FFTW plans instead of tuned ones.
-    """
-
 def system_finalise() -> None:
     """Releases sif's FFT state and the settings, saving changed settings;
     each starts again on next use. FFTW itself, which other code may share,

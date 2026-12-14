@@ -34,6 +34,9 @@
 #define KEY_CAP   64
 #define VALUE_CAP 256
 #define PATH_CAP  512
+#if VALUE_CAP != SIF__SETTING_CAP
+#  error "SIF__SETTING_CAP must be VALUE_CAP: callers size buffers from it"
+#endif
 #define LINE_CAP  512
 
 #define INITIAL_CAPACITY 16
@@ -853,8 +856,13 @@ static int settings_start_locked(void) {
   return SIF_OK;
 }
 
-int sif__settings_start(void) {
-  pthread_mutex_lock(&settings_lock);
+/*
+ * The table, loaded if it is not, for a caller holding settings_lock. Every
+ * access to the table goes through it under the lock: a check that the table
+ * is there made before taking the lock says nothing once another thread's
+ * sif_system_finalise() or reload has run in between.
+ */
+static int settings_ensure_locked(void) {
   if (!settings && settings_status == SIF_OK) {
     /* Loading logs, and the logger refuses a parallel region: the first use
      * of a setting has to come from serial code. */
@@ -862,7 +870,12 @@ int sif__settings_start(void) {
       "parallel region");
     settings_status = settings_start_locked();
   }
-  const int status = settings_status;
+  return settings_status;
+}
+
+int sif__settings_start(void) {
+  pthread_mutex_lock(&settings_lock);
+  const int status = settings_ensure_locked();
   pthread_mutex_unlock(&settings_lock);
   return status;
 }
@@ -1079,7 +1092,8 @@ int sif_setting_check(
 /*
  * What sif_setting_set() and sif_setting_save() share: the checks, which
  * refuse a write the table could not use, and the entry to write into.
- * @p value is NULL only when an override is being cleared.
+ * @p value is NULL only when an override is being cleared. Under
+ * settings_lock.
  */
 static int setting_write_check(
   const char* fn, const char* key, const char* value, entry_t** out) {
@@ -1088,7 +1102,7 @@ static int setting_write_check(
     return SIF_ERR_INVALID;
   }
 
-  const int status = sif__settings_start();
+  const int status = settings_ensure_locked();
   if (status != SIF_OK)
     return status;
 
@@ -1110,26 +1124,37 @@ static int setting_write_check(
 }
 
 int sif_setting_set(const char* key, const char* value) {
+  pthread_mutex_lock(&settings_lock);
   entry_t* e = NULL;
   const int status = setting_write_check("sif_setting_set", key, value, &e);
-  if (status != SIF_OK)
-    return status;
-
-  if (value)
-    layer_store(&e->layers[LAYER_SESSION], value, 0);
-  else
-    memset(&e->layers[LAYER_SESSION], 0, sizeof(layer_t));
-  e->warned = false;
-  settings_apply(e);
-  return SIF_OK;
+  if (status == SIF_OK) {
+    if (value)
+      layer_store(&e->layers[LAYER_SESSION], value, 0);
+    else
+      memset(&e->layers[LAYER_SESSION], 0, sizeof(layer_t));
+    e->warned = false;
+    settings_apply(e);
+  }
+  pthread_mutex_unlock(&settings_lock);
+  return status;
 }
 
+static int setting_save_locked(const char* key, const char* value);
+
 int sif_setting_save(const char* key, const char* value) {
-  entry_t* e = NULL;
   if (!value) {
     SIF_LOG_ERROR(TAG, "%s: value: NULL", key ? key : "(NULL key)");
     return SIF_ERR_INVALID;
   }
+  pthread_mutex_lock(&settings_lock);
+  const int status = setting_save_locked(key, value);
+  pthread_mutex_unlock(&settings_lock);
+  return status;
+}
+
+/* sif_setting_save() itself, under settings_lock. */
+static int setting_save_locked(const char* key, const char* value) {
+  entry_t* e = NULL;
   int status = setting_write_check("sif_setting_save", key, value, &e);
   if (status != SIF_OK)
     return status;
@@ -1169,29 +1194,52 @@ int sif_setting_save(const char* key, const char* value) {
 
   /* Written now: nothing else is sure to write it, a process need not call
    * sif_system_finalise(). */
-  pthread_mutex_lock(&settings_lock);
-  status = settings_save();
-  pthread_mutex_unlock(&settings_lock);
-  return status;
+  return settings_save();
 }
 
 const char* sif_setting_get(const char* key, const char* fallback) {
-  if (!key || sif__settings_start() != SIF_OK)
+  if (!key)
     return fallback;
+  pthread_mutex_lock(&settings_lock);
+  const char* result = fallback;
+  if (settings_ensure_locked() == SIF_OK) {
+    /* An unknown key the file held is kept for saving, not for reading. */
+    const entry_t* e = settings_find(key);
+    int which = LAYER_DEFAULT;
+    const layer_t* l = (e && e->def) ? entry_effective(e, &which) : NULL;
+    if (l)
+      result = l->value;
 
-  /* An unknown key the file held is kept for saving, not for reading. */
-  const entry_t* e = settings_find(key);
-  int which = LAYER_DEFAULT;
-  const layer_t* l = (e && e->def) ? entry_effective(e, &which) : NULL;
-
-  /* Unset threads is stored as "0", which no caller can give; it reads as
-   * the count OpenMP runs on. */
-  if (l && which == LAYER_DEFAULT && strcmp(e->key, "threads") == 0) {
-    static char in_force[16];
-    snprintf(in_force, sizeof(in_force), "%d", sif__threads_max());
-    return in_force;
+    /* Unset threads is stored as "0", which no caller can give; it reads as
+     * the count OpenMP runs on. One buffer per thread, so that two threads
+     * asking at once each get their own. */
+    if (l && which == LAYER_DEFAULT && strcmp(e->key, "threads") == 0) {
+      static __thread char in_force[16];
+      snprintf(in_force, sizeof(in_force), "%d", sif__threads_max());
+      result = in_force;
+    }
   }
-  return l ? l->value : fallback;
+  pthread_mutex_unlock(&settings_lock);
+  return result;
+}
+
+int sif__setting_copy(const char* key, char* out, size_t cap) {
+  if (cap == 0)
+    return SIF_ERR_INVALID;
+  out[0] = '\0';
+  pthread_mutex_lock(&settings_lock);
+  int status = settings_ensure_locked();
+  if (status == SIF_OK) {
+    const entry_t* e = settings_find(key);
+    SIF_ASSERT(e && e->def);
+    const layer_t* l = entry_effective(e, NULL);
+    if (strlen(l->value) >= cap)
+      status = SIF_ERR_INVALID;
+    else
+      memcpy(out, l->value, strlen(l->value) + 1);
+  }
+  pthread_mutex_unlock(&settings_lock);
+  return status;
 }
 
 /* --- typed readers --- */
@@ -1199,10 +1247,10 @@ const char* sif_setting_get(const char* key, const char* fallback) {
 /*
  * The entry for a key the library reads. Asking for a key that is not in the
  * registry, or as the wrong kind, is a bug in sif rather than a bad value, so
- * it asserts.
+ * it asserts. Under settings_lock.
  */
 static entry_t* setting_typed(const char* key, setting_kind_t kind) {
-  entry_t* e = sif__settings_start() == SIF_OK ? settings_find(key) : NULL;
+  entry_t* e = settings_ensure_locked() == SIF_OK ? settings_find(key) : NULL;
   SIF_ASSERT(!settings || (e && e->def && e->def->kind == kind));
   return e;
 }
@@ -1267,11 +1315,13 @@ double sif__setting_number(const char* key) {
   const setting_def_t* def = registry_find(key);
   SIF_ASSERT(def && def->kind == SETTING_NUMBER);
 
+  pthread_mutex_lock(&settings_lock);
   entry_t* e = setting_typed(key, SETTING_NUMBER);
   const char* s = e ? setting_value_or_default(e) : def->fallback;
 
   double v = def->min;
   parse_number(s, def->min, &v);
+  pthread_mutex_unlock(&settings_lock);
   return v;
 }
 
@@ -1279,11 +1329,13 @@ bool sif__setting_flag(const char* key) {
   const setting_def_t* def = registry_find(key);
   SIF_ASSERT(def && def->kind == SETTING_FLAG);
 
+  pthread_mutex_lock(&settings_lock);
   entry_t* e = setting_typed(key, SETTING_FLAG);
   const char* s = e ? setting_value_or_default(e) : def->fallback;
 
   bool v = false;
   parse_flag(s, &v);
+  pthread_mutex_unlock(&settings_lock);
   return v;
 }
 
@@ -1332,42 +1384,49 @@ int sif__ensure_dir(const char* path) {
   return SIF_OK;
 }
 
-int sif__setting_directory(const char* key, const char** path) {
-  *path = NULL;
-  const int loaded = sif__settings_start();
-  if (loaded != SIF_OK)
-    return loaded;
-  entry_t* e = setting_typed(key, SETTING_PATH);
-
-  /* No falling back to the default here: a directory is where data goes, and
-   * writing it somewhere other than where the user said is worse than not
-   * writing it. */
-  int which;
-  const layer_t* l = entry_effective(e, &which);
-  char origin[PATH_CAP];
-  describe_origin(e, which, origin, sizeof(origin));
-
-  if (l->unset_var[0]) {
-    SIF_LOG_ERROR(TAG, "%s: $%s is not set ('%s')", origin,
-      l->unset_var, l->raw);
+int sif__setting_directory(const char* key, char* path, size_t cap) {
+  if (cap == 0)
     return SIF_ERR_INVALID;
-  }
-  if (l->truncated) {
-    SIF_LOG_ERROR(TAG, "%s: longer than %d characters once expanded",
-      origin, VALUE_CAP - 1);
-    return SIF_ERR_INVALID;
-  }
-  if (l->value[0] == '\0') {
-    SIF_LOG_ERROR(TAG, "%s: empty path", origin);
-    return SIF_ERR_INVALID;
-  }
+  path[0] = '\0';
 
-  const int status = sif__ensure_dir(l->value);
+  /* The path is copied out under the lock and created after it: making a
+   * directory on a network filesystem can take a while. */
+  pthread_mutex_lock(&settings_lock);
+  int status = settings_ensure_locked();
+  entry_t* e = status == SIF_OK ? setting_typed(key, SETTING_PATH) : NULL;
+  if (e) {
+    /* No falling back to the default here: a directory is where data goes,
+     * and writing it somewhere other than where the user said is worse than
+     * not writing it. */
+    int which;
+    const layer_t* l = entry_effective(e, &which);
+    char origin[PATH_CAP];
+    describe_origin(e, which, origin, sizeof(origin));
+
+    status = SIF_ERR_INVALID;
+    if (l->unset_var[0])
+      SIF_LOG_ERROR(TAG, "%s: $%s is not set ('%s')", origin, l->unset_var,
+        l->raw);
+    else if (l->truncated)
+      SIF_LOG_ERROR(TAG, "%s: longer than %d characters once expanded",
+        origin, VALUE_CAP - 1);
+    else if (l->value[0] == '\0')
+      SIF_LOG_ERROR(TAG, "%s: empty path", origin);
+    else if (strlen(l->value) >= cap)
+      SIF_LOG_ERROR(TAG, "%s: longer than %zu characters", origin, cap - 1);
+    else {
+      memcpy(path, l->value, strlen(l->value) + 1);
+      status = SIF_OK;
+    }
+  }
+  pthread_mutex_unlock(&settings_lock);
   if (status != SIF_OK)
     return status;
 
-  *path = l->value;
-  return SIF_OK;
+  status = sif__ensure_dir(path);
+  if (status != SIF_OK)
+    path[0] = '\0';
+  return status;
 }
 
 #undef KEY_CAP

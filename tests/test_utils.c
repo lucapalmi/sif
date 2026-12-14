@@ -584,10 +584,11 @@ static void test_settings(void) {
     sif_setting_get("fft_wisdom_dir", NULL));
 
   /* A path naming an unset variable is refused, not read as "/cache". */
-  const char* dir = "unchanged";
-  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_ERR_INVALID,
+  char dir[SIF__SETTING_CAP] = "unchanged";
+  CHECK(sif__setting_directory("pk_cache_directory", dir, sizeof(dir)) ==
+          SIF_ERR_INVALID,
     "a path with an unset variable should be SIF_ERR_INVALID");
-  CHECK(dir == NULL, "a refused path should come back NULL");
+  CHECK(dir[0] == '\0', "a refused path should come back empty");
 
   /* What a write refuses. */
   CHECK(sif_setting_set(NULL, "x") == SIF_ERR_INVALID,
@@ -663,7 +664,8 @@ static void test_settings(void) {
   CHECK(
     sif_setting_set("pk_cache_directory", "$SIF_TEST_LONG/x") == SIF_OK,
     "override failed");
-  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_ERR_INVALID,
+  CHECK(sif__setting_directory("pk_cache_directory", dir, sizeof(dir)) ==
+          SIF_ERR_INVALID,
     "a path truncated by its expansion should be SIF_ERR_INVALID");
   unsetenv("SIF_TEST_LONG");
 
@@ -672,10 +674,11 @@ static void test_settings(void) {
   CHECK(sif_setting_set("pk_cache_directory", "$SIF_HOME/made/here") ==
           SIF_OK,
     "override failed");
-  CHECK(sif__setting_directory("pk_cache_directory", &dir) == SIF_OK,
+  CHECK(sif__setting_directory("pk_cache_directory", dir, sizeof(dir)) ==
+          SIF_OK,
     "a usable directory setting should read");
-  CHECK(dir && strcmp(dir, made) == 0, "the directory should be '%s', got '%s'",
-    made, dir ? dir : "(NULL)");
+  CHECK(strcmp(dir, made) == 0, "the directory should be '%s', got '%s'",
+    made, dir);
   struct stat st;
   CHECK(stat(made, &st) == 0 && S_ISDIR(st.st_mode),
     "the directory should have been created");
@@ -743,11 +746,9 @@ static void test_settings(void) {
   printf("  ok\n");
 }
 
-/* sif_setting_check() judges as a write would, without the library; and the
- * deprecated sif_system_init() still applies what it is handed before FFTW
- * reads any of it. */
-static void test_settings_at_init(void) {
-  printf("settings at init\n");
+/* sif_setting_check() judges as a write would, without changing anything. */
+static void test_setting_check(void) {
+  printf("setting check\n");
 
   char why[512];
   CHECK(
@@ -791,43 +792,6 @@ static void test_settings_at_init(void) {
           SIF_OK,
     "a path is not judged by variables it may not need yet");
 
-  sif_system_finalise();
-
-  /* The wisdom directory is read during init: an override afterwards would
-   * miss it, one in the config does not. */
-  const char* wisdom = "sif_settings_init_wisdom";
-  const sif_setting_t good[] = {
-    {"fft_tuning_max_gib", "5"}, {"fft_wisdom_dir", wisdom}};
-  sif_config_t cfg = {
-    .log_level = SIF_LOG_LEVEL_WARNING, .settings = good, .n_settings = 2};
-  CHECK(sif_system_init(&cfg) == SIF_OK, "init with settings failed");
-  CHECK(sif_setting_get("log_level", NULL) &&
-          strcmp(sif_setting_get("log_level", NULL), "warning") == 0,
-    "init's log_level should be the log_level setting");
-  CHECK(sif__setting_number("fft_tuning_max_gib") == 5.0,
-    "a setting given at init should read back");
-  struct stat st;
-  CHECK(stat(wisdom, &st) == 0 && S_ISDIR(st.st_mode),
-    "fft_wisdom_dir given at init should be the one init creates");
-  sif_system_finalise();
-  rmdir(wisdom);
-
-  /* A bad one fails init; the settings stay as first use would load them. */
-  const sif_setting_t bad[] = {{"fft_tuning_max_gib", "lots"}};
-  cfg.settings = bad;
-  cfg.n_settings = 1;
-  CHECK(sif_system_init(&cfg) == SIF_ERR_INVALID,
-    "a bad setting at init should be SIF_ERR_INVALID");
-  const char* cap = sif_setting_get("fft_tuning_max_gib", "");
-  CHECK(strcmp(cap, "lots") != 0,
-    "a refused setting at init should not be stored (found %s)", cap);
-  sif_system_finalise();
-
-  CHECK(sif_system_init(NULL) == SIF_OK,
-    "a second sif_system_init should return SIF_OK");
-  sif_system_finalise();
-
-  CHECK(test_configure("warning", false) == 0, "settings refused");
   printf("  ok\n");
 }
 
@@ -963,6 +927,69 @@ static void test_session_settings(void) {
   printf("  ok\n");
 }
 
+/* --- settings from several threads --- */
+
+typedef struct {
+  int bad; /* reads that were neither value written */
+} reader_t;
+
+static volatile int readers_stop = 0;
+
+static void* settings_reader(void* arg) {
+  reader_t* r = arg;
+  char dir[SIF__SETTING_CAP];
+  while (!readers_stop) {
+    const double v = sif__setting_number("fft_tuning_max_gib");
+    if (v != 2.0 && v != 4.0)
+      r->bad++;
+    if (sif__setting_copy("fft_tuning_max_gib", dir, sizeof(dir)) != SIF_OK ||
+        (strcmp(dir, "2") != 0 && strcmp(dir, "4") != 0))
+      r->bad++;
+    if (sif__setting_directory("scratch_directory", dir, sizeof(dir)) !=
+        SIF_OK)
+      r->bad++;
+  }
+  return NULL;
+}
+
+/*
+ * Reads from several threads while another writes and reloads: each read is
+ * one of the values written, never a torn one, and nothing reads a table a
+ * reload has freed.
+ */
+static void test_settings_threads(void) {
+  printf("settings from several threads\n");
+  CHECK(sif_setting_set("fft_tuning_max_gib", "2") == SIF_OK, "set failed");
+
+  enum { N_READERS = 4 };
+  pthread_t readers[N_READERS];
+  reader_t r[N_READERS] = {{0}};
+  readers_stop = 0;
+  int started = 0;
+  for (; started < N_READERS; started++)
+    if (pthread_create(&readers[started], NULL, settings_reader,
+          &r[started]) != 0)
+      break;
+  CHECK(started == N_READERS, "only %d reader threads started", started);
+
+  for (int i = 0; i < 2000; i++) {
+    CHECK(sif_setting_set("fft_tuning_max_gib", i % 2 ? "4" : "2") == SIF_OK,
+      "set %d failed", i);
+    if (i % 100 == 0)
+      CHECK(sif_settings_reload() == SIF_OK, "reload %d failed", i);
+  }
+  readers_stop = 1;
+  int bad = 0;
+  for (int i = 0; i < started; i++) {
+    pthread_join(readers[i], NULL);
+    bad += r[i].bad;
+  }
+  CHECK(bad == 0, "%d reads were neither value written", bad);
+
+  CHECK(sif_setting_set("fft_tuning_max_gib", NULL) == SIF_OK, "unset failed");
+  printf("  ok\n");
+}
+
 int main(void) {
   if (test_configure("warning", false) != 0) {
     return 1;
@@ -979,8 +1006,9 @@ int main(void) {
   test_sort_parallel();
   test_timer();
   test_settings();
-  test_settings_at_init();
+  test_setting_check();
   test_session_settings();
+  test_settings_threads();
 
   sif_system_finalise();
 

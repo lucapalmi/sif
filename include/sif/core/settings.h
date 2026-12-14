@@ -27,7 +27,7 @@
  * - `threads`: OpenMP's default, which sif_setting_get() gives as a number;
  *   for each process only, never saved
  *
- * @warning Not thread-safe for writes.
+ * Every function may be called from any thread, outside parallel regions.
  */
 
 #ifndef SIF_CORE_SETTINGS_H
@@ -91,7 +91,8 @@ SIF_NODISCARD int sif_settings_reload(void);
  * @param fallback Returned for an unknown key, or if the settings cannot be
  * loaded; may be NULL.
  * @return The expanded value, owned by the library and valid until the key
- * is next set or the settings are reloaded or finalised, or @p fallback.
+ * is next set or the settings are reloaded or finalised, from any thread; or
+ * @p fallback.
  */
 const char* sif_setting_get(const char* key, const char* fallback);
 

@@ -64,8 +64,8 @@ int sif__scratch_create(const char* what, uint64_t bytes, sif__scratch_t* out) {
   out->fd = -1;
   out->path[0] = '\0';
 
-  const char* dir = NULL;
-  int status = sif__setting_directory("scratch_directory", &dir);
+  char dir[SIF__SETTING_CAP];
+  int status = sif__setting_directory("scratch_directory", dir, sizeof(dir));
   if (status != SIF_OK)
     return status;
 

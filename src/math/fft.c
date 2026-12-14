@@ -113,13 +113,13 @@ static int manager_status = SIF_OK;
 static int fft_start_locked(void) {
   /* Without its directory the run simply plans from scratch, so a bad path
    * costs the saved plans, not the run. */
-  const char* wisdom_dir = NULL;
-  if (sif__setting_directory("fft_wisdom_dir", &wisdom_dir) != SIF_OK)
-    wisdom_dir = NULL;
+  char wisdom_dir[SIF__SETTING_CAP];
+  const bool have_dir = sif__setting_directory(
+    "fft_wisdom_dir", wisdom_dir, sizeof(wisdom_dir)) == SIF_OK;
 
   /* Tuned plans, as far as fft_tuning_max_gib allows each grid: 0 never
    * tunes. */
-  manager = sif__fft_manager_init(false, wisdom_dir);
+  manager = sif__fft_manager_init(false, have_dir ? wisdom_dir : NULL);
   if (!manager) {
     SIF_LOG_ERROR(TAG, "failed to initialise FFTW");
     return SIF_ERR_ALLOC;

@@ -454,8 +454,8 @@ static inline uint32_t sif__ctz_u64(uint64_t x) {
 #define SIF_ERR_IO (-4)
 /** Feature not available in this build. */
 #define SIF_ERR_UNSUPPORTED (-5)
-/** No longer returned: what needed sif_system_init() now starts on first
- * use. Kept for existing callers. */
+/** No longer returned: everything starts on first use. Kept for existing
+ * callers. */
 #define SIF_ERR_UNINITIALISED (-6)
 /** @} */
 
@@ -502,7 +502,8 @@ static inline uint32_t sif__ctz_u64(uint64_t x) {
 
 /**
  * @defgroup log_levels Log levels
- * @brief Verbosity threshold, set through sif_config_t::log_level.
+ * @brief Message levels, as log sinks receive them; the threshold is the
+ * `log_level` setting.
  * @{
  */
 #define SIF_LOG_LEVEL_TRACE   0

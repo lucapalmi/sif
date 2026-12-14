@@ -21,6 +21,7 @@
 #include "sif/core/system.h"
 #include "sif/utils/logger.h"
 
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

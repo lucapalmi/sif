@@ -11,13 +11,15 @@
  * site.
  *
  * Each reader asserts that the key is registered as its kind, and loads the
- * table if it is not loaded (sif__settings_start()).
+ * table if it is not loaded (sif__settings_start()). All of them, like the
+ * public functions, may be called from any thread, outside parallel regions.
  */
 
 #ifndef SIF__CORE_SETTINGS_INTERNAL_H
 #define SIF__CORE_SETTINGS_INTERNAL_H
 
 #include <stdbool.h>
+#include <stddef.h>
 
 #include "sif/core/macros.h"
 
@@ -39,13 +41,26 @@ bool sif__setting_flag(const char* key);
  * where the value came from, rather than putting data somewhere the user did
  * not say.
  *
- * @param[out] path The expanded path, borrowed from the table and valid until
- * the setting is next written; NULL on failure.
+ * @param[out] path Receives the expanded path; empty on failure.
+ * @param cap Size of @p path; SIF__SETTING_CAP always holds it.
  * @return SIF_OK; SIF_ERR_INVALID for an unusable value; SIF_ERR_IO if the
  * directory cannot be created; or the status of a failed
  * sif__settings_start().
  */
-SIF_NODISCARD int sif__setting_directory(const char* key, const char** path);
+SIF_NODISCARD int sif__setting_directory(
+  const char* key, char* path, size_t cap);
+
+/**
+ * @brief A registered setting's expanded value, copied into @p out as it is
+ * in force, unchecked.
+ *
+ * @return SIF_OK; SIF_ERR_INVALID if it does not fit in @p cap; or the status
+ * of a failed sif__settings_start().
+ */
+SIF_NODISCARD int sif__setting_copy(const char* key, char* out, size_t cap);
+
+/** @brief Room for any setting's value, its terminator included. */
+#define SIF__SETTING_CAP 256
 
 /**
  * @brief Create @p path and every missing component above it, as `mkdir -p`
