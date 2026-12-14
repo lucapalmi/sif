@@ -112,6 +112,15 @@ finder = {
   --   -- squares); none keeps it.
   --   deconvolution = "full",
   -- },
+  -- Progress, saved after every rung; a run that finds it resumes from it,
+  -- so a job resubmitted as it was picks up where it stopped. Removed when
+  -- the run completes. Default: the output's path + ".ckpt". false: none.
+  -- checkpoint = "voids.fits.ckpt",
+  -- Keep the grid on disk rather than its transform in memory: about half
+  -- the memory, one more FFT and one read of the grid per smoothing, the
+  -- same catalogue. The file goes in the setting scratch_directory (below),
+  -- so put that on a fast filesystem with room for the grid.
+  save_memory = false,
 }
 
 -- Voids to start from: the run adds its own and writes both, these first.
@@ -129,28 +138,17 @@ finder = {
 output = "voids.fits"
 -- output = { path = "voids.fits", format = "fits" }  -- hdf5 | ascii | fits
 
-run = {
-  threads = "auto",
-  log_level = "info",  -- trace | debug | info | warning | error | none
-  tune_fft = true,     -- false: estimated FFT plans, quicker to set up
-  -- Progress, saved after every rung; a run that finds it resumes from it,
-  -- so a job resubmitted as it was picks up where it stopped. Removed when
-  -- the run completes. Default: the output's path + ".ckpt". false: none.
-  -- checkpoint = "voids.fits.ckpt",
-  -- Keep the grid on disk rather than its transform in memory: about half
-  -- the memory, one more FFT and one read of the grid per smoothing, the
-  -- same catalogue. The file goes in the setting scratch_directory (below),
-  -- so put that on a fast filesystem with room for the grid.
-  save_memory = false,
-  -- The log, to a file instead of the terminal, each line with its time;
-  -- appended to. The terminal still gets the reason if the run fails.
-  -- log_file = "exodus.log",
-}
+-- The log, to a file instead of the terminal, each line with its time;
+-- appended to. The terminal still gets the reason if the run fails.
+-- log_file = "exodus.log"
 
 -- The library's settings, for this run only: over $SIF_<KEY> and the sif
 -- settings file ($SIF_HOME/config, or ~/.sif/config), and never saved.
--- Keys: scratch_directory, fft_wisdom_dir, fft_tuning_max_gib,
--- cic_tile_particles.
+-- Keys: threads, log_level, fft_tuning_max_gib, scratch_directory,
+-- fft_wisdom_dir, cic_tile_particles.
 settings = {
+  -- threads = 16,                 -- default: OpenMP's
+  -- log_level = "info",           -- trace | debug | info | warning | error | none
+  -- fft_tuning_max_gib = 0,       -- 0: estimated FFT plans, quicker to set up
   -- scratch_directory = os.getenv("TMPDIR") .. "/sif",
 }

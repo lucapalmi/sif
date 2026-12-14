@@ -10,8 +10,9 @@
  *
  * A key's value comes from, in order: sif_setting_set(); the environment
  * variable `SIF_<KEY>`; the file `$SIF_HOME/config` (`$HOME/.sif/config` if
- * SIF_HOME is unset), which sif_setting_save() writes; the default. Values may
- * reference environment variables.
+ * SIF_HOME is unset); the default. Values may reference environment variables.
+ * The file is created with every setting listed when it is first found
+ * missing, and rewritten by sif_setting_save().
  *
  * Keys and defaults:
  *

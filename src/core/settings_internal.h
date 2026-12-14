@@ -78,8 +78,8 @@ SIF_NODISCARD int sif__ensure_dir(const char* path);
  * to; from serial code only, the first time.
  *
  * A missing or unreadable file is not an error: the table is then the
- * defaults, and sif__settings_stop() writes the file out. A failed load is
- * not retried until sif__settings_stop().
+ * defaults. A missing one is written here, an unreadable one never. A failed
+ * load is not retried until sif__settings_stop().
  *
  * @return SIF_OK; SIF_ERR_INVALID for an over-long SIF_HOME; SIF_ERR_ALLOC.
  */

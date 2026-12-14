@@ -18,7 +18,7 @@ Boltzmann codes in wpow.
 pysif.real is the NumPy scalar type matching the library's precision.
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from typing import Any, Literal, TypedDict, TypeVar, final, overload
 
 import numpy as np
@@ -565,11 +565,14 @@ class Grid:
         """Convert the cells from density to density contrast, in place."""
 
 @final
-class PowerSpectrum:
-    """A tabulated power spectrum with its metadata; unpacks as
-    k, pk = ps."""
+class PowerSpectrum(tuple[_RealArray, _RealArray]):
+    """A tabulated power spectrum with its metadata.
 
-    def __iter__(self) -> Iterator[_RealArray]: ...
+    Behaves as the pair (k, pk): k, pk = ps, ps[0], len(ps) == 2.
+    Quirk: type checkers take it for a tuple, but isinstance(ps, tuple)
+    is False and tuple methods are missing.
+    """
+
     @property
     def k(self) -> _RealArray:
         """ndarray: Wavenumbers, in h/Mpc or 1/Mpc (see units); read-only view."""

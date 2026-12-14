@@ -28,6 +28,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 /* Enough for any command line anyone types. */
 #define MAX_DEFINES 64
@@ -45,13 +46,13 @@ static void print_usage(FILE* out) {
     "  --checkpoint PATH\n"
     "                 save the run's progress to PATH after every rung,\n"
     "                 and resume from it if it exists (default: the\n"
-    "                 output path + .ckpt; run.checkpoint in CONFIG)\n"
+    "                 output path + .ckpt; finder.checkpoint in CONFIG)\n"
     "  --no-checkpoint\n"
     "                 save no progress\n"
     "  --log-file PATH\n"
     "                 write the log to PATH, each line with its time, and\n"
     "                 only the reason a run fails to the terminal\n"
-    "                 (run.log_file in CONFIG)\n"
+    "                 (log_file in CONFIG)\n"
     "  -c, --check    resolve, check and print CONFIG, and stop\n"
     "  --deep         with --check, read CONFIG's inputs as the run would\n"
     "  -t, --template MODE\n"
@@ -76,26 +77,23 @@ static void say_failed(const char* log_file, const char* what) {
 /* The value of an option that takes one, or NULL with a message. */
 /*
  * The run's library settings, for this process: the configuration's settings
- * table, then its own run keys, which a table entry cannot undo -- tune_fft =
- * false never tunes, whatever fft_tuning_max_gib says.
+ * table. With @p quiet, as for --check, the log level is at least warning
+ * unless the table asks for less.
  */
-static int apply_settings(
-  const exodus_config_t* c, uint8_t log_level, bool tune_fft) {
-  static const char* const levels[] = {
-    "trace", "debug", "info", "warning", "error", "none"};
+static int apply_settings(const exodus_config_t* c, bool quiet) {
   int status = SIF_OK;
-  for (size_t i = 0; status == SIF_OK && i < c->n_settings; i++)
+  bool level_given = false;
+  for (size_t i = 0; status == SIF_OK && i < c->n_settings; i++) {
     status = sif_setting_set(c->settings[i].key, c->settings[i].value);
-  if (status == SIF_OK)
-    status = sif_setting_set("log_level",
-      levels[log_level > SIF_LOG_LEVEL_NONE ? SIF_LOG_LEVEL_NONE : log_level]);
-  if (status == SIF_OK && c->run.n_threads > 0) {
-    char n[16];
-    snprintf(n, sizeof(n), "%u", c->run.n_threads);
-    status = sif_setting_set("threads", n);
+    level_given = level_given || strcmp(c->settings[i].key, "log_level") == 0;
   }
-  if (status == SIF_OK && !tune_fft)
-    status = sif_setting_set("fft_tuning_max_gib", "0");
+  if (status == SIF_OK && quiet && !level_given) {
+    static const char* const louder[] = {"trace", "debug", "info"};
+    const char* now = sif_setting_get("log_level", "info");
+    for (size_t i = 0; i < sizeof(louder) / sizeof(louder[0]); i++)
+      if (strcasecmp(now, louder[i]) == 0)
+        status = sif_setting_set("log_level", "warning");
+  }
   if (status != SIF_OK)
     fprintf(stderr, "sif-exodus: settings: %s\n", sif_error_message());
   return status;
@@ -243,10 +241,7 @@ int main(int argc, char** argv) {
      * the library, as does reading a box's input for --deep; its own log
      * stays quiet but for what goes wrong. */
     const bool needs_lib = config.params.mode == EXODUS_MODE_SURVEY || deep;
-    const uint8_t level = config.run.log_level > SIF_LOG_LEVEL_WARNING
-                            ? config.run.log_level
-                            : SIF_LOG_LEVEL_WARNING;
-    if (needs_lib && apply_settings(&config, level, true) != SIF_OK) {
+    if (needs_lib && apply_settings(&config, true) != SIF_OK) {
       config_free(&config);
       return 1;
     }
@@ -263,10 +258,10 @@ int main(int argc, char** argv) {
   }
 
   /* Before the settings, so that their own lines are in the file too. */
-  const char* log_file = config.run.log_file;
+  const char* log_file = config.log_file;
   if (log_file) {
     if (sif_log_sink_file_set(log_file) != SIF_OK) {
-      fprintf(stderr, "sif-exodus: run.log_file: %s\n", sif_error_message());
+      fprintf(stderr, "sif-exodus: log_file: %s\n", sif_error_message());
       config_free(&config);
       return 2;
     }
@@ -274,8 +269,7 @@ int main(int argc, char** argv) {
   }
 
   sif_error_clear();
-  if (apply_settings(&config, config.run.log_level, config.run.tune_fft) !=
-      SIF_OK) {
+  if (apply_settings(&config, false) != SIF_OK) {
     say_failed(log_file, "settings refused");
     config_free(&config);
     return 1;

@@ -479,8 +479,6 @@ static int settings_save(void) {
   if (!settings || settings_filepath[0] == '\0' || !settings_modified)
     return SIF_OK;
 
-  /* Created here rather than at load, so that a process that only reads its
-   * settings leaves nothing behind. */
   if (sif__ensure_dir(settings_root) != SIF_OK)
     return SIF_ERR_IO;
 
@@ -838,18 +836,15 @@ static int settings_start_locked(void) {
         var, retired[i].why);
   }
 
-  /* A first run writes the file, so that there is one listing every setting
-   * for the user to edit. Loading an existing one is not a modification:
-   * without this the first finalise would rewrite the file just read. */
+  /* A missing file is written now, so that from the first use on there is one
+   * listing every setting for the user to edit, however the process ends.
+   * Lines just commented out are written now too: until then every process
+   * would warn about them again. An existing file is otherwise left alone. A
+   * failed write is reported and tried again at finalise. */
   settings_disabled_new = false;
-  settings_modified = !settings_load();
-
-  /* Lines just commented out are written now, not at the next save: until
-   * then every process would warn about them again. */
-  if (settings_disabled_new) {
-    settings_modified = true;
-    (void)settings_save();
-  }
+  const bool found = settings_load();
+  settings_modified = !found || settings_disabled_new;
+  (void)settings_save();
 
   for (uint32_t i = 0; i < settings_count; i++)
     settings_apply(&settings[i]);

@@ -32,10 +32,10 @@
 
 /* --- what a configuration may say ------------------------------------ */
 
-/* The top level: mode, which is a setting rather than a section, and the
- * sections. */
+/* The top level: mode and log_file, which are settings rather than sections,
+ * and the sections; run only to say where its keys went. */
 static const char* const SECTIONS[] = {"mode", "input", "grid", "mesh",
-  "finder", "prior", "output", "run", "settings", NULL};
+  "finder", "prior", "output", "log_file", "settings", "run", NULL};
 
 /* Some sections take other keys in a survey than in a box. */
 
@@ -83,14 +83,15 @@ static const char* const MESH_KEYS[] = {"n_cells", NULL};
 static const char* const SURVEY_MESH_KEYS[] = {
   "n_cells_data", "n_cells_random", NULL};
 static const char* const FINDER_KEYS[] = {"radii", "radii_units", "threshold",
-  "variant", "exodus_params", "overlap_fraction", NULL};
+  "variant", "exodus_params", "overlap_fraction", "checkpoint", "save_memory",
+  NULL};
 static const char* const EXODUS_PARAMS_KEYS[] = {"overlap_fraction",
   "overlap_radius", "ordering", "seeds", "refine_centres", "overlap_rule",
   "deconvolution", "search_factor", "extend_reach", NULL};
 static const char* const OUTPUT_KEYS[] = {"path", "format", NULL};
 static const char* const PRIOR_KEYS[] = {"path", "format", "columns", NULL};
-static const char* const RUN_KEYS[] = {"threads", "log_level", "tune_fft",
-  "checkpoint", "save_memory", "log_file", NULL};
+/* Library settings a configuration is likely to write at the top level. */
+static const char* const SETTINGS_HINT_KEYS[] = {"threads", "log_level", NULL};
 
 /* Each section's keys, to tell a setting written at the top level where it
  * belongs. */
@@ -99,7 +100,7 @@ static const struct {
   const char* const* keys;
 } SECTION_KEYS[] = {{"input", INPUT_KEYS}, {"input", SURVEY_INPUT_KEYS},
   {"grid", GRID_KEYS}, {"mesh", MESH_KEYS}, {"mesh", SURVEY_MESH_KEYS},
-  {"finder", FINDER_KEYS}, {"output", OUTPUT_KEYS}, {"run", RUN_KEYS}};
+  {"finder", FINDER_KEYS}, {"output", OUTPUT_KEYS}, {"settings", SETTINGS_HINT_KEYS}};
 
 /* Enumerations, in the order of the C enums they stand for. */
 static const char* const MODES[] = {"box", "survey", NULL};
@@ -574,10 +575,6 @@ static void set_defaults(exodus_config_t* c) {
   p->finder.variant = SIF_EXODUS_EXCURSION_SET;
   p->grid.assignment = SIF_ASSIGNMENT_CIC;
   p->output.kind = EXODUS_OUTPUT_HDF5;
-
-  c->run.n_threads = 0;
-  c->run.log_level = SIF_LOG_LEVEL_INFO;
-  c->run.tune_fft = true;
 }
 
 /* Whether the positions being read are sky coordinates: a survey's, with
@@ -1694,25 +1691,22 @@ static void read_output(reader_t* r, int root, exodus_config_t* c) {
   lua_settop(L, t - 1);
 }
 
-/* Read after the output, whose path the checkpoint's default comes from. */
-static void read_run(
+/*
+ * finder.checkpoint and finder.save_memory, read after the output, whose path
+ * the checkpoint's default comes from; and the command line's overrides of
+ * them.
+ */
+static void read_finder_files(
   reader_t* r, int root, exodus_config_t* c, const config_overrides_t* o) {
   lua_State* L = r->L;
-  int i;
   bool b;
-  /* run.checkpoint: unset takes the default, false turns it off. */
+  /* Unset takes the default, false turns it off. */
   bool checkpoint_set = false;
 
-  const int type = field(L, root, "run");
+  const int type = field(L, root, "finder");
   const int t = lua_gettop(L);
   if (type == LUA_TTABLE) {
-    check_keys(r, t, "run", RUN_KEYS);
-    get_count(r, t, "run", "threads", 1, 1 << 20, &c->run.n_threads);
-    if (get_enum(r, t, "run", "log_level", LOG_LEVELS, &i))
-      c->run.log_level = (uint8_t)(SIF_LOG_LEVEL_TRACE + i);
-    if (get_bool(r, t, "run", "tune_fft", &b))
-      c->run.tune_fft = b;
-    if (get_bool(r, t, "run", "save_memory", &b))
+    if (get_bool(r, t, "finder", "save_memory", &b))
       c->params.save_memory = b;
 
     const int ck = field(L, t, "checkpoint");
@@ -1722,24 +1716,12 @@ static void read_run(
     } else if (ck == LUA_TBOOLEAN && !lua_toboolean(L, -1)) {
       checkpoint_set = true;
     } else if (ck != LUA_TNIL) {
-      type_error(r, "run", "checkpoint", "a file name, or false for none", ck);
+      type_error(
+        r, "finder", "checkpoint", "a file name, or false for none", ck);
     }
     lua_pop(L, 1);
-
-    /* run.log_file: unset or false is the terminal. */
-    const int lf = field(L, t, "log_file");
-    if (lf == LUA_TSTRING)
-      c->run.log_file = keep(c, lua_tostring(L, -1));
-    else if (!(lf == LUA_TNIL || (lf == LUA_TBOOLEAN && !lua_toboolean(L, -1))))
-      type_error(r, "run", "log_file", "a file name, or false for none", lf);
-    lua_pop(L, 1);
-  } else if (type != LUA_TNIL) {
-    report(r, "run", "must be a table, got a %s", lua_typename(L, type));
   }
   lua_settop(L, t - 1);
-
-  if (o && o->log_file)
-    c->run.log_file = keep(c, o->log_file);
 
   if (o && o->checkpoint) {
     c->params.checkpoint = keep(c, o->checkpoint);
@@ -1759,6 +1741,56 @@ static void read_run(
       free(path);
     }
   }
+}
+
+/* log_file = "path": the log, to a file. Unset or false is the terminal;
+ * --log-file wins. */
+static void read_log_file(
+  reader_t* r, int root, exodus_config_t* c, const config_overrides_t* o) {
+  lua_State* L = r->L;
+  const int type = field(L, root, "log_file");
+  if (type == LUA_TSTRING)
+    c->log_file = keep(c, lua_tostring(L, -1));
+  else if (!(type == LUA_TNIL ||
+               (type == LUA_TBOOLEAN && !lua_toboolean(L, -1))))
+    report(r, "log_file", "must be a file name, or false for none; got a %s",
+      lua_typename(L, type));
+  lua_pop(L, 1);
+
+  if (o && o->log_file)
+    c->log_file = keep(c, o->log_file);
+}
+
+/* The run section of 0.6 and before: each of its keys now lives elsewhere. */
+static void read_retired_run(reader_t* r, int root) {
+  static const struct {
+    const char* key;
+    const char* now;
+  } moved[] = {{"threads", "settings.threads"},
+    {"log_level", "settings.log_level"},
+    {"tune_fft", "settings.fft_tuning_max_gib (0 for tune_fft = false)"},
+    {"checkpoint", "finder.checkpoint"}, {"save_memory", "finder.save_memory"},
+    {"log_file", "log_file, at the top level"}};
+  lua_State* L = r->L;
+  const int type = field(L, root, "run");
+  const int t = lua_gettop(L);
+  if (type == LUA_TTABLE) {
+    bool any = false;
+    for (size_t i = 0; i < sizeof(moved) / sizeof(moved[0]); i++) {
+      if (field(L, t, moved[i].key) != LUA_TNIL) {
+        char w[64];
+        at(w, sizeof w, "run", moved[i].key);
+        report(r, w, "no longer here: write it as %s", moved[i].now);
+        any = true;
+      }
+      lua_pop(L, 1);
+    }
+    if (!any)
+      report(r, "run", "no longer a section: remove it");
+  } else if (type != LUA_TNIL) {
+    report(r, "run", "no longer a section: remove it");
+  }
+  lua_settop(L, t - 1);
 }
 
 static int by_key(const void* a, const void* b) {
@@ -2216,6 +2248,12 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
         DECONVOLUTIONS[p->finder.deconvolution]);
     fputs("  },\n", out);
   }
+  fputs("  checkpoint = ", out);
+  if (p->checkpoint)
+    write_lua_string(out, p->checkpoint);
+  else
+    fputs("false", out);
+  fprintf(out, ",\n  save_memory = %s,\n", p->save_memory ? "true" : "false");
   fputs("}\n\n", out);
 
   if (p->prior.path) {
@@ -2233,26 +2271,12 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
   write_lua_string(out, p->output.path);
   fprintf(out, ", format = \"%s\" }\n\n", OUTPUT_FORMATS[p->output.kind]);
 
-  fputs("run = {\n  threads = ", out);
-  if (c->run.n_threads)
-    fprintf(out, "%u", c->run.n_threads);
-  else
-    fputs("\"auto\"", out);
-  fprintf(out, ",\n  log_level = \"%s\",\n  tune_fft = %s,\n",
-    LOG_LEVELS[c->run.log_level - SIF_LOG_LEVEL_TRACE],
-    c->run.tune_fft ? "true" : "false");
-  fputs("  checkpoint = ", out);
-  if (p->checkpoint)
-    write_lua_string(out, p->checkpoint);
+  fputs("log_file = ", out);
+  if (c->log_file)
+    write_lua_string(out, c->log_file);
   else
     fputs("false", out);
-  fprintf(out,
-    ",\n  save_memory = %s,\n  log_file = ", p->save_memory ? "true" : "false");
-  if (c->run.log_file)
-    write_lua_string(out, c->run.log_file);
-  else
-    fputs("false", out);
-  fputs(",\n}\n", out);
+  fputs("\n", out);
 
   /* As strings, which is how the library takes them whatever they were. */
   if (c->n_settings > 0) {
@@ -2358,7 +2382,9 @@ int config_load(const char* path, const config_define_t* defines,
   read_finder(&r, root, c);
   read_prior(&r, root, c);
   read_output(&r, root, c);
-  read_run(&r, root, c, overrides);
+  read_finder_files(&r, root, c, overrides);
+  read_log_file(&r, root, c, overrides);
+  read_retired_run(&r, root);
   read_settings(&r, root, c);
 
   lua_close(L);
@@ -2842,8 +2868,8 @@ int config_check(
   input_facts_t in = {0, 0.0, false};
 
   /* Appended to, so only its directory matters. */
-  if (c->run.log_file)
-    check_dir_writable(&ch, "run.log_file", c->run.log_file);
+  if (c->log_file)
+    check_dir_writable(&ch, "log_file", c->log_file);
 
   if (p->mode == EXODUS_MODE_SURVEY) {
     check_survey(&ch, p, summary, deep);
@@ -2990,7 +3016,7 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
     sif__finder_checkpoint_upgrade(&h);
 
   if (!read) {
-    check_say(ch, SIF_LOG_LEVEL_ERROR, "run.checkpoint",
+    check_say(ch, SIF_LOG_LEVEL_ERROR, "finder.checkpoint",
       "%s exists and is not an exodus checkpoint; move it, or name another "
       "checkpoint",
       p->checkpoint);
@@ -3069,12 +3095,12 @@ static void check_resume(checker_t* ch, const exodus_params_t* p) {
   free(saved);
 
   if (why[0])
-    check_say(ch, SIF_LOG_LEVEL_ERROR, "run.checkpoint",
+    check_say(ch, SIF_LOG_LEVEL_ERROR, "finder.checkpoint",
       "%s is not this run's: %s; delete it to start over, or name another "
       "checkpoint",
       p->checkpoint, why);
   else
-    check_say(ch, SIF_LOG_LEVEL_WARNING, "run.checkpoint",
+    check_say(ch, SIF_LOG_LEVEL_WARNING, "finder.checkpoint",
       "%s exists: the run resumes from it, with %u of %u rungs done and %llu "
       "voids; delete it to start over",
       p->checkpoint, h.next_rung, h.n_radii, (unsigned long long)h.n_voids);

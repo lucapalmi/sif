@@ -5,7 +5,7 @@
  */
 
 /* The configuration file: a Lua script, run in a sandbox, whose sections --
- * mode, then input, grid, mesh, finder, prior, output, run, settings --
+ * mode, then input, grid, mesh, finder, prior, output, settings --
  * become an exodus_params_t, and the library's settings for the run. mode,
  * "box" or "survey", is required, and decides what the sections may hold: a
  * survey's input names randoms and a cosmology where a box's names its box, and
@@ -54,16 +54,8 @@ typedef struct {
   /* What the pipeline runs on. Its pointers point into the storage below. */
   exodus_params_t params;
 
-  /* What main() sets as the library's settings. */
-  struct {
-    /* 0 leaves the OpenMP default. */
-    uint32_t n_threads;
-    /* One of the SIF_LOG_LEVEL_* constants. */
-    uint8_t log_level;
-    bool tune_fft;
-    /* run.log_file: where the log goes, or NULL for the terminal. */
-    const char* log_file;
-  } run;
+  /* log_file: where the log goes, or NULL for the terminal. */
+  const char* log_file;
 
   /* settings = { key = value }: the library's settings for this run, set
    * with sif_setting_set(). Checked against the library's own keys when the
@@ -86,11 +78,11 @@ typedef struct {
 /* What the command line sets over the script, for settings that have an
  * option of their own. Zeroed, it changes nothing. */
 typedef struct {
-  /* --checkpoint PATH: run.checkpoint = PATH. */
+  /* --checkpoint PATH: finder.checkpoint = PATH. */
   const char* checkpoint;
-  /* --no-checkpoint: run.checkpoint = false. */
+  /* --no-checkpoint: finder.checkpoint = false. */
   bool no_checkpoint;
-  /* --log-file PATH: run.log_file = PATH. */
+  /* --log-file PATH: log_file = PATH. */
   const char* log_file;
 } config_overrides_t;
 

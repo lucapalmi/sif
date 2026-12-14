@@ -531,6 +531,24 @@ static int file_has_line(const char* text, const char* line) {
   return 0;
 }
 
+/* A missing file is there after the first use, with no finalise. */
+static void test_settings_first_use(void) {
+  printf("settings on first use\n");
+
+  const char* home = "sif_first_use_test";
+  char cfg[128];
+  snprintf(cfg, sizeof(cfg), "%s/config", home);
+
+  sif_system_finalise();
+  remove(cfg);
+  setenv("SIF_HOME", home, 1);
+  CHECK(sif_setting_get("fft_tuning_max_gib", NULL) != NULL, "load failed");
+  struct stat st;
+  CHECK(stat(cfg, &st) == 0, "%s: not written on first use", cfg);
+  sif_system_finalise();
+  unsetenv("SIF_HOME");
+}
+
 /*
  * The settings end to end: what a write refuses, the order the layers win in,
  * what the typed readers do with a bad value, and the file a run leaves. In a
@@ -1006,6 +1024,7 @@ int main(void) {
   test_sort_parallel();
   test_timer();
   test_settings();
+  test_settings_first_use();
   test_setting_check();
   test_session_settings();
   test_settings_threads();

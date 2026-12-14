@@ -395,6 +395,13 @@ finder = {
     ordering = "legacy",
     deconvolution = "full",
   },
+
+  -- checkpoint: default the output's path + ".ckpt", resumed if it exists |
+  --        another path | false: none
+  -- checkpoint = "path/to/voids.ckpt",
+  -- save_memory: false (default) | true: grid on disk, half the memory,
+  --        slower
+  save_memory = false,
 }
 
 -- voids to add to. format: "hdf5" | "ascii" | "fits"; an ASCII catalogue
@@ -405,27 +412,18 @@ finder = {
 -- { path = ..., format = "hdf5" | "ascii" | "fits" }
 output = "path/to/voids.txt"
 
-run = {
-  -- threads: "auto" (default) | a number
-  threads = "auto",
+-- log_file: log to a file instead of the terminal, appending
+-- log_file = "exodus.log"
+
+-- the library's settings, for this run only (guide/settings)
+settings = {
+  -- threads: OpenMP's own (default) | a number
+  -- threads = 16,
   -- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"
   --        | "none"
-  log_level = "info",
-  -- tune_fft: true (default) | false: quicker to start, slower FFTs
-  tune_fft = true,
-  -- save_memory: false (default) | true: grid on disk, half the memory,
-  --        slower
-  save_memory = false,
-  -- checkpoint: default the output's path + ".ckpt", resumed if it exists |
-  --        another path | false: none
-  -- checkpoint = "path/to/voids.ckpt",
-  -- log_file: log to a file instead of the terminal, appending
-  -- log_file = "exodus.log",
-}
-
--- the library's settings, for this run only: scratch_directory,
--- fft_wisdom_dir, fft_tuning_max_gib, cic_tile_particles
-settings = {
+  -- log_level = "info",
+  -- fft_tuning_max_gib: 0 is quicker to start, with slower FFTs
+  -- fft_tuning_max_gib = 0,
   -- scratch_directory = "path/to/scratch",  -- where save_memory writes
 }
 ```
@@ -922,6 +920,13 @@ finder = {
     ordering = "legacy",
     deconvolution = "full",
   },
+
+  -- checkpoint: default the output's path + ".ckpt", resumed if it exists |
+  --        another path | false: none
+  -- checkpoint = "path/to/voids.ckpt",
+  -- save_memory: false (default) | true: grids on disk, half the memory,
+  --        slower
+  save_memory = false,
 }
 
 -- voids to add to, e.g. from an earlier run
@@ -930,25 +935,18 @@ finder = {
 -- .h5 or .hdf5: HDF5; .fits: FITS; anything else: ASCII
 output = "path/to/voids.fits"
 
-run = {
-  -- threads: "auto" (default) | a number
-  threads = "auto",
+-- log_file: log to a file instead of the terminal, appending
+-- log_file = "exodus.log"
+
+-- the library's settings, as for a box
+settings = {
+  -- threads: OpenMP's own (default) | a number
+  -- threads = 16,
   -- log_level: "trace" | "debug" | "info" (default) | "warning" | "error"
   --        | "none"
-  log_level = "info",
-  -- tune_fft: true (default) | false: quicker to start, slower FFTs
-  tune_fft = true,
-  -- save_memory: false (default) | true: grids on disk, half the memory,
-  --        slower
-  save_memory = false,
-  -- checkpoint: default the output's path + ".ckpt", resumed if it exists |
-  --        another path | false: none
-  -- checkpoint = "path/to/voids.ckpt",
-  -- log_file: log to a file instead of the terminal, appending
-  -- log_file = "exodus.log",
-}
-
-settings = {
+  -- log_level = "info",
+  -- fft_tuning_max_gib: 0 is quicker to start, with slower FFTs
+  -- fft_tuning_max_gib = 0,
   -- scratch_directory = "path/to/scratch",  -- where save_memory writes
 }
 ```

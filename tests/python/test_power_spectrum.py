@@ -44,6 +44,12 @@ def test_one_redshift_reads_as_one():
     assert not pk.flags.writeable
     # Straight into the model functions.
     assert pysif.model.sigma(*ps, 8.0) > 0
+    # The rest of the pair the stubs promise; not a tuple for all that.
+    assert len(ps) == 2 and len(ps[:]) == 2
+    assert np.array_equal(ps[0], k) and np.array_equal(ps[-1], pk)
+    with pytest.raises(IndexError):
+        ps[2]
+    assert not isinstance(ps, tuple)
 
 
 def test_several_redshifts():

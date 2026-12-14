@@ -182,7 +182,7 @@ sif_catalogue_t* voids = sif_finder_exodus(grid, mesh, radii, n_radii, -0.7f,
 ::::{tab-item} sif-exodus
 ```lua
 -- checkpoint: <output>.ckpt by default, so resubmitting resumes;
--- run.checkpoint = "path" or false (--checkpoint, --no-checkpoint)
+-- finder.checkpoint = "path" or false (--checkpoint, --no-checkpoint)
 finder = { radii = ladder(10, 20, 0.05), threshold = -0.7,
   variant = "excursion-set" }
 prior = "voids_large.h5"

@@ -393,7 +393,7 @@ input = {
 grid = { n_cells = 16 }
 finder = { radii = { 2, 1.5 }, threshold = -0.7, variant = "excursion-set" }
 output = "voids.txt"
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 run -D ptype=1 run.lua
 expect_status 0 "a run"
@@ -441,7 +441,7 @@ input = {
 grid = { n_cells = 16 }
 finder = { radii = { 2, 1.5 }, threshold = -0.7, variant = "excursion-set" }
 output = "h5_voids.txt"
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 if [ "$HDF5" -eq 1 ]; then
   run h5.lua
@@ -489,7 +489,7 @@ input = {
 grid = { n_cells = 16 }
 finder = { radii = { 80, 60 }, threshold = -0.7, variant = "excursion-set" }
 output = "fits_voids.txt"
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 if [ "$FITS" -eq 1 ]; then
   run fits.lua
@@ -621,7 +621,7 @@ input = {
 }
 finder = { radii = { 45, 35 }, threshold = -0.7, variant = "excursion-set" }
 output = "survey_voids.txt"
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 run survey.lua
 expect_status 0 "a survey"
@@ -655,7 +655,7 @@ input = {
 mesh = { n_cells_data = 16, n_cells_random = 20 }
 finder = { radii = { 25, 20 }, threshold = -0.7, variant = "excursion-set" }
 output = "cartesian_voids.txt"
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 run cartesian.lua
 expect_status 0 "a Cartesian survey"
@@ -812,7 +812,7 @@ finder = {
 }
 output = out or "holes_full.txt"
 prior = from
-run = { log_level = "warning" }
+settings = { log_level = "warning" }
 EOF
 voids() { grep -v '^#' "$1"; }
 
@@ -833,9 +833,11 @@ grep -q '^#prior="holes_large.txt"$' holes_ext.txt &&
   grep -q '^#n_prior=' holes_ext.txt ||
   fail "an extended catalogue does not record its prior"
 
-# run.save_memory: the same voids, and nothing left in the scratch directory.
-sed 's/^run = { log_level = "warning" }$/run = { log_level = "warning", save_memory = true }/' \
-  holes.lua >holes_lean.lua
+# finder.save_memory: the same voids, and nothing left in the scratch
+# directory.
+sed 's/^  variant = variant or "excursion-set",$/&\
+  save_memory = true,/' holes.lua >holes_lean.lua
+grep -q '^  save_memory = true,$' holes_lean.lua || fail "holes_lean.lua: not edited"
 SIF_SCRATCH_DIRECTORY="$PWD/lean_scratch"
 export SIF_SCRATCH_DIRECTORY
 run -D out=holes_lean.txt holes_lean.lua
@@ -848,8 +850,8 @@ rmdir lean_scratch || fail "save_memory left its scratch file behind"
 # The same through the script's own settings table, which the resolved
 # configuration repeats; a key that is not a setting is the script's error.
 cp holes_lean.lua holes_set.lua
-echo 'settings = { scratch_directory = "set_scratch", fft_tuning_max_gib = 4 }' \
-  >>holes_set.lua
+echo 'settings = { log_level = "warning", scratch_directory = "set_scratch",
+  fft_tuning_max_gib = 4 }' >>holes_set.lua
 run -D out=holes_set.txt holes_set.lua
 expect_status 0 "save_memory, scratch directory from settings"
 voids holes_set.txt >b.txt
@@ -1013,9 +1015,11 @@ cat >logged.lua <<'EOF'
 mode = "box"
 input = { path = inp or "holes.txt", format = "ascii", box_length = 100 }
 grid = { n_cells = 32 }
-finder = { radii = { 15, 12 }, threshold = -0.7, variant = "excursion-set" }
+finder = { radii = { 15, 12 }, threshold = -0.7, variant = "excursion-set",
+  checkpoint = false }
 output = "logged.txt"
-run = { log_level = "info", log_file = "logged.log", checkpoint = false }
+log_file = "logged.log"
+settings = { log_level = "info" }
 EOF
 
 # The whole log goes to the file, each message timed -- a block's
@@ -1029,11 +1033,11 @@ untimed=$(grep -cvE '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-
 grep -q '\[INFO\] finder.exodus: ' logged.log || fail "the finder's lines are not in the log"
 grep -q '\[INFO\]' err.txt out.txt && fail "the log also went to the terminal"
 
-# Appended to, not replaced; --log-file wins over run.log_file.
+# Appended to, not replaced; --log-file wins over log_file.
 n_before=$(wc -l <logged.log)
 run --log-file other.log logged.lua
 expect_status 0 "--log-file"
-[ "$(wc -l <logged.log)" -eq "$n_before" ] || fail "--log-file: run.log_file was written too"
+[ "$(wc -l <logged.log)" -eq "$n_before" ] || fail "--log-file: log_file was written too"
 [ -s other.log ] || fail "--log-file: nothing in other.log"
 run logged.lua
 [ "$(wc -l <logged.log)" -gt "$n_before" ] || fail "the log file was not appended to"
@@ -1050,7 +1054,20 @@ expect_status 0 "--check, with a log file"
 grep -qF 'log_file = "logged.log"' out.txt || fail "--check: log_file not in the resolved configuration"
 run --check --log-file no_such_dir/x.log logged.lua
 expect_status 2 "--check, a log file in a missing directory"
-expect_error "run.log_file" "--check, a log file in a missing directory"
+expect_error "log_file" "--check, a log file in a missing directory"
+
+# The run section of 0.6 is refused, each key told where it went.
+sed 's/^settings = { log_level = "warning" }$/run = { threads = 2, tune_fft = false }/' \
+  holes.lua >holes_run.lua
+run --check holes_run.lua
+expect_status 2 "a run section"
+expect_error "run.threads: no longer here: write it as settings.threads" "a run section"
+expect_error "run.tune_fft: no longer here: write it as settings.fft_tuning_max_gib" "a run section"
+
+# A log_level in settings is the one used: no INFO lines at warning.
+run -D out=quiet.txt holes.lua
+expect_status 0 "settings.log_level"
+grep -q '\[INFO\]' err.txt out.txt && fail "settings.log_level = warning: INFO lines printed"
 
 if [ "$failures" -ne 0 ]; then
   echo "$failures failure(s)"

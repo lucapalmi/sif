@@ -140,19 +140,48 @@ static PyObject* get_params(PyObject* self, void* closure) {
   return dict;
 }
 
-/* `k, pk = ps`. */
-static PyObject* sifPowerSpectrum_iter(PyObject* self) {
+/*
+ * The pair (k, pk) the spectrum behaves as: what unpacking, len() and indexing
+ * see. The stub types it as a tuple, so that `f(*ps, x)` type-checks.
+ */
+static PyObject* as_pair(PyObject* self) {
   PyObject* k = get_k(self, NULL);
   PyObject* pk = k ? get_pk(self, NULL) : NULL;
   PyObject* pair = pk ? PyTuple_Pack(2, k, pk) : NULL;
   Py_XDECREF(k);
   Py_XDECREF(pk);
+  return pair;
+}
+
+static PyObject* sifPowerSpectrum_iter(PyObject* self) {
+  PyObject* pair = as_pair(self);
   if (!pair)
     return NULL;
   PyObject* it = PyObject_GetIter(pair);
   Py_DECREF(pair);
   return it;
 }
+
+static Py_ssize_t sifPowerSpectrum_length(PyObject* self) {
+  (void)self;
+  return 2;
+}
+
+/* Indices and slices, as the tuple takes them. A mapping and not a sequence,
+ * so that numpy does not take a spectrum for a nested array. */
+static PyObject* sifPowerSpectrum_subscript(PyObject* self, PyObject* key) {
+  PyObject* pair = as_pair(self);
+  if (!pair)
+    return NULL;
+  PyObject* item = PyObject_GetItem(pair, key);
+  Py_DECREF(pair);
+  return item;
+}
+
+static PyMappingMethods sifPowerSpectrum_mapping = {
+  .mp_length = sifPowerSpectrum_length,
+  .mp_subscript = sifPowerSpectrum_subscript,
+};
 
 static PyObject* sifPowerSpectrum_repr(PyObject* self) {
   const sif_power_spectrum_t* ps = PS(self);
@@ -203,10 +232,15 @@ PyTypeObject sifPowerSpectrumType = {
   .tp_itemsize = 0,
   .tp_dealloc = sifPowerSpectrum_dealloc,
   .tp_flags = Py_TPFLAGS_DEFAULT,
-  .tp_doc = "A tabulated power spectrum with its metadata; unpacks as\n"
-            "k, pk = ps.",
+  .tp_doc = "A tabulated power spectrum with its metadata.\n"
+            "\n"
+            "Behaves as the pair (k, pk): k, pk = ps, ps[0], len(ps) == 2.\n"
+            "Quirk: type checkers take it for a tuple, but isinstance(ps, "
+            "tuple)\n"
+            "is False and tuple methods are missing.",
   .tp_getset = sifPowerSpectrum_getset,
   .tp_iter = sifPowerSpectrum_iter,
+  .tp_as_mapping = &sifPowerSpectrum_mapping,
   .tp_repr = sifPowerSpectrum_repr,
   .tp_new = sifPowerSpectrum_new,
 };
