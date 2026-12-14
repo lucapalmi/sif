@@ -163,6 +163,30 @@ int sif_power_spectrum_check(const sif_power_spectrum_t* ps) {
   return SIF_OK;
 }
 
+int sif_power_spectrum_assign(sif_power_spectrum_t* ps, const sif_real* k,
+  const sif_real* pk, const sif_real* z) {
+  if (!ps || !k || !pk || !z) {
+    SIF_LOG_ERROR(TAG, "sif_power_spectrum_assign: NULL %s",
+      !ps ? "power spectrum" : !k ? "k" : !pk ? "pk" : "z");
+    return SIF_ERR_INVALID;
+  }
+
+  /* Checked through a view of the caller's arrays, before anything of ps is
+   * overwritten. The check reads them only. */
+  sif_power_spectrum_t view = *ps;
+  view.k = (sif_real*)k;
+  view.pk = (sif_real*)pk;
+  view.z = (sif_real*)z;
+  const int status = sif_power_spectrum_check(&view);
+  if (status != SIF_OK)
+    return status;
+
+  memcpy(ps->k, k, ps->n_k * sizeof(sif_real));
+  memcpy(ps->z, z, ps->n_z * sizeof(sif_real));
+  memcpy(ps->pk, pk, (size_t)ps->n_k * ps->n_z * sizeof(sif_real));
+  return SIF_OK;
+}
+
 sif_power_spectrum_t* sif_power_spectrum_copy(const sif_power_spectrum_t* ps) {
   if (!ps) {
     SIF_LOG_ERROR(TAG, "sif_power_spectrum_copy: NULL power spectrum");

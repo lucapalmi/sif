@@ -415,14 +415,11 @@ PyObject* pysif_power_spectrum_from_numpy(
     py_sif_raise(SIF_ERR_ALLOC, "power_spectrum_from_numpy");
     goto done;
   }
-  memcpy(ps->k, PyArray_DATA(k), (size_t)n_k * sizeof(sif_real));
-  memcpy(ps->z, PyArray_DATA(z), (size_t)n_z * sizeof(sif_real));
-  memcpy(ps->pk, PyArray_DATA(pk), (size_t)(n_k * n_z) * sizeof(sif_real));
-
-  int status = sif_power_spectrum_set_origin(
-    ps, s_kind, s_species, s_backend, s_version);
+  int status = sif_power_spectrum_assign(
+    ps, PyArray_DATA(k), PyArray_DATA(pk), PyArray_DATA(z));
   if (status == SIF_OK)
-    status = sif_power_spectrum_check(ps);
+    status = sif_power_spectrum_set_origin(
+      ps, s_kind, s_species, s_backend, s_version);
   if (status != SIF_OK) {
     py_sif_raise(status, "power_spectrum_from_numpy");
     goto done;

@@ -115,6 +115,30 @@ static int same(const sif_power_spectrum_t* a, const sif_power_spectrum_t* b) {
   return 1;
 }
 
+/* Assigning copies good values, and refuses bad ones without a trace. */
+static void test_assign(void) {
+  sif_power_spectrum_t* ps = sif_power_spectrum_alloc(3, 2, SIF_PK_UNITS_H);
+  CHECK(ps != NULL, "alloc failed");
+  if (!ps)
+    return;
+
+  const sif_real k[] = {1, 2, 3}, z[] = {0, 1};
+  const sif_real pk[] = {6, 5, 4, 3, 2, 1};
+  CHECK(sif_power_spectrum_assign(ps, k, pk, z) == SIF_OK &&
+          memcmp(ps->k, k, sizeof k) == 0 && memcmp(ps->z, z, sizeof z) == 0 &&
+          memcmp(ps->pk, pk, sizeof pk) == 0,
+    "the values should be copied");
+
+  const sif_real unsorted[] = {1, 3, 2};
+  CHECK(sif_power_spectrum_assign(ps, unsorted, pk, z) == SIF_ERR_INVALID &&
+          memcmp(ps->k, k, sizeof k) == 0,
+    "unsorted k should be refused, the spectrum unchanged");
+  CHECK(sif_power_spectrum_assign(ps, k, NULL, z) == SIF_ERR_INVALID &&
+          sif_power_spectrum_assign(NULL, k, pk, z) == SIF_ERR_INVALID,
+    "NULL should be refused");
+  sif_power_spectrum_free(ps);
+}
+
 static void test_struct(void) {
   printf("struct: allocation, parameters, check, copy, units\n");
 
@@ -319,6 +343,7 @@ int main(void) {
   }
 
   test_struct();
+  test_assign();
   test_ascii();
   test_hdf5();
 

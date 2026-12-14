@@ -7,6 +7,7 @@ Current version: v0.6 release 1
 ### Added
 
 - `sif_power_spectrum_t` / `pysif.PowerSpectrum`; `pysif.power_spectrum_from_numpy()`
+- `sif_power_spectrum_assign()`
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
 - `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
 - `sif_clean()` / `pysif.clean()`

@@ -79,6 +79,20 @@ SIF_NODISCARD sif_power_spectrum_t* sif_power_spectrum_alloc(
 void sif_power_spectrum_free(sif_power_spectrum_t* ps);
 
 /**
+ * @brief Copies k, P(k) and the redshifts into a power spectrum, checked as
+ * by sif_power_spectrum_check(). Refused values leave it as it was.
+ *
+ * @param ps Power spectrum
+ * @param k Wavenumbers, n_k, positive and ascending, in the units of @p ps
+ * @param pk P(k), n_z * n_k: pk[iz * n_k + ik]
+ * @param z Redshifts, n_z, above -1
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
+ */
+SIF_NODISCARD int sif_power_spectrum_assign(sif_power_spectrum_t* ps,
+  const sif_real* k, const sif_real* pk, const sif_real* z);
+
+/**
  * @brief Sets what the spectrum is and where it came from. Each string is
  * copied; NULL leaves that field unknown.
  *
