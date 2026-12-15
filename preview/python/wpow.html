@@ -70,7 +70,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
@@ -170,6 +170,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#pysif.wpow.matter_linear"><code class="docutils literal notranslate"><span class="pre">matter_linear()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.wpow.rescale"><code class="docutils literal notranslate"><span class="pre">rescale()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.wpow.to_h_units"><code class="docutils literal notranslate"><span class="pre">to_h_units()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.wpow.to_physical"><code class="docutils literal notranslate"><span class="pre">to_physical()</span></code></a></li>
 </ul>
@@ -260,6 +261,31 @@ m_nu &gt; 0.</p></li>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
 omega_*; (n_k,) for one z, (n_z, n_k) for an array.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.wpow.rescale">
+<span class="sig-prename descclassname"><span class="pre">pysif.wpow.</span></span><span class="sig-name descname"><span class="pre">rescale</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">power_spectrum</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum"><span class="pre">PowerSpectrum</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/builtins/functions.html#float" title="(in Python v3.15)"><span class="pre">float</span></a><span class="w"> </span><span class="p"><span class="pre">|</span></span><span class="w"> </span><span class="pre">ArrayLike</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference external" href="https://docs.python.org/3/library/typing.html#typing.Literal" title="(in Python v3.15)"><span class="pre">Literal</span></a><span class="p"><span class="pre">[</span></span><span class="s"><span class="pre">'no-radiation'</span></span><span class="p"><span class="pre">,</span></span><span class="w"> </span><span class="s"><span class="pre">'radiation'</span></span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum"><span class="pre">PowerSpectrum</span></a></span></span><a class="headerlink" href="#pysif.wpow.rescale" title="Link to this definition">#</a></dt>
+<dd><p>Linear power spectrum scaled to other redshifts by the growth factor.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>power_spectrum</strong> – Linear PowerSpectrum at one redshift, with its
+densities, w0 and wa in params, and m_nu = 0.</p></li>
+<li><p><strong>z</strong> – Target redshift (&gt; -1), or an array of them.</p></li>
+<li><p><strong>method</strong> – What the growth factor includes: ‘no-radiation’ (matter,
+curvature and dark energy, which takes the place of radiation) or
+‘radiation’ (the same with photons and massless neutrinos).</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>P(k) at z, with rescaled_from_z and rescaled_method in
+its params; (n_k,) for one z, (n_z, n_k) for an array.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>

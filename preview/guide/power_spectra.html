@@ -70,7 +70,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">User guide</a><ul class="current">
-<li class="toctree-l2"><a class="reference internal" href="fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
@@ -503,6 +503,24 @@ factor computed at the requested redshift, obtained by solving the equation</p>
 \[
     P(k, z) = P(k, 0)\,D^2(z), \qquad E = H/H_0
     \]</div>
+</div>
+<p>The same rescaling can be applied to any other redshift <span class="math notranslate nohighlight">\(z &gt; -1\)</span> with</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ps_ic</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">wpow</span><span class="o">.</span><span class="n">rescale</span><span class="p">(</span><span class="n">ps_z0</span><span class="p">,</span> <span class="mf">99.0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'no-radiation'</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>which uses the same growth factor computation. <code class="docutils literal notranslate"><span class="pre">method</span></code> is a required
+parameter and sets the content of <span class="math notranslate nohighlight">\(E\)</span>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">'no-radiation'</span></code>: matter, curvature, dark energy</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">'radiation'</span></code>: matter, curvature, radiation, massless neutrinos, dark energy</p></li>
+</ul>
+<p>The cosmology is read from the <code class="docutils literal notranslate"><span class="pre">params</span></code> of the power spectrum object; the
+new object also records the rescaling through <code class="docutils literal notranslate"><span class="pre">rescaled_from_z</span></code> and
+<code class="docutils literal notranslate"><span class="pre">rescaled_method</span></code>. Massive neutrinos are not supported</p>
+<div class="warning admonition">
+<p class="admonition-title">Rescaling vs computing at the redshift</p>
+<p>The results obtained with the rescaling are deliberately different from the
+ones obtained from the spectrum computed at the requested redshift.</p>
 </div>
 </li>
 <li><p>The computed power spectra are cached on disk, and subsequent computations with

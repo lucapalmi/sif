@@ -70,7 +70,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../guide/index.html">User guide</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
@@ -169,7 +169,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#writing-headers-for-this">Writing headers for this</a></li>
+<li><a class="reference internal" href="#writing-hawkmoth-compatible-headers">Writing Hawkmoth-compatible headers</a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -202,11 +202,10 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="c-api-reference">
 <h1>C API Reference<a class="headerlink" href="#c-api-reference" title="Link to this heading">#</a></h1>
+<p>API reference for the C library</p>
 <p>The C reference is generated from the public headers in <code class="docutils literal notranslate"><span class="pre">include/sif/</span></code> by
 <a class="reference external" href="https://hawkmoth.readthedocs.io/">Hawkmoth</a>, which parses them with libclang
-and emits native Sphinx C-domain entries. There is no separate API site: these
-pages carry the same theme, navigation and search as the rest of the
-documentation, and a type named here can be linked to from anywhere in it.</p>
+and emits native Sphinx C-domain entries.</p>
 <p>One page per header, grouped by subsystem, mirroring the include tree.</p>
 <div class="toctree-wrapper compound">
 <ul>
@@ -280,45 +279,15 @@ documentation, and a type named here can be linked to from anywhere in it.</p>
 </ul>
 </div>
 <p>The pages under each subsystem are generated at build time from the contents
-of <code class="docutils literal notranslate"><span class="pre">include/sif</span></code>, one per header, by <code class="docutils literal notranslate"><span class="pre">docs/_ext/apitree.py</span></code>. Adding a header
-adds a page; there is no index to keep in step by hand.</p>
-<section id="writing-headers-for-this">
-<h2>Writing headers for this<a class="headerlink" href="#writing-headers-for-this" title="Link to this heading">#</a></h2>
-<p>Comments are read in Doxygen style – <code class="docutils literal notranslate"><span class="pre">&#64;brief</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;param</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;return</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;note</span></code>
-all work as they always have, through <code class="docutils literal notranslate"><span class="pre">hawkmoth.ext.javadoc</span></code>. Nothing about
-the existing headers had to change to produce these pages.</p>
-<p>What is new is that the <em>body</em> of a comment is reStructuredText, which asks
-for four things. The build runs with <code class="docutils literal notranslate"><span class="pre">-W</span></code>, so breaking any of them fails CI
-rather than quietly rendering the wrong thing.</p>
-<dl class="simple myst">
-<dt>Close a multi-line comment on its own line</dt><dd><div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cm">/** Right: the closer gets a line to itself.</span>
-</span><span data-line="2"><span class="cm"> * Continuation.</span>
-</span><span data-line="3"><span class="cm"> */</span>
-</span><span data-line="4">
-</span><span data-line="5"><span class="cm">/** Wrong: the closer shares the last text line.</span>
-</span><span data-line="6"><span class="cm"> * Continuation. */</span>
-</span></pre></div>
-</div>
-<p>In the second form hawkmoth leaves the leading <code class="docutils literal notranslate"><span class="pre">*</span></code> on the continuation
-lines, and reST reads the result as an indented block. A comment that fits
-on one line is fine either way.</p>
-</dd>
-<dt>Bars are markup</dt><dd><p>reST reads <code class="docutils literal notranslate"><span class="pre">|x|</span></code> as a substitution reference, not an absolute value. Put
-the expression in backticks – <code class="docutils literal notranslate"><span class="pre">`nu_t</span> <span class="pre">=</span> <span class="pre">|delta|</span> <span class="pre">/</span> <span class="pre">sigma_0(R)`</span></code> – which
-is where a formula belongs anyway.</p>
-</dd>
-<dt>Indentation is markup</dt><dd><p>An indented run of lines is a block quote, so indent only when you mean a
-definition list or a literal block. Aligning a continuation line under the
-text above it is what breaks.</p>
-</dd>
-<dt>No Markdown tables</dt><dd><p>reST has no <code class="docutils literal notranslate"><span class="pre">|</span> <span class="pre">a</span> <span class="pre">|</span> <span class="pre">b</span> <span class="pre">|</span></code> table syntax. A definition list – term on one
-line, meaning indented under it, blank line between entries – says the
-same thing and reads better in the source.</p>
-</dd>
-</dl>
-<p>Single backticks are literals here, not title references: <code class="docutils literal notranslate"><span class="pre">default_role</span></code> is
-set to <code class="docutils literal notranslate"><span class="pre">code</span></code> in <code class="docutils literal notranslate"><span class="pre">conf.py</span></code>, so the existing <code class="docutils literal notranslate"><span class="pre">`identifier`</span></code> style renders
-as you would expect.</p>
+of <code class="docutils literal notranslate"><span class="pre">include/sif</span></code>, one per header, by <code class="docutils literal notranslate"><span class="pre">docs/_ext/apitree.py</span></code>.</p>
+<section id="writing-hawkmoth-compatible-headers">
+<h2>Writing Hawkmoth-compatible headers<a class="headerlink" href="#writing-hawkmoth-compatible-headers" title="Link to this heading">#</a></h2>
+<p>Comments are read in Doxygen style (<code class="docutils literal notranslate"><span class="pre">&#64;brief</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;param</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;return</span></code>, <code class="docutils literal notranslate"><span class="pre">&#64;note</span></code>).
+The <em>body</em> of a comment is reStructuredText (close a multi-line comment on its
+own line, bars and indentations are markup, no Markdown tables, backticks are
+literals).</p>
+<p>The build runs with <code class="docutils literal notranslate"><span class="pre">-W</span></code>, so breaking any of them fails CI rather than quietly
+rendering the wrong thing.</p>
 </section>
 </section>
 

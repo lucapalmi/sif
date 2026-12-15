@@ -70,7 +70,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="guide/index.html">User guide</a><ul>
-<li class="toctree-l2"><a class="reference internal" href="guide/fields.html">Fields</a></li>
+<li class="toctree-l2"><a class="reference internal" href="guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/exodus.html">The exodus finder</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/models.html">Size function models</a></li>
@@ -274,8 +274,11 @@ data-aria-dark="Switch to auto color mode">
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_t</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.PowerSpectrum</span></code>; <code class="docutils literal notranslate"><span class="pre">pysif.power_spectrum_from_numpy()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_assign()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.grid_from_numpy()</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.Grid.to_numpy()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.Grid</span></code>: <code class="docutils literal notranslate"><span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">content</span></code>, <code class="docutils literal notranslate"><span class="pre">n_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">total_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">box_length</span></code>, <code class="docutils literal notranslate"><span class="pre">cell_length</span></code></p></li>
 <li><p>Power spectrum I/O: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_power_spectrum_hdf5()</span></code> and <code class="docutils literal notranslate"><span class="pre">_ascii()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>: CAMB and CosmoBolognaLib power spectra</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.wpow.rescale()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_clean()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.clean()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_catalogue_select()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.Catalogue.select()</span></code></p></li>
 <li><p>Settings <code class="docutils literal notranslate"><span class="pre">log_level</span></code> and <code class="docutils literal notranslate"><span class="pre">threads</span></code> (<code class="docutils literal notranslate"><span class="pre">SIF_THREADS</span></code>)</p></li>
@@ -313,6 +316,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_log_level_get()</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_log_level_set()</span></code> (now the <code class="docutils literal notranslate"><span class="pre">log_level</span></code> setting)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_init()</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_finalise()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.init()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.finalise()</span></code></p></li>
 <li><p>The grid cache (<code class="docutils literal notranslate"><span class="pre">grid_cache_enabled</span></code>, <code class="docutils literal notranslate"><span class="pre">cache_directory</span></code>)</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">.xgrid</span></code> format: <code class="docutils literal notranslate"><span class="pre">sif_grid_write()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_grid_read()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_grid_read_into()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pysif.io.write_grid()</span></code>, <code class="docutils literal notranslate"><span class="pre">read_grid()</span></code> (breaking)</p></li>
 </ul>
 </section>
 <section id="fixed">
