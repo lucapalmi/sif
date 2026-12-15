@@ -213,9 +213,7 @@ data-aria-dark="Switch to auto color mode">
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>pysif
 </span></pre></div>
 </div>
-<p>The wheels include HDF5 and FITS support. <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">pysif[camb]</span></code> also
-installs CAMB, for <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>; its <code class="docutils literal notranslate"><span class="pre">cbl_emulator</span></code> backend needs
-CosmoBolognaLib, installed from its repository.</p>
+<p>The wheels include HDF5 and FITS support.</p>
 </section>
 <section id="from-source">
 <h2>From source<a class="headerlink" href="#from-source" title="Link to this heading">#</a></h2>
@@ -225,20 +223,9 @@ CosmoBolognaLib, installed from its repository.</p>
 </div>
 <section id="dependencies">
 <h3>Dependencies<a class="headerlink" href="#dependencies" title="Link to this heading">#</a></h3>
-<div class="table-wrapper colwidths-auto docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Needed</p></th>
-<th class="head"><p>Optional</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>a C compiler with OpenMP, <code class="docutils literal notranslate"><span class="pre">cmake</span></code>, <code class="docutils literal notranslate"><span class="pre">fftw3</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">hdf5</span></code> (serial), <code class="docutils literal notranslate"><span class="pre">cfitsio</span></code></p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>To compile the library, you’ll need a C compiler with OpenMP, <code class="docutils literal notranslate"><span class="pre">cmake</span></code>, <code class="docutils literal notranslate"><span class="pre">fftw3</span></code>.
+To enable hfd5 and FITS support, install <code class="docutils literal notranslate"><span class="pre">hdf5</span></code> (serial) and <code class="docutils literal notranslate"><span class="pre">cfitsio</span></code></p>
+<p>On macOS, Apple’s clang needs <code class="docutils literal notranslate"><span class="pre">libomp</span></code>; LLVM clang or GCC have OpenMP built in.</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># macOS</span>
 </span><span data-line="2">brew<span class="w"> </span>install<span class="w"> </span>cmake<span class="w"> </span>fftw<span class="w"> </span>hdf5<span class="w"> </span>cfitsio<span class="w"> </span>libomp
 </span><span data-line="3">
@@ -246,8 +233,6 @@ CosmoBolognaLib, installed from its repository.</p>
 </span><span data-line="5">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>build-essential<span class="w"> </span>cmake<span class="w"> </span>libfftw3-dev<span class="w"> </span>libhdf5-dev<span class="w"> </span>libcfitsio-dev
 </span></pre></div>
 </div>
-<p>On macOS, Apple’s clang needs <code class="docutils literal notranslate"><span class="pre">libomp</span></code>; LLVM clang or GCC have OpenMP built in.
-On a cluster, load the compiler and library modules first.</p>
 </section>
 <section id="c-library-and-programs">
 <h3>C library and programs<a class="headerlink" href="#c-library-and-programs" title="Link to this heading">#</a></h3>
@@ -257,7 +242,7 @@ On a cluster, load the compiler and library modules first.</p>
 </span></pre></div>
 </div>
 <p>With Apple’s clang, add <code class="docutils literal notranslate"><span class="pre">-DOpenMP_ROOT=$(brew</span> <span class="pre">--prefix</span> <span class="pre">libomp)</span></code> to the first
-line.</p>
+line. Here is a table with the most important <code class="docutils literal notranslate"><span class="pre">cmake</span></code> options</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -306,19 +291,26 @@ line.</p>
 <p>If the login and compute nodes have different CPUs, build with
 <code class="docutils literal notranslate"><span class="pre">-DSIF_NATIVE_ARCH=OFF</span></code>.</p>
 </div>
+<div class="note admonition">
+<p class="admonition-title">Testing</p>
 <p>ThreadSanitizer needs Clang with LLVM’s OpenMP, and, for the tests,
 <code class="docutils literal notranslate"><span class="pre">OMP_TOOL_LIBRARIES</span></code> set to LLVM’s <code class="docutils literal notranslate"><span class="pre">libarcher</span></code> and
 <code class="docutils literal notranslate"><span class="pre">TSAN_OPTIONS=ignore_noninstrumented_modules=1</span></code>.</p>
+</div>
 </section>
 <section id="python-package">
 <h3>Python package<a class="headerlink" href="#python-package" title="Link to this heading">#</a></h3>
+<p>The Python package can be installed with pip</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">pip<span class="w"> </span>install<span class="w"> </span>.
 </span><span data-line="2">pip<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>-C<span class="w"> </span>cmake.define.OpenMP_ROOT<span class="o">=</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>libomp<span class="k">)</span><span class="w">  </span><span class="c1"># any CMake option</span>
 </span></pre></div>
 </div>
+<div class="tip admonition">
+<p class="admonition-title">Clusters</p>
 <p>The build records where it found FFTW, HDF5 and OpenMP, so the modules only
-need to be loaded while <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span></code> runs; rebuild if they are upgraded or
+need to be loaded when <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> runs; rebuild if they are upgraded or
 removed.</p>
+</div>
 </section>
 </section>
 </section>

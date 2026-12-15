@@ -206,7 +206,15 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="void-profiles">
 <h1>Void profiles<a class="headerlink" href="#void-profiles" title="Link to this heading">#</a></h1>
-<p>Density and velocity profiles of any void catalogue, in Python and C.</p>
+<p>Example scripts to compute void profiles</p>
+<p>This page contains complete scripts to compute density and velocity profiles of
+a void catalogue, in Python and C.</p>
+<div class="warning admonition">
+<p class="admonition-title">Profiles from survey catalogues</p>
+<p><code class="docutils literal notranslate"><span class="pre">pysif.measure.profiles()</span></code> (<code class="docutils literal notranslate"><span class="pre">sif_profiles()</span></code> in C) is meant for simulation boxes
+only: on a survey catalogue it gives wrong results, even with Cartesian
+coordinates. A dedicated function is in development.</p>
+</div>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-0">

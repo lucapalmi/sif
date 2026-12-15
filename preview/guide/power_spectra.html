@@ -213,14 +213,15 @@ data-aria-dark="Switch to auto color mode">
 <h1>Power spectra<a class="headerlink" href="#power-spectra" title="Link to this heading">#</a></h1>
 <p>Handling and computing power spectra</p>
 <p>The power spectrum is the input of many functions in <strong>sif</strong>, which however
-cannot compute it. The library offers a data structure to handle power spectra
-(k, pk and metadata), with useful I/O and integration into the library’s
-ecosystem. <strong>pysif</strong> also has an exclusive module (<code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>) that wraps
-several backends to compute the power spectrum into a single, uniform API and
-adds some useful features. The goal of <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> is not to replace the
-original APIs, but rather to provide a simple and uniform way to compute the
-power spectrum in the most common scenarios; therefore, some ‘exotic’ features
-are deliberately not available.</p>
+cannot compute it by itself. The library offers a data structure to handle
+power spectra (k, pk and metadata), with useful I/O and integration into the
+library’s ecosystem.</p>
+<p><strong>pysif</strong> also has an exclusive module (<code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>) that
+wraps some packages that compute the power spectrum into a single, uniform API
+and adds some useful features. The goal of <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> is not to replace the
+original APIs, but rather to provide a simple way to compute the power spectrum
+in the most common scenarios; therefore, some ‘exotic’ features are deliberately
+not available.</p>
 <section id="data-structure-and-i-o">
 <h2>Data structure and I/O<a class="headerlink" href="#data-structure-and-i-o" title="Link to this heading">#</a></h2>
 <p>A power spectrum can be represented with the <code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_t</span></code>
@@ -292,7 +293,7 @@ the packages that actually compute the results) are not dependencies of <strong>
 and must be installed separately. The backend is chosen with the <code class="docutils literal notranslate"><span class="pre">backend</span></code>
 parameter, and using a backend that is not installed triggers an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code>.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">model</span></code> parameter specifies the assumed cosmological model, which sets
-some parameters to specific values, and all the parameters required for a model
+some parameters to specific values, and all the parameters required by a model
 must be specified. The two exceptions are <code class="docutils literal notranslate"><span class="pre">nu_hierarchy</span></code> and <code class="docutils literal notranslate"><span class="pre">species</span></code>, which
 are not required when <code class="docutils literal notranslate"><span class="pre">m_nu=0</span></code> (the only default parameter).</p>
 <div class="table-wrapper colwidths-auto docutils container">
@@ -504,7 +505,7 @@ factor computed at the requested redshift, obtained by solving the equation</p>
     \]</div>
 </div>
 </li>
-<li><p>The computed power spectra are cached on disk, and following computations with
+<li><p>The computed power spectra are cached on disk, and subsequent computations with
 the same parameters are skipped in favour of the cached files. The cache
 can be disabled for a single run with <code class="docutils literal notranslate"><span class="pre">cache=False</span></code> or persistently from
 the <a class="reference internal" href="settings.html"><span class="std std-doc">settings</span></a>. The cache is always disabled for emulators.</p></li>
@@ -514,7 +515,7 @@ the <a class="reference internal" href="settings.html"><span class="std std-doc"
 <h3>Supported backends<a class="headerlink" href="#supported-backends" title="Link to this heading">#</a></h3>
 <p>This is a list of the currently supported backends:</p>
 <ul>
-<li><p><a class="reference external" href="https://camb.readthedocs.io/en/latest/">CAMB</a> - <code class="docutils literal notranslate"><span class="pre">'camb'</span></code></p>
+<li><p><a class="reference external" href="https://camb.readthedocs.io/en/latest/">CAMB</a> - <code class="docutils literal notranslate"><span class="pre">backend='camb'</span></code></p>
 <p>Supports:</p>
 <ul class="simple">
 <li><p><span class="math notranslate nohighlight">\(\Lambda\)</span>CDM, w0waCDM, curvature models</p></li>
@@ -528,7 +529,7 @@ the <a class="reference internal" href="settings.html"><span class="std std-doc"
 </div>
 <p>Credits: <a class="reference external" href="https://arxiv.org/abs/2607.14854">Lewis, 2026</a></p>
 </li>
-<li><p><a class="reference external" href="https://federicomarulli.gitlab.io/CosmoBolognaLib/">CosmoBolognaLib</a> CAMB emulator - <code class="docutils literal notranslate"><span class="pre">'cbl_emulator'</span></code></p>
+<li><p><a class="reference external" href="https://federicomarulli.gitlab.io/CosmoBolognaLib/">CosmoBolognaLib</a> CAMB emulator - <code class="docutils literal notranslate"><span class="pre">backend='cbl_emulator'</span></code></p>
 <p>Supports:</p>
 <ul class="simple">
 <li><p><span class="math notranslate nohighlight">\(\Lambda\)</span>CDM, w0waCDM, curvature models</p></li>

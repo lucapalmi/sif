@@ -1,8 +1,12 @@
 # Running exodus
 
-Complete scripts for a box and a survey, in Python, C and a sif-exodus
-configuration. Every finder setting is written out at its default; what each
-does is in [Variants and settings](../guide/exodus.md#variants-and-settings).
+Example scripts for exodus
+
+This page contains complete scripts to run exodus on both boxes and surveys, in
+Python, C and a sif-exodus configuration. 
+
+Every setting is written out at its default value; see [Variants and settings](../guide/exodus.md#variants-and-settings)
+for a more detailed description.
 
 ## exodus for N-body simulations
 

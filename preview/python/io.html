@@ -438,7 +438,7 @@ own header.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.read_catalogue_fits">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_catalogue_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_catalogue_fits" title="Link to this definition">#</a></dt>
-<dd><p>Reads a catalogue from the VOIDS table of a FITS file.</p>
+<dd><p>Reads a catalogue from the CATALOGUE table of a FITS file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
@@ -848,7 +848,9 @@ header.</p></li>
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.write_catalogue_fits">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_catalogue_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_catalogue_fits" title="Link to this definition">#</a></dt>
-<dd><p>Writes a catalogue to the VOIDS table of a FITS file.</p>
+<dd><p>Writes a catalogue to the CATALOGUE table of a FITS file.</p>
+<p>Without FITS support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -863,7 +865,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_catalogue_hdf5">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_catalogue_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_catalogue_hdf5" title="Link to this definition">#</a></dt>
 <dd><p>Writes a catalogue to /catalogue of an HDF5 file.</p>
-<p>Without HDF5 support, writes a text file next to filepath.</p>
+<p>Without HDF5 support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -927,7 +930,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_power_spectrum_hdf5">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_power_spectrum_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">power_spectrum</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_power_spectrum_hdf5" title="Link to this definition">#</a></dt>
 <dd><p>Writes a power spectrum to /power_spectrum of an HDF5 file.</p>
-<p>Without HDF5 support, writes a text file next to filepath.</p>
+<p>Without HDF5 support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -957,6 +961,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_profiles_fits">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_fits" title="Link to this definition">#</a></dt>
 <dd><p>Writes profiles to a FITS file.</p>
+<p>Without FITS support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -971,7 +977,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_profiles_hdf5">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_profiles_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">profiles</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_profiles_hdf5" title="Link to this definition">#</a></dt>
 <dd><p>Writes profiles to an HDF5 file.</p>
-<p>Without HDF5 support, writes a text file next to filepath.</p>
+<p>Without HDF5 support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -986,6 +993,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_size_function_fits">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_fits" title="Link to this definition">#</a></dt>
 <dd><p>Writes a size function to a FITS file.</p>
+<p>Without FITS support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -1000,7 +1009,8 @@ header.</p></li>
 <dt class="sig sig-object py" id="pysif.io.write_size_function_hdf5">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_hdf5" title="Link to this definition">#</a></dt>
 <dd><p>Writes a size function to /size_function of an HDF5 file.</p>
-<p>Without HDF5 support, writes a text file next to filepath.</p>
+<p>Without HDF5 support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

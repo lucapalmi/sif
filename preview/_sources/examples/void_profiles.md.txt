@@ -1,6 +1,16 @@
 # Void profiles
 
-Density and velocity profiles of any void catalogue, in Python and C.
+Example scripts to compute void profiles
+
+This page contains complete scripts to compute density and velocity profiles of
+a void catalogue, in Python and C.
+
+:::{admonition} Profiles from survey catalogues
+:class: warning
+`pysif.measure.profiles()` (`sif_profiles()` in C) is meant for simulation boxes
+only: on a survey catalogue it gives wrong results, even with Cartesian 
+coordinates. A dedicated function is in development.
+:::
 
 :::::{tab-set}
 

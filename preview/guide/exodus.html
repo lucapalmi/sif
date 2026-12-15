@@ -215,7 +215,7 @@ data-aria-dark="Switch to auto color mode">
 <p>Fast spherical voids, in periodic boxes and in surveys.</p>
 <section id="definition">
 <h2>Definition<a class="headerlink" href="#definition" title="Link to this heading">#</a></h2>
-<p>A sphere of centre <span class="math notranslate nohighlight">\(\mathbf{q}\)</span> and radius <span class="math notranslate nohighlight">\(R\)</span> is a void if</p>
+<p>The finder recognises a sphere of centre <span class="math notranslate nohighlight">\(\mathbf{q}\)</span> and radius <span class="math notranslate nohighlight">\(R\)</span> as a void if</p>
 <ol class="arabic simple">
 <li><p><span class="math notranslate nohighlight">\(\mathbf{q}\)</span> is a minimum of the density field smoothed on the scale <span class="math notranslate nohighlight">\(R\)</span>;</p></li>
 <li><p><span class="math notranslate nohighlight">\(R\)</span> is the largest scale at which that field, at <span class="math notranslate nohighlight">\(\mathbf{q}\)</span>, crosses the
@@ -225,50 +225,40 @@ threshold;</p></li>
 </section>
 <section id="algorithm">
 <h2>Algorithm<a class="headerlink" href="#algorithm" title="Link to this heading">#</a></h2>
-<p>For each radius of the ladder, largest first:</p>
+<p>For each radius of the ladder, in descending order, the following operations
+are performed:</p>
 <ol class="arabic simple">
-<li><p>smooth the grid with a top-hat of that radius;</p></li>
+<li><p>smoothing of the grid with a top-hat filter of that radius;</p></li>
 <li><p>take every unclaimed cell below the threshold as a candidate;</p></li>
-<li><p>deepest first, rescale each candidate on the tracers and keep it if it does
-not overlap an earlier void.</p></li>
+<li><p>rescale each candidate on the tracers and keep it if it does not overlap
+an earlier void.</p></li>
 </ol>
-<p>The rescaling looks for the crossing out to 1.5 times the search radius; in a
-box, it follows a field still below the threshold further out.</p>
-<figure class="light-only align-center" id="id5">
+<figure class="light-only align-center" id="id1">
 <a class="reference internal image-reference" href="../_images/exodus_flowchart.svg"><img alt="../_images/exodus_flowchart.svg" src="../_images/exodus_flowchart.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">The steps of exodus with its default settings, on a periodic box.</span><a class="headerlink" href="#id5" title="Link to this image">#</a></p>
+<p><span class="caption-text">The steps of exodus with its default settings, on a periodic box.</span><a class="headerlink" href="#id1" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
-<figure class="dark-only align-center" id="id6">
+<figure class="dark-only align-center" id="id2">
 <a class="reference internal image-reference" href="../_images/exodus_flowchart_dark.svg"><img alt="../_images/exodus_flowchart_dark.svg" src="../_images/exodus_flowchart_dark.svg" style="width: 100%;" />
 </a>
 <figcaption>
-<p><span class="caption-text">The steps of exodus with its default settings, on a periodic box.</span><a class="headerlink" href="#id6" title="Link to this image">#</a></p>
+<p><span class="caption-text">The steps of exodus with its default settings, on a periodic box.</span><a class="headerlink" href="#id2" title="Link to this image">#</a></p>
 </figcaption>
 </figure>
 </section>
 <section id="variants-and-settings">
 <h2>Variants and settings<a class="headerlink" href="#variants-and-settings" title="Link to this heading">#</a></h2>
-<p>A variant is a ready-made configuration:</p>
-<div class="table-wrapper colwidths-auto docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Variant</p></th>
-<th class="head"><p>Overlap tested on</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">excursion-set</span></code> (default)</p></td>
-<td><p>the void radii <span class="math notranslate nohighlight">\(R\)</span><a class="footnote-reference brackets" href="#same-definition" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a></p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">lagrangian-excursion-set</span></code></p></td>
-<td><p>the Lagrangian radii <span class="math notranslate nohighlight">\(R(1+\delta)^{1/3}\)</span>, <span class="math notranslate nohighlight">\(\delta\)</span> the threshold</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>Variants are ready-made configuration of exodus:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">excursion-set</span></code>: this variant implements the definition presented
+<a class="reference internal" href="#definition">above</a>, which is also implemented by the finder of
+<a class="reference external" href="https://pylians3.readthedocs.io/en/master/index.html">Pylians3</a> and
+<a class="reference external" href="https://github.com/ntbfin00/VERSUS">VERSUS</a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">lagrangian-excursion-set</span></code>: same as <code class="docutils literal notranslate"><span class="pre">excursion-set</span></code>, but checks the overlap
+using the lagrangian radius <span class="math notranslate nohighlight">\(R_L = R_E\cdot(1+\delta_v)^{1/3}\)</span></p></li>
+</ul>
 <p>To set each option yourself, use <code class="docutils literal notranslate"><span class="pre">exodus_raw</span></code> in C and Python, or
 <code class="docutils literal notranslate"><span class="pre">exodus_params</span></code> in a sif-exodus config, which overrides the variant.</p>
 <div class="sd-tab-set docutils">
@@ -307,7 +297,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </div>
 </div>
 </div>
-<p>Defaults come first.</p>
+<p>Here is a list of all the available options</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -325,7 +315,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;minima&quot;</span></code></p></td>
 <td><p>only cells lower than their 26 neighbours</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refine_centres</span></code><a class="footnote-reference brackets" href="#box" id="id2" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refine_centres</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;none&quot;</span></code></p></td>
 <td><p>centres stay on grid nodes</p></td>
 </tr>
@@ -335,7 +325,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </tr>
 <tr class="row-even"><td><p></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;hill&quot;</span></code></p></td>
-<td><p>climbs to the largest radius nearby, at most <span class="math notranslate nohighlight">\(R/2\)</span>; slow, unweighted tracers only</p></td>
+<td><p>climbs to the largest radius nearby, at most <span class="math notranslate nohighlight">\(R/2\)</span>; slow, unweighted tracers only on boxes</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">overlap_fraction</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">0</span></code> to <code class="docutils literal notranslate"><span class="pre">1</span></code></p></td>
@@ -349,7 +339,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;lagrangian&quot;</span></code></p></td>
 <td><p>overlap tested on <span class="math notranslate nohighlight">\(R(1+\delta)^{1/3}\)</span></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code><a class="footnote-reference brackets" href="#box" id="id3" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">overlap_rule</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code></p></td>
 <td><p>a colliding candidate is dropped</p></td>
 </tr>
@@ -370,7 +360,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <td><p>deepest first, ties by position; parallel sort, quicker on millions of candidates</p></td>
 </tr>
 <tr class="row-odd"><td><p></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radius&quot;</span></code><a class="footnote-reference brackets" href="#box" id="id4" role="doc-noteref"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></a></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;radius&quot;</span></code></p></td>
 <td><p>rescale the whole rung, then largest first; needs <code class="docutils literal notranslate"><span class="pre">&quot;refuse&quot;</span></code></p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">deconvolution</span></code></p></td>
@@ -388,28 +378,34 @@ sif-exodus</label><div class="sd-tab-content docutils">
 </tbody>
 </table>
 </div>
+<div class="note admonition">
+<p class="admonition-title">Centre refinement</p>
 <p>Centre refinement moves strict minima only.</p>
+</div>
 </section>
 <section id="choosing-the-ladder-and-the-grid">
 <h2>Choosing the ladder and the grid<a class="headerlink" href="#choosing-the-ladder-and-the-grid" title="Link to this heading">#</a></h2>
+<p>When choosing the radii ladder and the grid, you should follow these guidelines</p>
 <ul class="simple">
 <li><p><strong>Top of the ladder:</strong> above the largest void you expect. The first rung
 should find nothing; voids found there were never compared with larger ones.</p></li>
 <li><p><strong>Bottom of the ladder:</strong> about 1.5 times below the smallest radius you want.
 Voids are lost near the last rung.</p></li>
+<li><p><strong>Spacing between the radii:</strong> about 5% (i.e. <span class="math notranslate nohighlight">\(R_{i+1} = R_i * 1.05\)</span>) is a
+conservatively safe value. The catalogues become unstable above 10%.</p></li>
 <li><p><strong>Grid:</strong> the size function depends slightly on the cell size <span class="math notranslate nohighlight">\(\Delta x\)</span>;
 <code class="docutils literal notranslate"><span class="pre">&quot;excursion-set&quot;</span></code> is stable for <span class="math notranslate nohighlight">\(R &gt; 10\,\Delta x\)</span>.</p></li>
 </ul>
 </section>
 <section id="memory">
 <h2>Memory<a class="headerlink" href="#memory" title="Link to this heading">#</a></h2>
-<p>Each smoothing keeps two grid-sized buffers: the grid and its Fourier
-transform. <code class="docutils literal notranslate"><span class="pre">save_memory</span></code> keeps the grid in a scratch file, at the cost
+<p>Each smoothing keeps two grid-sized buffers to save one FFT per rung. The
+<code class="docutils literal notranslate"><span class="pre">save_memory</span></code> options keeps the grid in a scratch file, at the cost
 of one more FFT and one read per rung. The output catalogue is the same,
 bit for bit.</p>
 <p>The scratch file is as large as the grid and goes in <code class="docutils literal notranslate"><span class="pre">scratch_directory</span></code>
-(default <code class="docutils literal notranslate"><span class="pre">~/.sif/scratch</span></code>); on a cluster, point it at a fast filesystem. It is
-deleted however the run ends.</p>
+(default <code class="docutils literal notranslate"><span class="pre">~/.sif/scratch</span></code>; see <a class="reference internal" href="settings.html"><span class="std std-doc">settings</span></a>); on a cluster, point
+it at a fast filesystem. The file is deleted however when run ends.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-3">
@@ -443,16 +439,13 @@ C</label><div class="sd-tab-content docutils">
 </section>
 <section id="checkpoints-and-prior-catalogues">
 <h2>Checkpoints and prior catalogues<a class="headerlink" href="#checkpoints-and-prior-catalogues" title="Link to this heading">#</a></h2>
-<ul class="simple">
-<li><p><strong>Checkpoints:</strong> progress is saved after every rung. A stopped run resumes
-from there and gives the same catalogue; the checkpoint is removed once the
-run completes.</p></li>
-<li><p><strong>Prior catalogue:</strong> a run can start from earlier voids and add to them, e.g.
-the small radii after the large ones. The result matches a single run as long
-as consecutive radii are within a factor 1.5 (in a survey, both runs must use
-the box sized for the whole ladder). Under <code class="docutils literal notranslate"><span class="pre">&quot;displace&quot;</span></code>, a larger new void
-can remove prior ones.</p></li>
-</ul>
+<p>After every rung, the current void catalogue is saved into a checkpoint file.
+This allows to partially recover crashed and/or interrupted runs, without any
+consequence on the final output.</p>
+<p>Following the same principle, a run can start from an existing catalogue and
+extend it. The result matches a single run as long as consecutive radii are
+within a factor 1.5 (in a survey, both runs must use the box sized for the
+whole ladder). Under <code class="docutils literal notranslate"><span class="pre">&quot;displace&quot;</span></code>, a larger new void can remove prior ones.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-6" name="sd-tab-set-2" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-6">
@@ -500,7 +493,9 @@ C</label><div class="sd-tab-content docutils">
 </section>
 <section id="checking-files-before-a-run">
 <h2>Checking files before a run<a class="headerlink" href="#checking-files-before-a-run" title="Link to this heading">#</a></h2>
-<p>Catch a bad input before a long job, from the quickest check to the fullest:</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">sif-inspect</span></code> command line tool can be used to inspect files before
+submitting a run, to verify their integrity and/or information. Configuration
+files for <code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> can also be checked directly from the finder</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -537,24 +532,10 @@ stop on it. The format is guessed from the contents; <code class="docutils liter
 </span></pre></div>
 </div>
 <p>In Python, <code class="docutils literal notranslate"><span class="pre">pysif.io.describe()</span></code> and <code class="docutils literal notranslate"><span class="pre">pysif.io.check()</span></code> return the same reports
-as dicts. What each format reports, and what a check looks for, is in
-<a class="reference internal" href="fields.html#inspecting-files"><span class="std std-ref">Inspecting files</span></a>.</p>
+as dicts. <a class="reference internal" href="fields.html#inspecting-files"><span class="std std-ref">Inspecting files</span></a> describes this feature
+in greater detail.</p>
 </section>
 </section>
-<hr class="footnotes docutils" />
-<aside class="footnote-list brackets">
-<aside class="footnote brackets" id="same-definition" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span><a role="doc-backlink" href="#id1">1</a><span class="fn-bracket">]</span></span>
-<p>The definition used by the finders of
-<a class="reference external" href="https://pylians3.readthedocs.io/en/master/index.html">Pylians3</a> and
-<a class="reference external" href="https://github.com/ntbfin00/VERSUS">VERSUS</a>.</p>
-</aside>
-<aside class="footnote brackets" id="box" role="doc-footnote">
-<span class="label"><span class="fn-bracket">[</span>2<span class="fn-bracket">]</span></span>
-<span class="backrefs">(<a role="doc-backlink" href="#id2">1</a>,<a role="doc-backlink" href="#id3">2</a>,<a role="doc-backlink" href="#id4">3</a>)</span>
-<p>Periodic boxes only, for now.</p>
-</aside>
-</aside>
 
         </article><button class="back-to-top" type="button">
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

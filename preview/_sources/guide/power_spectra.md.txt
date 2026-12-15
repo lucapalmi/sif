@@ -3,14 +3,16 @@
 Handling and computing power spectra
 
 The power spectrum is the input of many functions in **sif**, which however 
-cannot compute it. The library offers a data structure to handle power spectra
-(k, pk and metadata), with useful I/O and integration into the library's 
-ecosystem. **pysif** also has an exclusive module (`pysif.wpow`) that wraps
-several backends to compute the power spectrum into a single, uniform API and 
-adds some useful features. The goal of `pysif.wpow` is not to replace the 
-original APIs, but rather to provide a simple and uniform way to compute the
-power spectrum in the most common scenarios; therefore, some 'exotic' features
-are deliberately not available.
+cannot compute it by itself. The library offers a data structure to handle 
+power spectra (k, pk and metadata), with useful I/O and integration into the 
+library's ecosystem. 
+
+**pysif** also has an exclusive module (`pysif.wpow`) that
+wraps some packages that compute the power spectrum into a single, uniform API
+and adds some useful features. The goal of `pysif.wpow` is not to replace the 
+original APIs, but rather to provide a simple way to compute the power spectrum 
+in the most common scenarios; therefore, some 'exotic' features are deliberately
+not available.
 
 ## Data structure and I/O
 
@@ -86,7 +88,7 @@ and must be installed separately. The backend is chosen with the `backend`
 parameter, and using a backend that is not installed triggers an `ImportError`.
 
 The `model` parameter specifies the assumed cosmological model, which sets 
-some parameters to specific values, and all the parameters required for a model
+some parameters to specific values, and all the parameters required by a model
 must be specified. The two exceptions are `nu_hierarchy` and `species`, which 
 are not required when `m_nu=0` (the only default parameter).
 
@@ -178,10 +180,6 @@ ps = pysif.wpow.matter_linear(np.logspace(-3, 2, 600), 0.00, model='lcdm', backe
 
 ::::
 
-
-
-
-
 ### Extra functionalities
 
 The `pysif.wpow` module adds a couple of useful functionalities on top of the
@@ -201,7 +199,7 @@ original programs.
     P(k, z) = P(k, 0)\,D^2(z), \qquad E = H/H_0
     $$
 
-- The computed power spectra are cached on disk, and following computations with
+- The computed power spectra are cached on disk, and subsequent computations with
     the same parameters are skipped in favour of the cached files. The cache
     can be disabled for a single run with `cache=False` or persistently from 
     the [settings](./settings.md). The cache is always disabled for emulators.
@@ -211,7 +209,7 @@ original programs.
 
 This is a list of the currently supported backends:
 
-- [CAMB](https://camb.readthedocs.io/en/latest/) - `'camb'`
+- [CAMB](https://camb.readthedocs.io/en/latest/) - `backend='camb'`
     
     Supports: 
     - $\Lambda$CDM, w0waCDM, curvature models
@@ -226,7 +224,7 @@ This is a list of the currently supported backends:
     ```
     Credits: [Lewis, 2026](https://arxiv.org/abs/2607.14854)
 
-- [CosmoBolognaLib](https://federicomarulli.gitlab.io/CosmoBolognaLib/) CAMB emulator - `'cbl_emulator'`
+- [CosmoBolognaLib](https://federicomarulli.gitlab.io/CosmoBolognaLib/) CAMB emulator - `backend='cbl_emulator'`
 
     Supports:
     - $\Lambda$CDM, w0waCDM, curvature models

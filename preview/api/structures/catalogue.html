@@ -190,6 +190,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_catalogue_free"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_free()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_append"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_append()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_trim"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_trim()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_catalogue_select"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_select()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_translate"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_translate()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_to_sky"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_to_sky()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_to_cartesian"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_to_cartesian()</span></code></a></li>
@@ -402,6 +403,27 @@ allocation (the catalogue is unchanged).</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
 allocation (the catalogue is unchanged).</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_catalogue_select">
+<a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_catalogue_select</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">catalogue</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">indices</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_indices</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_catalogue_select" title="Link to this definition">#</a><br /></dt>
+<dd><p>Copies chosen voids into a new catalogue.</p>
+<p>The copy has the units, the footprint columns (if the catalogue has them)
+and the metadata of the original, and its own memory.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Catalogue</p></li>
+<li><p><strong>indices</strong> – Voids to copy, in the order wanted; may repeat</p></li>
+<li><p><strong>n_indices</strong> – Number of indices</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Catalogue, released with sif_catalogue_free, or NULL on invalid
+input (an index past the last void, NULL arguments) or a failed allocation.</p>
 </dd>
 </dl>
 </dd></dl>

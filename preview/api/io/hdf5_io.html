@@ -246,7 +246,10 @@ data-aria-dark="Switch to auto color mode">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_IO_HDF5_IO_H</span></span></span><a class="headerlink" href="#c.SIF_IO_HDF5_IO_H" title="Link to this definition">#</a><br /></dt>
 <dd><p>HDF5 input and output: void catalogues and their products, particles
 from any HDF5 file, attributes. Without SIF_HDF5_SUPPORT, writers fall back
-to text files next to the path and readers return SIF_ERR_UNSUPPORTED.</p>
+to text files next to the path and readers return SIF_ERR_UNSUPPORTED. Each
+writer creates the file if missing and replaces only its own group; if the
+file has one of the same name that sif did not write, or is not HDF5, the
+product goes to a text file next to the path.</p>
 </dd></dl>
 
 <dl class="c function">

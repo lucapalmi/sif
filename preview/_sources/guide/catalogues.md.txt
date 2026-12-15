@@ -4,30 +4,28 @@ Read, write, build and convert void catalogues.
 
 ## Contents
 
-| Member | Holds |
-|---|---|
-| centres | Cartesian positions, or RA, Dec (degrees) and redshift; see `units` |
-| radii | comoving, in Mpc/h |
-| footprint, footprint_shell | survey finder only: the fraction of each sphere, and of the shell from $R$ to $2R$, inside the survey |
-| metadata | named integers, reals or strings: finder settings, cosmology, ... |
+Catalogues are represented by a structure (`sif_catalogue_t`, `pysif.Catalogue`)
+that contains the following data:
 
-## Reading and writing
+- void centres, as either Cartesian positions or (RA, Dec, redshift) 
+    coordinates.
+- void radii, in Mpc/h
+- footprint and footprint_shell, exclusively for catalogues from exodus on 
+    surveys, that indicate the fraction of each void and the shell from $R$ to
+    $2R$ that is inside the survey's footprint
+- metadata, as a small key-value database
 
-Every format keeps the footprint and the metadata.
+## Catalogue I/O
 
-| Format | Python (`pysif.io`) | C |
-| --- | --- | --- |
-| ASCII | `write_catalogue_ascii` / `read_catalogue_ascii` | `sif_catalogue_write_ascii` / `sif_catalogue_read_ascii` |
-| HDF5 | `write_catalogue_hdf5` / `read_catalogue_hdf5` | `sif_catalogue_write_hdf5` / `sif_catalogue_read_hdf5` |
-| FITS | `write_catalogue_fits` / `read_catalogue_fits` | `sif_catalogue_write_fits` / `sif_catalogue_read_fits` |
-
-In the C snippets, `catalogue` is a `sif_catalogue_t*` released with
-`sif_catalogue_free()`, and `goto done` jumps to the cleanup.
+Catalogues can be exported (read) to (from) the three formats supported by 
+**sif**. hdf5 and fits I/O require the optional modules 
+(see [Installation](../installation.md))
 
 ### ASCII
 
-A `#` header (count, `#key=value` metadata, column names), then one row per
-void, readable with `numpy.loadtxt` and written with enough digits to read back
+A catalogue in ASCII format is made of a `#` header (count, `#key=value`
+metadata, column names), then one row per void. This format is also readable
+by `numpy.loadtxt`, and catalogues are written with enough digits to read back
 exactly:
 
 ```text
@@ -36,6 +34,13 @@ exactly:
 #cx cy cz r footprint footprint_shell
 101.25 250.5 33.125 12.5 1 0.84
 ```
+
+For generic catalogues that lack sif-style headers, a format string is used to
+instruct the library on how to interpret the data. Specifically, `x y z` 
+(or `cx cy cz`) or `ra dec z` define the columns with the centre coordinates,
+`r` for the radii, `*` for a column to skip. For more complicated formats it is
+suggested to load the file manually and build the catalogue from the arrays
+(see [below](#catalogues-and-arrays)).
 
 :::::{tab-set}
 
@@ -64,24 +69,29 @@ catalogue = sif_catalogue_read_ascii("other.txt", "* x y z * r");
 
 :::::
 
-For other finders, a string lists the columns in order, as for
-[fields](fields.md#ascii-tables): `x y z` (or `cx cy cz`) or `ra dec z` for
-the centre, `r` for the radius, `*` for a column to skip. For any other format, read the columns yourself and
-[build the catalogue from arrays](#building-a-catalogue-from-arrays).
 
-### HDF5 and FITS
+### hdf5 and FITS
 
-| | HDF5 | FITS |
-|---|---|---|
-| Where | group `/catalogue` | table `VOIDS` |
-| Columns | `centres` (N, 3), `radii`, `footprint`, `footprint_shell` | `CX CY CZ R` (or `RA DEC Z R`), `FOOTPRINT`, `FOOTPRINT_SHELL` |
-| Metadata | group attributes | table keywords |
-| Needs | a build with HDF5 | a build with cfitsio |
+Catalogues saved in hdf5 and FITS format by **sif** are organised as follows:
 
-One file can also hold the profiles and the size function: each writer creates
-the file if needed and replaces only its own group or table. Neither touches a
-file sif did not write. Without HDF5, the HDF5 writers fall back to text
-(`<path>.<group>.txt`) with a warning, and the readers fail.
+- **hdf5:** data are stored as arrays in the `/catalogue` group, with columns
+    `centres` (N, 3), `radii`, `footprint`, `footprint_shell`. The metadata are
+    saved as the group attributes.
+
+- **FITS:** data are stored as a binary table in the `CATALOGUE` HDU, with
+    columns `CX CY CZ R` (or `RA DEC Z R`), `FOOTPRINT`, `FOOTPRINT_SHELL`. Metadata
+    are stored in the HDU's header
+
+Each writer creates the file (if needed) or adds its group or HDU to an existing
+one. A group or HDU of the same name is replaced if **sif** wrote it; otherwise
+the file is left unchanged and the data are saved as text (see below). The file
+is modified in place, so a crash may corrupt it.
+
+The writers save a text file instead, with a warning, when the file holds a
+group or HDU of that name that **sif** did not write, when it is not an HDF5
+or FITS file, or when **sif** was built without HDF5 or cfitsio. The name of 
+the group is added to the full path: `voids.h5` becomes `voids.h5.catalogue.txt`,
+and `voids.fits` becomes `voids.fits.catalogue.txt`.
 
 :::::{tab-set}
 
@@ -114,15 +124,18 @@ catalogue = sif_catalogue_read_fits("voids.fits");
 
 ### sif-exodus
 
-The extension of `output` picks the format (`.h5`/`.hdf5`, `.fits`, anything
-else ASCII), unless `format` is given. The run's settings go in the metadata.
+The output catalogue of a sif-exodus run is specified by the `output` key in
+the configuration file. The format is automatically deduced, unless `format` is
+given. The run's settings are recorded in the metadata.
 
 ```lua
 output = "voids.h5"
 output = { path = "voids.dat", format = "ascii" }  -- hdf5 | ascii | fits
 ```
 
-## Building a catalogue from arrays
+## Catalogues and arrays
+
+A catalogue can be built from any centres and radii arrays. 
 
 :::::{tab-set}
 
@@ -157,39 +170,10 @@ if (sif_catalogue_reserve_footprint(catalogue) != SIF_OK || /* optional */
 
 :::::
 
-## Accessing the data
-
-In Python, `cx`, `cy`, `cz`, `radii`, `footprint` and `footprint_shell` are
-read-only views (`None` without a footprint; on the sky, `cx`, `cy`, `cz` hold
-RA, Dec and redshift). `centres` is an `(N, 3)` copy, since the columns are
-stored apart, and `to_numpy()` copies everything into a structured array named
-as the ASCII columns.
-
-```python
-print(catalogue.n_voids, catalogue.units, catalogue.radii.max())
-df = pandas.DataFrame(catalogue.to_numpy())
-
-# a subset: voids mostly inside the survey
-keep = catalogue.footprint > 0.9
-selected = pysif.catalogue_from_numpy(
-    catalogue.cx[keep], catalogue.cy[keep], catalogue.cz[keep],
-    catalogue.radii[keep],
-    footprint=catalogue.footprint[keep],
-    footprint_shell=catalogue.footprint_shell[keep],
-)
-```
-
-A catalogue built from arrays has no metadata; copy what you need with
-`set_metadata()`.
-
-In C, the arrays are members of `sif_catalogue_t` (`cx`, `cy`, `cz`, `radii`,
-`footprint`, `footprint_shell`). `sif_catalogue_append()` and
-`sif_catalogue_trim()` reallocate them: don't keep pointers across those calls.
-
-## Metadata
-
-Keys are case-insensitive identifiers, stored lower case; values are integers,
-reals or strings. Setting a key again replaces it.
+A catalogue built from arrays has no metadata; you can copy what you need with
+`set_metadata()`. Keys are case-insensitive identifiers, internally stored as
+lower case, and values can be integers, reals or strings. Setting a key again 
+replaces it, and setting it to `None` removes it.
 
 :::::{tab-set}
 
@@ -198,6 +182,7 @@ reals or strings. Setting a key again replaces it.
 catalogue.set_metadata("threshold", -0.7)
 catalogue.set_metadata("survey", "BOSS DR12")
 catalogue.set_metadata("survey", None)  # removes it
+
 print(catalogue.metadata)               # a dict copy
 ```
 ::::
@@ -216,13 +201,61 @@ for (uint32_t i = 0; i < sif_catalogue_meta_count(catalogue); i++)
 
 :::::
 
-(surveys)=
-## Surveys
+The data contained in a catalogue can be accessed directly from the structure.
+In Python, `cx`, `cy`, `cz`, `radii`, `footprint` and `footprint_shell` are
+read-only views (`None` without a footprint; on the sky, `cx`, `cy`, `cz` hold
+RA, Dec and redshift). 
 
-The survey finder returns its centres shifted back, in the Cartesian frame the
-survey was read in (observer at the origin). `to_sky(...)`, with the fields'
-cosmology, turns them into RA, Dec and redshift; `to_cartesian(...)` undoes it.
-Radii stay in Mpc/h.
+In C, the arrays are members of `sif_catalogue_t` (`cx`, `cy`, `cz`, `radii`,
+`footprint`, `footprint_shell`), and can be accessed directly.
+
+:::{admonition} Dangling pointers
+:class: note
+`sif_catalogue_append()` and `sif_catalogue_trim()` reallocate them: don't keep
+pointers across those calls.
+:::
+
+In Python, `to_numpy()` returns a copy of the catalogue as a NumPy structured
+array, with one field per column, named as in an ASCII file: `cx`, `cy`, `cz` 
+(`ra`, `dec`, `z` on the sky), `r`, and `footprint` and `footprint_shell`[^footprint].
+The python method `select()` copies a subset of a catalogue into a new one, given
+a boolean mask or the indices of the voids; `sif_catalogue_select()` does the
+same in C, from the indices only.
+
+[^footprint]: These fields are only present for survey catalogues made with exodus.
+
+:::{admonition} pysif.Catalogue.centres
+:class: note
+`centres` gives a `(N, 3)` copy, since internally the columns are stored apart.
+`metadata` also gives a copy, in the form of a python dictionary. Keys must be
+modified through the `set_metadata()` API.
+:::
+
+
+```python
+# access the catalogue data (read-only)
+print(catalogue.n_voids, catalogue.units, catalogue.radii.max())
+
+# convert it to a pandas dataframe
+df = pandas.DataFrame(catalogue.to_numpy())
+
+# take a subset of a catalogue
+selected = catalogue.select(catalogue.footprint > 0.9)
+
+first_ten = catalogue.select(range(10))
+```
+
+(surveys)=
+## Catalogue from exodus survey
+
+The catalogues of `exodus_survey()` have their centres already shifted back to
+the observer's frame, in Cartesian coordinates. With a given cosmology, 
+`to_sky(...)` turns Cartesian coordinates into (RA, Dec, z), `to_cartesian(...)` 
+does the opposite.
+
+Functions that use the void positions (profiles, `translate()`, `prior`
+catalogues in exodus) refuse sky coordinates: convert them to Cartesian ones
+first.
 
 :::::{tab-set}
 
@@ -240,12 +273,17 @@ if (sif_catalogue_to_sky(catalogue, &cosmology) != SIF_OK)
 ::::
 
 ::::{tab-item} sif-exodus
-Automatic: `coordinates = "sky"` writes the catalogue on the sky,
-`"cartesian"` in the input frame.
+```lua
+-- the catalogue is written in the same coordinates as the input
+input = { coordinates = "sky", ... }  -- sky | cartesian
+```
 ::::
 
 :::::
 
-Measurements and `translate` refuse sky catalogues. To measure profiles with
-the grids and chain meshes of the shifted box, translate a Cartesian catalogue
-by the same `offset` first.
+:::{admonition} Profiles from survey catalogues
+:class: warning
+`pysif.measure.profiles()` (`sif_profiles()` in C) is meant for simulation boxes
+only: on a survey catalogue it gives wrong results, even with Cartesian 
+coordinates. A dedicated function is in development.
+:::

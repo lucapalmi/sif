@@ -189,6 +189,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Catalogue.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.n_voids"><code class="docutils literal notranslate"><span class="pre">n_voids</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.set_metadata"><code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.to_cartesian"><code class="docutils literal notranslate"><span class="pre">to_cartesian()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.to_numpy"><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code></a></li>
@@ -521,6 +522,26 @@ two radii.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Catalogue.select">
+<span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">which</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.select" title="Link to this definition">#</a></dt>
+<dd><p>Copy chosen voids into a new catalogue.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>which</strong> – A boolean mask with one entry per void, or an array of void
+indices (negative ones count from the end, order and repeats
+are kept).</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The chosen voids, with the same units, footprint columns
+and metadata, in its own memory.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.Catalogue" title="pysif.Catalogue">Catalogue</a></p>
 </dd>
 </dl>
 </dd></dl>
