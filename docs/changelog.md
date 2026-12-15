@@ -8,8 +8,11 @@ Current version: v0.6 release 1
 
 - `sif_power_spectrum_t` / `pysif.PowerSpectrum`; `pysif.power_spectrum_from_numpy()`
 - `sif_power_spectrum_assign()`
+- `pysif.grid_from_numpy()`, `pysif.Grid.to_numpy()`
+- `pysif.Grid`: `values`, `content`, `n_cells`, `total_cells`, `box_length`, `cell_length`
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
 - `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
+- `pysif.wpow.rescale()`
 - `sif_clean()` / `pysif.clean()`
 - `sif_catalogue_select()` / `pysif.Catalogue.select()`
 - Settings `log_level` and `threads` (`SIF_THREADS`)
@@ -43,6 +46,8 @@ Current version: v0.6 release 1
 - `sif_log_level_get()` / `sif_log_level_set()` (now the `log_level` setting)
 - `sif_init()` / `sif_finalise()` / `pysif.init()` / `pysif.finalise()`
 - The grid cache (`grid_cache_enabled`, `cache_directory`)
+- The `.xgrid` format: `sif_grid_write()`, `sif_grid_read()`, `sif_grid_read_into()`,
+  `pysif.io.write_grid()`, `read_grid()` (breaking)
 
 ### Fixed
 

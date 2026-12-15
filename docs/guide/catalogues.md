@@ -1,6 +1,6 @@
 # Catalogues
 
-Read, write, build and convert void catalogues.
+Reading, writing, building and converting void catalogues.
 
 ## Contents
 
@@ -14,6 +14,64 @@ that contains the following data:
     surveys, that indicate the fraction of each void and the shell from $R$ to
     $2R$ that is inside the survey's footprint
 - metadata, as a small key-value database
+
+The data contained in a catalogue can be accessed directly from the structure.
+In Python, `cx`, `cy`, `cz`, `radii`, `footprint` and `footprint_shell` are
+read-only views (`None` without a footprint; on the sky, `cx`, `cy`, `cz` hold
+RA, Dec and redshift). 
+
+In C, the arrays are members of `sif_catalogue_t` (`cx`, `cy`, `cz`, `radii`,
+`footprint`, `footprint_shell`), and can be accessed directly.
+
+::::{tab-set}
+
+:::{tab-item} Python
+```python
+# access the catalogue data (read-only)
+print(catalogue.n_voids, catalogue.units)  # 'cartesian' or 'sky'
+print(catalogue.cx[0], catalogue.cy[0], catalogue.cz[0], catalogue.radii[0])
+
+large = catalogue.radii > 20.0
+print(large.sum(), catalogue.radii[large].mean())
+
+if catalogue.footprint is not None:
+    print(catalogue.footprint.min(), catalogue.footprint_shell.min())
+```
+:::
+
+:::{tab-item} C
+```c
+#include "sif/structures/catalogue.h"
+#include <inttypes.h> /* PRIu64 */
+
+const bool sky = catalogue->units == SIF_COORDINATES_SKY;
+printf("%" PRIu64 " voids, %s\n", catalogue->n_voids, sky ? "sky" : "cartesian");
+
+for (uint64_t i = 0; i < catalogue->n_voids; i++) {
+  printf("%g %g %g %g", catalogue->cx[i], catalogue->cy[i], catalogue->cz[i],
+    catalogue->radii[i]);
+  if (catalogue->footprint) /* NULL if absent */
+    printf(" %g %g", catalogue->footprint[i], catalogue->footprint_shell[i]);
+  printf("\n");
+}
+```
+:::
+
+::::
+
+:::{admonition} Dangling pointers
+:class: note
+`sif_catalogue_append()` and `sif_catalogue_trim()` reallocate them: don't keep
+pointers across those calls.
+:::
+
+:::{admonition} pysif.Catalogue.centres
+:class: note
+`centres` gives a `(N, 3)` copy, since internally the columns are stored apart.
+`metadata` also gives a copy, in the form of a python dictionary. Keys must be
+modified through the `set_metadata()` API.
+:::
+
 
 ## Catalogue I/O
 
@@ -201,19 +259,6 @@ for (uint32_t i = 0; i < sif_catalogue_meta_count(catalogue); i++)
 
 :::::
 
-The data contained in a catalogue can be accessed directly from the structure.
-In Python, `cx`, `cy`, `cz`, `radii`, `footprint` and `footprint_shell` are
-read-only views (`None` without a footprint; on the sky, `cx`, `cy`, `cz` hold
-RA, Dec and redshift). 
-
-In C, the arrays are members of `sif_catalogue_t` (`cx`, `cy`, `cz`, `radii`,
-`footprint`, `footprint_shell`), and can be accessed directly.
-
-:::{admonition} Dangling pointers
-:class: note
-`sif_catalogue_append()` and `sif_catalogue_trim()` reallocate them: don't keep
-pointers across those calls.
-:::
 
 In Python, `to_numpy()` returns a copy of the catalogue as a NumPy structured
 array, with one field per column, named as in an ASCII file: `cx`, `cy`, `cz` 
@@ -224,18 +269,10 @@ same in C, from the indices only.
 
 [^footprint]: These fields are only present for survey catalogues made with exodus.
 
-:::{admonition} pysif.Catalogue.centres
-:class: note
-`centres` gives a `(N, 3)` copy, since internally the columns are stored apart.
-`metadata` also gives a copy, in the form of a python dictionary. Keys must be
-modified through the `set_metadata()` API.
-:::
+:::::{tab-set}
 
-
+::::{tab-item} Python
 ```python
-# access the catalogue data (read-only)
-print(catalogue.n_voids, catalogue.units, catalogue.radii.max())
-
 # convert it to a pandas dataframe
 df = pandas.DataFrame(catalogue.to_numpy())
 
@@ -244,6 +281,28 @@ selected = catalogue.select(catalogue.footprint > 0.9)
 
 first_ten = catalogue.select(range(10))
 ```
+::::
+
+::::{tab-item} C
+```c
+/* the indices of the voids to keep */
+uint64_t* indices = malloc(catalogue->n_voids * sizeof(*indices));
+if (!indices)
+  goto done;
+uint64_t n_selected = 0;
+for (uint64_t i = 0; i < catalogue->n_voids; i++)
+  if (catalogue->footprint[i] > 0.9)
+    indices[n_selected++] = i;
+
+/* a new catalogue, released with sif_catalogue_free() */
+sif_catalogue_t* selected = sif_catalogue_select(catalogue, indices, n_selected);
+free(indices);
+if (!selected)
+  goto done;
+```
+::::
+
+:::::
 
 (surveys)=
 ## Catalogue from exodus survey

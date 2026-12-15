@@ -256,6 +256,109 @@ def test_negative_redshift_with_massive_neutrinos():
                            species="m", **LCDM)
 
 
+def lcdm_growth(z, omega_m):
+    """The matter + Lambda growing mode, as its closed integral."""
+    from scipy.integrate import quad
+    a, omega_l = 1 / (1 + z), 1 - omega_m
+    integral, _ = quad(lambda x: (x / (omega_m + omega_l * x**3))**1.5, 0, a,
+                       epsabs=0, epsrel=1e-11)
+    return np.sqrt(omega_m / a**3 + omega_l) * integral
+
+
+def test_rescale_without_radiation():
+    ps = wpow.matter_linear(K, 0.0, sigma8=0.8, **LCDM)
+    z = [99.0, 0.0, 9.0, -0.5]
+    out = wpow.rescale(ps, z, method="no-radiation")
+    for zi, row in zip(z, out.pk):
+        want = (lcdm_growth(zi, 0.3138) / lcdm_growth(0.0, 0.3138))**2
+        assert np.allclose(row / ps.pk, want, rtol=1e-6)
+    assert out.z.tolist() == z and np.array_equal(out.pk[1], ps.pk)
+    one = wpow.rescale(ps, 99.0, method="no-radiation")
+    assert one.z == 99.0 and np.allclose(one.pk, out.pk[0], rtol=1e-6)
+
+
+@pytest.mark.parametrize("extra", [
+    {}, dict(model="klcdm", Omega_k=0.05), dict(model="w0wacdm", w0=-0.9, wa=-0.3)])
+def test_rescale_with_radiation_against_camb(extra):
+    k = np.logspace(-1, 1, 50)  # well inside the horizon
+    ps = wpow.matter_linear(k, [0.0, 9.0, 99.0], A_s=2.1e-9, **{**LCDM, **extra})
+    today = wpow.matter_linear(k, 0.0, A_s=2.1e-9, **{**LCDM, **extra})
+    out = wpow.rescale(today, [9.0, 99.0], method="radiation")
+    assert np.allclose(out.pk[0], ps.pk[1], rtol=5e-4)
+    assert np.allclose(out.pk[1], ps.pk[2], rtol=1e-3)
+    none = wpow.rescale(today, 99.0, method="no-radiation")
+    assert np.allclose(none.pk / ps.pk[2], 0.962, atol=2e-3)
+
+
+def test_rescale_metadata_and_chain():
+    ps = wpow.matter_linear(K, 0.0, A_s=2.1e-9, **LCDM)
+    mid = wpow.rescale(ps, 9.0, method="no-radiation")
+    assert mid.params == {**ps.params, "rescaled_from_z": 0.0,
+                          "rescaled_method": "no-radiation"}
+    assert (mid.units, mid.kind, mid.species, mid.backend, mid.backend_version) == (
+        ps.units, ps.kind, ps.species, ps.backend, ps.backend_version)
+    end = wpow.rescale(mid, 99.0, method="no-radiation")
+    assert end.params["rescaled_from_z"] == 0.0
+    assert np.allclose(end.pk, wpow.rescale(ps, 99.0, method="no-radiation").pk, rtol=1e-6)
+    with pytest.raises(ValueError, match="after a rescaling with 'no-radiation'"):
+        wpow.rescale(mid, 99.0, method="radiation")
+
+
+@pytest.mark.parametrize("method", ["no-radiation", "radiation"])
+def test_rescale_units(method):
+    h = wpow.rescale(wpow.matter_linear(K, 0.0, A_s=2.1e-9, **LCDM), 49.0, method=method)
+    phys = wpow.rescale(wpow.matter_linear(K * H, 0.0, A_s=2.1e-9, **PHYS), 49.0,
+                        method=method)
+    assert phys.units == "physical"
+    assert np.allclose(wpow.to_h_units(phys).pk, h.pk, rtol=1e-5)
+
+
+RESCALE = {"frac_omega_b": 0.05, "frac_omega_cdm": 0.25, "frac_omega_k": 0.0,
+           "w0": -1.0, "wa": 0.0}
+
+
+def from_arrays(z=0.0, kind=None, **params):
+    pk = np.ones(K.size) if np.ndim(z) == 0 else np.ones((len(z), K.size))
+    return pysif.power_spectrum_from_numpy(K, pk, z=z, units="h", kind=kind,
+                                           params={**RESCALE, **params})
+
+
+def test_rescale_spectrum_from_arrays():
+    want = (lcdm_growth(50.0, 0.3) / lcdm_growth(2.0, 0.3))**2
+    for z in (2.0, [2.0]):
+        out = wpow.rescale(from_arrays(z=z), 50.0, method="no-radiation")
+        assert np.allclose(out.pk, want, rtol=1e-6)
+
+
+@pytest.mark.parametrize("ps, kw, error, match", [
+    (dict(m_nu=0.1), {}, ValueError, "growth scale-dependent"),
+    (dict(kind="matter_nonlinear"), {}, ValueError, "expected 'matter_linear'"),
+    (dict(z=[0.0, 1.0]), {}, ValueError, r"2 redshifts \(expected 1\)"),
+    (dict(w0=-0.5, wa=0.6), {}, ValueError, r"w0 \+ wa: 0.1 \(expected < 0\)"),
+    (dict(frac_omega_k=-2.0), {}, ValueError, r"E\(z\)\^2"),
+    (dict(w0="x"), {}, TypeError, "expected a number"),
+    ({}, dict(method="radiation"), ValueError, "missing h, t_cmb, n_eff"),
+    ({}, dict(method="none"), ValueError, "'no-radiation' or 'radiation'"),
+    ({}, dict(z=-1.0), ValueError, "expected finite > -1"),
+])
+def test_rescale_refusals(ps, kw, error, match):
+    with pytest.raises(error, match=match):
+        wpow.rescale(from_arrays(**ps), **{"z": 9.0, "method": "no-radiation", **kw})
+
+
+def test_rescale_method_is_required():
+    with pytest.raises(TypeError, match="method"):
+        wpow.rescale(from_arrays(), 9.0)
+
+
+def test_rescale_needs_the_cosmology():
+    bare = pysif.power_spectrum_from_numpy(K, np.ones(K.size), z=0.0, units="h")
+    with pytest.raises(ValueError, match="missing frac_omega_b, frac_omega_cdm"):
+        wpow.rescale(bare, 9.0, method="no-radiation")
+    with pytest.raises(TypeError, match="expected PowerSpectrum"):
+        wpow.rescale((K, K), 9.0, method="no-radiation")
+
+
 def test_missing_backend(monkeypatch):
     import sys
     monkeypatch.setitem(sys.modules, "camb", None)

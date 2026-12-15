@@ -1,6 +1,6 @@
-# Fields
+# Fields, Grids, and Meshes
 
-Load particles from any source and get them ready for a grid or a chain mesh.
+Handling tracers
 
 ## Contents
 
@@ -464,7 +464,6 @@ table PartType1, 134217728 rows, 3 columns
 | HDF5 | one per group, of its same-length datasets | attributes |
 | GADGET | one per particle type present | the snapshot header |
 | .xfield | one: the particles | the header |
-| .xgrid | none; the cells are an array | the header |
 | checkpoint | one: the voids so far | the run's parameters |
 
 `sif-inspect --check FILE` (`pysif.io.check()`, `sif_file_check()`) reads the

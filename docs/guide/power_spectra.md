@@ -199,6 +199,28 @@ original programs.
     P(k, z) = P(k, 0)\,D^2(z), \qquad E = H/H_0
     $$
 
+    The same rescaling can be applied to any other redshift $z > -1$ with
+
+    ```python
+    ps_ic = pysif.wpow.rescale(ps_z0, 99.0, method='no-radiation')
+    ```
+
+    which uses the same growth factor computation. `method` is a required
+    parameter and sets the content of $E$:
+    - `'no-radiation'`: matter, curvature, dark energy
+    - `'radiation'`: matter, curvature, radiation, massless neutrinos, dark energy
+
+    The cosmology is read from the `params` of the power spectrum object; the
+    new object also records the rescaling through `rescaled_from_z` and 
+    `rescaled_method`. Massive neutrinos are not supported
+
+    :::{admonition} Rescaling vs computing at the redshift
+    :class: warning
+    The results obtained with the rescaling are deliberately different from the
+    ones obtained from the spectrum computed at the requested redshift.
+    :::
+
+
 - The computed power spectra are cached on disk, and subsequent computations with
     the same parameters are skipped in favour of the cached files. The cache
     can be disabled for a single run with `cache=False` or persistently from 

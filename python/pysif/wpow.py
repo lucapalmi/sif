@@ -40,7 +40,7 @@ from . import _pysif
 if TYPE_CHECKING:
     from . import PowerSpectrum
 
-__all__ = ["matter_linear", "to_h_units", "to_physical"]
+__all__ = ["matter_linear", "rescale", "to_h_units", "to_physical"]
 
 _log = logging.getLogger("pysif.wpow")
 
@@ -70,6 +70,7 @@ _ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
 _DENSITY_NAMES = ("Omega_b", "Omega_cdm", "Omega_k", "omega_b", "omega_cdm", "omega_k")
 _HIERARCHIES = ("degenerate", "normal", "inverted")
 _SPECIES = ("cb", "m")
+_RESCALE_METHODS = ("no-radiation", "radiation")
 
 
 # --- checks ---------------------------------------------------------------
@@ -206,6 +207,23 @@ def _resolve(fn, given, fixed):
 
 # --- growth ---------------------------------------------------------------
 
+def _expansion(a, omega, w0, wa):
+    """E(a)^2 and its derivative in ln a, from today's density parameters."""
+    w = w0 + wa * (1 - a)
+    de = omega["de"] * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
+    r, m, k = omega["r"] * a**-4, omega["m"] * a**-3, omega["k"] * a**-2
+    return r + m + k + de, -4 * r - 3 * m - 2 * k - 3 * (1 + w) * de
+
+
+def _growth_rhs(omega, w0, wa):
+    """The linear growth equation in N = ln a, for y = (D, D')."""
+    def rhs(n, y):
+        a = np.exp(n)
+        e2, de2 = _expansion(a, omega, w0, wa)
+        return [y[1], -(2 + de2 / (2 * e2)) * y[1] + 1.5 * omega["m"] * a**-3 / e2 * y[0]]
+    return rhs
+
+
 def _growth(a, f0, omega, w0, wa):
     """D(a) / D(1) at a >= 1 (or any a), from the growth rate today.
 
@@ -218,20 +236,7 @@ def _growth(a, f0, omega, w0, wa):
     """
     from scipy.integrate import solve_ivp
 
-    om, orad, ok, ode = omega["m"], omega["r"], omega["k"], omega["de"]
-
-    def terms(a):
-        w = w0 + wa * (1 - a)
-        de = ode * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
-        e2 = orad * a**-4 + om * a**-3 + ok * a**-2 + de
-        de2 = -4 * orad * a**-4 - 3 * om * a**-3 - 2 * ok * a**-2 - 3 * (1 + w) * de
-        return e2, de2
-
-    def rhs(n, y):
-        a = np.exp(n)
-        e2, de2 = terms(a)
-        return [y[1], -(2 + de2 / (2 * e2)) * y[1] + 1.5 * om * a**-3 / e2 * y[0]]
-
+    rhs = _growth_rhs(omega, w0, wa)
     n = np.log(np.asarray(a, dtype=np.float64))
     order = np.argsort(n)
     out = np.empty(n.size)
@@ -244,6 +249,35 @@ def _growth(a, f0, omega, w0, wa):
             out[idx] = sol.y[0]
     out[n == 0] = 1.0
     return out
+
+
+def _growing_mode(fn, a, omega, w0, wa):
+    """D(a), arbitrary normalisation, of the mode that grows from early times.
+
+    Needs no backend, unlike _growth(). It starts from D = a + 2/3 a_eq, the
+    growing mode of matter and radiation (D = a without radiation), long
+    before the first a. Any decaying mode left in the start dies on the way.
+    """
+    from scipy.integrate import solve_ivp
+
+    if w0 + wa >= 0:  # dark energy would dominate the start
+        raise ValueError(f"{fn}: w0 + wa: {w0 + wa:g} (expected < 0)")
+    au, inverse = np.unique(a, return_inverse=True)
+    start = min(1e-8, 1e-4 * au[0])
+    grid = np.geomspace(start, au[-1], 4000)
+    e2 = _expansion(grid, omega, w0, wa)[0]
+    bad = np.flatnonzero(~(e2 > 0))
+    if bad.size:
+        i = bad[0]
+        raise ValueError(f"{fn}: E(z)^2: {e2[i]:g} at z = {1 / grid[i] - 1:g} "
+                         "(expected > 0)")
+    n = np.log(au)
+    sol = solve_ivp(_growth_rhs(omega, w0, wa), (math.log(start), n[-1]),
+                    [start + 2 / 3 * omega["r"] / omega["m"], start], t_eval=n,
+                    method="DOP853", rtol=1e-10, atol=1e-10 * start)
+    if not sol.success:
+        raise RuntimeError(f"{fn}: growth factor: {sol.message}")
+    return sol.y[0][inverse]
 
 
 # --- backends -------------------------------------------------------------
@@ -757,6 +791,90 @@ def matter_linear(
                  A_s=A_s, sigma8=sigma8, sigma12=sigma12, w0=w0, wa=wa, m_nu=m_nu,
                  nu_hierarchy=nu_hierarchy, species=species)
     return _compute(fn, "matter_linear", k, z, backend, given, fixed, cache)
+
+
+def _rescale_cosmology(fn, params, method):
+    """(omega, w0, wa) for _growing_mode(), from a spectrum's params."""
+    radiation = method == "radiation"
+    # The densities in either system: h turns omega into Omega.
+    prefix = "phys_" if "phys_omega_cdm" in params else "frac_"
+    dens = [f"{prefix}omega_{d}" for d in ("b", "cdm", "k")]
+    need = dens + ["w0", "wa"]
+    if radiation or prefix == "phys_":
+        need.append("h")
+    if radiation:
+        need += ["t_cmb", "n_eff"]
+    missing = [n for n in need if n not in params]
+    if missing:
+        raise ValueError(f"{fn}: params: missing {', '.join(missing)}. Give them "
+                         "with power_spectrum_from_numpy(..., params=...)")
+    low = {dens[0]: 0, dens[1]: 0, "h": 0, "t_cmb": 0, "n_eff": 0}
+    p = {n: _number(fn, f"params[{n!r}]", params[n], low=low.get(n), low_open=n == "h")
+         for n in need}
+
+    m_nu = _number(fn, "params['m_nu']", params.get("m_nu", 0.0), low=0)
+    if m_nu > 0:
+        raise ValueError(f"{fn}: m_nu: {m_nu:g} (expected 0, growth scale-dependent)")
+
+    h2 = p["h"] ** 2 if "h" in p else 1.0
+    b, cdm, k = (p[n] / (h2 if prefix == "phys_" else 1.0) for n in dens)
+    if b + cdm <= 0:
+        raise ValueError(f"{fn}: {dens[0]} + {dens[1]}: 0 (expected > 0)")
+    r = _omega_r(p["t_cmb"], p["n_eff"]) / h2 if radiation else 0.0
+    # Dark energy closes the sum, so leaving radiation out gives it Omega_r.
+    omega = {"m": b + cdm, "r": r, "k": k, "de": 1.0 - b - cdm - k - r}
+    return omega, p["w0"], p["wa"]
+
+
+def rescale(
+    power_spectrum: "PowerSpectrum",
+    z: float | ArrayLike,
+    *,
+    method: Literal["no-radiation", "radiation"],
+) -> "PowerSpectrum":
+    """Linear power spectrum scaled to other redshifts by the growth factor.
+
+    Args:
+        power_spectrum: Linear PowerSpectrum at one redshift, with its
+            densities, w0 and wa in params, and m_nu = 0.
+        z: Target redshift (> -1), or an array of them.
+        method: What the growth factor includes: 'no-radiation' (matter,
+            curvature and dark energy, which takes the place of radiation) or
+            'radiation' (the same with photons and massless neutrinos).
+
+    Returns:
+        PowerSpectrum: P(k) at z, with rescaled_from_z and rescaled_method in
+        its params; (n_k,) for one z, (n_z, n_k) for an array.
+    """
+    fn = "rescale"
+    ps = power_spectrum
+    if not isinstance(ps, _pysif.PowerSpectrum):
+        raise TypeError(f"{fn}: power_spectrum: {type(ps).__name__} "
+                        "(expected PowerSpectrum)")
+    za, scalar = _z_array(fn, z)
+    _choice(fn, "method", method, _RESCALE_METHODS)
+    if ps.kind not in (None, "matter_linear"):
+        raise ValueError(f"{fn}: kind: {ps.kind!r} (expected 'matter_linear')")
+    if ps.n_z != 1:
+        raise ValueError(f"{fn}: power_spectrum: {ps.n_z} redshifts (expected 1)")
+    params = ps.params
+    before = params.get("rescaled_method", method)
+    if before != method:
+        raise ValueError(f"{fn}: method: {method!r}, after a rescaling with "
+                         f"{before!r}. Use the same, or start from the original")
+
+    z0 = float(np.ravel(ps.z)[0])
+    omega, w0, wa = _rescale_cosmology(fn, params, method)
+    d = _growing_mode(fn, 1.0 / (1.0 + np.append(za, z0)), omega, w0, wa)
+    pk = ((d[:-1] / d[-1]) ** 2)[:, None] * np.ravel(ps.pk).astype(np.float64)
+
+    # A chain of rescalings is one, from the first redshift.
+    params.setdefault("rescaled_from_z", z0)
+    params["rescaled_method"] = method
+    return _pysif.power_spectrum_from_numpy(
+        ps.k, pk[0] if scalar else pk, z=float(za[0]) if scalar else za,
+        units=ps.units, kind=ps.kind, species=ps.species, backend=ps.backend,
+        backend_version=ps.backend_version, params=params)
 
 
 def to_h_units(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":
