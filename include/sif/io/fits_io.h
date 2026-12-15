@@ -7,7 +7,8 @@
 /**
  * @file fits_io.h
  * @brief FITS input and output: survey tables, void catalogues and their
- * products, header keywords. Needs SIF_FITS_SUPPORT.
+ * products, header keywords. Without SIF_FITS_SUPPORT, the writers of products
+ * fall back to text files next to the path and the rest fails.
  */
 
 #ifndef SIF_IO_FITS_IO_H
@@ -63,25 +64,27 @@ int sif_fits_inspect(const char* path);
 
 /**
  * @defgroup fits_products Catalogues and their products
- * @brief Void catalogue (VOIDS), profiles (DENSITY_PROFILES,
+ * @brief Void catalogue (CATALOGUE), profiles (DENSITY_PROFILES,
  * VELOCITY_PROFILES) and size function (SIZE_FUNCTION) as HDUs of one FITS
- * file. Each writer creates the file if missing and replaces only its own HDU.
+ * file. Each writer creates the file if missing and replaces only its own HDU;
+ * if the file has one of the same name that sif did not write, or is not FITS,
+ * the product goes to a text file next to the path.
  * @{
  */
 
 /**
- * @brief Writes a catalogue to the VOIDS table.
+ * @brief Writes a catalogue to the CATALOGUE table.
  *
  * @param filepath Output file
  * @param catalogue Catalogue
  *
  * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
- * error, SIF_ERR_UNSUPPORTED without FITS support.
+ * error.
  */
 int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalogue);
 
 /**
- * @brief Reads a catalogue from the VOIDS table.
+ * @brief Reads a catalogue from the CATALOGUE table.
  *
  * @param filepath Input file
  *
@@ -97,7 +100,7 @@ SIF_NODISCARD sif_catalogue_t* sif_catalogue_read_fits(const char* filepath);
  * @param vel Velocity profiles; NULL to leave the table as it is
  *
  * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
- * error, SIF_ERR_UNSUPPORTED without FITS support.
+ * error.
  */
 int sif_profiles_write_fits(const char* filepath,
   const sif_density_profiles_t* dens, const sif_velocity_profiles_t* vel);
@@ -134,7 +137,7 @@ SIF_NODISCARD int sif_profiles_read_fits(const char* filepath,
  * @param vsf Size function
  *
  * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
- * error, SIF_ERR_UNSUPPORTED without FITS support.
+ * error.
  */
 int sif_size_function_write_fits(
   const char* filepath, const sif_size_function_t* vsf);

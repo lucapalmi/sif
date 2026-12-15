@@ -26,6 +26,7 @@
 #include "io/file_info_internal.h"
 #include "io/fits_internal.h"
 #include "io/internal.h"
+#include "io/text_fallback.h"
 #include "measure/profiles_internal.h"
 #include "sif/structures/bitmask.h"
 #include "sif/utils/logger.h"
@@ -1399,12 +1400,14 @@ int sif__file_check_fits(sif_file_check_t* c) {
 
 /* The HDUs of a sif FITS file, one per product, as the HDF5 file has one
  * group per product. */
-#define VOIDS_EXTNAME "VOIDS"
+#define CAT_EXTNAME   "CATALOGUE"
 #define DENS_EXTNAME  "DENSITY_PROFILES"
 #define VEL_EXTNAME   "VELOCITY_PROFILES"
 #define VSF_EXTNAME   "SIZE_FUNCTION"
 
-/* What the primary header of every file sif writes says about it. */
+/* sif's mark: in the primary header of the files it creates, and in the header
+ * of every HDU it writes. The HDU's is what tells sif's CATALOGUE from somebody
+ * else's in a file sif did not create. */
 #define FORMAT_KEY  "SIFFMT"
 #define FORMAT_NAME "sif"
 
@@ -1413,11 +1416,37 @@ int sif__file_check_fits(sif_file_check_t* c) {
 #define REAL_CODE (sizeof(sif_real) == 8 ? 'D' : 'E')
 #define REAL_FORM (sizeof(sif_real) == 8 ? "1D" : "1E")
 
+/* For a product the file cannot take: see product_open(). */
+static const sif__fallback_t FALLBACK = {TAG, "FITS", NULL};
+
+/* Whether the file has an HDU of that name; moves to it. */
+static bool has_hdu(fitsfile* f, const char* extname) {
+  char name[FLEN_VALUE];
+  snprintf(name, sizeof name, "%s", extname);
+  int st = 0;
+  fits_movnam_hdu(f, ANY_HDU, name, 0, &st);
+  fits_clear_errmsg();
+  return st == 0;
+}
+
+/* Whether the current header carries sif's mark. */
+static bool is_marked(fitsfile* f) {
+  char format[FLEN_VALUE];
+  key_string(f, FORMAT_KEY, format);
+  return strcmp(format, FORMAT_NAME) == 0;
+}
+
 /* The file a product goes into, open for writing: created, with an empty
- * primary HDU that says it is sif's, if it is missing; refused if it exists
- * and is not sif's -- a file somebody else wrote is never written into. */
-static int product_open(const char* path, fitsfile** out) {
+ * primary HDU that says it is sif's, if it is missing; opened otherwise,
+ * whoever wrote it. Refused, before anything is changed, if it holds one of
+ * the HDUs about to be written (up to two, NULL for none) and sif did not
+ * write it: that is somebody's data. That, or a file that is not FITS, sets
+ * *refused, for the writer to save its product as text instead; a path that
+ * cannot be written at all does not. */
+static int product_open(const char* path, const char* extname_1,
+  const char* extname_2, fitsfile** out, bool* refused) {
   *out = NULL;
+  *refused = false;
   fitsfile* f = NULL;
   int st = 0;
   struct stat sb;
@@ -1442,14 +1471,20 @@ static int product_open(const char* path, fitsfile** out) {
 
   if (S_ISDIR(sb.st_mode))
     return sif__io_os_error(TAG, path, NULL, EISDIR);
-  if (open_file(path, READWRITE, &f) != SIF_OK)
+  if (access(path, R_OK | W_OK) != 0)
+    return sif__io_os_error(TAG, path, NULL, errno);
+  if (open_file(path, READWRITE, &f) != SIF_OK) {
+    *refused = true;
     return SIF_ERR_IO;
-  char format[FLEN_VALUE];
-  key_string(f, FORMAT_KEY, format);
-  if (strcmp(format, FORMAT_NAME) != 0) {
-    SIF_LOG_ERROR(TAG,
-      "%s: not written by sif (no %s = '%s'); existing file left untouched",
-      path, FORMAT_KEY, FORMAT_NAME);
+  }
+  const char* const extnames[2] = {extname_1, extname_2};
+  const bool ours = is_marked(f);
+  for (int i = 0; i < 2 && !ours; i++) {
+    if (!extnames[i] || !has_hdu(f, extnames[i]) || is_marked(f))
+      continue;
+    SIF_LOG_ERROR(TAG, "%s: HDU %s: not written by sif (no %s = '%s')", path,
+      extnames[i], FORMAT_KEY, FORMAT_NAME);
+    *refused = true;
     fits_close_file(f, &st);
     return SIF_ERR_IO;
   }
@@ -1471,6 +1506,11 @@ static int hdu_remove(fitsfile* f, const char* extname) {
   if (!st)
     fits_delete_hdu(f, NULL, &st);
   return st;
+}
+
+/* Marks the current HDU as sif's. */
+static void hdu_mark(fitsfile* f, int* st) {
+  fits_update_key(f, TSTRING, FORMAT_KEY, FORMAT_NAME, "written by sif", st);
 }
 
 /* Closes a file written into, and says whether everything reached it. */
@@ -1516,7 +1556,7 @@ static int product_read_open(
  * written for another catalogue -- as the HDF5 file does; never refuses. */
 static void warn_rows(
   fitsfile* f, const char* path, uint64_t n_rows, const char* extname) {
-  char name[] = VOIDS_EXTNAME;
+  char name[] = CAT_EXTNAME;
   int st = 0;
   fits_movnam_hdu(f, BINARY_TBL, name, 0, &st);
   LONGLONG n = 0;
@@ -1528,7 +1568,8 @@ static void warn_rows(
   }
   if ((uint64_t)n != n_rows)
     SIF_LOG_WARNING(TAG,
-      "%s: %s has %" PRIu64 " rows, VOIDS %lld (not the same voids)", path,
+      "%s: %s has %" PRIu64 " rows, " CAT_EXTNAME
+      " %lld (not the same voids)", path,
       extname, n_rows, (long long)n);
 }
 
@@ -1632,13 +1673,17 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
     catalogue->radii, catalogue->footprint, catalogue->footprint_shell};
 
   fitsfile* f;
-  if (product_open(filepath, &f) != SIF_OK)
-    return SIF_ERR_IO;
+  bool refused;
+  if (product_open(filepath, CAT_EXTNAME, NULL, &f, &refused) != SIF_OK)
+    return refused
+             ? sif__text_fallback_catalogue(&FALLBACK, filepath, catalogue)
+             : SIF_ERR_IO;
 
-  int st = hdu_remove(f, VOIDS_EXTNAME);
+  int st = hdu_remove(f, CAT_EXTNAME);
   fits_create_tbl(f, BINARY_TBL, (LONGLONG)catalogue->n_voids, n_cols,
     sky ? names_sky : names_cart, form, sky ? units_sky : units_cart,
-    VOIDS_EXTNAME, &st);
+    CAT_EXTNAME, &st);
+  hdu_mark(f, &st);
   fits_update_key(f, TSTRING, "COORDS", sky ? "sky" : "cartesian",
     "what the centres are", &st);
   meta_write(f, catalogue, &st);
@@ -1678,12 +1723,12 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
     return NULL;
 
   sif_catalogue_t* cat = NULL;
-  int status = move_to_table(f, filepath, VOIDS_EXTNAME);
+  int status = move_to_table(f, filepath, CAT_EXTNAME);
   LONGLONG n = 0;
   if (status == SIF_OK) {
     fits_get_num_rowsll(f, &n, &fstatus);
     if (fstatus) {
-      log_fits(fstatus, "%s: " VOIDS_EXTNAME ": row count", filepath);
+      log_fits(fstatus, "%s: " CAT_EXTNAME ": row count", filepath);
       status = SIF_ERR_IO;
     }
   }
@@ -1715,11 +1760,11 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
         if (!cols[c])
           snprintf(missing + strlen(missing), sizeof(missing) - strlen(missing),
             "%s%s", missing[0] ? ", " : "", (sky ? SKY : CART)[c]);
-      SIF_LOG_ERROR(TAG, "%s: " VOIDS_EXTNAME ": no %s column; table has %s",
+      SIF_LOG_ERROR(TAG, "%s: " CAT_EXTNAME ": no %s column; table has %s",
         filepath, missing, column_list(f));
       status = SIF_ERR_INVALID;
     } else if (!cols[4] != !cols[5]) {
-      SIF_LOG_ERROR(TAG, "%s: " VOIDS_EXTNAME ": %s without %s", filepath,
+      SIF_LOG_ERROR(TAG, "%s: " CAT_EXTNAME ": %s without %s", filepath,
         cols[4] ? "FOOTPRINT" : "FOOTPRINT_SHELL",
         cols[4] ? "FOOTPRINT_SHELL" : "FOOTPRINT");
       status = SIF_ERR_INVALID;
@@ -1750,7 +1795,7 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
       if (is_truncated(filepath, &bytes))
         log_truncated(filepath, bytes);
       else
-        log_fits(fstatus, "%s: " VOIDS_EXTNAME, filepath);
+        log_fits(fstatus, "%s: " CAT_EXTNAME, filepath);
       status = SIF_ERR_IO;
     }
   }
@@ -1797,6 +1842,7 @@ static void profiles_table_write(fitsfile* f, const char* extname,
   *st = *st ? *st : hdu_remove(f, extname);
   fits_create_tbl(
     f, BINARY_TBL, (LONGLONG)n_voids, 1, ttype, tform, NULL, extname, st);
+  hdu_mark(f, st);
 
   LONGLONG nb = n_bins;
   double e = (double)ext;
@@ -1834,8 +1880,12 @@ int sif_profiles_write_fits(const char* filepath,
   }
 
   fitsfile* f;
-  if (product_open(filepath, &f) != SIF_OK)
-    return SIF_ERR_IO;
+  bool refused;
+  if (product_open(filepath, dens ? DENS_EXTNAME : NULL,
+        vel ? VEL_EXTNAME : NULL, &f, &refused) != SIF_OK)
+    return refused
+             ? sif__text_fallback_profiles(&FALLBACK, filepath, dens, vel)
+             : SIF_ERR_IO;
 
   int st = 0;
   if (dens)
@@ -1854,16 +1904,6 @@ int sif_profiles_write_fits(const char* filepath,
     return SIF_ERR_IO;
   SIF_LOG_INFO(TAG, "%s: profiles saved (FITS)", filepath);
   return SIF_OK;
-}
-
-/* Whether the file has an HDU of that name. */
-static bool has_hdu(fitsfile* f, const char* extname) {
-  char name[FLEN_VALUE];
-  snprintf(name, sizeof name, "%s", extname);
-  int st = 0;
-  fits_movnam_hdu(f, ANY_HDU, name, 0, &st);
-  fits_clear_errmsg();
-  return st == 0;
 }
 
 int sif_profiles_read_header_fits(
@@ -2038,11 +2078,15 @@ int sif_size_function_write_fits(
   const uint32_t b = vsf->n_bins;
 
   fitsfile* f;
-  if (product_open(filepath, &f) != SIF_OK)
-    return SIF_ERR_IO;
+  bool refused;
+  if (product_open(filepath, VSF_EXTNAME, NULL, &f, &refused) != SIF_OK)
+    return refused
+             ? sif__text_fallback_size_function(&FALLBACK, filepath, vsf)
+             : SIF_ERR_IO;
 
   int st = hdu_remove(f, VSF_EXTNAME);
   fits_create_tbl(f, BINARY_TBL, b, 6, ttype, tform, NULL, VSF_EXTNAME, &st);
+  hdu_mark(f, &st);
 
   /* The binning is also inside OPTIONS, but spelled out: per unit ln R or
    * per unit R is the one thing a reader needs to read the values. */
@@ -2339,7 +2383,7 @@ int sif_fits_set_key_string(
   return set_key(path, hdu, key, TSTRING, (void*)value);
 }
 
-#undef VOIDS_EXTNAME
+#undef CAT_EXTNAME
 #undef DENS_EXTNAME
 #undef VEL_EXTNAME
 #undef VSF_EXTNAME

@@ -369,6 +369,9 @@ else()
   list(APPEND SOURCES src/io/fits_off.c)
 endif()
 
+# What the writers of either do when it is missing, or the file is not theirs.
+list(APPEND SOURCES src/io/text_fallback.c)
+
 # Create library
 add_library(sif STATIC ${SOURCES})
 

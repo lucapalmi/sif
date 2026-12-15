@@ -74,7 +74,7 @@ typedef enum {
   /* sif_catalogue_write_ascii(): the voids, the run's parameters as
    * '#key=value' header lines. */
   EXODUS_OUTPUT_ASCII,
-  /* sif_catalogue_write_fits(): a VOIDS table, with the run's parameters as
+  /* sif_catalogue_write_fits(): a CATALOGUE table, with the run's parameters as
    * its keywords. */
   EXODUS_OUTPUT_FITS
 } exodus_output_kind_t;

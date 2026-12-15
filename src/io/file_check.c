@@ -233,7 +233,7 @@ static bool find_catalogue(const sif_file_check_t* c, catalogue_t* cat) {
       cat->sky = columns_are(c, t, ascii_sky, cat);
       return cat->sky || columns_are(c, t, ascii_box, cat);
     case SIF_FILE_FORMAT_FITS:
-      if (strcmp(name, "VOIDS") != 0)
+      if (strcmp(name, "CATALOGUE") != 0)
         continue;
       cat->sky = columns_are(c, t, fits_sky, cat);
       return cat->sky || columns_are(c, t, fits_box, cat);

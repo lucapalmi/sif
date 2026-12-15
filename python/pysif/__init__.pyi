@@ -279,6 +279,18 @@ class Catalogue:
         """ndarray or None: The same fraction for the shell between one and
         two radii.
         """
+    def select(self, which: ArrayLike) -> Catalogue:
+        """Copy chosen voids into a new catalogue.
+
+        Args:
+            which: A boolean mask with one entry per void, or an array of void
+                indices (negative ones count from the end, order and repeats
+                are kept).
+
+        Returns:
+            Catalogue: The chosen voids, with the same units, footprint columns
+            and metadata, in its own memory.
+        """
     def set_metadata(self, key: str, value: int | float | str | None) -> None:
         """Set a named value of the catalogue.
 

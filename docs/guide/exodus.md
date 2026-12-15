@@ -48,7 +48,7 @@ Variants are ready-made configuration of exodus:
     [VERSUS](https://github.com/ntbfin00/VERSUS).
 
 - `lagrangian-excursion-set`: same as `excursion-set`, but checks the overlap
-    using the lagrangian radius $R_L = R_E\cdot(1+\delta_v)^{-1/3}$
+    using the lagrangian radius $R_L = R_E\cdot(1+\delta_v)^{1/3}$
 
 To set each option yourself, use `exodus_raw` in C and Python, or
 `exodus_params` in a sif-exodus config, which overrides the variant.
@@ -96,7 +96,7 @@ Here is a list of all the available options
 | | `"minima"` | only cells lower than their 26 neighbours |
 | `refine_centres` | `"none"` | centres stay on grid nodes |
 | | `"newton"` | one Newton step on the smoothed field, at most one cell |
-| | `"hill"` | climbs to the largest radius nearby, at most $R/2$; slow, unweighted tracers only |
+| | `"hill"` | climbs to the largest radius nearby, at most $R/2$; slow, unweighted tracers only on boxes |
 | `overlap_fraction` | `0` to `1` | how much two voids may overlap |
 | `overlap_radius` | `"eulerian"` | overlap tested on $R$ |
 | | `"lagrangian"` | overlap tested on $R(1+\delta)^{1/3}$ |

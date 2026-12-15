@@ -199,6 +199,51 @@ static void test_catalogue(void) {
     sif_catalogue_free(tr);
   }
 
+  /* Selection copies the chosen voids, in order, with everything attached. */
+  sif_catalogue_t* sel = sif_catalogue_alloc(4);
+  if (sel) {
+    for (int i = 0; i < 4; i++)
+      sif_catalogue_append(
+        sel, (sif_real)i, (sif_real)(10 + i), (sif_real)(20 + i), (sif_real)(1 + i));
+    CHECK(sif_catalogue_reserve_footprint(sel) == SIF_OK,
+      "reserve_footprint failed");
+    for (int i = 0; i < 4; i++) {
+      sel->footprint[i] = (sif_real)i / 4;
+      sel->footprint_shell[i] = (sif_real)i / 8;
+    }
+    sel->units = SIF_COORDINATES_SKY;
+    CHECK(sif_catalogue_meta_string_set(sel, "survey", "mock") == SIF_OK,
+      "meta set failed");
+
+    const uint64_t pick[3] = {3, 1, 3};
+    sif_catalogue_t* got = sif_catalogue_select(sel, pick, 3);
+    CHECK(got != NULL, "select failed");
+    if (got) {
+      CHECK(got->n_voids == 3 && got->units == SIF_COORDINATES_SKY &&
+              got->footprint != NULL && got->cx[0] == 3.0f &&
+              got->cy[1] == 11.0f && got->cz[2] == 23.0f &&
+              got->radii[1] == 2.0f && got->footprint[0] == 0.75f &&
+              got->footprint_shell[1] == 0.125f,
+        "select copied the wrong things");
+      CHECK(strcmp(sif_catalogue_meta_string_get(got, "survey"), "mock") == 0,
+        "select lost the metadata");
+      got->cx[0] = -1.0f;
+      CHECK(sel->cx[3] == 3.0f, "select shares memory with the original");
+      sif_catalogue_free(got);
+    }
+
+    got = sif_catalogue_select(sel, NULL, 0);
+    CHECK(got != NULL && got->n_voids == 0, "an empty selection should work");
+    sif_catalogue_free(got);
+
+    const uint64_t past[1] = {4};
+    CHECK(sif_catalogue_select(sel, past, 1) == NULL,
+      "select with an index past the end should fail");
+    CHECK(sif_catalogue_select(NULL, pick, 3) == NULL,
+      "select(NULL) should fail");
+    sif_catalogue_free(sel);
+  }
+
   CHECK(sif_catalogue_append(NULL, 0, 0, 0, 0) == SIF_ERR_INVALID,
     "append(NULL) should report SIF_ERR_INVALID");
   sif_catalogue_free(NULL); /* must not crash */

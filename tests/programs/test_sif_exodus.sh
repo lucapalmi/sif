@@ -521,7 +521,7 @@ if [ "$FITS" -eq 1 ]; then
   sed "s|fits_voids.txt|fits_voids.fits|" fits.lua >fits_out.lua
   run fits_out.lua
   expect_status 0 "a FITS output"
-  grep -aq "VOIDS" fits_voids.fits || fail "a FITS output: no VOIDS table"
+  grep -aq "CATALOGUE" fits_voids.fits || fail "a FITS output: no CATALOGUE table"
   grep -aq "HIERARCH OVERLAP_FRACTION" fits_voids.fits ||
     fail "a FITS output: the settings are not in the header"
   run --check fits_out.lua

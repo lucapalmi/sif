@@ -299,6 +299,47 @@ int sif_catalogue_reserve_footprint(sif_catalogue_t* catalogue) {
   return SIF_OK;
 }
 
+sif_catalogue_t* sif_catalogue_select(const sif_catalogue_t* catalogue,
+  const uint64_t* indices, uint64_t n_indices) {
+  if (!catalogue || (!indices && n_indices > 0)) {
+    SIF_LOG_ERROR(
+      TAG, "%s: NULL", !catalogue ? "catalogue" : "indices");
+    return NULL;
+  }
+  for (uint64_t i = 0; i < n_indices; i++) {
+    if (indices[i] >= catalogue->n_voids) {
+      SIF_LOG_ERROR(TAG,
+        "indices[%" PRIu64 "]: %" PRIu64 " (expected below %" PRIu64 ")", i,
+        indices[i], catalogue->n_voids);
+      return NULL;
+    }
+  }
+
+  sif_catalogue_t* out = sif_catalogue_alloc(n_indices);
+  if (!out)
+    return NULL;
+  out->units = catalogue->units;
+  if ((catalogue->footprint && sif_catalogue_reserve_footprint(out) != SIF_OK) ||
+      sif__catalogue_meta_copy(out, catalogue) != SIF_OK) {
+    sif_catalogue_free(out);
+    return NULL;
+  }
+
+  for (uint64_t i = 0; i < n_indices; i++) {
+    const uint64_t j = indices[i];
+    out->cx[i] = catalogue->cx[j];
+    out->cy[i] = catalogue->cy[j];
+    out->cz[i] = catalogue->cz[j];
+    out->radii[i] = catalogue->radii[j];
+    if (out->footprint) {
+      out->footprint[i] = catalogue->footprint[j];
+      out->footprint_shell[i] = catalogue->footprint_shell[j];
+    }
+  }
+  out->n_voids = n_indices;
+  return out;
+}
+
 int sif_catalogue_translate(sif_catalogue_t* catalogue, const sif_real offset[3]) {
   if (!catalogue || !offset) {
     SIF_LOG_ERROR(
@@ -477,7 +518,9 @@ static const char* const FITS_STRUCTURAL[] = {"simple", "bitpix", "naxis",
 
 bool sif__catalogue_meta_reserved(const char* key) {
   if (strcmp(key, "n") == 0 || strcmp(key, "n_voids") == 0 ||
-      strcmp(key, "coordinates") == 0 || strcmp(key, "coords") == 0)
+      strcmp(key, "coordinates") == 0 || strcmp(key, "coords") == 0 ||
+      strcmp(key, "sif_format") == 0 || strcmp(key, "sif_format_version") == 0 ||
+      strcmp(key, "siffmt") == 0)
     return true;
   for (const char* const* s = FITS_STRUCTURAL; *s; s++) {
     const size_t len = strlen(*s);
@@ -494,8 +537,8 @@ bool sif__catalogue_meta_reserved(const char* key) {
 
 static const sif__meta_owner_t OWNER = {TAG, "catalogue value",
   sif__catalogue_meta_reserved,
-  "by the catalogue file formats: n, n_voids, coordinates, and the FITS "
-  "structural keywords"};
+  "by the catalogue file formats: n, n_voids, coordinates, sif_format, and "
+  "the FITS structural keywords"};
 
 const sif__meta_owner_t* sif__catalogue_meta_owner(void) {
   return &OWNER;

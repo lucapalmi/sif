@@ -951,12 +951,12 @@ typedef struct {
   int bad; /* reads that were neither value written */
 } reader_t;
 
-static volatile int readers_stop = 0;
+static int readers_stop = 0;
 
 static void* settings_reader(void* arg) {
   reader_t* r = arg;
   char dir[SIF__SETTING_CAP];
-  while (!readers_stop) {
+  while (!__atomic_load_n(&readers_stop, __ATOMIC_ACQUIRE)) {
     const double v = sif__setting_number("fft_tuning_max_gib");
     if (v != 2.0 && v != 4.0)
       r->bad++;
@@ -982,7 +982,7 @@ static void test_settings_threads(void) {
   enum { N_READERS = 4 };
   pthread_t readers[N_READERS];
   reader_t r[N_READERS] = {{0}};
-  readers_stop = 0;
+  __atomic_store_n(&readers_stop, 0, __ATOMIC_RELAXED);
   int started = 0;
   for (; started < N_READERS; started++)
     if (pthread_create(&readers[started], NULL, settings_reader,
@@ -996,7 +996,7 @@ static void test_settings_threads(void) {
     if (i % 100 == 0)
       CHECK(sif_settings_reload() == SIF_OK, "reload %d failed", i);
   }
-  readers_stop = 1;
+  __atomic_store_n(&readers_stop, 1, __ATOMIC_RELEASE);
   int bad = 0;
   for (int i = 0; i < started; i++) {
     pthread_join(readers[i], NULL);

@@ -393,8 +393,8 @@ static void test_catalogues(void) {
   sif_file_info_t* fits = sif_file_info_read("fi_cat.fits", 0);
   CHECK(fits != NULL, "FITS catalogue: not described");
   if (fits) {
-    const sif_file_table_t* tb = table_find(fits, "VOIDS");
-    CHECK(tb && tb->n_rows == 2, "FITS catalogue: no VOIDS of 2 rows");
+    const sif_file_table_t* tb = table_find(fits, "CATALOGUE");
+    CHECK(tb && tb->n_rows == 2, "FITS catalogue: no CATALOGUE of 2 rows");
     expect_column(tb, "CX", REAL_TYPE, 1, "FITS catalogue");
     /* The keywords that lay the table out are its columns already. */
     CHECK(tb && !meta_find(tb->meta, tb->n_meta, "TTYPE1") &&

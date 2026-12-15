@@ -13,6 +13,7 @@
  * Without cfitsio, the reader is checked to refuse as unsupported.
  */
 #include "sif/core/system.h"
+#include "sif/io/catalogue_io.h"
 #include "sif/io/fits_io.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/size_function.h"
@@ -462,7 +463,7 @@ static void test_reasons(void) {
   remove(broken);
 
   sif_error_clear();
-  CHECK(!sif_catalogue_read_fits(FIXTURE) && error_has("no HDU VOIDS"),
+  CHECK(!sif_catalogue_read_fits(FIXTURE) && error_has("no HDU CATALOGUE"),
     "a table that is not a catalogue: '%s'", sif_error_message());
 }
 
@@ -609,7 +610,7 @@ static void test_catalogues(void) {
   sif_catalogue_free(back);
 
   static char text[4096];
-  CHECK(summary_of(CAT_PATH, text, sizeof text) && strstr(text, "[1] VOIDS") &&
+  CHECK(summary_of(CAT_PATH, text, sizeof text) && strstr(text, "[1] CATALOGUE") &&
           strstr(text, "      R") && strstr(text, "      CX "),
     "the Cartesian table is not laid out as documented:\n%s", text);
 
@@ -630,7 +631,7 @@ static void test_catalogues(void) {
           strstr(text, "FOOTPRINT_SHELL") && strstr(text, "deg"),
     "the sky table is not laid out as documented:\n%s", text);
   char coords[16];
-  sif_fits_get_key_string(CAT_PATH, "VOIDS", "COORDS", coords, sizeof coords);
+  sif_fits_get_key_string(CAT_PATH, "CATALOGUE", "COORDS", coords, sizeof coords);
   CHECK(strcmp(coords, "sky") == 0, "COORDS says \"%s\"", coords);
   sif_catalogue_free(cat);
 
@@ -665,7 +666,7 @@ static void test_keywords(void) {
     sif_fits_set_key_int(CAT_PATH, NULL, "NTRACER", 123456789012LL) == SIF_OK &&
       sif_fits_set_key_real(CAT_PATH, NULL, "search_factor", 1.5) == SIF_OK &&
       sif_fits_set_key_string(CAT_PATH, NULL, "INPUT", long_path) == SIF_OK &&
-      sif_fits_set_key_real(CAT_PATH, "VOIDS", "THRESH", -0.7) == SIF_OK,
+      sif_fits_set_key_real(CAT_PATH, "CATALOGUE", "THRESH", -0.7) == SIF_OK,
     "setting keywords failed");
 
   CHECK(sif_fits_get_key_real(CAT_PATH, NULL, "ntracer") == 123456789012.0,
@@ -693,7 +694,7 @@ static void test_keywords(void) {
     "a keyword's kind is wrong");
 
   /* Where they live: the table's keyword is not in the primary header. */
-  CHECK(sif_fits_get_key_real(CAT_PATH, "VOIDS", "THRESH") == -0.7,
+  CHECK(sif_fits_get_key_real(CAT_PATH, "CATALOGUE", "THRESH") == -0.7,
     "a keyword in the table's header did not read back");
   CHECK(sif_fits_key_kind(CAT_PATH, NULL, "THRESH") == SIF_FITS_KEY_MISSING &&
           sif_fits_get_key_real(CAT_PATH, "1", "THRESH") == -0.7,
@@ -826,8 +827,7 @@ static void test_products(void) {
   CHECK(summary_of(CAT_PATH, text, sizeof text) && strstr(text, "5 HDUs"),
     "rewriting the catalogue left the file with the wrong HDUs:\n%s", text);
 
-  /* Asked for what the file does not hold, or into a file that is not
-   * sif's. */
+  /* Asked for what the file does not hold. */
   remove(CAT_PATH);
   CHECK(sif_catalogue_write_fits(CAT_PATH, cat) == SIF_OK,
     "writing the catalogue alone failed");
@@ -836,9 +836,66 @@ static void test_products(void) {
     "a set the file does not hold was not refused");
   CHECK(!sif_size_function_read_fits(CAT_PATH),
     "a size function the file does not hold was read");
-  CHECK(sif_catalogue_write_fits(FIXTURE, cat) == SIF_ERR_IO &&
-          sif_profiles_write_fits(FIXTURE, d, NULL) == SIF_ERR_IO,
-    "a FITS file sif did not write was written into");
+  remove(CAT_PATH);
+
+  /* Somebody else's file, with a velocity table of its own: it takes what
+   * does not collide, rewrites only what sif wrote, and keeps the rest. */
+  fitsfile* ff = NULL;
+  int st = 0, n_hdus = 0;
+  char* ttype[] = {"A"};
+  char* tform[] = {"1D"};
+  fits_create_diskfile(&ff, CAT_PATH, &st);
+  fits_create_img(ff, BYTE_IMG, 0, NULL, &st);
+  fits_create_tbl(
+    ff, BINARY_TBL, 3, 1, ttype, tform, NULL, "VELOCITY_PROFILES", &st);
+  fits_close_file(ff, &st);
+  CHECK(st == 0, "the foreign file could not be made");
+  sif_error_clear();
+  CHECK(sif_profiles_write_fits(CAT_PATH, d, v) == SIF_OK &&
+          error_has("VELOCITY_PROFILES: not written by sif") &&
+          remove(CAT_PATH ".density_profiles.txt") == 0 &&
+          remove(CAT_PATH ".velocity_profiles.txt") == 0,
+    "an HDU sif did not write: '%s'", sif_error_message());
+  ff = NULL;
+  fits_open_diskfile(&ff, CAT_PATH, READONLY, &st);
+  fits_get_num_hdus(ff, &n_hdus, &st);
+  fits_close_file(ff, &st);
+  CHECK(st == 0 && n_hdus == 2, "a refused write left %d HDUs", n_hdus);
+  CHECK(sif_catalogue_write_fits(CAT_PATH, cat) == SIF_OK &&
+          sif_profiles_write_fits(CAT_PATH, d, NULL) == SIF_OK &&
+          sif_catalogue_write_fits(CAT_PATH, cat) == SIF_OK,
+    "a FITS file sif did not create should take sif's tables");
+  ff = NULL;
+  LONGLONG rows = 0;
+  char vel_name[] = "VELOCITY_PROFILES";
+  fits_open_diskfile(&ff, CAT_PATH, READONLY, &st);
+  fits_get_num_hdus(ff, &n_hdus, &st);
+  fits_movnam_hdu(ff, BINARY_TBL, vel_name, 0, &st);
+  fits_get_num_rowsll(ff, &rows, &st);
+  fits_close_file(ff, &st);
+  CHECK(remove(CAT_PATH ".catalogue.txt") != 0,
+    "a catalogue that was written was saved as text too");
+  CHECK(st == 0 && n_hdus == 4 && rows == 3,
+    "somebody's file has %d HDUs and its table %lld rows", n_hdus,
+    (long long)rows);
+  cat2 = sif_catalogue_read_fits(CAT_PATH);
+  CHECK(same_catalogue(cat, cat2) &&
+          sif_catalogue_meta_count(cat2) == sif_catalogue_meta_count(cat),
+    "the catalogue in somebody's file did not read back as written");
+  sif_catalogue_free(cat2);
+
+  /* Not FITS at all: left as it is, the catalogue beside it. */
+  FILE* notes = fopen(CAT_PATH, "w");
+  fputs("somebody's notes\n", notes);
+  fclose(notes);
+  CHECK(sif_catalogue_write_fits(CAT_PATH, cat) == SIF_OK,
+    "refused by a text file, the catalogue should be saved beside it");
+  cat2 = sif_catalogue_read_ascii(CAT_PATH ".catalogue.txt", NULL);
+  CHECK(cat2 && cat2->n_voids == cat->n_voids, "the text did not read back");
+  sif_catalogue_free(cat2);
+  remove(CAT_PATH ".catalogue.txt");
+  CHECK(sif_catalogue_write_fits("no_such_dir/x.fits", cat) == SIF_ERR_IO,
+    "a path that cannot be written should fail");
 
   remove(CAT_PATH);
   sif_catalogue_free(cat);
@@ -883,12 +940,19 @@ int main(void) {
   CHECK(sif_fits_inspect(FIXTURE) == SIF_ERR_UNSUPPORTED,
     "inspecting did not refuse as unsupported");
   sif_catalogue_t* cat = sif_catalogue_alloc(1);
-  CHECK(sif_catalogue_write_fits("test_fits_catalogue.fits", cat) ==
-            SIF_ERR_UNSUPPORTED &&
-          !sif_catalogue_read_fits("test_fits_catalogue.fits") &&
+  (void)sif_catalogue_append(cat, 1, 2, 3, 4);
+  CHECK(sif_catalogue_write_fits("test_fits_catalogue.fits", cat) == SIF_OK,
+    "the catalogue writer should fall back to text");
+  sif_catalogue_t* text =
+    sif_catalogue_read_ascii("test_fits_catalogue.fits.catalogue.txt", NULL);
+  CHECK(text && text->n_voids == 1 && text->radii[0] == 4,
+    "the text fallback did not read back");
+  sif_catalogue_free(text);
+  remove("test_fits_catalogue.fits.catalogue.txt");
+  CHECK(!sif_catalogue_read_fits("test_fits_catalogue.fits") &&
           sif_fits_get_key_real(FIXTURE, NULL, "X") == 0.0 &&
           sif_fits_set_key_int(FIXTURE, NULL, "X", 1) == SIF_ERR_UNSUPPORTED,
-    "the catalogue and keyword functions did not refuse");
+    "the catalogue reader and the keyword functions did not refuse");
   sif_catalogue_free(cat);
 #endif
 

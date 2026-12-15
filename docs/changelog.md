@@ -11,6 +11,7 @@ Current version: v0.6 release 1
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
 - `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
 - `sif_clean()` / `pysif.clean()`
+- `sif_catalogue_select()` / `pysif.Catalogue.select()`
 - Settings `log_level` and `threads` (`SIF_THREADS`)
 - "Did you mean" suggestions for misspelt settings
 - `sif_settings_reload()` / `pysif.reload_settings()`
@@ -27,6 +28,10 @@ Current version: v0.6 release 1
 - Retired settings and `threads` lines are commented out of the settings file
 - `spherical_map_nonlinear()`, `spherical_map_linear()` and `bbks_g()` take arrays
 - Shorter P(k)-table, grid and emulator warnings
+- FITS catalogues: the `VOIDS` HDU is now `CATALOGUE` (breaking)
+- HDF5 and FITS writers add to files sif did not create
+- FITS writers fall back to text without cfitsio
+- HDF5 and FITS writers fall back to text when sif did not write the group or HDU
 - `sif-exodus`: no `run` section; `threads` and `log_level` in `settings`,
   `checkpoint` and `save_memory` in `finder`, `log_file` at the top level (breaking)
 - `sif-exodus`: `tune_fft = false` is `settings.fft_tuning_max_gib = 0` (breaking)

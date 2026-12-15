@@ -99,6 +99,22 @@ int sif_catalogue_append(
 int sif_catalogue_trim(sif_catalogue_t* catalogue);
 
 /**
+ * @brief Copies chosen voids into a new catalogue.
+ *
+ * The copy has the units, the footprint columns (if the catalogue has them)
+ * and the metadata of the original, and its own memory.
+ *
+ * @param catalogue Catalogue
+ * @param indices Voids to copy, in the order wanted; may repeat
+ * @param n_indices Number of indices
+ *
+ * @return Catalogue, released with sif_catalogue_free, or NULL on invalid
+ * input (an index past the last void, NULL arguments) or a failed allocation.
+ */
+SIF_NODISCARD sif_catalogue_t* sif_catalogue_select(
+  const sif_catalogue_t* catalogue, const uint64_t* indices, uint64_t n_indices);
+
+/**
  * @brief Shifts all centres.
  *
  * @param catalogue Catalogue, Cartesian

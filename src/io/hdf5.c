@@ -24,6 +24,7 @@
 #include "io/hdf5_internal.h"
 #include "io/hdf5_util.h"
 #include "io/internal.h"
+#include "io/text_fallback.h"
 #include "measure/profiles_internal.h"
 #include "sif/utils/logger.h"
 #include "sif/utils/random.h"
@@ -56,6 +57,7 @@
 #define G_DENSITY  "density_profiles"
 #define G_VELOCITY "velocity_profiles"
 #define G_VSF      "size_function"
+#define G_PK       "power_spectrum"
 
 int sif__hdf5_describe(char* buf, size_t len) {
   unsigned major = 0, minor = 0, release = 0;
@@ -402,27 +404,28 @@ static int centres_io(
 /* --- files --- */
 
 /*
- * Whether an open file is one this library wrote, and one it can read: the
- * root has to name the format, and not a layout newer than this build knows.
- * A file from anywhere else is left alone rather than guessed at.
+ * sif's mark, "sif_format" and its version, is on the root of the files it
+ * creates and on every group it writes. The one on the group is what tells
+ * sif's /catalogue from somebody else's in a file sif did not create; in a
+ * file it did, every group is taken as its own, marked or not -- files from
+ * before the groups were marked have only the root's.
  */
-static int check_root(hid_t file, const char* path) {
+static int is_marked(hid_t obj) { return H5Aexists(obj, "sif_format") > 0; }
+
+/* Whether a marked object -- the root, for a NULL group -- is one this build
+ * can read: a layout newer than it knows is refused, not guessed at. */
+static int check_mark(hid_t obj, const char* path, const char* group) {
   char format[16] = {0};
   uint32_t version = 0;
 
-  if (H5Aexists(file, "sif_format") <= 0) {
-    SIF_LOG_ERROR(TAG, "%s: not a sif file (no /sif_format)%s", path,
-      link_exists(file, "Header") ? "; a GADGET snapshot?" : "");
-    return SIF_ERR_IO;
-  }
-  if (attr_read_str(file, "sif_format", format, sizeof(format)) != SIF_OK ||
+  if (attr_read_str(obj, "sif_format", format, sizeof(format)) != SIF_OK ||
       strcmp(format, SIF_H5_FORMAT) != 0) {
-    SIF_LOG_ERROR(TAG, "%s: /sif_format is '%s', expected '%s'", path, format,
-      SIF_H5_FORMAT);
+    SIF_LOG_ERROR(TAG, "%s: %s is '%s', expected '%s'", path,
+      obj_path(group, "sif_format"), format, SIF_H5_FORMAT);
     return SIF_ERR_IO;
   }
 
-  if (attr_need(file, path, NULL, "sif_format_version", H5T_NATIVE_UINT32,
+  if (attr_need(obj, path, group, "sif_format_version", H5T_NATIVE_UINT32,
         &version) != SIF_OK)
     return SIF_ERR_IO;
   if (version > SIF_H5_FORMAT_VERSION) {
@@ -434,23 +437,70 @@ static int check_root(hid_t file, const char* path) {
   return SIF_OK;
 }
 
+/* For a product the file cannot take: see open_for_write(). */
+static const sif__fallback_t FALLBACK = {TAG, "HDF5", NULL};
+
+static int mark(hid_t obj) {
+  if (attr_write_str(obj, "sif_format", SIF_H5_FORMAT) != SIF_OK ||
+      attr_write_u32(obj, "sif_format_version", SIF_H5_FORMAT_VERSION) !=
+        SIF_OK)
+    return SIF_ERR_IO;
+  return SIF_OK;
+}
+
 static int stamp_root(hid_t file) {
-  if (attr_write_str(file, "sif_format", SIF_H5_FORMAT) != SIF_OK ||
-      attr_write_u32(file, "sif_format_version", SIF_H5_FORMAT_VERSION) !=
-        SIF_OK ||
+  if (mark(file) != SIF_OK ||
       attr_write_str(file, "sif_version", SIF_VERSION_STRING) != SIF_OK)
     return SIF_ERR_IO;
   return SIF_OK;
 }
 
+/* Whether sif wrote a group that exists, from its own mark or from that of the
+ * product it is inside ("power_spectrum/parameters"). */
+static int group_is_marked(hid_t file, const char* group) {
+  char top[64];
+  snprintf(top, sizeof top, "%.*s", (int)strcspn(group, "/"), group);
+  if (!link_exists(file, top))
+    return 0;
+  hid_t g = H5Gopen2(file, top, H5P_DEFAULT);
+  const int marked = g >= 0 && is_marked(g);
+  close_id(g);
+  return marked;
+}
+
+/* Refuses a group that exists and is not sif's, or is of a newer layout. */
+static int check_group_owner(hid_t file, const char* path, const char* group) {
+  if (is_marked(file))
+    return SIF_OK; /* checked when it was opened */
+  if (!group_is_marked(file, group)) {
+    SIF_LOG_ERROR(TAG, "%s: /%s: not written by sif (no sif_format)", path,
+      group);
+    return SIF_ERR_IO;
+  }
+  char top[64];
+  snprintf(top, sizeof top, "%.*s", (int)strcspn(group, "/"), group);
+  hid_t g = H5Gopen2(file, top, H5P_DEFAULT);
+  const int status = check_mark(g, path, top);
+  close_id(g);
+  return status;
+}
+
+/* The products a file sif did not create may hold. */
+static const char* const PRODUCTS[] = {
+  G_CATALOGUE, G_DENSITY, G_VELOCITY, G_VSF, G_PK};
+
 /*
- * The file a writer adds its group to: created and stamped if it does not
- * exist, opened for writing if it is a sif file, and refused otherwise. An
- * existing file that is not ours -- text, someone else's HDF5 -- is never
- * truncated to make room: that is somebody's data.
+ * The file a writer adds its groups to: created and marked if it does not
+ * exist, opened otherwise, whoever wrote it. What is not HDF5 is refused, and
+ * so is a file holding one of the groups (up to two, NULL for none) that sif
+ * did not write: that is somebody's data. Both before anything is changed, and
+ * both set *refused, for the writer to save its product as text instead; a path
+ * that cannot be written at all does not.
  */
-static hid_t open_for_write(const char* path) {
+static hid_t open_for_write(const char* path, const char* group_1,
+  const char* group_2, bool* refused) {
   struct stat st;
+  *refused = false;
 
   if (stat(path, &st) != 0) {
     if (errno != ENOENT) {
@@ -475,14 +525,26 @@ static hid_t open_for_write(const char* path) {
     return H5I_INVALID_HID;
   }
 
+  if (access(path, R_OK | W_OK) != 0) {
+    (void)sif__io_os_error(TAG, path, NULL, errno);
+    return H5I_INVALID_HID;
+  }
+
   hid_t file = H5Fopen(path, H5F_ACC_RDWR, H5P_DEFAULT);
   if (file < 0) {
+    *refused = true;
     SIF_LOG_ERROR(
       TAG, "%s: %s; existing file left untouched", path, sif__h5_cause());
     return H5I_INVALID_HID;
   }
 
-  if (check_root(file, path) != SIF_OK) {
+  int status = is_marked(file) ? check_mark(file, path, NULL) : SIF_OK;
+  const char* const groups[2] = {group_1, group_2};
+  for (int i = 0; i < 2 && status == SIF_OK; i++)
+    if (groups[i] && link_exists(file, groups[i]))
+      status = check_group_owner(file, path, groups[i]);
+  if (status != SIF_OK) {
+    *refused = true;
     close_id(file);
     return H5I_INVALID_HID;
   }
@@ -490,12 +552,26 @@ static hid_t open_for_write(const char* path) {
   return file;
 }
 
+/* A file sif created, or one it added something to. */
 static hid_t open_for_read(const char* path) {
   hid_t file = sif__h5_open_read(TAG, path);
   if (file < 0)
     return H5I_INVALID_HID;
 
-  if (check_root(file, path) != SIF_OK) {
+  int status = SIF_OK;
+  if (is_marked(file)) {
+    status = check_mark(file, path, NULL);
+  } else {
+    int any = 0;
+    for (size_t i = 0; i < sizeof(PRODUCTS) / sizeof(PRODUCTS[0]); i++)
+      any |= group_is_marked(file, PRODUCTS[i]);
+    if (!any) {
+      SIF_LOG_ERROR(TAG, "%s: not a sif file (no /sif_format)%s", path,
+        link_exists(file, "Header") ? "; a GADGET snapshot?" : "");
+      status = SIF_ERR_IO;
+    }
+  }
+  if (status != SIF_OK) {
     close_id(file);
     return H5I_INVALID_HID;
   }
@@ -503,15 +579,28 @@ static hid_t open_for_read(const char* path) {
   return file;
 }
 
-/* A fresh, empty group in place of whatever was there under that name. */
+/* Whether the file holds the product, and it is sif's. */
+static int has_product(hid_t file, const char* name) {
+  return link_exists(file, name) &&
+         (is_marked(file) || group_is_marked(file, name));
+}
+
+/* A fresh group, empty but for sif's mark, in place of whatever was there
+ * under that name -- open_for_write() has checked it may go. */
 static hid_t group_replace(hid_t file, const char* name) {
   if (link_exists(file, name) && H5Ldelete(file, name, H5P_DEFAULT) < 0) {
     (void)sif__h5_keep();
     return H5I_INVALID_HID;
   }
   const hid_t g = H5Gcreate2(file, name, H5P_DEFAULT, H5P_DEFAULT, H5P_DEFAULT);
-  if (g < 0)
+  if (g < 0) {
     (void)sif__h5_keep();
+    return H5I_INVALID_HID;
+  }
+  if (mark(g) != SIF_OK) {
+    close_id(g);
+    return H5I_INVALID_HID;
+  }
   return g;
 }
 
@@ -520,6 +609,8 @@ static hid_t group_open(hid_t file, const char* name, const char* path) {
     SIF_LOG_ERROR(TAG, "%s: /%s: missing", path, name);
     return H5I_INVALID_HID;
   }
+  if (check_group_owner(file, path, name) != SIF_OK)
+    return H5I_INVALID_HID;
   const hid_t g = H5Gopen2(file, name, H5P_DEFAULT);
   if (g < 0)
     SIF_LOG_ERROR(TAG, "%s: /%s: %s", path, name, sif__h5_cause());
@@ -533,7 +624,7 @@ static hid_t group_open(hid_t file, const char* name, const char* path) {
  */
 static uint64_t group_n_voids(hid_t file, const char* name) {
   uint64_t n = 0;
-  if (!link_exists(file, name))
+  if (!has_product(file, name))
     return 0;
 
   hid_t g = H5Gopen2(file, name, H5P_DEFAULT);
@@ -667,7 +758,8 @@ int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalo
   sif__h5_quiet_begin(&quiet);
 
   int status = SIF_ERR_IO;
-  hid_t file = open_for_write(filepath);
+  bool refused = false;
+  hid_t file = open_for_write(filepath, G_CATALOGUE, NULL, &refused);
   hid_t group = H5I_INVALID_HID, dset = H5I_INVALID_HID,
         space = H5I_INVALID_HID;
   if (file < 0)
@@ -728,6 +820,8 @@ done:
   close_id(group);
   close_id(file);
   sif__h5_quiet_end(&quiet);
+  if (refused)
+    return sif__text_fallback_catalogue(&FALLBACK, filepath, catalogue);
   return status;
 }
 
@@ -899,7 +993,9 @@ int sif_profiles_write_hdf5(const char* filepath,
   sif__h5_quiet_begin(&quiet);
 
   int status = SIF_ERR_IO;
-  hid_t file = open_for_write(filepath);
+  bool refused = false;
+  hid_t file = open_for_write(filepath, dens ? G_DENSITY : NULL,
+    vel ? G_VELOCITY : NULL, &refused);
   if (file < 0)
     goto done;
 
@@ -930,6 +1026,8 @@ int sif_profiles_write_hdf5(const char* filepath,
 done:
   close_id(file);
   sif__h5_quiet_end(&quiet);
+  if (refused)
+    return sif__text_fallback_profiles(&FALLBACK, filepath, dens, vel);
   return status;
 }
 
@@ -947,9 +1045,9 @@ int sif_profiles_read_header_hdf5(
   hid_t file = open_for_read(filepath);
   if (file >= 0) {
     if (out_has_density)
-      *out_has_density = link_exists(file, G_DENSITY);
+      *out_has_density = has_product(file, G_DENSITY);
     if (out_has_velocity)
-      *out_has_velocity = link_exists(file, G_VELOCITY);
+      *out_has_velocity = has_product(file, G_VELOCITY);
   }
 
   close_id(file);
@@ -1104,7 +1202,8 @@ int sif_size_function_write_hdf5(
   sif__h5_quiet_begin(&quiet);
 
   int status = SIF_ERR_IO;
-  hid_t file = open_for_write(filepath);
+  bool refused = false;
+  hid_t file = open_for_write(filepath, G_VSF, NULL, &refused);
   hid_t g = file >= 0 ? group_replace(file, G_VSF) : H5I_INVALID_HID;
 
   if (g >= 0) {
@@ -1148,6 +1247,8 @@ int sif_size_function_write_hdf5(
   close_id(g);
   close_id(file);
   sif__h5_quiet_end(&quiet);
+  if (refused)
+    return sif__text_fallback_size_function(&FALLBACK, filepath, vsf);
   return status;
 }
 
@@ -1220,7 +1321,6 @@ fail:
 /* power spectrum                                                            */
 /* ------------------------------------------------------------------------ */
 
-#define G_PK        "power_spectrum"
 #define G_PK_PARAMS "parameters"
 
 int sif_power_spectrum_write_hdf5(
@@ -1237,7 +1337,8 @@ int sif_power_spectrum_write_hdf5(
   sif__h5_quiet_begin(&quiet);
 
   int status = SIF_ERR_IO;
-  hid_t file = open_for_write(filepath);
+  bool refused = false;
+  hid_t file = open_for_write(filepath, G_PK, NULL, &refused);
   hid_t g = file >= 0 ? group_replace(file, G_PK) : H5I_INVALID_HID;
   /* The parameters keep the order they were set in: h before the densities
    * reads better than the alphabet. */
@@ -1292,6 +1393,8 @@ int sif_power_spectrum_write_hdf5(
   close_id(g);
   close_id(file);
   sif__h5_quiet_end(&quiet);
+  if (refused)
+    return sif__text_fallback_power_spectrum(&FALLBACK, filepath, ps);
   return status;
 }
 
@@ -1794,11 +1897,19 @@ static int attr_target_open(const char* path, const char* group, int writing,
     return SIF_ERR_INVALID;
   }
 
-  hid_t file = writing ? open_for_write(path) : open_for_read(path);
+  bool refused;
+  hid_t file = writing ? open_for_write(path, NULL, NULL, &refused)
+                       : open_for_read(path);
   if (file < 0)
     return SIF_ERR_IO;
 
   if (!group) {
+    /* The root of a file sif did not create is its owner's. */
+    if (writing && !is_marked(file)) {
+      SIF_LOG_ERROR(TAG, "%s: not a sif file (no /sif_format)", path);
+      close_id(file);
+      return SIF_ERR_IO;
+    }
     *file_out = *obj_out = file;
     return SIF_OK;
   }
@@ -1807,6 +1918,11 @@ static int attr_target_open(const char* path, const char* group, int writing,
     SIF_LOG_ERROR(TAG, "%s: /%s: missing", path, group);
     close_id(file);
     return SIF_ERR_INVALID;
+  }
+
+  if (check_group_owner(file, path, group) != SIF_OK) {
+    close_id(file);
+    return SIF_ERR_IO;
   }
 
   hid_t obj = H5Gopen2(file, group, H5P_DEFAULT);
@@ -2642,7 +2758,7 @@ int sif__file_check_hdf5(sif_file_check_t* c) {
   }
   if (H5Aexists(file, "sif_format") > 0) {
     sif__file_check_content(c, "sif file");
-    (void)check_root(file, path);
+    (void)check_mark(file, path, NULL);
   }
 
   file_check_walk_t w = {c, path, SIF_OK};

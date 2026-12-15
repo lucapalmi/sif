@@ -298,7 +298,7 @@ static sif_option window_option(const exodus_params_t* p) {
 }
 
 /* Record what made the catalogue in its metadata, which every format then
- * writes: attributes of /catalogue in HDF5, keywords of the VOIDS table in
+ * writes: attributes of /catalogue in HDF5, keywords of the CATALOGUE table in
  * FITS, '#key=value' lines in the ASCII header. A value that cannot be
  * recorded -- a path with a double quote in it, say -- is warned about and
  * left out; it is no reason to lose the run. */

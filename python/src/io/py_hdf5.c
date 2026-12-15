@@ -29,13 +29,19 @@
 #include <stdio.h>
 #include <string.h>
 
-/* After a successful write in a build without HDF5: the data is safe, in
- * text, and the caller should hear where. -1 if the warning was turned into
+/* After a successful write that went to text, in a build without HDF5 or because
+ * the file holds what sif will not replace: the data is safe, and the caller
+ * should hear where. In the second case the reason is the error on record, which
+ * a writer that succeeds otherwise leaves empty. -1 if the warning was turned into
  * an exception by the caller's warning filters. */
 static int warn_if_fallback(const char* filepath) {
 #ifdef SIF_HAVE_HDF5
-  (void)filepath;
-  return 0;
+  const char* reason = sif_error_message();
+  if (!reason[0])
+    return 0;
+  return PyErr_WarnFormat(PyExc_RuntimeWarning, 1,
+    "%s; the data was saved as plain text in %s.<product>.txt instead", reason,
+    filepath);
 #else
   return PyErr_WarnFormat(PyExc_RuntimeWarning, 1,
     "pysif was built without HDF5, so %s was not written; the data was "

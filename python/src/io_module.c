@@ -203,7 +203,9 @@ static PyMethodDef io_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
     "write_catalogue_fits(filepath, catalogue)\n"
     "--\n\n"
-    "Writes a catalogue to the VOIDS table of a FITS file.\n\n"
+    "Writes a catalogue to the CATALOGUE table of a FITS file.\n\n"
+    "Without FITS support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    catalogue: Catalogue."},
@@ -212,7 +214,7 @@ static PyMethodDef io_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
     "read_catalogue_fits(filepath)\n"
     "--\n\n"
-    "Reads a catalogue from the VOIDS table of a FITS file.\n\n"
+    "Reads a catalogue from the CATALOGUE table of a FITS file.\n\n"
     "Args:\n"
     "    filepath: Input file.\n\n"
     "Returns:\n"
@@ -223,6 +225,8 @@ static PyMethodDef io_methods[] = {
     "write_profiles_fits(filepath, profiles)\n"
     "--\n\n"
     "Writes profiles to a FITS file.\n\n"
+    "Without FITS support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    profiles: Profiles."},
@@ -242,6 +246,8 @@ static PyMethodDef io_methods[] = {
     "write_size_function_fits(filepath, size_function)\n"
     "--\n\n"
     "Writes a size function to a FITS file.\n\n"
+    "Without FITS support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    size_function: SizeFunction."},
@@ -351,7 +357,8 @@ static PyMethodDef io_methods[] = {
     "write_catalogue_hdf5(filepath, catalogue)\n"
     "--\n\n"
     "Writes a catalogue to /catalogue of an HDF5 file.\n\n"
-    "Without HDF5 support, writes a text file next to filepath.\n\n"
+    "Without HDF5 support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    catalogue: Catalogue."},
@@ -371,7 +378,8 @@ static PyMethodDef io_methods[] = {
     "write_profiles_hdf5(filepath, profiles)\n"
     "--\n\n"
     "Writes profiles to an HDF5 file.\n\n"
-    "Without HDF5 support, writes a text file next to filepath.\n\n"
+    "Without HDF5 support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    profiles: Profiles."},
@@ -391,7 +399,8 @@ static PyMethodDef io_methods[] = {
     "write_size_function_hdf5(filepath, size_function)\n"
     "--\n\n"
     "Writes a size function to /size_function of an HDF5 file.\n\n"
-    "Without HDF5 support, writes a text file next to filepath.\n\n"
+    "Without HDF5 support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    size_function: SizeFunction."},
@@ -411,7 +420,8 @@ static PyMethodDef io_methods[] = {
     "write_power_spectrum_hdf5(filepath, power_spectrum)\n"
     "--\n\n"
     "Writes a power spectrum to /power_spectrum of an HDF5 file.\n\n"
-    "Without HDF5 support, writes a text file next to filepath.\n\n"
+    "Without HDF5 support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
     "Args:\n"
     "    filepath: Output file, created if missing.\n"
     "    power_spectrum: PowerSpectrum."},

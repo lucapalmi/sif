@@ -369,6 +369,96 @@ static PyObject* sifCatalogue_translate(
   Py_RETURN_NONE;
 }
 
+static PyObject* sifCatalogue_select(
+  PyObject* self_obj, PyObject* args, PyObject* kwds) {
+  PyObject* which;
+  static char* kwlist[] = {"which", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O", kwlist, &which))
+    return NULL;
+
+  const sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
+  const npy_intp n = (npy_intp)cat->n_voids;
+
+  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_O(which);
+  if (!arr)
+    return NULL;
+  const int type = PyArray_TYPE(arr);
+  if (PyArray_NDIM(arr) != 1 || (type != NPY_BOOL && !PyTypeNum_ISINTEGER(type))) {
+    Py_DECREF(arr);
+    PyErr_SetString(PyExc_TypeError,
+      "select: which must be a 1D boolean mask or a 1D array of integer "
+      "indices");
+    return NULL;
+  }
+
+  PyObject* result = NULL;
+  uint64_t* indices = NULL;
+  PyArrayObject* flat = NULL;
+  const npy_intp len = PyArray_DIM(arr, 0);
+
+  if (type == NPY_BOOL) {
+    if (len != n) {
+      PyErr_Format(PyExc_ValueError,
+        "select: mask has %zd entries (expected %zd, one per void)",
+        (Py_ssize_t)len, (Py_ssize_t)n);
+      goto done;
+    }
+    flat = (PyArrayObject*)PyArray_FROM_OTF(
+      (PyObject*)arr, NPY_BOOL, NPY_ARRAY_IN_ARRAY);
+  } else {
+    flat = (PyArrayObject*)PyArray_FROM_OTF(
+      (PyObject*)arr, NPY_INT64, NPY_ARRAY_IN_ARRAY);
+  }
+  if (!flat)
+    goto done;
+
+  indices = malloc((size_t)(len > 0 ? len : 1) * sizeof(uint64_t));
+  if (!indices) {
+    PyErr_NoMemory();
+    goto done;
+  }
+  uint64_t count = 0;
+  if (type == NPY_BOOL) {
+    const npy_bool* m = (const npy_bool*)PyArray_DATA(flat);
+    for (npy_intp i = 0; i < n; i++)
+      if (m[i])
+        indices[count++] = (uint64_t)i;
+  } else {
+    const int64_t* v = (const int64_t*)PyArray_DATA(flat);
+    for (npy_intp i = 0; i < len; i++) {
+      const int64_t k = v[i] < 0 ? v[i] + (int64_t)n : v[i];
+      if (k < 0 || k >= (int64_t)n) {
+        PyErr_Format(PyExc_IndexError,
+          "select: index %lld is out of range for %zd voids",
+          (long long)v[i], (Py_ssize_t)n);
+        goto done;
+      }
+      indices[count++] = (uint64_t)k;
+    }
+  }
+
+  sif_error_clear();
+  sif_catalogue_t* out = sif_catalogue_select(cat, indices, count);
+  if (!out) {
+    py_sif_raise(SIF_ERR_ALLOC, "select");
+    goto done;
+  }
+  sifCatalogueObject* obj =
+    (sifCatalogueObject*)sifCatalogueType.tp_alloc(&sifCatalogueType, 0);
+  if (!obj) {
+    sif_catalogue_free(out);
+    goto done;
+  }
+  obj->catalogue = out;
+  result = (PyObject*)obj;
+
+done:
+  free(indices);
+  Py_XDECREF(flat);
+  Py_DECREF(arr);
+  return result;
+}
+
 static PyObject* sifCatalogue_to_sky(
   PyObject* self_obj, PyObject* args, PyObject* kwds) {
   double omega_m;
@@ -489,6 +579,17 @@ static PyMethodDef sifCatalogue_methods[] = {
     "Shift every void centre by offset, in place.\n\n"
     "Args:\n"
     "    offset: Three numbers, added to x, y and z."},
+  {"select", (PyCFunction)sifCatalogue_select, METH_VARARGS | METH_KEYWORDS,
+    "select($self, which)\n"
+    "--\n\n"
+    "Copy chosen voids into a new catalogue.\n\n"
+    "Args:\n"
+    "    which: A boolean mask with one entry per void, or an array of void\n"
+    "        indices (negative ones count from the end, order and repeats\n"
+    "        are kept).\n\n"
+    "Returns:\n"
+    "    Catalogue: The chosen voids, with the same units, footprint columns\n"
+    "    and metadata, in its own memory."},
   {"to_sky", (PyCFunction)sifCatalogue_to_sky, METH_VARARGS | METH_KEYWORDS,
     "to_sky($self, omega_m, omega_de=None, omega_r=0.0, w0=-1.0, wa=0.0)\n"
     "--\n\n"

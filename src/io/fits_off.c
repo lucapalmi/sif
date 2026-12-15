@@ -6,9 +6,11 @@
 
 /*
  * Stands in for fits_io.c in a build without cfitsio (SIF_FITS_SUPPORT=OFF,
- * or AUTO that found none). The reader exists, so code calling it compiles
- * and links the same either way, and refuses: it is called at the start of a
- * run, where failing costs nothing, and says why in the log.
+ * or AUTO that found none). Every entry point exists, so code calling them
+ * compiles and links the same either way. The readers refuse: they are called
+ * at the start of a run, where failing costs nothing. The writers are called at
+ * the end, with the results in hand, and save them as text instead, at
+ * <path>.<product>.txt (io/text_fallback.h), as the HDF5 ones do.
  */
 
 #include "sif/io/fits_io.h"
@@ -16,11 +18,14 @@
 #include "io/file_check_internal.h"
 #include "io/file_info_internal.h"
 #include "io/fits_internal.h"
+#include "io/text_fallback.h"
 #include "sif/utils/logger.h"
 
 #include <stdio.h>
 
 #define TAG "io.fits"
+
+static const sif__fallback_t FITS = {TAG, "FITS", "SIF_FITS_SUPPORT"};
 
 int sif__fits_describe(char* buf, size_t len) {
   snprintf(buf, len, "no cfitsio");
@@ -61,8 +66,7 @@ int sif__file_check_fits(sif_file_check_t* check) {
 }
 
 int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalogue) {
-  (void)catalogue;
-  return refuse(filepath);
+  return sif__text_fallback_catalogue(&FITS, filepath, catalogue);
 }
 
 sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
@@ -121,9 +125,7 @@ int sif_fits_set_key_string(
 
 int sif_profiles_write_fits(const char* filepath,
   const sif_density_profiles_t* dens, const sif_velocity_profiles_t* vel) {
-  (void)dens;
-  (void)vel;
-  return refuse(filepath);
+  return sif__text_fallback_profiles(&FITS, filepath, dens, vel);
 }
 
 int sif_profiles_read_header_fits(
@@ -144,8 +146,7 @@ int sif_profiles_read_fits(const char* filepath,
 
 int sif_size_function_write_fits(
   const char* filepath, const sif_size_function_t* vsf) {
-  (void)vsf;
-  return refuse(filepath);
+  return sif__text_fallback_size_function(&FITS, filepath, vsf);
 }
 
 sif_size_function_t* sif_size_function_read_fits(const char* filepath) {

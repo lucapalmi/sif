@@ -6,9 +6,7 @@
 pip install pysif
 ```
 
-The wheels include HDF5 and FITS support. `pip install pysif[camb]` also
-installs CAMB, for `pysif.wpow`; its `cbl_emulator` backend needs
-CosmoBolognaLib, installed from its repository.
+The wheels include HDF5 and FITS support.
 
 ## From source
 
@@ -19,9 +17,10 @@ cd sif
 
 ### Dependencies
 
-| Needed | Optional |
-|---|---|
-| a C compiler with OpenMP, `cmake`, `fftw3` | `hdf5` (serial), `cfitsio` |
+To compile the library, you'll need a C compiler with OpenMP, `cmake`, `fftw3`.
+To enable hfd5 and FITS support, install `hdf5` (serial) and `cfitsio` 
+
+On macOS, Apple's clang needs `libomp`; LLVM clang or GCC have OpenMP built in.
 
 ```shell
 # macOS
@@ -30,9 +29,6 @@ brew install cmake fftw hdf5 cfitsio libomp
 # Ubuntu / Debian
 sudo apt install build-essential cmake libfftw3-dev libhdf5-dev libcfitsio-dev
 ```
-
-On macOS, Apple's clang needs `libomp`; LLVM clang or GCC have OpenMP built in.
-On a cluster, load the compiler and library modules first.
 
 ### C library and programs
 
@@ -43,7 +39,7 @@ cmake --install build
 ```
 
 With Apple's clang, add `-DOpenMP_ROOT=$(brew --prefix libomp)` to the first
-line.
+line. Here is a table with the most important `cmake` options
 
 | Option | Values | Default | |
 |---|---|---|---|
@@ -60,17 +56,24 @@ If the login and compute nodes have different CPUs, build with
 `-DSIF_NATIVE_ARCH=OFF`.
 :::
 
+:::{admonition} Testing
+:class: note
 ThreadSanitizer needs Clang with LLVM's OpenMP, and, for the tests,
 `OMP_TOOL_LIBRARIES` set to LLVM's `libarcher` and
 `TSAN_OPTIONS=ignore_noninstrumented_modules=1`.
+:::
 
 ### Python package
+
+The Python package can be installed with pip
 
 ```shell
 pip install .
 pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)  # any CMake option
 ```
-
+:::{admonition} Clusters
+:class: tip
 The build records where it found FFTW, HDF5 and OpenMP, so the modules only
-need to be loaded while `pip install` runs; rebuild if they are upgraded or
-removed. 
+need to be loaded when `pip install .` runs; rebuild if they are upgraded or
+removed.
+:::

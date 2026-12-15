@@ -489,6 +489,20 @@ static void test_groups(void) {
   printf("  ok\n");
 }
 
+/* Whether the catalogue's text fallback is there and holds @p cat. */
+static bool dumped(const sif_catalogue_t* cat) {
+  char p[256];
+  snprintf(p, sizeof p, "%s.catalogue.txt", PATH);
+  if (!file_exists(p))
+    return false;
+  sif_catalogue_t* back = sif_catalogue_read_ascii(p, NULL);
+  const bool same = back && back->n_voids == cat->n_voids &&
+                    memcmp(back->radii, cat->radii,
+                      cat->n_voids * sizeof(sif_real)) == 0;
+  sif_catalogue_free(back);
+  return same;
+}
+
 static void test_foreign_files(void) {
   printf("files sif did not write\n");
   sif_catalogue_t* cat = make_catalogue(4, 0);
@@ -498,8 +512,8 @@ static void test_foreign_files(void) {
   FILE* f = fopen(PATH, "w");
   fputs("somebody's notes\n", f);
   fclose(f);
-  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_ERR_IO,
-    "a text file should be refused, not overwritten");
+  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_OK && dumped(cat),
+    "refused by a text file, the catalogue should be saved beside it");
   char line[64] = {0};
   f = fopen(PATH, "r");
   CHECK(f && fgets(line, sizeof(line), f) &&
@@ -512,10 +526,81 @@ static void test_foreign_files(void) {
   /* Someone else's HDF5. */
   remove_all();
   write_foreign_hdf5(PATH);
-  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_ERR_IO,
-    "an HDF5 file sif did not write should be refused");
   CHECK(sif_catalogue_read_hdf5(PATH) == NULL,
-    "an HDF5 file sif did not write should not read");
+    "an HDF5 file with nothing of sif's should not read");
+  CHECK(sif_hdf5_set_attr_int(PATH, NULL, "x", 1) == SIF_ERR_IO,
+    "the root of a file sif did not create was written to");
+
+  /* It takes the catalogue beside what it holds, twice over, and reads back;
+   * the root is left without sif's mark. */
+  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_OK &&
+          sif_catalogue_write_hdf5(PATH, cat) == SIF_OK,
+    "a catalogue should go into an HDF5 file sif did not create");
+  CHECK(!dumped(cat), "a catalogue that was written was saved as text too");
+  CHECK(sif_hdf5_set_attr_real(PATH, "catalogue", "threshold", -0.7) == SIF_OK,
+    "an attribute of sif's group in somebody's file was refused");
+  CHECK(sif_hdf5_set_attr_int(PATH, "catalogue", "sif_format", 1) ==
+            SIF_ERR_INVALID &&
+          sif_hdf5_set_attr_int(PATH, "data", "x", 1) == SIF_ERR_IO,
+    "sif's mark, or a group that is not sif's, was written to");
+  sif_catalogue_t* back = sif_catalogue_read_hdf5(PATH);
+  CHECK(back && back->n_voids == 4 && back->radii[3] == cat->radii[3] &&
+          sif_catalogue_meta_count(back) == 1,
+    "the catalogue in somebody's file did not read back");
+  sif_catalogue_free(back);
+  int has_d = 1, has_v = 1;
+  CHECK(sif_profiles_read_header_hdf5(PATH, &has_d, &has_v) == SIF_OK &&
+          !has_d && !has_v,
+    "profiles found where there are none");
+  hid_t h = H5Fopen(PATH, H5F_ACC_RDONLY, H5P_DEFAULT);
+  CHECK(h >= 0 && H5Lexists(h, "data", H5P_DEFAULT) > 0 &&
+          H5Aexists(h, "sif_format") == 0,
+    "what the file held, or its root, was changed");
+  H5Fclose(h);
+
+  /* Somebody's own group of that name: refused, whatever else goes in. */
+  remove_all();
+  h = H5Fcreate(PATH, H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+  H5Gclose(H5Gcreate2(h, "velocity_profiles", H5P_DEFAULT, H5P_DEFAULT,
+    H5P_DEFAULT));
+  H5Fclose(h);
+  sif_density_profiles_t* dens = make_density(4);
+  sif_velocity_profiles_t* vel = make_velocity(4);
+  sif_error_clear();
+  char dd[256], dv[256];
+  snprintf(dd, sizeof dd, "%s.density_profiles.txt", PATH);
+  snprintf(dv, sizeof dv, "%s.velocity_profiles.txt", PATH);
+  CHECK(sif_profiles_write_hdf5(PATH, dens, vel) == SIF_OK &&
+          error_has("/velocity_profiles: not written by sif") &&
+          file_exists(dd) && file_exists(dv),
+    "a group sif did not write: '%s'", sif_error_message());
+  h = H5Fopen(PATH, H5F_ACC_RDONLY, H5P_DEFAULT);
+  CHECK(h >= 0 && H5Lexists(h, "density_profiles", H5P_DEFAULT) == 0,
+    "a refused write left something in the file");
+  H5Fclose(h);
+  CHECK(sif_profiles_write_hdf5(PATH, dens, NULL) == SIF_OK,
+    "the set that does not collide should be written");
+  sif_velocity_profiles_t* v2 = NULL;
+  CHECK(sif_profiles_read_header_hdf5(PATH, &has_d, &has_v) == SIF_OK &&
+          has_d && !has_v &&
+          sif_profiles_read_hdf5(PATH, NULL, &v2) == SIF_ERR_IO && !v2,
+    "somebody's group was taken for sif's");
+  sif_density_profiles_free(dens);
+  sif_velocity_profiles_free(vel);
+
+  /* A file from before the groups were marked: the root's mark is enough. */
+  remove_all();
+  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_OK, "write failed");
+  h = H5Fopen(PATH, H5F_ACC_RDWR, H5P_DEFAULT);
+  hid_t hg = H5Gopen2(h, "catalogue", H5P_DEFAULT);
+  H5Adelete(hg, "sif_format");
+  H5Adelete(hg, "sif_format_version");
+  H5Gclose(hg);
+  H5Fclose(h);
+  back = sif_catalogue_read_hdf5(PATH);
+  CHECK(back && sif_catalogue_write_hdf5(PATH, cat) == SIF_OK,
+    "a file whose groups are not marked should read and be rewritten");
+  sif_catalogue_free(back);
 
   /* A layout newer than this build: refused rather than half-understood. */
   remove_all();
@@ -523,8 +608,18 @@ static void test_foreign_files(void) {
   set_format_version(PATH, 99);
   CHECK(sif_catalogue_read_hdf5(PATH) == NULL,
     "a newer format version should not read");
-  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_ERR_IO,
-    "a newer format version should not be written into");
+  CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_OK && dumped(cat),
+    "refused by a newer format version, the catalogue should go to text");
+
+  /* Nowhere to write is an error, not a fallback. */
+  CHECK(sif_catalogue_write_hdf5("no_such_dir/x.h5", cat) == SIF_ERR_IO,
+    "a path that cannot be written should fail");
+  remove_all();
+  f = fopen(PATH, "w");
+  fclose(f);
+  if (chmod(PATH, 0400) == 0 && access(PATH, W_OK) != 0)
+    CHECK(sif_catalogue_write_hdf5(PATH, cat) == SIF_ERR_IO && !dumped(cat),
+      "a read-only file should fail");
 
   CHECK(sif_catalogue_write_hdf5(NULL, cat) == SIF_ERR_INVALID &&
           sif_catalogue_write_hdf5(PATH, NULL) == SIF_ERR_INVALID,

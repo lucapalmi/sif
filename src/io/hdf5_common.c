@@ -26,7 +26,8 @@ const char* sif__hdf5_group(const char* group) {
  * The attributes sif reads back itself, group by group. Overwriting one is
  * how a file stops reading -- a catalogue whose n_voids no longer matches its
  * arrays -- so the metadata setters refuse them. On the root, every name
- * beginning "sif_" is kept for the library, present and future.
+ * beginning "sif_" is kept for the library, present and future; on any group,
+ * the mark that says sif wrote it.
  */
 typedef struct {
   const char* group;
@@ -54,6 +55,8 @@ static const reserved_t RESERVED[] = {
 int sif__hdf5_key_reserved(const char* group, const char* key) {
   if (!group)
     return strncmp(key, "sif_", 4) == 0;
+  if (strcmp(key, "sif_format") == 0 || strcmp(key, "sif_format_version") == 0)
+    return 1;
 
   for (size_t g = 0; g < sizeof(RESERVED) / sizeof(RESERVED[0]); g++) {
     if (strcmp(group, RESERVED[g].group) != 0)

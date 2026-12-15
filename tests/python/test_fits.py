@@ -12,6 +12,8 @@ from files cfitsio did not write, and that each kind of failure raises the
 exception it is documented to.
 """
 
+import shutil
+
 import numpy as np
 import pysif
 import pytest
@@ -226,7 +228,7 @@ def test_keywords(tmp_path):
     pysif.io.set_fits_key(fits, "NTRACER", 2**60 + 1)
     pysif.io.set_fits_key(fits, "search_factor", 1.5)
     pysif.io.set_fits_key(fits, "INPUT", "x" * 200)
-    pysif.io.set_fits_key(fits, "THRESH", -0.7, hdu="VOIDS")
+    pysif.io.set_fits_key(fits, "THRESH", -0.7, hdu="CATALOGUE")
 
     assert pysif.io.fits_key(fits, "ntracer") == 2**60 + 1  # every digit
     assert pysif.io.fits_key(fits, "SEARCH_FACTOR") == 1.5
@@ -234,9 +236,9 @@ def test_keywords(tmp_path):
     assert pysif.io.fits_key(fits, "SIMPLE") is True
     assert pysif.io.fits_key(fits, "NOPE") is None
     assert pysif.io.fits_key(fits, "THRESH") is None  # not in the primary
-    assert pysif.io.fits_key(fits, "THRESH", hdu="VOIDS") == -0.7
+    assert pysif.io.fits_key(fits, "THRESH", hdu="CATALOGUE") == -0.7
     assert pysif.io.fits_key(fits, "THRESH", hdu=1) == -0.7
-    assert pysif.io.fits_key(fits, "COORDS", hdu="VOIDS") == "cartesian"
+    assert pysif.io.fits_key(fits, "COORDS", hdu="CATALOGUE") == "cartesian"
 
     with pytest.raises(FileNotFoundError):
         pysif.io.fits_key(tmp_path / "missing.fits", "X")
@@ -266,11 +268,21 @@ def test_products_in_one_file(tmp_path):
     pysif.io.write_catalogue_fits(fits, cat)
     again = pysif.io.read_catalogue_fits(fits)
     assert again.metadata == {"finder": "by hand", "search_factor": 1.5}
-    assert pysif.io.fits_key(fits, "SEARCH_FACTOR", hdu="VOIDS") == 1.5
+    assert pysif.io.fits_key(fits, "SEARCH_FACTOR", hdu="CATALOGUE") == 1.5
     np.testing.assert_array_equal(pysif.io.read_size_function_fits(fits).vsf,
                                   vsf.vsf)
 
     with pytest.raises(ValueError, match="no DENSITY_PROFILES or VELOCITY_PROFILES"):
         pysif.io.read_profiles_fits(fits)
-    with pytest.raises(OSError):  # a file sif did not write
-        pysif.io.write_catalogue_fits(path("catalogue.fits"), cat)
+
+def test_write_into_foreign_file(tmp_path):
+    fits = str(tmp_path / "theirs.fits")
+    shutil.copy(FITS / "catalogue.fits", fits)
+    cat = pysif.catalogue_from_numpy([1.0, 2.0], [1.0, 2.0], [1.0, 2.0],
+                                     [5.0, 6.0])
+    pysif.io.write_catalogue_fits(fits, cat)
+    back = pysif.io.read_catalogue_fits(fits)
+    np.testing.assert_array_equal(back.radii, cat.radii)
+    assert back.metadata == {}
+    # What the file held still reads.
+    assert pysif.io.read_fits(fits, x="RA", y="DEC", z="Z").n_particles > 0

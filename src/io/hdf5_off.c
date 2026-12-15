@@ -10,12 +10,8 @@
  * them compiles and runs the same either way.
  *
  * A writer is called at the end of a run, with the results in hand, so it
- * does not refuse: it dumps the product as plain text beside the requested
- * path, at <path>.<group>.txt, warns naming that file, and succeeds. The dumps
- * are the raw arrays and nothing more -- a comment header saying what the
- * columns are, then numbers numpy.loadtxt reads directly -- since their only
- * job is to keep the data. The catalogue goes through the ordinary ASCII
- * writer, so it can also be read back by sif.
+ * does not refuse: it saves the product as text, at <path>.<group>.txt
+ * (io/text_fallback.h).
  *
  * A reader has nothing to fall back to, and is called at the start of a run,
  * where failing costs nothing: it refuses with SIF_ERR_UNSUPPORTED.
@@ -30,6 +26,7 @@
 #include "io/gadget_internal.h"
 #include "io/hdf5_internal.h"
 #include "io/internal.h"
+#include "io/text_fallback.h"
 #include "sif/utils/logger.h"
 
 #include <errno.h>
@@ -43,173 +40,28 @@ int sif__hdf5_describe(char* buf, size_t len) {
   return 0;
 }
 
-/* --- the fallback --- */
-
-/* <path>.<group>.txt, which never collides with the path itself: a text file
- * under the name the caller gave an HDF5 file would break whatever reads it
- * next, and confusingly. */
-static int dump_path(
-  char* buf, size_t len, const char* filepath, const char* group) {
-  const int n = snprintf(buf, len, "%s.%s.txt", filepath, group);
-  if (n > 0 && (size_t)n < len)
-    return SIF_OK;
-  SIF_LOG_ERROR(TAG, "%s.%s.txt: path longer than %zu characters", filepath,
-    group, len - 1);
-  return SIF_ERR_INVALID;
-}
-
-static void warn_dumped(const char* filepath, const char* dump) {
-  SIF_LOG_WARNING(TAG,
-    "%s: not written, HDF5 support not built; data saved as text in %s "
-    "(rebuild with -DSIF_HDF5_SUPPORT=ON)",
-    filepath, dump);
-}
-
-/* Closes the dump and says whether every byte reached it: fprintf() reports
- * nothing useful per call, so the stream's error flag and the flush in
- * fclose() are what tell a full disk from a written file. */
-static int dump_close(FILE* f, const char* dump) {
-  const bool ok = ferror(f) == 0;
-  if (fclose(f) != 0 || !ok)
-    return sif__io_os_error(TAG, dump, "write", errno);
-  return SIF_OK;
-}
-
-/* One profile set: its shape and edges as comments, then one row of n_bins
- * values per void. */
-static int dump_profiles(const char* dump, const char* what, uint64_t n_voids,
-  uint32_t n_bins, sif_real ext, int differential, const sif_real* r_edges,
-  const sif_real* rows) {
-
-  FILE* f = fopen(dump, "w");
-  if (!f)
-    return sif__io_os_error(TAG, dump, NULL, errno);
-
-  fprintf(f, "# sif %s: n_voids %" PRIu64 ", n_bins %u, ext " SIF_PRI_REAL,
-    what, n_voids, n_bins, ext);
-  if (differential >= 0)
-    fprintf(f, ", differential %d", differential);
-  fprintf(f, "\n# r_edges (units of each void's radius):");
-  for (uint32_t b = 0; b <= n_bins; b++)
-    fprintf(f, " " SIF_PRI_REAL, r_edges[b]);
-  fprintf(f, "\n# one row per void, one column per bin\n");
-
-  for (uint64_t v = 0; v < n_voids; v++) {
-    const sif_real* row = rows + v * n_bins;
-    for (uint32_t b = 0; b < n_bins; b++)
-      fprintf(f, b ? " " SIF_PRI_REAL : SIF_PRI_REAL, row[b]);
-    fputc('\n', f);
-  }
-
-  return dump_close(f, dump);
-}
-
 /* --- writers --- */
 
-int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalogue) {
-  if (!filepath || !catalogue) {
-    SIF_LOG_ERROR(TAG, "sif_catalogue_write_hdf5: NULL argument");
-    return SIF_ERR_INVALID;
-  }
+static const sif__fallback_t HDF5 = {TAG, "HDF5", "SIF_HDF5_SUPPORT"};
 
-  char dump[4096];
-  if (dump_path(dump, sizeof(dump), filepath, "catalogue") != SIF_OK)
-    return SIF_ERR_INVALID;
-
-  const int status = sif_catalogue_write_ascii(dump, catalogue);
-  if (status == SIF_OK)
-    warn_dumped(filepath, dump);
-  return status;
+int sif_catalogue_write_hdf5(
+  const char* filepath, const sif_catalogue_t* catalogue) {
+  return sif__text_fallback_catalogue(&HDF5, filepath, catalogue);
 }
 
 int sif_profiles_write_hdf5(const char* filepath,
   const sif_density_profiles_t* dens, const sif_velocity_profiles_t* vel) {
-
-  if (!filepath || (!dens && !vel)) {
-    SIF_LOG_ERROR(
-      TAG, "sif_profiles_write_hdf5: needs a path and a profile set");
-    return SIF_ERR_INVALID;
-  }
-
-  char dump[4096];
-
-  if (dens) {
-    if (dump_path(dump, sizeof(dump), filepath, "density_profiles") != SIF_OK ||
-        dump_profiles(dump, "density profiles", dens->n_voids, dens->n_bins,
-          dens->ext, dens->differential ? 1 : 0, dens->r_edges,
-          dens->profiles) != SIF_OK)
-      return SIF_ERR_IO;
-    warn_dumped(filepath, dump);
-  }
-
-  if (vel) {
-    if (dump_path(dump, sizeof(dump), filepath, "velocity_profiles") !=
-          SIF_OK ||
-        dump_profiles(dump, "velocity profiles", vel->n_voids, vel->n_bins,
-          vel->ext, -1, vel->r_edges, vel->v_rad) != SIF_OK)
-      return SIF_ERR_IO;
-    warn_dumped(filepath, dump);
-  }
-
-  return SIF_OK;
+  return sif__text_fallback_profiles(&HDF5, filepath, dens, vel);
 }
 
 int sif_size_function_write_hdf5(
   const char* filepath, const sif_size_function_t* vsf) {
-
-  if (!filepath || !vsf) {
-    SIF_LOG_ERROR(TAG, "sif_size_function_write_hdf5: NULL argument");
-    return SIF_ERR_INVALID;
-  }
-
-  char dump[4096];
-  if (dump_path(dump, sizeof(dump), filepath, "size_function") != SIF_OK)
-    return SIF_ERR_INVALID;
-
-  FILE* f = fopen(dump, "w");
-  if (!f)
-    return sif__io_os_error(TAG, dump, NULL, errno);
-
-  const bool linear = (vsf->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
-
-  fprintf(f,
-    "# sif size function: n_bins %u, binning %s (vsf per unit %s), options "
-    "%u\n# r_lo r_hi r_centre counts vsf err\n",
-    vsf->n_bins, linear ? "linear" : "ln", linear ? "R" : "ln R",
-    (unsigned)vsf->options);
-
-  for (uint32_t b = 0; b < vsf->n_bins; b++) {
-    fprintf(f,
-      SIF_PRI_REAL " " SIF_PRI_REAL " " SIF_PRI_REAL " %" PRIu64
-                   " " SIF_PRI_REAL " " SIF_PRI_REAL "\n",
-      vsf->r_edges[b], vsf->r_edges[b + 1], vsf->r_centres[b], vsf->counts[b],
-      vsf->vsf[b], vsf->err[b]);
-  }
-
-  const int status = dump_close(f, dump);
-  if (status == SIF_OK)
-    warn_dumped(filepath, dump);
-  return status;
+  return sif__text_fallback_size_function(&HDF5, filepath, vsf);
 }
 
 int sif_power_spectrum_write_hdf5(
   const char* filepath, const sif_power_spectrum_t* ps) {
-
-  if (!filepath || !ps) {
-    SIF_LOG_ERROR(TAG, "sif_power_spectrum_write_hdf5: NULL argument");
-    return SIF_ERR_INVALID;
-  }
-
-  char dump[4096];
-  if (dump_path(dump, sizeof(dump), filepath, "power_spectrum") != SIF_OK)
-    return SIF_ERR_INVALID;
-
-  /* sif's own text format, so the dump reads back with
-   * sif_power_spectrum_read_ascii(). */
-  const int status = sif_power_spectrum_write_ascii(dump, ps);
-  if (status == SIF_OK)
-    warn_dumped(filepath, dump);
-  return status;
+  return sif__text_fallback_power_spectrum(&HDF5, filepath, ps);
 }
 
 /* --- readers --- */
@@ -285,7 +137,8 @@ static int meta_dump(const char* filepath, const char* group, const char* key,
   }
 
   char dump[4096];
-  if (dump_path(dump, sizeof(dump), filepath, "attributes") != SIF_OK)
+  if (sif__text_fallback_path(
+        &HDF5, dump, sizeof(dump), filepath, "attributes") != SIF_OK)
     return SIF_ERR_INVALID;
 
   FILE* f = fopen(dump, "a");
@@ -305,9 +158,9 @@ static int meta_dump(const char* filepath, const char* group, const char* key,
     break;
   }
 
-  const int status = dump_close(f, dump);
+  const int status = sif__text_fallback_close(&HDF5, f, dump);
   if (status == SIF_OK)
-    warn_dumped(filepath, dump);
+    sif__text_fallback_warn(&HDF5, filepath, dump);
   return status;
 }
 

@@ -288,7 +288,10 @@ def inspect_fits(path: _Path) -> None:
     """
 
 def write_catalogue_fits(filepath: _Path, catalogue: Catalogue) -> None:
-    """Writes a catalogue to the VOIDS table of a FITS file.
+    """Writes a catalogue to the CATALOGUE table of a FITS file.
+
+    Without FITS support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -296,7 +299,7 @@ def write_catalogue_fits(filepath: _Path, catalogue: Catalogue) -> None:
     """
 
 def read_catalogue_fits(filepath: _Path) -> Catalogue:
-    """Reads a catalogue from the VOIDS table of a FITS file.
+    """Reads a catalogue from the CATALOGUE table of a FITS file.
 
     Args:
         filepath: Input file.
@@ -307,6 +310,9 @@ def read_catalogue_fits(filepath: _Path) -> Catalogue:
 
 def write_profiles_fits(filepath: _Path, profiles: Profiles) -> None:
     """Writes profiles to a FITS file.
+
+    Without FITS support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -326,6 +332,9 @@ def read_profiles_fits(filepath: _Path) -> Profiles:
 def write_size_function_fits(filepath: _Path,
                              size_function: SizeFunction) -> None:
     """Writes a size function to a FITS file.
+
+    Without FITS support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -439,7 +448,8 @@ def read_power_spectrum_ascii(filepath: _Path, format: str | None = None, *,
 def write_catalogue_hdf5(filepath: _Path, catalogue: Catalogue) -> None:
     """Writes a catalogue to /catalogue of an HDF5 file.
 
-    Without HDF5 support, writes a text file next to filepath.
+    Without HDF5 support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -459,7 +469,8 @@ def read_catalogue_hdf5(filepath: _Path) -> Catalogue:
 def write_profiles_hdf5(filepath: _Path, profiles: Profiles) -> None:
     """Writes profiles to an HDF5 file.
 
-    Without HDF5 support, writes a text file next to filepath.
+    Without HDF5 support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -480,7 +491,8 @@ def write_size_function_hdf5(filepath: _Path,
                              size_function: SizeFunction) -> None:
     """Writes a size function to /size_function of an HDF5 file.
 
-    Without HDF5 support, writes a text file next to filepath.
+    Without HDF5 support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.
@@ -501,7 +513,8 @@ def write_power_spectrum_hdf5(filepath: _Path,
                               power_spectrum: PowerSpectrum) -> None:
     """Writes a power spectrum to /power_spectrum of an HDF5 file.
 
-    Without HDF5 support, writes a text file next to filepath.
+    Without HDF5 support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
 
     Args:
         filepath: Output file, created if missing.

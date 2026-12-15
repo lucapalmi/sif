@@ -216,29 +216,6 @@ PyObject* pysif_inspect_fits(PyObject* self, PyObject* args, PyObject* kwds) {
 
 /* --- catalogues --- */
 
-PyObject* pysif_write_catalogue_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  PyObject* path_obj = NULL;
-  PyObject* cat_obj;
-  static char* kwlist[] = {"filepath", "catalogue", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
-        PyUnicode_FSConverter, &path_obj, &sifCatalogueType, &cat_obj))
-    return NULL;
-
-  const char* path = PyBytes_AS_STRING(path_obj);
-  sif_error_clear();
-  const int status =
-    sif_catalogue_write_fits(path, ((sifCatalogueObject*)cat_obj)->catalogue);
-  if (status != SIF_OK) {
-    py_sif_raise(status, path);
-    Py_DECREF(path_obj);
-    return NULL;
-  }
-  Py_DECREF(path_obj);
-  Py_RETURN_NONE;
-}
-
 PyObject* pysif_read_catalogue_fits(
   PyObject* self, PyObject* args, PyObject* kwds) {
   (void)self;
@@ -272,30 +249,6 @@ PyObject* pysif_read_catalogue_fits(
 }
 
 /* --- profiles and size functions --- */
-
-/* After a failed write, with the C library's reason. */
-static PyObject* product_write_error(int status, const char* path) {
-  return py_sif_raise(status, path);
-}
-
-PyObject* pysif_write_profiles_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  PyObject* path_obj = NULL;
-  PyObject* prof_obj;
-  static char* kwlist[] = {"filepath", "profiles", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
-        PyUnicode_FSConverter, &path_obj, &sifProfilesType, &prof_obj))
-    return NULL;
-  const char* path = PyBytes_AS_STRING(path_obj);
-  const sifProfilesObject* prof = (const sifProfilesObject*)prof_obj;
-  sif_error_clear();
-  const int status = sif_profiles_write_fits(path, prof->dens, prof->vel);
-  PyObject* result =
-    status == SIF_OK ? Py_NewRef(Py_None) : product_write_error(status, path);
-  Py_DECREF(path_obj);
-  return result;
-}
 
 PyObject* pysif_read_profiles_fits(
   PyObject* self, PyObject* args, PyObject* kwds) {
@@ -342,25 +295,6 @@ PyObject* pysif_read_profiles_fits(
   result = (PyObject*)prof;
 
 done:
-  Py_DECREF(path_obj);
-  return result;
-}
-
-PyObject* pysif_write_size_function_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  PyObject* path_obj = NULL;
-  PyObject* vsf_obj;
-  static char* kwlist[] = {"filepath", "size_function", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
-        PyUnicode_FSConverter, &path_obj, &sifSizeFunctionType, &vsf_obj))
-    return NULL;
-  const char* path = PyBytes_AS_STRING(path_obj);
-  sif_error_clear();
-  const int status =
-    sif_size_function_write_fits(path, ((sifSizeFunctionObject*)vsf_obj)->vsf);
-  PyObject* result =
-    status == SIF_OK ? Py_NewRef(Py_None) : product_write_error(status, path);
   Py_DECREF(path_obj);
   return result;
 }
@@ -515,14 +449,6 @@ PyObject* pysif_inspect_fits(PyObject* self, PyObject* args, PyObject* kwds) {
   return no_fits();
 }
 
-PyObject* pysif_write_catalogue_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  (void)args;
-  (void)kwds;
-  return no_fits();
-}
-
 PyObject* pysif_read_catalogue_fits(
   PyObject* self, PyObject* args, PyObject* kwds) {
   (void)self;
@@ -545,23 +471,7 @@ PyObject* pysif_set_fits_key(PyObject* self, PyObject* args, PyObject* kwds) {
   return no_fits();
 }
 
-PyObject* pysif_write_profiles_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  (void)args;
-  (void)kwds;
-  return no_fits();
-}
-
 PyObject* pysif_read_profiles_fits(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  (void)self;
-  (void)args;
-  (void)kwds;
-  return no_fits();
-}
-
-PyObject* pysif_write_size_function_fits(
   PyObject* self, PyObject* args, PyObject* kwds) {
   (void)self;
   (void)args;
@@ -578,3 +488,82 @@ PyObject* pysif_read_size_function_fits(
 }
 
 #endif /* SIF_HAVE_FITS */
+
+/* --- writers, in either build: without FITS the library saves text --- */
+
+/* After a write: its error, or None -- with a warning if the library saved text
+ * instead, as the HDF5 writers give. */
+static PyObject* write_status(int status, const char* path) {
+  if (status != SIF_OK)
+    return py_sif_raise(status, path);
+#ifdef SIF_HAVE_FITS
+  const char* reason = sif_error_message(); /* empty unless it did */
+  if (reason[0] &&
+      PyErr_WarnFormat(PyExc_RuntimeWarning, 1,
+        "%s; the data was saved as plain text in %s.<product>.txt instead",
+        reason, path) < 0)
+    return NULL;
+#else
+  if (PyErr_WarnFormat(PyExc_RuntimeWarning, 1,
+        "pysif was built without FITS support, so %s was not written; the data "
+        "was saved as plain text in %s.<product>.txt instead",
+        path, path) < 0)
+    return NULL;
+#endif
+  Py_RETURN_NONE;
+}
+
+PyObject* pysif_write_catalogue_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* path_obj = NULL;
+  PyObject* cat_obj;
+  static char* kwlist[] = {"filepath", "catalogue", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
+        PyUnicode_FSConverter, &path_obj, &sifCatalogueType, &cat_obj))
+    return NULL;
+
+  const char* path = PyBytes_AS_STRING(path_obj);
+  sif_error_clear();
+  const int status =
+    sif_catalogue_write_fits(path, ((sifCatalogueObject*)cat_obj)->catalogue);
+  PyObject* result = write_status(status, path);
+  Py_DECREF(path_obj);
+  return result;
+}
+
+PyObject* pysif_write_profiles_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* path_obj = NULL;
+  PyObject* prof_obj;
+  static char* kwlist[] = {"filepath", "profiles", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
+        PyUnicode_FSConverter, &path_obj, &sifProfilesType, &prof_obj))
+    return NULL;
+  const char* path = PyBytes_AS_STRING(path_obj);
+  const sifProfilesObject* prof = (const sifProfilesObject*)prof_obj;
+  sif_error_clear();
+  const int status = sif_profiles_write_fits(path, prof->dens, prof->vel);
+  PyObject* result = write_status(status, path);
+  Py_DECREF(path_obj);
+  return result;
+}
+
+PyObject* pysif_write_size_function_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* path_obj = NULL;
+  PyObject* vsf_obj;
+  static char* kwlist[] = {"filepath", "size_function", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
+        PyUnicode_FSConverter, &path_obj, &sifSizeFunctionType, &vsf_obj))
+    return NULL;
+  const char* path = PyBytes_AS_STRING(path_obj);
+  sif_error_clear();
+  const int status =
+    sif_size_function_write_fits(path, ((sifSizeFunctionObject*)vsf_obj)->vsf);
+  PyObject* result = write_status(status, path);
+  Py_DECREF(path_obj);
+  return result;
+}

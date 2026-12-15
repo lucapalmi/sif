@@ -12,6 +12,7 @@ so a message that only pointed at the log would carry nothing here.
 """
 
 import shutil
+import warnings
 
 import pysif
 import pytest
@@ -149,3 +150,33 @@ def test_no_message_points_at_the_log(tmp_path):
             call()
         assert "log" not in str(info.value)
         assert str(info.value).strip()
+
+
+@pytest.mark.skipif(HAS_FITS, reason="pysif built with FITS")
+def test_fits_text_fallback(tmp_path):
+    path = str(tmp_path / "voids.fits")
+    cat = pysif.catalogue_from_numpy([1.0], [2.0], [3.0], [4.0])
+    with pytest.warns(RuntimeWarning, match="without FITS support"):
+        pysif.io.write_catalogue_fits(path, cat)
+    back = pysif.io.read_catalogue_ascii(path + ".catalogue.txt")
+    assert back.radii[0] == 4.0
+
+
+@pytest.mark.parametrize("write", [
+    pytest.param(pysif.io.write_catalogue_fits, marks=requires_fits),
+    pytest.param(pysif.io.write_catalogue_hdf5, marks=requires_hdf5),
+])
+def test_refused_file_text_fallback(tmp_path, write):
+    path = tmp_path / "notes"
+    path.write_text("somebody's notes\n")
+    cat = pysif.catalogue_from_numpy([1.0], [2.0], [3.0], [4.0])
+    with pytest.warns(RuntimeWarning, match="saved as plain text"):
+        write(str(path), cat)
+    assert path.read_text() == "somebody's notes\n"
+    back = pysif.io.read_catalogue_ascii(f"{path}.catalogue.txt")
+    assert back.radii[0] == 4.0
+
+    # A file that can be written gives no warning.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        write(str(tmp_path / "new"), cat)

@@ -140,3 +140,52 @@ def test_foreign_text_catalogue(tmp_path):
     # A format without the radius is the request's mistake, not the file's.
     with pytest.raises(ValueError, match="needs the centre"):
         pysif.io.read_catalogue_ascii(str(path), format="x y z")
+
+
+def test_select():
+    cat = pysif.catalogue_from_numpy(
+        CX, CY, CZ, R, footprint=np.linspace(0, 1, N),
+        footprint_shell=np.linspace(1, 0, N))
+    cat.set_metadata("survey", "mock")
+
+    # A mask keeps the voids where it is true, in order.
+    keep = cat.footprint > 0.5
+    sub = cat.select(keep)
+    assert sub.n_voids == keep.sum()
+    np.testing.assert_array_equal(sub.cx, cat.cx[keep])
+    np.testing.assert_array_equal(sub.radii, cat.radii[keep])
+    np.testing.assert_array_equal(sub.footprint, cat.footprint[keep])
+    np.testing.assert_array_equal(sub.footprint_shell, cat.footprint_shell[keep])
+    assert sub.units == cat.units
+    assert sub.metadata["survey"] == "mock"
+
+    # Indices keep their order and repeats; negative ones count from the end.
+    sub = cat.select([3, -1, 3])
+    np.testing.assert_array_equal(sub.cx, cat.cx[[3, N - 1, 3]])
+
+    # It is a copy.
+    sub.translate([1.0, 0.0, 0.0])
+    np.testing.assert_array_equal(cat.cx, CX.astype(pysif.real))
+
+    assert cat.select(np.zeros(N, dtype=bool)).n_voids == 0
+    assert catalogue().select([0]).footprint is None
+
+
+def test_select_sky():
+    cat = pysif.catalogue_from_numpy(ra=[10.0, 20.0], dec=[1.0, 2.0],
+                                     z=[0.1, 0.2], r=[5.0, 6.0])
+    sub = cat.select([1])
+    assert sub.units == "sky"
+    np.testing.assert_array_equal(sub.to_numpy()["ra"], [20.0])
+
+
+@pytest.mark.parametrize("which, error", [
+    (np.ones(N - 1, dtype=bool), ValueError),
+    ([N], IndexError),
+    ([-N - 1], IndexError),
+    (np.zeros((2, 2), dtype=int), TypeError),
+    ([0.5], TypeError),
+])
+def test_select_rejects(which, error):
+    with pytest.raises(error):
+        catalogue().select(which)
