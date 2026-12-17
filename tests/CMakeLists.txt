@@ -23,7 +23,7 @@ set(SIF_TESTS
   test_logger       # runtime level, sinks, capture, whole lines from threads
   test_structures   # bitmask, catalogue, cell linked list, chain mesh
   test_field_grid   # morton ordering, require_* helpers, CIC
-  test_io           # .xfield/.xgrid round trips, checksums, ASCII and raw binary
+  test_io           # .xfield round trips, checksums, ASCII and raw binary
   test_file_info    # every format described as metadata, tables and arrays
   test_file_check   # every format read whole, sound and damaged
   test_fft          # transform round-trip, filters, buffer ownership

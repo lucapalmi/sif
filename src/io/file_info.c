@@ -9,8 +9,6 @@
 #include "sif/finder/exodus_finder.h"
 #include "sif/io/field_io.h"
 #include "sif/io/gadget_io.h"
-#include "sif/io/grid_io.h"
-#include "sif/structures/grid.h"
 #include "sif/utils/logger.h"
 
 #include "io/file_check_internal.h"
@@ -36,11 +34,11 @@
 /* ------------------------------------------------------------------------ */
 
 static const char* const FORMAT_NAMES[] = {"unknown", "ascii", "fits", "hdf5",
-  "gadget", "xfield", "xgrid", "checkpoint"};
+  "gadget", "xfield", "checkpoint"};
 
 /* As a person writes them, for the description. */
 static const char* const FORMAT_TITLES[] = {"unknown", "ASCII", "FITS", "HDF5",
-  "GADGET", ".xfield", ".xgrid", "exodus checkpoint"};
+  "GADGET", ".xfield", "exodus checkpoint"};
 
 #define N_FORMATS (sizeof(FORMAT_NAMES) / sizeof(FORMAT_NAMES[0]))
 
@@ -101,8 +99,6 @@ sif_file_format_t sif_file_format_detect(const char* path) {
     return SIF_FILE_FORMAT_FITS;
   if (n >= 4 && memcmp(head, SIF_XFIELD_MAGIC, 4) == 0)
     return SIF_FILE_FORMAT_XFIELD;
-  if (n >= 4 && memcmp(head, SIF_XGRID_MAGIC, 4) == 0)
-    return SIF_FILE_FORMAT_XGRID;
   if (n >= 4 && memcmp(head, SIF_FINDER_CHECKPOINT_MAGIC, 4) == 0)
     return SIF_FILE_FORMAT_CHECKPOINT;
   if (sif_gadget_is_snapshot(path))
@@ -630,7 +626,13 @@ int sif__file_check_ascii(sif_file_check_t* c) {
     if (is_line_end(*p))
       continue;
     if (header) {
+      /* The names have to match the columns, or none of them can be told. */
       header = false;
+      const int n = split(line, delimiter, fields, ASCII_MAX_COLS);
+      if ((uint32_t)n != tb->n_columns && tb->n_rows > 0)
+        sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
+          "%s:%" PRIu64 ": header: %d name%s (expected %u, as the first row)",
+          path, lineno, n, n == 1 ? "" : "s", tb->n_columns);
       continue;
     }
 
@@ -674,7 +676,7 @@ int sif__file_check_ascii(sif_file_check_t* c) {
 #undef ASCII_MAX_COLS
 
 /* ------------------------------------------------------------------------ */
-/* .xfield and .xgrid                                                        */
+/* .xfield                                                                   */
 /* ------------------------------------------------------------------------ */
 
 /* Reads the first @p size bytes of a file, which has to start with
@@ -722,39 +724,6 @@ static int describe_xfield(sif_file_info_t* info) {
       continue;
     sif__file_info_column(info, t, cols[k], type, 1, NULL);
   }
-  return SIF_OK;
-}
-
-static int describe_xgrid(sif_file_info_t* info) {
-  sif_xgrid_header_t h;
-  const int status =
-    read_head(info->path, &h, sizeof(h), SIF_XGRID_MAGIC, "an .xgrid file");
-  if (status != SIF_OK)
-    return status;
-
-  static const char* const contents[] = {
-    "empty", "density", "density contrast"};
-  static const char* const schemes[] = {"unknown", "ngp", "cic", "tsc", "pcs"};
-  const uint32_t scheme = h.assignment & 0xffu;
-
-  sif__file_info_detail(info, "version %u, %s precision", h.version,
-    h.is_double ? "double" : "single");
-  sif__file_info_meta_real(
-    info, SIF__FILE_INFO_FILE, 0, "box_length", h.box_length);
-  sif__file_info_meta_int(info, SIF__FILE_INFO_FILE, 0, "n_cells", h.n_cells);
-  sif__file_info_meta_string(info, SIF__FILE_INFO_FILE, 0, "content",
-    h.content < 3 ? contents[h.content] : "unknown");
-  sif__file_info_meta_string(info, SIF__FILE_INFO_FILE, 0, "assignment",
-    scheme < 5 ? schemes[scheme] : "unknown");
-  sif__file_info_meta_int(
-    info, SIF__FILE_INFO_FILE, 0, "interlaced", (h.assignment >> 8) & 1u);
-  if (h.version >= 2)
-    sif__file_info_meta_string(
-      info, SIF__FILE_INFO_FILE, 0, "checksum", h.crc32 ? "crc32" : "none");
-
-  const uint64_t dims[3] = {h.n_cells, h.n_cells, h.n_cells};
-  sif__file_info_array(
-    info, "cells", h.is_double ? "float64" : "float32", 3, dims);
   return SIF_OK;
 }
 
@@ -882,104 +851,6 @@ int sif__file_check_xfield(sif_file_check_t* c) {
   return SIF_OK;
 }
 
-/*
- * The size, the checksum, every cell; and of the contents, a density not
- * negative and a density contrast not below -1.
- */
-int sif__file_check_xgrid(sif_file_check_t* c) {
-  const sif_file_info_t* info = c->info;
-  const char* path = info->path;
-  sif__file_check_content(c, "sif grid");
-
-  FILE* f = fopen(path, "rb");
-  if (!f) {
-    sif__io_os_error(TAG, path, NULL, errno);
-    return SIF_OK;
-  }
-  sif_xgrid_header_t h;
-  if (fread(&h, sizeof(h), 1, f) != 1) {
-    fclose(f);
-    return SIF_OK;
-  }
-
-  const size_t elem = h.is_double ? 8 : 4;
-  const uint64_t n3 = (uint64_t)h.n_cells * h.n_cells * h.n_cells;
-  const uint64_t expect = sizeof(h) + h.total_cells * (uint64_t)elem;
-  if (h.version > SIF_XGRID_VERSION)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-      "%s: version %u (this build reads up to %u)", path, h.version,
-      (unsigned)SIF_XGRID_VERSION);
-  if ((h.is_double != 0) != (sizeof(sif_real) == 8))
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_WARNING,
-      "%s: %s precision (this build reads %s)", path,
-      h.is_double ? "double" : "single",
-      sizeof(sif_real) == 8 ? "double" : "single");
-  if (h.total_cells != n3)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-      "%s: %" PRIu64 " cells (expected %u^3 = %" PRIu64 ")", path,
-      h.total_cells, h.n_cells, n3);
-  if (info->size_bytes != expect)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-      "%s: %" PRIu64 " bytes (expected %" PRIu64 ", from the header: %s)", path,
-      info->size_bytes, expect,
-      info->size_bytes < expect ? "truncated" : "trailing bytes");
-  if (info->size_bytes < expect || h.version > SIF_XGRID_VERSION) {
-    fclose(f);
-    return SIF_OK;
-  }
-
-  unsigned char* buf = malloc(CHECK_CHUNK * elem);
-  if (!buf) {
-    fclose(f);
-    SIF_LOG_ERROR(
-      TAG, "out of memory: %zu-byte read buffer", CHECK_CHUNK * elem);
-    return SIF_ERR_ALLOC;
-  }
-  sif_file_stats_t* st = sif__file_check_array(c, 0);
-  uint32_t crc = SIF_CRC32_INIT;
-  bool read_ok = true;
-  for (uint64_t done = 0; done < h.total_cells;) {
-    const size_t n =
-      (size_t)(h.total_cells - done < CHECK_CHUNK ? h.total_cells - done
-                                                  : CHECK_CHUNK);
-    if (fread(buf, elem, n, f) != n) {
-      sif__io_os_error(TAG, path, "cells", errno);
-      read_ok = false;
-      break;
-    }
-    crc = sif_crc32_update(crc, buf, n * elem);
-    for (size_t i = 0; st && i < n; i++)
-      sif__file_stats_add(st, value_at(buf + elem * i, elem));
-    done += n;
-  }
-  free(buf);
-  fclose(f);
-  if (!read_ok)
-    return SIF_OK;
-
-  if (h.version >= 2 && sif_crc32_final(crc) != h.crc32)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-      "%s: checksum %08x (expected %08x, from the header: corrupt)", path,
-      sif_crc32_final(crc), h.crc32);
-  if (h.version < 2)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_WARNING,
-      "%s: version 1, without a checksum: the values cannot be verified", path);
-  if (st && st->n_nonfinite)
-    sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-      "%s: cells: %" PRIu64 " not finite", path, st->n_nonfinite);
-  /* Rounding brings an empty cell's contrast a little under -1. */
-  if (st && st->n > st->n_nonfinite) {
-    if (h.content == SIF_GRID_DENSITY && st->min < 0.0)
-      sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-        "%s: cells: smallest density %g (expected >= 0)", path, st->min);
-    if (h.content == SIF_GRID_DENSITY_CONTRAST && st->min < -1.0 - 1e-5)
-      sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-        "%s: cells: smallest density contrast %g (expected >= -1)", path,
-        st->min);
-  }
-  return SIF_OK;
-}
-
 #undef CHECK_CHUNK
 
 /* ------------------------------------------------------------------------ */
@@ -1002,7 +873,7 @@ sif_file_info_t* sif_file_info_read(
     if (format == SIF_FILE_FORMAT_UNKNOWN) {
       SIF_LOG_ERROR(TAG,
         "%s: not a format sif reads (ASCII, FITS, HDF5, GADGET, .xfield, "
-        ".xgrid, exodus checkpoint)",
+        "exodus checkpoint)",
         path);
       return NULL;
     }
@@ -1042,9 +913,6 @@ sif_file_info_t* sif_file_info_read(
     break;
   case SIF_FILE_FORMAT_XFIELD:
     status = describe_xfield(info);
-    break;
-  case SIF_FILE_FORMAT_XGRID:
-    status = describe_xgrid(info);
     break;
   case SIF_FILE_FORMAT_CHECKPOINT:
     status = sif__file_info_checkpoint(info);

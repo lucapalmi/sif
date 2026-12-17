@@ -15,7 +15,6 @@
 #include "io/internal.h"
 #include "math/fft.h"
 #include "sif/core/settings.h"
-#include "sif/io/grid_io.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "structures/field_internal.h"

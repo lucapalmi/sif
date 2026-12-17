@@ -32,12 +32,12 @@ static void print_usage(FILE* out) {
     "\n"
     "Describe FILE: its format, its metadata, and its tables and arrays,\n"
     "the same way for every format sif reads -- ASCII, FITS, HDF5, GADGET,\n"
-    ".xfield, .xgrid and exodus checkpoints. Only what the file says about\n"
+    ".xfield and exodus checkpoints. Only what the file says about\n"
     "itself is read, and nothing is checked.\n"
     "\n"
     "options:\n"
     "  --format KIND  the format of FILE, instead of telling it from its\n"
-    "                 contents: ascii, fits, hdf5, gadget, xfield, xgrid\n"
+    "                 contents: ascii, fits, hdf5, gadget, xfield\n"
     "                 or checkpoint\n"
     "  --check        check FILE instead, reading all of it: that it is\n"
     "                 whole, that every value reads, and that its contents\n"
@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
       if (sif_file_format_parse(v, &format) != SIF_OK) {
         fprintf(stderr,
           "sif-inspect: --format %s: expected ascii, fits, hdf5, gadget, "
-          "xfield, xgrid or checkpoint\n",
+          "xfield or checkpoint\n",
           v);
         return 2;
       }

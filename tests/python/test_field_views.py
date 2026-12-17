@@ -86,7 +86,7 @@ def test_harmless_operations_allowed_while_viewed(field):
     field.sort_morton()
     w = field.weights
     pysif.ChainMesh(4, BOX, field)  # copies the field, leaves it be
-    field.wrap(BOX)
+    field.translate((0.0, 0.0, 0.0))
     assert np.all(w == 2.0)
 
 

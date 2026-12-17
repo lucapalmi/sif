@@ -118,14 +118,13 @@ def sky_field():
 
 
 @pytest.mark.parametrize("action", [
-    lambda f: f.wrap(100.0),
     lambda f: f.translate((1.0, 1.0, 1.0)),
     lambda f: f.sort_morton(),
     lambda f: f.refresh_bounds(),
     lambda f: pysif.Grid(16, 100.0).assign_cic(f),
     lambda f: pysif.ChainMesh(4, 100.0, f),
     lambda f: pysif.finders.survey_box(f, f, np.array([5.0], pysif.real)),
-], ids=["wrap", "translate", "sort_morton", "refresh_bounds", "assign_cic",
+], ids=["translate", "sort_morton", "refresh_bounds", "assign_cic",
         "ChainMesh", "survey_box"])
 def test_sky_field_refused(sky_field, action):
     with pytest.raises(ValueError, match="sky coordinates"):

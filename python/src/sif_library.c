@@ -13,6 +13,7 @@
 
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
+#include "structures/py_grid.h"
 #include "structures/py_power_spectrum.h"
 
 /* --- Submodule Initialisation Hooks --- */
@@ -270,6 +271,21 @@ static PyMethodDef sif_module_methods[] = {
     "    footprint_shell: Footprint fractions of the shells.\n\n"
     "Returns:\n"
     "    Catalogue: The catalogue."},
+  {"grid_from_numpy", (PyCFunction)pysif_grid_from_numpy,
+    METH_VARARGS | METH_KEYWORDS,
+    "grid_from_numpy(values, box_length, *, content, assignment=None, "
+    "interlaced=False)\n"
+    "--\n\n"
+    "New Grid from a NumPy array.\n\n"
+    "Args:\n"
+    "    values: Cell values, (n, n, n), indexed [ix, iy, iz].\n"
+    "    box_length: Side length of the box.\n"
+    "    content: What the cells hold: 'density' or 'density-contrast'.\n"
+    "    assignment: Scheme the cells were assigned with: 'ngp', 'cic',\n"
+    "        'tsc' or 'pcs'; None is treated as 'cic'.\n"
+    "    interlaced: Whether the assignment was interlaced.\n\n"
+    "Returns:\n"
+    "    Grid: The grid."},
   {"power_spectrum_from_numpy", (PyCFunction)pysif_power_spectrum_from_numpy,
     METH_VARARGS | METH_KEYWORDS,
     "power_spectrum_from_numpy(k, pk, *, z, units, kind=None, species=None, "

@@ -19,6 +19,7 @@
 #include "lualib.h"
 
 #include <errno.h>
+#include <float.h>
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -2723,6 +2724,9 @@ static void check_input_values(checker_t* ch, const exodus_input_t* src,
   if (!(box > 0.0))
     box = file_box;
 
+  /* The grid and the mesh accept a few ULPs past a face, as rounding. */
+  const double edge =
+    4 * (sizeof(sif_real) == 8 ? DBL_EPSILON : FLT_EPSILON) * box;
   double lo[3] = {0, 0, 0}, hi[3] = {0, 0, 0}, w_lo = 0, w_hi = 0;
   uint64_t n_bad = 0, n_outside = 0, n_negative = 0, n_ok = 0;
   const sif_real* pos[3] = {field->x, field->y, field->z};
@@ -2731,7 +2735,7 @@ static void check_input_values(checker_t* ch, const exodus_input_t* src,
     for (int k = 0; k < 3; k++) {
       const double v = pos[k][i];
       bad |= !isfinite(v);
-      out |= box > 0.0 && !(v >= 0.0 && v < box);
+      out |= box > 0.0 && !(v >= -edge && v <= box + edge);
     }
     if (bad) {
       n_bad++;
@@ -2764,8 +2768,9 @@ static void check_input_values(checker_t* ch, const exodus_input_t* src,
       "%llu of %llu tracers with a position that is not finite",
       (unsigned long long)n_bad, (unsigned long long)field->n_particles);
   if (n_outside)
-    check_say(ch, SIF_LOG_LEVEL_WARNING, name,
-      "%llu of %llu tracers outside [0, %g); the run wraps them into the box",
+    check_say(ch, SIF_LOG_LEVEL_ERROR, name,
+      "%llu of %llu tracers outside the box [0, %g); check box_length and its "
+      "unit",
       (unsigned long long)n_outside, (unsigned long long)field->n_particles,
       box);
   if (n_negative)

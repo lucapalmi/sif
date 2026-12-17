@@ -51,8 +51,8 @@ def edit(path, old, new):
     ("__init__.pyi", "def translate(self, offset: _Vec3) -> None:\n        \"\"\"Shift every void",
      "def translate(self, *, offset: _Vec3) -> None:\n        \"\"\"Shift every void",
      "parameter offset: kind"),
-    ("io.pyi", "    \"\"\"Reads an .xgrid file.",
-     "    \"\"\"Reads an .xgrid binary.",
+    ("io.pyi", "    \"\"\"Reads an .xfield file.",
+     "    \"\"\"Reads an .xfield binary.",
      "docstring differs from the compiled one"),
     ("finders.pyi", "def read_checkpoint(", "def _read_checkpoint(",
      "pysif.finders.read_checkpoint: missing from the stub"),
@@ -69,7 +69,7 @@ def test_check_notices(copy, filename, old, new, expected):
 
 
 def test_fix_rewrites_docstrings(copy):
-    edit(copy / "io.pyi", "    \"\"\"Reads an .xgrid file.",
+    edit(copy / "io.pyi", "    \"\"\"Reads an .xfield file.",
          "    \"\"\"Something else entirely.\n\n    Over two paragraphs.")
     edit(copy / "__init__.pyi", "        \"\"\"Number of set bits.\"\"\"",
          "        \"\"\"Stale.\"\"\"")

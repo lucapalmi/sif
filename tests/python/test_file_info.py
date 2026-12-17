@@ -30,12 +30,18 @@ def test_describe_snapshot():
     assert pos == {"name": "POS", "type": "float32", "width": 3, "unit": None}
 
 
-def test_describe_grid(tmp_path):
-    path = tmp_path / "g.xgrid"
-    pysif.io.write_grid(str(path), pysif.Grid(4, 10.0))
-    d = pysif.io.describe(path, format="xgrid")
+@pytest.mark.skipif(not HAS_FITS, reason="no FITS support")
+def test_describe_array(tmp_path):
+    cards = ["SIMPLE  =                    T", "BITPIX  =                  -32",
+             "NAXIS   =                    3", "NAXIS1  =                    4",
+             "NAXIS2  =                    4", "NAXIS3  =                    4",
+             "END"]
+    path = tmp_path / "image.fits"
+    path.write_bytes("".join(c.ljust(80) for c in cards).ljust(2880).encode()
+                     + bytes(2880))
+    d = pysif.io.describe(path)
     assert d["tables"] == []
-    assert d["arrays"][0]["name"] == "cells"
+    assert len(d["arrays"]) == 1
     assert d["arrays"][0]["shape"] == (4, 4, 4)
 
 

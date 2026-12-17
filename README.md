@@ -79,10 +79,10 @@ separately. HDF5 is licensed under the 3-clause BSD License.
 
 **CFITSIO** — Optionally, sif uses the [CFITSIO](https://heasarc.gsfc.nasa.gov/docs/software/fitsio/) library
 for FITS I/O. CFITSIO is not bundled; it is located at configure time and must be installed
-separately.
+separately. CFITSIO is licensed under the CFITSIO License.
 
 **Lua** — the CLI version of exodus (sif-exodus) uses the Lua interpreter to parse the
-configuration files. The source code for Lua 5.5.1 is bundled as a part of sif. Lua is distributed
+configuration files. The source code for Lua 5.5.1 is bundled as a part of sif. Lua is licensed
 under the MIT License.
 
 ## AI policy

@@ -600,7 +600,7 @@ int sif__file_info_checkpoint(sif_file_info_t* info) {
                                                : "full");
   sif__file_info_meta_int(info, f, 0, "grid_n_cells", h.grid_n_cells);
   sif__file_info_meta_real(info, f, 0, "box_length", h.box_length);
-  /* As grid.assignment names them, and the .xgrid description. */
+  /* As grid.assignment names them. */
   static const char* const schemes[] = {"unknown", "ngp", "cic", "tsc", "pcs"};
   const uint32_t scheme = h.assignment & 0xffu;
   sif__file_info_meta_string(

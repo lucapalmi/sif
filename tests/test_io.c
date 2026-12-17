@@ -18,13 +18,11 @@
 #include "sif/core/system.h"
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
-#include "sif/io/grid_io.h"
 #include "sif/io/profiles_io.h"
 #include "sif/measure/profiles.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/chain_mesh.h"
 #include "sif/structures/field.h"
-#include "sif/structures/grid.h"
 
 #include <errno.h>
 #include <math.h>
@@ -53,7 +51,6 @@ static int failures = 0;
 #define BOX     100.0f
 
 static const char* FIELD_PATH = "test_io.xfield";
-static const char* GRID_PATH = "test_io.xgrid";
 static const char* CAT_PATH = "test_io.cat";
 static const char* ASCII_PATH = "test_io.txt";
 static const char* PROF_PATH = "test_io.prof";
@@ -99,8 +96,6 @@ static void test_header_layout(void) {
    * would silently shift every payload offset. */
   CHECK(sizeof(sif_xfield_header_t) == 64, "xfield header is %zu bytes, not 64",
     sizeof(sif_xfield_header_t));
-  CHECK(sizeof(sif_xgrid_header_t) == 64, "xgrid header is %zu bytes, not 64",
-    sizeof(sif_xgrid_header_t));
 }
 
 static void test_field_roundtrip(void) {
@@ -175,47 +170,6 @@ static void test_field_corruption(void) {
   CHECK(sif_field_read_into(g, FIELD_PATH) == SIF_ERR_IO,
     "a flipped payload bit should fail the checksum");
   sif_field_free(g);
-}
-
-static void test_grid_roundtrip(void) {
-  printf("xgrid round trip\n");
-
-  sif_grid_t* grid = sif_grid_alloc(N_CELLS, BOX);
-  CHECK(grid != NULL, "grid allocation failed");
-  if (!grid)
-    return;
-  for (uint64_t i = 0; i < grid->total_cells; i++)
-    grid->values[i] = (sif_real)((double)i * 0.017 - 1.0);
-  grid->content = SIF_GRID_DENSITY_CONTRAST;
-
-  CHECK(sif_grid_write(GRID_PATH, grid) == SIF_OK, "write failed");
-
-  sif_grid_t* back = sif_grid_alloc(N_CELLS, BOX);
-  CHECK(sif_grid_read_into(back, GRID_PATH) == SIF_OK, "read failed");
-
-  int identical = 1;
-  for (uint64_t i = 0; i < grid->total_cells; i++)
-    if (grid->values[i] != back->values[i]) {
-      identical = 0;
-      break;
-    }
-  CHECK(identical, "binary round trip is not bit-exact");
-  CHECK(back->content == grid->content,
-    "content tag did not survive the round trip (%d vs %d)", (int)back->content,
-    (int)grid->content);
-
-  /* A grid of the wrong shape must be refused, not partially filled. */
-  sif_grid_t* wrong = sif_grid_alloc(N_CELLS * 2u, BOX);
-  CHECK(sif_grid_read_into(wrong, GRID_PATH) == SIF_ERR_IO,
-    "a geometry mismatch should be rejected");
-  sif_grid_free(wrong);
-
-  corrupt_payload(GRID_PATH, 16);
-  CHECK(sif_grid_read_into(back, GRID_PATH) == SIF_ERR_IO,
-    "a flipped payload bit should fail the checksum");
-
-  sif_grid_free(back);
-  sif_grid_free(grid);
 }
 
 static void test_catalogue_roundtrip(void) {
@@ -514,7 +468,7 @@ static void test_catalogue_metadata(void) {
 static void test_profiles_roundtrip(void) {
   printf("profile round trip\n");
 
-  /* The mesh rejects anything outside the box, so this field is wrapped into
+  /* The mesh rejects anything outside the box, so this field is spread over
    * it rather than reusing make_field()'s spread-out one. */
   sif_field_t* f = sif_field_alloc(N_P);
   if (!f) {
@@ -1528,7 +1482,6 @@ int main(void) {
   test_header_layout();
   test_field_roundtrip();
   test_field_corruption();
-  test_grid_roundtrip();
   test_catalogue_roundtrip();
   test_catalogue_format();
   test_catalogue_metadata();
@@ -1544,7 +1497,6 @@ int main(void) {
   test_binary_field();
 
   remove(FIELD_PATH);
-  remove(GRID_PATH);
   remove(CAT_PATH);
   remove(ASCII_PATH);
   remove(BIN_PATH);

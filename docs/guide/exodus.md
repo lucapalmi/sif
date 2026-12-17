@@ -246,5 +246,5 @@ sif-inspect voids.h5.ckpt                 # how far a stopped run got
 ```
 
 In Python, `pysif.io.describe()` and `pysif.io.check()` return the same reports
-as dicts. [Inspecting files](fields.md#inspecting-files) describes this feature
+as dicts. [Inspecting files](inspecting.md) describes this feature
 in greater detail.

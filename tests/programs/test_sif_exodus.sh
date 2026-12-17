@@ -786,6 +786,33 @@ expect_status 2 "a configuration with --deep"
 expect_error "bad.txt:3: 2 columns, format 'x y z' needs 3" "--deep, row 3"
 expect_error "bad.txt:4: column 3 (z): 'abc' is not a number" "--deep, row 4"
 
+# A tracer past the box means a wrong box_length or unit: the check says so
+# and the run stops, rather than folding it in. One on the face is rounding.
+awk 'BEGIN { srand(3); for (i = 0; i < 2000; i++)
+  print 10 * rand(), 10 * rand(), 10 * rand(); print "10 5 5" }' >face.txt
+{ cat face.txt; echo "12 5 5"; } >past.txt
+for f in face past; do
+  cat >$f.lua <<EOF
+mode = "box"
+input = { path = "$f.txt", format = "ascii", columns = "x y z",
+  box_length = 10 }
+grid = { n_cells = 16 }
+finder = { radii = { 2 }, threshold = -0.7, variant = "excursion-set" }
+output = "$f.voids"
+EOF
+done
+run --check --deep face.lua
+expect_status 0 "--deep, a tracer on the face"
+run face.lua
+expect_status 0 "a tracer on the face"
+run --check --deep past.lua
+expect_status 2 "--deep, a tracer past the box"
+expect_error "1 of 2002 tracers outside the box [0, 10)" "--deep, past the box"
+run past.lua
+[ "$status" -ne 0 ] || fail "a tracer past the box: the run went on"
+expect_error "1 of 2002 particles outside the box [0, 10)" "past the box"
+[ ! -e past.voids ] || fail "a tracer past the box: a catalogue was written"
+
 # --- checkpoints and prior catalogues ----------------------------------------
 
 # A box with three spheres emptied out of it, so that there are voids at

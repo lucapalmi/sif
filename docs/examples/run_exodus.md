@@ -51,9 +51,6 @@ field, box_length = pysif.io.read_gadget(
     format="auto",
 )
 
-# fold positions outside the periodic box back into it
-field.wrap(box_length=box_length)
-
 
 # ---- grid ----
 
@@ -198,12 +195,6 @@ int main(void) {
     SIF_GADGET_PTYPE_1, SIF_GADGET_VELOCITY_SKIP, SIF_GADGET_MASS_SKIP,
     SIF_GADGET_LENGTH_MPC, 1.0, 0, &box_length);
   if (!field)
-    goto done;
-
-  // fold positions outside the periodic box back into it. the NULLs are
-  // optional counts: on the edge, wrapped, not finite
-  if (sif_field_wrap_periodic(field, (sif_real)box_length, NULL, NULL, NULL) !=
-      SIF_OK)
     goto done;
 
   // ---- grid ----

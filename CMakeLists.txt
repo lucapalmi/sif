@@ -331,7 +331,6 @@ set(SOURCES
     src/io/profiles_io.c
     src/io/field_io.c
     src/io/gadget_io.c
-    src/io/grid_io.c
 
   # math
     src/math/fft.c

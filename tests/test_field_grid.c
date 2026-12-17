@@ -8,7 +8,6 @@
  * helpers, CIC mass weighting and the box contract. */
 #include "sif/core/settings.h"
 #include "sif/core/system.h"
-#include "sif/io/grid_io.h"
 #include "sif/structures/field.h"
 #include "sif/structures/grid.h"
 #include "sif/utils/align.h"
@@ -111,14 +110,13 @@ static void test_velocity_permutation(void) {
 }
 
 /*
- * Moving the positions after a sort -- translating them, or wrapping one back
- * into the box -- clears the Morton flag but leaves the arrays in sorted
- * order, so data assigned afterwards in the caller's order still has to be
+ * Translating the positions after a sort clears the Morton flag but leaves
+ * the arrays in sorted order, so data assigned afterwards in the caller's order still has to be
  * permuted on the way in. It used not to be once the flag was gone, and every
  * particle got someone else's weight.
  */
 static void test_move_after_sort_keeps_permutation(void) {
-  printf("translate and wrap after a morton sort keep the permutation\n");
+  printf("translate after a morton sort keeps the permutation\n");
 
   sif_real *x = malloc(N_P * sizeof(sif_real)),
            *y = malloc(N_P * sizeof(sif_real)),
@@ -129,48 +127,38 @@ static void test_move_after_sort_keeps_permutation(void) {
   for (uint64_t i = 0; i < N_P; i++)
     m[i] = (sif_real)i;
 
-  for (int how = 0; how < 2; how++) {
-    sif_field_t* f = sif_field_alloc(N_P);
-    CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
-      "sif_field_assign_positions failed");
-    CHECK(sif_field_sort_morton(f) == SIF_OK, "sort_morton failed");
+  sif_field_t* f = sif_field_alloc(N_P);
+  CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
+    "sif_field_assign_positions failed");
+  CHECK(sif_field_sort_morton(f) == SIF_OK, "sort_morton failed");
 
-    if (how == 0) {
-      sif_real* before = malloc(N_P * sizeof(sif_real));
-      memcpy(before, f->x, N_P * sizeof(sif_real));
+  sif_real* before = malloc(N_P * sizeof(sif_real));
+  memcpy(before, f->x, N_P * sizeof(sif_real));
 
-      const sif_real offset[3] = {12.5f, -3.25f, 1000.0f};
-      CHECK(sif_field_translate(f, offset) == SIF_OK, "translate failed");
+  const sif_real offset[3] = {12.5f, -3.25f, 1000.0f};
+  CHECK(sif_field_translate(f, offset) == SIF_OK, "translate failed");
 
-      int moved_wrong = 0;
-      for (uint64_t i = 0; i < N_P; i++)
-        moved_wrong += f->x[i] != before[i] + offset[0];
-      CHECK(moved_wrong == 0, "%d positions were not shifted by the offset",
-        moved_wrong);
-      free(before);
-    } else {
-      /* One coordinate nudged out of the box, so the wrap actually moves
-       * something and drops the flag. */
-      f->x[N_P / 2] = -1.0f;
-      CHECK(
-        sif_field_wrap_periodic(f, BOX, NULL, NULL, NULL) == SIF_OK, "wrap failed");
-    }
+  int moved_wrong = 0;
+  for (uint64_t i = 0; i < N_P; i++)
+    moved_wrong += f->x[i] != before[i] + offset[0];
+  CHECK(moved_wrong == 0, "%d positions were not shifted by the offset",
+    moved_wrong);
+  free(before);
 
-    CHECK((f->state_flags & SIF_FIELD_STATE_MORTON_SORTED) == 0,
-      "%s should drop the Morton flag", how ? "wrap" : "translate");
-    CHECK((f->state_flags & SIF_FIELD_STATE_BOUNDS_VALID) == 0,
-      "%s should invalidate the bounds", how ? "wrap" : "translate");
+  CHECK((f->state_flags & SIF_FIELD_STATE_MORTON_SORTED) == 0,
+    "translate should drop the Morton flag");
+  CHECK((f->state_flags & SIF_FIELD_STATE_BOUNDS_VALID) == 0,
+    "translate should invalidate the bounds");
 
-    CHECK(sif_field_assign_weights(f, m) == SIF_OK, "assign_weights failed");
+  CHECK(sif_field_assign_weights(f, m) == SIF_OK, "assign_weights failed");
 
-    int wrong = 0;
-    for (uint64_t i = 0; i < N_P; i++)
-      wrong += f->weights[i] != m[f->original_indices[i]];
-    CHECK(wrong == 0, "after %s, %d particles carry another's weight",
-      how ? "wrap" : "translate", wrong);
+  int wrong = 0;
+  for (uint64_t i = 0; i < N_P; i++)
+    wrong += f->weights[i] != m[f->original_indices[i]];
+  CHECK(wrong == 0, "after translate, %d particles carry another's weight",
+    wrong);
 
-    sif_field_free(f);
-  }
+  sif_field_free(f);
 
   CHECK(sif_field_translate(NULL, (sif_real[3]){0, 0, 0}) == SIF_ERR_INVALID,
     "translate(NULL) should be SIF_ERR_INVALID");
@@ -448,133 +436,6 @@ static void test_cic_rejects_out_of_box(void) {
   printf("  ok\n");
 }
 
-/*
- * The wrap has to satisfy the binning contract exactly, not approximately: its
- * whole purpose is to turn a field the validators reject into one they accept.
- */
-static void test_wrap_periodic(void) {
-  printf("periodic wrap\n");
-
-  sif_real *x = malloc(N_P * sizeof(sif_real)),
-           *y = malloc(N_P * sizeof(sif_real)),
-           *z = malloc(N_P * sizeof(sif_real));
-  make_positions(x, y, z);
-
-  /* The rounding artifact this exists for: stored exactly on the edge. */
-  x[3] = BOX;
-  y[9] = BOX;
-
-  /* A negative small enough that -eps + BOX is not representable and rounds
-   * back to BOX. Without the final clamp the wrap would return it still out of
-   * range, which is the trap the implementation guards. */
-  z[11] = -1e-6f;
-
-  /* Genuinely outside, in both directions. */
-  x[21] = BOX * 2.5f;
-  y[33] = -BOX * 1.5f;
-
-  sif_field_t* f = sif_field_alloc(N_P);
-  CHECK(sif_field_assign_positions(f, x, y, z) == SIF_OK,
-    "sif_field_assign_positions failed");
-
-  /* A stale bounds cache must not survive the move. */
-  CHECK(sif_field_require_bounds(f) == SIF_OK, "require_bounds failed");
-
-  uint64_t boundary = 0, wrapped = 0;
-  CHECK(sif_field_wrap_periodic(f, BOX, &boundary, &wrapped, NULL) == SIF_OK,
-    "wrap_periodic failed");
-
-  CHECK(boundary == 2, "expected 2 boundary folds, got %llu",
-    (unsigned long long)boundary);
-  CHECK(wrapped == 3, "expected 3 genuine wraps, got %llu",
-    (unsigned long long)wrapped);
-
-  CHECK(
-    f->x[3] == 0.0f, "x on the edge should fold to 0, got %g", (double)f->x[3]);
-  CHECK(
-    f->y[9] == 0.0f, "y on the edge should fold to 0, got %g", (double)f->y[9]);
-
-  /* The clamp case: whatever it lands on, it must be inside the box. */
-  /* Through volatiles: under -ffast-math the compiler may otherwise rewrite
-   * `a + b == b` as `a == 0`, which is not the rounding being asked about. */
-  volatile sif_real premise_z = z[11];
-  volatile sif_real premise_sum = premise_z + BOX;
-  CHECK(premise_sum == BOX, "test premise: -1e-6 + BOX should round to BOX");
-  CHECK(f->z[11] >= 0.0f && f->z[11] < BOX,
-    "a tiny negative must land inside the box, got %g", (double)f->z[11]);
-
-  CHECK((f->state_flags & SIF_FIELD_STATE_BOUNDS_VALID) == 0,
-    "the bounds cache should be invalidated by a wrap");
-
-  /* The contract itself: every coordinate now satisfies what the CIC and the
-   * chain mesh require. */
-  uint64_t bad = 0;
-  for (uint64_t i = 0; i < N_P; i++) {
-    if (!(f->x[i] >= 0.0f && f->x[i] < BOX) ||
-        !(f->y[i] >= 0.0f && f->y[i] < BOX) ||
-        !(f->z[i] >= 0.0f && f->z[i] < BOX))
-      bad++;
-  }
-  CHECK(bad == 0, "%llu coordinates still outside the box after wrapping",
-    (unsigned long long)bad);
-
-  /* And the field the validators used to reject now assigns. */
-  sif_grid_t* g = sif_grid_alloc(16, BOX);
-  CHECK(sif_grid_assign_cic(g, f) == SIF_OK, "CIC assignment failed");
-  double sum = 0.0;
-  for (uint64_t i = 0; i < g->total_cells; i++)
-    sum += (double)g->values[i];
-  CHECK(sum > 0.0, "a wrapped field should assign, got total mass %g", sum);
-  sif_grid_free(g);
-
-  /* Idempotent: a field already inside the box is left alone. */
-  boundary = wrapped = 1;
-  CHECK(sif_field_wrap_periodic(f, BOX, &boundary, &wrapped, NULL) == SIF_OK,
-    "second wrap failed");
-  CHECK(boundary == 0 && wrapped == 0,
-    "wrapping an in-box field should move nothing, got %llu/%llu",
-    (unsigned long long)boundary, (unsigned long long)wrapped);
-
-  CHECK(sif_field_wrap_periodic(f, 0.0f, NULL, NULL, NULL) == SIF_ERR_INVALID,
-    "a non-positive box should be rejected");
-
-  sif_field_free(f);
-  free(x);
-  free(y);
-  free(z);
-  printf("  ok\n");
-}
-
-/*
- * A NaN or infinite coordinate cannot be wrapped. It is left alone and
- * counted, so the caller can tell a wrap that made the field usable from one
- * that could not -- and it does not disturb the other two counts.
- */
-static void test_wrap_counts_nonfinite(void) {
-  printf("wrap_periodic: non-finite coordinates\n");
-
-  sif_real x[3] = {NAN, 150.0f, 1.0f}, y[3] = {1.0f, 1.0f, INFINITY},
-           z[3] = {1.0f, 1.0f, 1.0f};
-  sif_field_t* f = sif_field_alloc(3);
-  CHECK(f && sif_field_assign_positions(f, x, y, z) == SIF_OK,
-    "field setup failed");
-
-  uint64_t boundary = 9, wrapped = 9, nonfinite = 9;
-  CHECK(f && sif_field_wrap_periodic(f, BOX, &boundary, &wrapped, &nonfinite) ==
-               SIF_OK,
-    "wrap_periodic failed");
-  CHECK(nonfinite == 2, "expected 2 non-finite, got %llu",
-    (unsigned long long)nonfinite);
-  CHECK(wrapped == 1 && boundary == 0,
-    "non-finite coordinates leaked into the other counts (%llu, %llu)",
-    (unsigned long long)wrapped, (unsigned long long)boundary);
-  CHECK(f && isnan(f->x[0]) && isinf(f->y[2]),
-    "non-finite coordinates should be left as they are");
-
-  sif_field_free(f);
-  printf("  ok\n");
-}
-
 static void test_grid_content_tag(void) {
   printf("grid content tag\n");
 
@@ -846,9 +707,9 @@ static void test_interlacing_cancels_aliasing(void) {
   printf("  ok\n");
 }
 
-/* The scheme and the interlacing survive a write and a read. */
-static void test_assignment_round_trip(void) {
-  printf("assignment recorded in .xgrid files\n");
+/* The grid records the scheme and the interlacing. */
+static void test_assignment_recorded(void) {
+  printf("assignment recorded on the grid\n");
 
   sif_real *x = malloc(N_P * sizeof(sif_real)), *y = malloc(N_P * sizeof(sif_real)),
            *z = malloc(N_P * sizeof(sif_real));
@@ -859,15 +720,9 @@ static void test_assignment_round_trip(void) {
   sif_grid_t* g = sif_grid_alloc(16, BOX);
   CHECK(sif_grid_assign(g, f, SIF_ASSIGNMENT_PCS, SIF_GRID_INTERLACE) == SIF_OK,
     "assignment failed");
-  const char* path = "test_field_grid_assignment.xgrid";
-  CHECK(sif_grid_write(path, g) == SIF_OK, "write failed");
-  sif_grid_t* back = sif_grid_read(path);
-  CHECK(back && back->assignment == SIF_ASSIGNMENT_PCS && back->interlaced == 1,
-    "read back as scheme %d, interlaced %u", back ? (int)back->assignment : -1,
-    back ? back->interlaced : 0);
-  remove(path);
+  CHECK(g->assignment == SIF_ASSIGNMENT_PCS && g->interlaced == 1,
+    "recorded as scheme %d, interlaced %u", (int)g->assignment, g->interlaced);
 
-  sif_grid_free(back);
   sif_grid_free(g);
   sif_field_free(f);
   free(x);
@@ -889,12 +744,10 @@ int main(void) {
   test_cic_mass();
   test_cic_tiling_is_invisible();
   test_cic_rejects_out_of_box();
-  test_wrap_periodic();
-  test_wrap_counts_nonfinite();
   test_grid_content_tag();
   test_assignment_schemes();
   test_interlacing_cancels_aliasing();
-  test_assignment_round_trip();
+  test_assignment_recorded();
 
   sif_system_finalise();
 

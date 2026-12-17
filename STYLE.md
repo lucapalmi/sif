@@ -111,7 +111,7 @@ Verbs are not banned; redundant ones are.
   `sif_build_tessellation_delaunay` → `sif_tessellation_delaunay`.
 - **A function that mutates state, or performs an action with an effect, keeps
   its verb.** `sif_catalogue_append`, `sif_field_sort_morton`,
-  `sif_field_wrap_periodic`, `sif_bitmask_set`, `sif_grid_write`.
+  `sif_field_translate`, `sif_bitmask_set`, `sif_grid_assign`.
 
 Established verbs to prefer over synonyms, so the same idea always has the same
 name:

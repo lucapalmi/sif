@@ -70,7 +70,6 @@ static inline void sif__file_stats_add(sif_file_stats_t* s, double v) {
  * statistics and problems; check->info is never NULL here. */
 int sif__file_check_ascii(sif_file_check_t* check);
 int sif__file_check_xfield(sif_file_check_t* check);
-int sif__file_check_xgrid(sif_file_check_t* check);
 int sif__file_check_fits(sif_file_check_t* check);
 int sif__file_check_hdf5(sif_file_check_t* check);
 int sif__file_check_gadget(sif_file_check_t* check);

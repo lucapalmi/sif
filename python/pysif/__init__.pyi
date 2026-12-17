@@ -40,11 +40,6 @@ _T = TypeVar("_T")
 
 real: type[_Real]
 
-class _WrapCounts(TypedDict):
-    boundary: int
-    wrapped: int
-    nonfinite: int
-
 def system_finalise() -> None:
     """Releases sif's FFT state and the settings, saving changed settings;
     each starts again on next use. FFTW itself, which other code may share,
@@ -99,6 +94,25 @@ def catalogue_from_numpy(cx: ArrayLike | None = None,
 
     Returns:
         Catalogue: The catalogue.
+    """
+
+def grid_from_numpy(values: ArrayLike, box_length: float, *,
+                    content: Literal["density", "density-contrast"],
+                    assignment: Literal["ngp", "cic", "tsc", "pcs"] | None
+                    = None,
+                    interlaced: bool = False) -> Grid:
+    """New Grid from a NumPy array.
+
+    Args:
+        values: Cell values, (n, n, n), indexed [ix, iy, iz].
+        box_length: Side length of the box.
+        content: What the cells hold: 'density' or 'density-contrast'.
+        assignment: Scheme the cells were assigned with: 'ngp', 'cic',
+            'tsc' or 'pcs'; None is treated as 'cic'.
+        interlaced: Whether the assignment was interlaced.
+
+    Returns:
+        Grid: The grid.
     """
 
 @overload
@@ -511,16 +525,6 @@ class Field:
             w0: Dark-energy equation of state today.
             wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a).
         """
-    def wrap(self, box_length: float) -> _WrapCounts:
-        """Fold every coordinate into [0, box_length) periodically, in place.
-
-        Args:
-            box_length: Side length of the periodic box.
-
-        Returns:
-            dict: Counts of coordinates on the box edge ('boundary'), outside
-            the box ('wrapped') and not finite ('nonfinite').
-        """
     def translate(self, offset: _Vec3) -> None:
         """Shift every position by offset, in place.
 
@@ -542,6 +546,26 @@ class Grid:
     """
 
     def __init__(self, n_cells: int, box_length: float) -> None: ...
+    @property
+    def n_cells(self) -> int:
+        """Cells per side."""
+    @property
+    def total_cells(self) -> int:
+        """Total number of cells."""
+    @property
+    def box_length(self) -> float:
+        """Side length of the box."""
+    @property
+    def cell_length(self) -> float:
+        """Side length of a cell."""
+    @property
+    def values(self) -> _RealArray:
+        """Cell values, indexed [ix, iy, iz], a read-only view."""
+    @property
+    def content(self) -> Literal["density", "density-contrast"] | None:
+        """What the cells hold: 'density', 'density-contrast', or None if
+        nothing was assigned.
+        """
     @property
     def assignment(self) -> Literal["ngp", "cic", "tsc", "pcs"] | None:
         """The assignment scheme ('ngp', 'cic', 'tsc' or 'pcs'), or None
@@ -575,6 +599,12 @@ class Grid:
         """
     def to_density_contrast(self) -> None:
         """Convert the cells from density to density contrast, in place."""
+    def to_numpy(self) -> _RealArray:
+        """The cells as an array, a copy.
+
+        Returns:
+            ndarray: (n_cells, n_cells, n_cells) array, indexed [ix, iy, iz].
+        """
 
 @final
 class PowerSpectrum(tuple[_RealArray, _RealArray]):

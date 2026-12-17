@@ -22,7 +22,7 @@ is not the compiled one. tests/python/test_stubs.py runs it.
 
 fix rewrites every docstring in the stubs from the compiled module, so the C
 stays the one place the documentation is edited. seed prints a starting
-point for a new function, class or module (pysif.io.read_grid, pysif.Field,
+point for a new function, class or module (pysif.io.read_field, pysif.Field,
 pysif.io), with Any for every type.
 
 The installed pysif is what is read: rebuild it (pip install .) after

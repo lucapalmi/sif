@@ -19,11 +19,9 @@
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
 #include "sif/io/fits_io.h"
-#include "sif/io/grid_io.h"
 #include "sif/io/hdf5_io.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/field.h"
-#include "sif/structures/grid.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -194,10 +192,10 @@ static void test_ascii(void) {
   remove("fi_empty.txt");
 }
 
-/* --- .xfield and .xgrid --- */
+/* --- .xfield --- */
 
-static void test_xfield_xgrid(void) {
-  printf(".xfield and .xgrid\n");
+static void test_xfield(void) {
+  printf(".xfield\n");
 
   sif_field_t* f = sif_field_alloc(5);
   CHECK(f && sif_field_reserve_positions(f) == SIF_OK &&
@@ -232,31 +230,8 @@ static void test_xfield_xgrid(void) {
   }
 
   /* Forced to be what it is not, it is refused. */
-  CHECK(sif_file_info_read("fi.xfield", SIF_FILE_FORMAT_XGRID) == NULL,
-    ".xfield read as .xgrid");
   CHECK(sif_file_info_read("fi.xfield", SIF_FILE_FORMAT_CHECKPOINT) == NULL,
     ".xfield read as a checkpoint");
-
-  sif_grid_t* g = sif_grid_alloc(4, 20);
-  CHECK(g != NULL, "grid allocation failed");
-  if (g) {
-    CHECK(sif_grid_write("fi.xgrid", g) == SIF_OK, "grid write failed");
-    sif_grid_free(g);
-  }
-  CHECK(sif_file_format_detect("fi.xgrid") == SIF_FILE_FORMAT_XGRID,
-    ".xgrid: not detected");
-  info = sif_file_info_read("fi.xgrid", 0);
-  CHECK(info && info->n_tables == 0 && info->n_arrays == 1,
-    ".xgrid: not one array");
-  if (info && info->n_arrays == 1) {
-    const sif_file_array_t* a = &info->arrays[0];
-    CHECK(strcmp(a->name, "cells") == 0 && a->rank == 3 && a->dims[0] == 4 &&
-            a->dims[2] == 4 && strcmp(a->type, REAL_TYPE) == 0,
-      ".xgrid: the cells are %s, rank %u", a->name, a->rank);
-    const sif_file_meta_t* m = meta_find(info->meta, info->n_meta, "content");
-    CHECK(m && strcmp(m->s, "empty") == 0, ".xgrid: content");
-  }
-  sif_file_info_free(info);
 
   /* The same description, printed. */
   info = sif_file_info_read("fi.xfield", 0);
@@ -277,7 +252,6 @@ static void test_xfield_xgrid(void) {
   sif_file_info_free(info);
 
   remove("fi.xfield");
-  remove("fi.xgrid");
 }
 
 /* --- GADGET --- */
@@ -417,7 +391,7 @@ int main(void) {
 
   test_format_names();
   test_ascii();
-  test_xfield_xgrid();
+  test_xfield();
   test_gadget();
   test_catalogues();
 

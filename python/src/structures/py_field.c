@@ -179,39 +179,6 @@ fail:
   return NULL;
 }
 
-static PyObject* sifField_wrap(
-  PyObject* self_obj, PyObject* args, PyObject* kwds) {
-  sifFieldObject* self = (sifFieldObject*)self_obj;
-
-  double box_length;
-  static char* kwlist[] = {"box_length", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "d", kwlist, &box_length)) {
-    return NULL;
-  }
-  if (py_sif_field_check_cartesian(self, "wrap it") < 0)
-    return NULL;
-
-  uint64_t boundary = 0, wrapped = 0, nonfinite = 0;
-  int status = SIF_OK;
-  sif_error_clear();
-
-  /* One pass over every coordinate: worth dropping the GIL at the particle
-   * counts this is meant for. */
-  PY_SIF_BEGIN_ALLOW_THREADS status = sif_field_wrap_periodic(
-    self->field, (sif_real)box_length, &boundary, &wrapped, &nonfinite);
-  PY_SIF_END_ALLOW_THREADS
-
-    if (status != SIF_OK) return py_sif_raise(status, "wrap");
-
-  if (py_sif_field_warn_nonfinite(nonfinite) < 0)
-    return NULL;
-
-  return Py_BuildValue("{s:K,s:K,s:K}", "boundary",
-    (unsigned long long)boundary, "wrapped", (unsigned long long)wrapped,
-    "nonfinite", (unsigned long long)nonfinite);
-}
-
 static PyObject* sifField_translate(
   PyObject* self_obj, PyObject* args, PyObject* kwds) {
   double ox, oy, oz;
@@ -284,22 +251,12 @@ int py_sif_field_check_cartesian(sifFieldObject* self, const char* action) {
   return -1;
 }
 
-int py_sif_field_warn_nonfinite(uint64_t n_nonfinite) {
-  if (n_nonfinite == 0)
-    return 0;
-  return PyErr_WarnFormat(PyExc_RuntimeWarning, 1,
-    "field: %llu coordinates not finite, left as they are; Grid.assign_cic(), "
-    "ChainMesh() and anything else that bins or bounds the field will refuse "
-    "it",
-    (unsigned long long)n_nonfinite);
-}
-
 PyObject* py_sif_field_raise_binning(int status, const char* what) {
   if (status == SIF_ERR_RANGE && sif_error_message()[0]) {
     PyErr_Format(PyExc_ValueError,
-      "%s (in pysif: Field.wrap(box_length) for a periodic snapshot, "
-      "Field.translate(offset) for a survey, with the offset from "
-      "pysif.finders.survey_box())",
+      "%s (in pysif: x %% box_length before field_from_numpy() for positions "
+      "shifted on purpose, Field.translate(offset) for a survey, with the "
+      "offset from pysif.finders.survey_box())",
       sif_error_message());
     return NULL;
   }
@@ -536,15 +493,6 @@ static PyMethodDef sifField_methods[] = {
     "    omega_r: Radiation density today.\n"
     "    w0: Dark-energy equation of state today.\n"
     "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
-  {"wrap", (PyCFunction)sifField_wrap, METH_VARARGS | METH_KEYWORDS,
-    "wrap($self, box_length)\n"
-    "--\n\n"
-    "Fold every coordinate into [0, box_length) periodically, in place.\n\n"
-    "Args:\n"
-    "    box_length: Side length of the periodic box.\n\n"
-    "Returns:\n"
-    "    dict: Counts of coordinates on the box edge ('boundary'), outside\n"
-    "    the box ('wrapped') and not finite ('nonfinite')."},
   {"translate", (PyCFunction)sifField_translate, METH_VARARGS | METH_KEYWORDS,
     "translate($self, offset)\n"
     "--\n\n"

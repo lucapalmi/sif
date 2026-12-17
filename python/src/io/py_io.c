@@ -12,13 +12,11 @@
 #include "sif/io/profiles_io.h"
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
-#include "structures/py_grid.h"
 #include "structures/py_power_spectrum.h"
 #include "sif/io/power_spectrum_io.h"
 
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
-#include "sif/io/grid_io.h"
 
 #include <numpy/arrayobject.h>
 #include <stdio.h>
@@ -124,55 +122,22 @@ PyObject* pysif_write_field(PyObject* self, PyObject* args, PyObject* kwds) {
 static PyObject* read_field_impl(
   PyObject* self, PyObject* args, PyObject* kwds) {
   const char* filepath;
-  int wrap = 0;
-  static char* kwlist[] = {"filepath", "wrap", NULL};
+  static char* kwlist[] = {"filepath", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "O&|p", kwlist, py_sif_path_arg, &filepath, &wrap)) {
+        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath)) {
     return NULL;
   }
 
-  double box_length = 0.0;
   sif_field_t* field = NULL;
 
   /* Drop GIL while 144 threads hit the disk via parallel pread() */
   sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS field = sif_field_read(filepath, &box_length);
+  PY_SIF_BEGIN_ALLOW_THREADS field = sif_field_read(filepath, NULL);
   PY_SIF_END_ALLOW_THREADS
 
     if (!field) {
     return py_sif_raise_failed(PyExc_IOError, "read_field");
-  }
-
-  /* Off by default: folding coordinates is only ever right for a field that is
-   * periodic in this box, and doing it unasked would turn a wrong box length --
-   * which the binning validators currently catch loudly -- into a silently
-   * meaningless density field. The box used is the file's own, so this cannot
-   * paper over a box the caller got wrong; that one is still checked where the
-   * caller supplies it. */
-  if (wrap) {
-    int status = SIF_OK;
-    uint64_t nonfinite = 0;
-    PY_SIF_BEGIN_ALLOW_THREADS status = sif_field_wrap_periodic(
-      field, (sif_real)box_length, NULL, NULL, &nonfinite);
-    PY_SIF_END_ALLOW_THREADS
-
-      if (status != SIF_OK) {
-      sif_field_free(field);
-      /* PyErr_Format has no float conversion, so the box has to be rendered
-       * before it gets there. */
-      char detail[512];
-      snprintf(detail, sizeof(detail),
-        "wrap=True, but %s declares a box length of %g, which cannot be "
-        "wrapped into",
-        filepath, box_length);
-      PyErr_SetString(PyExc_ValueError, detail);
-      return NULL;
-    }
-    if (py_sif_field_warn_nonfinite(nonfinite) < 0) {
-      sif_field_free(field);
-      return NULL;
-    }
   }
 
   sifFieldObject* obj =
@@ -232,71 +197,6 @@ PyObject* pysif_read_field_header(
   PyObject* self, PyObject* args, PyObject* kwds) {
   return py_sif_call_with_path(
     read_field_header_impl, self, args, kwds, "filepath");
-}
-
-/* --- Grid I/O --- */
-
-static PyObject* write_grid_impl(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  const char* filepath;
-  PyObject* grid_obj;
-
-  static char* kwlist[] = {"filepath", "grid", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
-        &filepath, &sifGridType, &grid_obj)) {
-    return NULL;
-  }
-
-  sifGridObject* grid_wrap = (sifGridObject*)grid_obj;
-
-  int status = 0;
-  PY_SIF_BEGIN_ALLOW_THREADS status = sif_grid_write(filepath, grid_wrap->grid);
-  PY_SIF_END_ALLOW_THREADS
-
-    if (status != 0) {
-    return PyErr_Format(
-      PyExc_IOError, "Failed to write .xgrid to %s", filepath);
-  }
-
-  Py_RETURN_NONE;
-}
-
-PyObject* pysif_write_grid(PyObject* self, PyObject* args, PyObject* kwds) {
-  return py_sif_call_with_path(write_grid_impl, self, args, kwds, "filepath");
-}
-
-static PyObject* read_grid_impl(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  const char* filepath;
-  static char* kwlist[] = {"filepath", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath)) {
-    return NULL;
-  }
-
-  sif_grid_t* grid = NULL;
-
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS grid = sif_grid_read(filepath);
-  PY_SIF_END_ALLOW_THREADS
-
-    if (!grid) {
-    return py_sif_raise_failed(PyExc_IOError, "read_grid");
-  }
-
-  sifGridObject* obj = (sifGridObject*)sifGridType.tp_alloc(&sifGridType, 0);
-  if (!obj) {
-    sif_grid_free(grid);
-    return PyErr_NoMemory();
-  }
-
-  obj->grid = grid;
-  return (PyObject*)obj;
-}
-
-PyObject* pysif_read_grid(PyObject* self, PyObject* args, PyObject* kwds) {
-  return py_sif_call_with_path(read_grid_impl, self, args, kwds, "filepath");
 }
 
 /* --- ASCII I/O --- */

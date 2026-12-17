@@ -182,22 +182,6 @@ SIF_NODISCARD int sif_field_assign_velocities(sif_field_t* field, const sif_real
 SIF_NODISCARD int sif_field_assign_weights(sif_field_t* field, const sif_real* weights);
 
 /**
- * @brief Wraps the positions into [0, box_length).
- *
- * @param field Field
- * @param box_length Side length of the periodic box
- * @param[out] n_boundary Coordinates equal to box_length; NULL to skip
- * @param[out] n_wrapped Coordinates outside the box; NULL to skip
- * @param[out] n_nonfinite Non-finite coordinates, left as they are; NULL to
- * skip
- *
- * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
- */
-SIF_NODISCARD int sif_field_wrap_periodic(sif_field_t* field,
-  sif_real box_length, uint64_t* n_boundary, uint64_t* n_wrapped,
-  uint64_t* n_nonfinite);
-
-/**
  * @brief Shifts all positions.
  *
  * @param field Field

@@ -847,7 +847,7 @@ static sif_real ulps_off(sif_real v, int up) {
 
 /*
  * Coordinates within rounding of a box face are binned as their periodic
- * fold, without a wrap; anything further out is still refused.
+ * fold; anything further out is still refused.
  */
 static void test_box_edge_rounding(void) {
   printf("box edge rounding\n");
@@ -857,7 +857,7 @@ static void test_box_edge_rounding(void) {
   /* Particle 0 on the upper face, 1 just past it, 2 just below 0. */
   sif_real ex[3] = {box, ulps_off(box, 1), ulps_off(0.0f, 0)};
   sif_real ey[3] = {10.0f, box, 20.0f}, ez[3] = {30.0f, 40.0f, 0.0f};
-  /* Their folds, which is what a wrap would have produced. */
+  /* Their periodic folds. */
   sif_real fx[3], fy[3], fz[3];
   for (int i = 0; i < 3; i++) {
     fx[i] = ex[i] >= box ? ex[i] - box : ex[i] < 0 ? ex[i] + box : ex[i];

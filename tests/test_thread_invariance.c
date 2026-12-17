@@ -348,18 +348,12 @@ static void stage_arrays(products_t* p) {
 }
 
 static void stage_field(products_t* p) {
-  /* Shifted half a box, so a quarter of every axis has to wrap. */
   sif_field_t* f = field_of(&box_pts, 1, 1);
   const sif_real shift[3] = {0.5f * BOX, -0.25f * BOX, 0.125f * BOX};
   CHECK(sif_field_translate(f, shift) == SIF_OK, "translate failed");
-  uint64_t counts[3] = {0, 0, 0};
-  CHECK(sif_field_wrap_periodic(f, BOX, &counts[0], &counts[1], &counts[2]) ==
-          SIF_OK,
-    "wrap failed");
-  PUT_U64S(p, counts, 3, "wrap counts");
-  PUT_REALS(p, f->x, N_P, "wrapped x");
-  PUT_REALS(p, f->y, N_P, "wrapped y");
-  PUT_REALS(p, f->z, N_P, "wrapped z");
+  PUT_REALS(p, f->x, N_P, "translated x");
+  PUT_REALS(p, f->y, N_P, "translated y");
+  PUT_REALS(p, f->z, N_P, "translated z");
 
   CHECK(sif_field_sort_morton(f) == SIF_OK, "Morton sort failed");
   PUT_REALS(p, f->x, N_P, "Morton-sorted x");

@@ -320,119 +320,6 @@ int sif_field_assign_weights(sif_field_t* field, const sif_real* weights) {
   return SIF_OK;
 }
 
-/*
- * Folds one coordinate into [0, box_length).
- *
- * The final clamp is not redundant. For a small negative coordinate the
- * correction x + box_length is not representable in single precision -- near a
- * box of 2000 the neighbouring floats are ~1e-4 apart -- so it rounds back up
- * to exactly box_length and the value would leave this function still out of
- * range, which is the bug it was called to fix.
- */
-static inline sif_real wrap_coordinate(sif_real v, sif_real box_length,
-  uint64_t* boundary, uint64_t* wrapped, uint64_t* nonfinite) {
-
-  if (v >= 0.0f && v < box_length)
-    return v;
-
-  /* Leaves NaN and infinities untouched, but counted: no fold makes them a
-   * position, and the caller has to hear that some are still not one. */
-  if (!isfinite(v)) {
-    (*nonfinite)++;
-    return v;
-  }
-
-  if (v == box_length) {
-    (*boundary)++;
-    return 0.0f;
-  }
-
-  (*wrapped)++;
-
-  sif_real w = SIF_REAL_FMOD(v, box_length);
-  if (w < 0.0f)
-    w += box_length;
-  if (w >= box_length)
-    w = 0.0f;
-
-  return w;
-}
-
-int sif_field_wrap_periodic(sif_field_t* field, sif_real box_length,
-  uint64_t* n_boundary, uint64_t* n_wrapped, uint64_t* n_nonfinite) {
-
-  const int status =
-    sif__field_check(field, SIF__FIELD_NEED_CARTESIAN, TAG, "field");
-  if (status != SIF_OK)
-    return status;
-
-  if (!(box_length > 0.0f)) {
-    SIF_LOG_ERROR(
-      TAG, "box_length: %g (expected > 0)", (double)box_length);
-    return SIF_ERR_INVALID;
-  }
-
-  uint64_t boundary = 0;
-  uint64_t wrapped = 0;
-  uint64_t nonfinite = 0;
-  uint64_t first_nonfinite = UINT64_MAX;
-
-#pragma omp parallel for SIF_OMP_TEAM schedule(static)                         \
-  reduction(+ : boundary, wrapped, nonfinite) reduction(min : first_nonfinite)
-  for (uint64_t i = 0; i < field->n_particles; i++) {
-    const uint64_t before = nonfinite;
-    field->x[i] =
-      wrap_coordinate(field->x[i], box_length, &boundary, &wrapped, &nonfinite);
-    field->y[i] =
-      wrap_coordinate(field->y[i], box_length, &boundary, &wrapped, &nonfinite);
-    field->z[i] =
-      wrap_coordinate(field->z[i], box_length, &boundary, &wrapped, &nonfinite);
-    if (nonfinite != before && i < first_nonfinite)
-      first_nonfinite = i;
-  }
-
-  /* Positions moved, so anything derived from them is stale. The Morton order
-   * is dropped for the same reason: a wrapped particle jumps to the opposite
-   * corner, which is exactly the case the curve orders by. */
-  if (boundary > 0 || wrapped > 0) {
-    field->state_flags &= ~SIF_FIELD_STATE_BOUNDS_VALID;
-    field->state_flags &= ~SIF_FIELD_STATE_MORTON_SORTED;
-  }
-
-  if (wrapped > 0) {
-    SIF_LOG_WARNING(TAG,
-      "field: %" PRIu64 " coordinates outside [0, %g), folded back in (more "
-      "than a few means box_length is wrong, and the folded field is "
-      "meaningless)",
-      wrapped, (double)box_length);
-  }
-
-  if (boundary > 0) {
-    SIF_LOG_INFO(TAG,
-      "field: %" PRIu64 " coordinates exactly on the box edge %g, folded to 0",
-      boundary, (double)box_length);
-  }
-
-  if (nonfinite > 0) {
-    const uint64_t f = first_nonfinite;
-    SIF_LOG_WARNING(TAG,
-      "field: %" PRIu64 " coordinates not finite, left as they are (first: "
-      "particle %" PRIu64 " at (%g, %g, %g)); nothing that bins or bounds "
-      "the field will accept it",
-      nonfinite, f, (double)field->x[f], (double)field->y[f],
-      (double)field->z[f]);
-  }
-
-  if (n_boundary)
-    *n_boundary = boundary;
-  if (n_wrapped)
-    *n_wrapped = wrapped;
-  if (n_nonfinite)
-    *n_nonfinite = nonfinite;
-
-  return SIF_OK;
-}
-
 int sif_field_refresh_bounds(sif_field_t* field) {
   const int status =
     sif__field_check(field, SIF__FIELD_NEED_CARTESIAN, TAG, "field");
@@ -919,8 +806,8 @@ int sif__field_check_in_box(const sif_real* x, const sif_real* y,
   if (n_bad > 0) {
     SIF_LOG_ERROR(tag,
       "%s: %" PRIu64 " of %" PRIu64 " particles outside the box [0, %g) (first: "
-      "particle %" PRIu64 " at (%g, %g, %g)); fold a periodic box back into "
-      "it, or translate a survey into one",
+      "particle %" PRIu64 " at (%g, %g, %g)); check box_length and its unit, "
+      "or translate a survey into its box",
       name, n_bad, n, (double)box_length, first, (double)x[first],
       (double)y[first], (double)z[first]);
     return SIF_ERR_RANGE;

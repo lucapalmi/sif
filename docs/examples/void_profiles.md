@@ -28,8 +28,6 @@ field, box_length = pysif.io.read_gadget(
     "path/to/snapshot", ptype=1, velocities="peculiar", length="mpc"
 )
 
-field.wrap(box_length=box_length)
-
 n_cells_mesh = pysif.measure.profiles_suggest_mesh_cells(field.n_particles)
 mesh = pysif.ChainMesh(
     n_cells=n_cells_mesh,
@@ -87,10 +85,6 @@ int main(void) {
     SIF_GADGET_PTYPE_1, SIF_GADGET_VELOCITY_PECULIAR, SIF_GADGET_MASS_SKIP,
     SIF_GADGET_LENGTH_MPC, 1.0, 0, &box_length);
   if (!field)
-    goto done;
-
-  if (sif_field_wrap_periodic(field, (sif_real)box_length, NULL, NULL, NULL) !=
-      SIF_OK)
     goto done;
 
   const uint32_t n_cells_mesh =
@@ -161,7 +155,7 @@ field, box_length = pysif.io.read_gadget(
     "path/to/snapshot", ptype=1, velocities="peculiar", masses=True,
     length="mpc"
 )
-# ... wrap the field and build the mesh as above ...
+# ... build the mesh as above ...
 profiles = pysif.measure.profiles(
     catalogue=catalogue, mesh=mesh, n_bins=30, ext=3.0,
     compute_velocity=True, weighted_velocity=True

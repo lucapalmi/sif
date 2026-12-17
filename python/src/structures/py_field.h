@@ -47,13 +47,6 @@ int py_sif_field_check_cartesian(sifFieldObject* self, const char* action);
  */
 PyObject* py_sif_field_raise_binning(int status, const char* what);
 
-/*
- * After a wrap: a RuntimeWarning if `n_nonfinite` coordinates were NaN or
- * infinite, which the C side only logs -- and a Python caller usually has the
- * log off. Returns -1 if the warning was turned into an exception.
- */
-int py_sif_field_warn_nonfinite(uint64_t n_nonfinite);
-
 /* pysif.field_from_numpy(): a new Field from NumPy arrays. */
 PyObject* pysif_field_from_numpy(
   PyObject* module, PyObject* args, PyObject* kwds);

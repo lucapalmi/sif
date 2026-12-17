@@ -40,25 +40,6 @@ def test_empty_arrays():
         pysif.field_from_numpy(e, e, e)
 
 
-def test_wrap_needs_a_positive_box(inside):
-    with pytest.raises(ValueError, match=r"box_length: 0 \(expected > 0\)"):
-        inside.wrap(0.0)
-
-
-def test_wrap_reports_non_finite_coordinates():
-    f = field([np.nan, 150.0, 1.0], [1.0, 1.0, np.inf], [1.0, 1.0, 1.0])
-    with pytest.warns(RuntimeWarning, match=r"field: 2 coordinates not finite"):
-        counts = f.wrap(BOX)
-    assert counts == {"boundary": 0, "wrapped": 1, "nonfinite": 2}
-
-
-def test_wrap_of_a_clean_field_is_silent(inside):
-    import warnings
-    with warnings.catch_warnings():
-        warnings.simplefilter("error")
-        assert inside.wrap(BOX)["nonfinite"] == 0
-
-
 @pytest.mark.parametrize("action", ["refresh_bounds", "sort_morton"])
 def test_non_finite_positions_are_named(action):
     f = field([1.0, np.nan], [1.0, 2.0], [1.0, 2.0])
@@ -85,12 +66,12 @@ def test_deposit_names_the_first_particle_outside(outside):
     msg = str(e.value)
     assert "2 of 3 particles outside the box [0, 100)" in msg
     assert "first: particle 1 at (150, 2, 2)" in msg
-    assert "Field.wrap(box_length)" in msg  # the Python remedy
+    assert "x % box_length" in msg  # the Python remedy
 
 
-def test_rounding_at_the_faces_needs_no_wrap():
+def test_rounding_at_the_faces_is_accepted():
     # A coordinate stored as exactly box_length, or a hair below 0, is
-    # rounding: deposited and binned as its periodic fold, no wrap() needed.
+    # rounding: deposited and binned as its periodic fold.
     up = np.nextafter(R(BOX), R(np.inf))
     down = np.nextafter(R(0.0), R(-np.inf))
     f = field([BOX, up, down], [1.0, BOX, 2.0], [3.0, 4.0, 5.0])

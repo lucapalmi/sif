@@ -385,6 +385,9 @@ static const char* checkpoint_refine(uint32_t options) {
   }
 }
 
+/* The finders free a grid's cells while they run, and restore them after. */
+#define FINDER_ACTION "run the finder"
+
 /*
  * A box run, from the box entry points' arguments parsed. The GIL is
  * released for the run: it lasts minutes to hours across every core, and
@@ -396,6 +399,10 @@ static PyObject* run_exodus(PyObject* grid_obj, PyObject* mesh_obj,
   PyObject* radii_obj, double threshold, double overlap_fraction,
   sif_option options, exodus_extras_t* x) {
 
+  if (py_sif_grid_check_exports((sifGridObject*)grid_obj, FINDER_ACTION) < 0) {
+    Py_XDECREF(x->path_bytes);
+    return NULL;
+  }
   PyArrayObject* radii_arr = radii_from_object(radii_obj);
   if (!radii_arr) {
     Py_XDECREF(x->path_bytes);
@@ -526,6 +533,8 @@ PyObject* py_sif_finder_spherical(
   if (py_sif_parse_deconvolution(deconvolution, SIF_FINDER_KEEP_CIC_WINDOW,
         SIF_FINDER_ALIASING_WINDOW, &window) < 0)
     return NULL;
+  if (py_sif_grid_check_exports((sifGridObject*)grid_obj, FINDER_ACTION) < 0)
+    return NULL;
 
   PyArrayObject* radii_arr = radii_from_object(radii_obj);
   if (!radii_arr)
@@ -570,6 +579,13 @@ static PyObject* run_exodus_survey(PyObject* data_grid_obj,
     Py_XDECREF(x->path_bytes);
     PyErr_SetString(PyExc_ValueError,
       "the data and the randoms need a grid and a mesh each, not a shared one");
+    return NULL;
+  }
+  if (py_sif_grid_check_exports(
+        (sifGridObject*)data_grid_obj, FINDER_ACTION) < 0 ||
+      py_sif_grid_check_exports(
+        (sifGridObject*)random_grid_obj, FINDER_ACTION) < 0) {
+    Py_XDECREF(x->path_bytes);
     return NULL;
   }
   const sif_real offset[3] = {(sif_real)o[0], (sif_real)o[1], (sif_real)o[2]};

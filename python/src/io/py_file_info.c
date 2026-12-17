@@ -31,7 +31,7 @@ static int parse_format(const char* name, sif_file_format_t* out) {
   if (sif_file_format_parse(name, out) == SIF_OK)
     return 0;
   PyErr_Format(PyExc_ValueError,
-    "format must be 'ascii', 'fits', 'hdf5', 'gadget', 'xfield', 'xgrid', "
+    "format must be 'ascii', 'fits', 'hdf5', 'gadget', 'xfield', "
     "'checkpoint' or None, not '%s'",
     name);
   return -1;

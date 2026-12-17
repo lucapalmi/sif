@@ -385,8 +385,6 @@ static void test_refusals(void) {
   const sif_real offset[3] = {1.0f, 1.0f, 1.0f};
   const sif_real radii[] = {5.0f};
 
-  CHECK(sif_field_wrap_periodic(f, 100.0f, NULL, NULL, NULL) == SIF_ERR_INVALID,
-    "wrap_periodic accepted it");
   CHECK(
     sif_field_translate(f, offset) == SIF_ERR_INVALID, "translate accepted it");
   CHECK(sif_field_refresh_bounds(f) == SIF_ERR_INVALID,

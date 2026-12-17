@@ -45,15 +45,7 @@ def test_xfield(tmp_path, form):
     pysif.io.write_field(p, 10.0, *field())
     assert pysif.io.read_field_header(p)["n_particles"] == 16
     assert pysif.io.read_field(p).n_particles == 16
-    assert pysif.io.read_field(filepath=p, wrap=True).n_particles == 16
-
-
-def test_xgrid(tmp_path, form):
-    p = form(tmp_path / "g.xgrid")
-    grid = pysif.Grid(8, 10.0)
-    grid.assign_cic(pysif.field_from_numpy(*field()))
-    pysif.io.write_grid(p, grid)
-    assert pysif.io.read_grid(filepath=p).assignment == "cic"
+    assert pysif.io.read_field(filepath=p).n_particles == 16
 
 
 def test_field_ascii_and_binary(tmp_path, form):
@@ -110,7 +102,7 @@ def test_gadget(form, capsys):
 
 @pytest.mark.parametrize("call", [
     lambda: pysif.io.read_field(42),
-    lambda: pysif.io.read_grid(filepath=None),
+    lambda: pysif.io.read_field(filepath=None),
     lambda: pysif.io.read_gadget(3.5),
 ])
 def test_not_a_path(call):

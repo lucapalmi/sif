@@ -370,9 +370,6 @@ sif_file_check_t* sif_file_check(const char* path, sif_file_format_t format) {
     case SIF_FILE_FORMAT_XFIELD:
       status = sif__file_check_xfield(c);
       break;
-    case SIF_FILE_FORMAT_XGRID:
-      status = sif__file_check_xgrid(c);
-      break;
     case SIF_FILE_FORMAT_CHECKPOINT:
       status = sif__file_check_checkpoint(c);
       break;

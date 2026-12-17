@@ -5,7 +5,7 @@
 
 # The types of pysif.io; see __init__.pyi.
 
-"""Reading and writing fields, grids, catalogues and their products."""
+"""Reading and writing fields, catalogues and their products."""
 
 from collections.abc import Sequence
 from os import PathLike
@@ -13,14 +13,14 @@ from typing import Any, Literal, TypedDict
 
 from numpy.typing import ArrayLike
 
-from . import Catalogue, Field, Grid, PowerSpectrum, SizeFunction
+from . import Catalogue, Field, PowerSpectrum, SizeFunction
 from .measure import Profiles
 
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
 _GadgetFormat = Literal["auto", "hdf5", 1, 2]
 _Value = int | float | str
 
-_FileFormat = Literal["ascii", "fits", "hdf5", "gadget", "xfield", "xgrid",
+_FileFormat = Literal["ascii", "fits", "hdf5", "gadget", "xfield",
                       "checkpoint"]
 
 class _FileStats(TypedDict):
@@ -96,12 +96,11 @@ def write_field(filepath: _Path, box_length: float, x: ArrayLike,
         weights: Weights; None for none.
     """
 
-def read_field(filepath: _Path, wrap: bool = False) -> Field:
+def read_field(filepath: _Path) -> Field:
     """Reads an .xfield file.
 
     Args:
         filepath: Input file.
-        wrap: Wrap the positions into [0, box_length).
 
     Returns:
         Field: The field.
@@ -115,24 +114,6 @@ def read_field_header(filepath: _Path) -> _FieldHeader:
 
     Returns:
         dict: The header fields.
-    """
-
-def write_grid(filepath: _Path, grid: Grid) -> None:
-    """Writes a grid to an .xgrid file.
-
-    Args:
-        filepath: Output file, overwritten if it exists.
-        grid: Grid.
-    """
-
-def read_grid(filepath: _Path) -> Grid:
-    """Reads an .xgrid file.
-
-    Args:
-        filepath: Input file.
-
-    Returns:
-        Grid: The grid.
     """
 
 def read_field_ascii(filepath: _Path, format: str = "x y z",
@@ -571,7 +552,7 @@ def describe(path: _Path, format: _FileFormat | None = None) -> _FileInfo:
 
     Args:
         path: File, or base name of a multi-file snapshot.
-        format: 'ascii', 'fits', 'hdf5', 'gadget', 'xfield', 'xgrid' or
+        format: 'ascii', 'fits', 'hdf5', 'gadget', 'xfield' or
             'checkpoint'; None to detect it.
 
     Returns:

@@ -10,7 +10,7 @@
  * Private.
  *
  * file_info.c holds the description and describes the formats that need
- * nothing but the C library (ASCII, .xfield, .xgrid); each of the others is
+ * nothing but the C library (ASCII, .xfield); each of the others is
  * described beside its reader, where its internals are -- fits_io.c,
  * hdf5.c, gadget_io.c, exodus_checkpoint.c -- through the functions below.
  *

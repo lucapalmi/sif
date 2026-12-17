@@ -557,14 +557,6 @@ int pipeline_box(const exodus_params_t* p) {
     goto done;
   const double box = r.box;
 
-  /* Always. The CIC and the mesh fold a coordinate within rounding of a face
-   * themselves; this is for a snapshot written with coordinates past the box,
-   * which some codes do. The library says what it folded, and warns if a
-   * coordinate was genuinely outside the box, or not finite. */
-  status = sif_field_wrap_periodic(field, (sif_real)box, NULL, NULL, NULL);
-  if (status != SIF_OK)
-    goto done;
-
   r.n_tracers = field->n_particles;
   r.weighted = field->weights != NULL;
   r.mps = box / cbrt((double)r.n_tracers);

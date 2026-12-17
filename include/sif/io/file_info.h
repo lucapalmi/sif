@@ -27,7 +27,6 @@ typedef enum {
   /** GADGET snapshot, any SnapFormat. */
   SIF_FILE_FORMAT_GADGET,
   SIF_FILE_FORMAT_XFIELD,
-  SIF_FILE_FORMAT_XGRID,
   /** Exodus checkpoint. */
   SIF_FILE_FORMAT_CHECKPOINT
 } sif_file_format_t;
@@ -44,7 +43,7 @@ sif_file_format_t sif_file_format_detect(const char* path);
 
 /**
  * @brief Name of a format: "ascii", "fits", "hdf5", "gadget", "xfield",
- * "xgrid", "checkpoint" or "unknown".
+ * "checkpoint" or "unknown".
  *
  * @param format Format
  */

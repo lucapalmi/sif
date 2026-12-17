@@ -25,12 +25,11 @@ static PyMethodDef io_methods[] = {
     "    weights: Weights; None for none."},
 
   {"read_field", (PyCFunction)pysif_read_field, METH_VARARGS | METH_KEYWORDS,
-    "read_field(filepath, wrap=False)\n"
+    "read_field(filepath)\n"
     "--\n\n"
     "Reads an .xfield file.\n\n"
     "Args:\n"
-    "    filepath: Input file.\n"
-    "    wrap: Wrap the positions into [0, box_length).\n\n"
+    "    filepath: Input file.\n\n"
     "Returns:\n"
     "    Field: The field."},
 
@@ -43,23 +42,6 @@ static PyMethodDef io_methods[] = {
     "    filepath: Input file.\n\n"
     "Returns:\n"
     "    dict: The header fields."},
-
-  {"write_grid", (PyCFunction)pysif_write_grid, METH_VARARGS | METH_KEYWORDS,
-    "write_grid(filepath, grid)\n"
-    "--\n\n"
-    "Writes a grid to an .xgrid file.\n\n"
-    "Args:\n"
-    "    filepath: Output file, overwritten if it exists.\n"
-    "    grid: Grid."},
-
-  {"read_grid", (PyCFunction)pysif_read_grid, METH_VARARGS | METH_KEYWORDS,
-    "read_grid(filepath)\n"
-    "--\n\n"
-    "Reads an .xgrid file.\n\n"
-    "Args:\n"
-    "    filepath: Input file.\n\n"
-    "Returns:\n"
-    "    Grid: The grid."},
 
   {"read_field_ascii", (PyCFunction)pysif_read_field_ascii,
     METH_VARARGS | METH_KEYWORDS,
@@ -476,7 +458,7 @@ static PyMethodDef io_methods[] = {
     "Describes a file, reading only its headers.\n\n"
     "Args:\n"
     "    path: File, or base name of a multi-file snapshot.\n"
-    "    format: 'ascii', 'fits', 'hdf5', 'gadget', 'xfield', 'xgrid' or\n"
+    "    format: 'ascii', 'fits', 'hdf5', 'gadget', 'xfield' or\n"
     "        'checkpoint'; None to detect it.\n\n"
     "Returns:\n"
     "    dict: The description: format, metadata, tables and arrays."},
@@ -505,7 +487,7 @@ static PyMethodDef io_methods[] = {
 static struct PyModuleDef io_module = {PyModuleDef_HEAD_INIT,
   .m_name = "pysif.io",
   .m_doc =
-    "Reading and writing fields, grids, catalogues and their products.",
+    "Reading and writing fields, catalogues and their products.",
   .m_size = -1, .m_methods = io_methods};
 
 /* Submodule exporter called from the parent module initialisation routing */

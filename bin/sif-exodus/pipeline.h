@@ -8,8 +8,7 @@
  *
  * In a periodic box, pipeline_box():
  *
- *   field    read the positions (and weights, if asked for), fold them into
- *            the box
+ *   field    read the positions (and weights, if asked for)
  *   grid     CIC-deposit them, turn the grid into a density contrast
  *   mesh     bin them into a chain mesh, which takes the field's storage over
  *   finder   sif_finder_exodus() over the grid and the mesh

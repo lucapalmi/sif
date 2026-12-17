@@ -20,11 +20,9 @@
 #include "sif/io/field_io.h"
 #include "sif/io/fits_io.h"
 #include "sif/io/gadget_io.h"
-#include "sif/io/grid_io.h"
 #include "sif/io/hdf5_io.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/field.h"
-#include "sif/structures/grid.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -187,6 +185,22 @@ static void test_ascii(void) {
     c ? (unsigned long long)c->n_errors : 0ull);
   sif_file_check_free(c);
 
+  /* A header with a name per column of another layout. */
+  write_text("fc_header.txt", "x y z\n1 2\n3 4\n");
+  c = sif_file_check("fc_header.txt", 0);
+  expect_error(c, "fc_header.txt:1: header: 3 names (expected 2", "a header");
+  CHECK(c && c->n_errors == 1, "a bad header: %llu errors, expected 1",
+    c ? (unsigned long long)c->n_errors : 0ull);
+  sif_file_check_free(c);
+  remove("fc_header.txt");
+
+  /* A header alone. */
+  write_text("fc_names.txt", "x y z\n");
+  c = sif_file_check("fc_names.txt", 0);
+  expect_sound(c, "a header without rows");
+  sif_file_check_free(c);
+  remove("fc_names.txt");
+
   /* A catalogue sif wrote: checked as one. */
   sif_catalogue_t* cat = sif_catalogue_alloc(2);
   if (cat) {
@@ -219,7 +233,7 @@ static void test_ascii(void) {
   remove("fc_cat.txt");
 }
 
-/* --- .xfield and .xgrid --- */
+/* --- .xfield --- */
 
 static void test_xfield(void) {
   printf(".xfield\n");
@@ -269,42 +283,6 @@ static void test_xfield(void) {
   sif_file_check_free(c);
 
   sif_field_free(f);
-  remove(path);
-}
-
-static void test_xgrid(void) {
-  printf(".xgrid\n");
-  const char* path = "fc.xgrid";
-  sif_grid_t* g = sif_grid_alloc(4, 20);
-  if (!g) {
-    CHECK(false, "grid allocation failed");
-    return;
-  }
-  for (uint64_t i = 0; i < g->total_cells; i++)
-    g->values[i] = (sif_real)i;
-  g->content = SIF_GRID_DENSITY;
-  CHECK(sif_grid_write(path, g) == SIF_OK, "write failed");
-
-  sif_file_check_t* c = sif_file_check(path, 0);
-  expect_sound(c, "an .xgrid");
-  CHECK(c && c->info && c->info->n_arrays == 1 && c->array_stats[0].n == 64 &&
-          c->array_stats[0].max == 63,
-    "an .xgrid: the cells not ranged");
-  sif_file_check_free(c);
-
-  /* A negative density. */
-  g->values[5] = -1;
-  CHECK(sif_grid_write(path, g) == SIF_OK, "write failed");
-  c = sif_file_check(path, 0);
-  expect_error(c, "smallest density -1 (expected >= 0)", "a negative density");
-  sif_file_check_free(c);
-
-  flip_bit(path, 64 + 8);
-  c = sif_file_check(path, 0);
-  expect_error(c, "corrupt)", "a corrupt .xgrid");
-  sif_file_check_free(c);
-
-  sif_grid_free(g);
   remove(path);
 }
 
@@ -463,7 +441,6 @@ int main(void) {
   test_unreadable();
   test_ascii();
   test_xfield();
-  test_xgrid();
   test_gadget();
   test_fits();
   test_hdf5();
