@@ -1051,8 +1051,10 @@ static const char* column_type(int type) {
     return "uint32";
   case TLONGLONG:
     return "int64";
+#ifdef TULONGLONG /* not in older cfitsio, 3.43 for one */
   case TULONGLONG:
     return "uint64";
+#endif
   case TFLOAT:
     return "float32";
   case TDOUBLE:
@@ -2105,7 +2107,8 @@ int sif_size_function_write_fits(
     fits_write_col(f, REAL_TYPE, 1, 1, 1, b, vsf->r_edges, &st);
     fits_write_col(f, REAL_TYPE, 2, 1, 1, b, vsf->r_edges + 1, &st);
     fits_write_col(f, REAL_TYPE, 3, 1, 1, b, vsf->r_centres, &st);
-    fits_write_col(f, TULONGLONG, 4, 1, 1, b, vsf->counts, &st);
+    /* Signed, as the column is: older cfitsio has no TULONGLONG. */
+    fits_write_col(f, TLONGLONG, 4, 1, 1, b, vsf->counts, &st);
     fits_write_col(f, REAL_TYPE, 5, 1, 1, b, vsf->vsf, &st);
     fits_write_col(f, REAL_TYPE, 6, 1, 1, b, vsf->err, &st);
   }
@@ -2163,7 +2166,7 @@ sif_size_function_t* sif_size_function_read_fits(const char* filepath) {
     fits_read_col(f, REAL_TYPE, 2, b, 1, 1, NULL, vsf->r_edges + b, &anynul,
       &st); /* the last upper edge */
     fits_read_col(f, REAL_TYPE, 3, 1, 1, b, NULL, vsf->r_centres, &anynul, &st);
-    fits_read_col(f, TULONGLONG, 4, 1, 1, b, NULL, vsf->counts, &anynul, &st);
+    fits_read_col(f, TLONGLONG, 4, 1, 1, b, NULL, vsf->counts, &anynul, &st);
     fits_read_col(f, REAL_TYPE, 5, 1, 1, b, NULL, vsf->vsf, &anynul, &st);
     fits_read_col(f, REAL_TYPE, 6, 1, 1, b, NULL, vsf->err, &anynul, &st);
   }

@@ -493,6 +493,11 @@ function(sif_record_rpath target)
     return()
   endif()
 
+  # One directory in a conda environment, set in cmake/conda.cmake.
+  if(SIF_CONDA)
+    return()
+  endif()
+
   set_target_properties(${target} PROPERTIES INSTALL_RPATH_USE_LINK_PATH TRUE)
 
   # The OpenMP runtime arrives as a compiler flag (-fopenmp) rather than as a
@@ -500,9 +505,6 @@ function(sif_record_rpath target)
   # is. Not a problem with the system compiler, whose runtime is in a system
   # directory -- exactly the case of a gcc loaded from a module.
   set(_omp_dirs "")
-  if(SIF_CONDA)
-    list(APPEND _omp_dirs "${SIF_CONDA_PREFIX}/lib")
-  endif()
   foreach(_lib IN LISTS OpenMP_C_LIB_NAMES)
     if(OpenMP_${_lib}_LIBRARY)
       get_filename_component(_dir "${OpenMP_${_lib}_LIBRARY}" DIRECTORY)

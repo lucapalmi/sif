@@ -19,6 +19,7 @@ Current version: v0.6 release 1
 - "Did you mean" suggestions for misspelt settings
 - `sif_settings_reload()` / `pysif.reload_settings()`
 - Build option `SIF_CONDA` (`SIF_CONDA=1 pip install .`)
+- cfitsio 3 support
 
 ### Changed
 

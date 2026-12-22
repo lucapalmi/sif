@@ -106,6 +106,15 @@ set(HDF5_ROOT "${_prefix}")
 set(OpenMP_ROOT "${_prefix}")
 set(CFITSIO_ROOT "${_prefix}")
 
+# Where the libraries are found at run time: the environment's lib/ and nothing
+# else, in the build tree too. The directories of the libraries linked would
+# include conda's sysroot on Linux (libm, libpthread), whose glibc is there to
+# link against: a program that loads it crashes on starting.
+if(NOT DEFINED SIF_RECORD_RPATH OR SIF_RECORD_RPATH)
+  set(CMAKE_INSTALL_RPATH "${_prefix}/lib")
+  set(CMAKE_BUILD_WITH_INSTALL_RPATH TRUE)
+endif()
+
 message(STATUS "conda environment: ${_prefix}")
 
 # Fails unless each library given, by full path, is the environment's. Names
