@@ -4,6 +4,15 @@
 # This file is part of sif. See COPYING for the full license text.
 
 cmake_minimum_required(VERSION 3.15)
+
+# Take FFTW, HDF5, cfitsio and OpenMP from the active conda environment only,
+# so that pysif shares one OpenMP runtime with the rest of it. With pip:
+#   SIF_CONDA=1 pip install .
+option(SIF_CONDA "Use the libraries of the active conda environment, and no others" OFF)
+if(SIF_CONDA)
+  include(${CMAKE_CURRENT_LIST_DIR}/cmake/conda.cmake)
+endif()
+
 project(sif VERSION 0.6.1 LANGUAGES C)
 
 # Configuration
@@ -277,6 +286,23 @@ message(STATUS "FITS input: ${_sif_fits_why}")
 
 set(SIF_WITH_FITS ${SIF_WITH_FITS} CACHE INTERNAL "sif was built with cfitsio")
 
+if(SIF_CONDA)
+  sif_conda_check(${FFTW3_LIB} ${FFTW3F_LIB}
+    ${FFTW3_THREAD_LIB} ${FFTW3F_THREAD_LIB} ${FFTW3_INCLUDE})
+  if(SIF_WITH_HDF5)
+    # Its libraries may list the system's too (libm, libz); its headers do not.
+    sif_conda_check(${HDF5_C_INCLUDE_DIRS} ${HDF5_INCLUDE_DIRS})
+  endif()
+  if(SIF_WITH_FITS)
+    sif_conda_check(${CFITSIO_LIB} ${CFITSIO_INCLUDE})
+  endif()
+  foreach(_lib IN LISTS OpenMP_C_LIB_NAMES)
+    if(_lib MATCHES "omp")
+      sif_conda_check(${OpenMP_${_lib}_LIBRARY})
+    endif()
+  endforeach()
+endif()
+
 # Source files
 set(SOURCES
   # data structures
@@ -474,6 +500,9 @@ function(sif_record_rpath target)
   # is. Not a problem with the system compiler, whose runtime is in a system
   # directory -- exactly the case of a gcc loaded from a module.
   set(_omp_dirs "")
+  if(SIF_CONDA)
+    list(APPEND _omp_dirs "${SIF_CONDA_PREFIX}/lib")
+  endif()
   foreach(_lib IN LISTS OpenMP_C_LIB_NAMES)
     if(OpenMP_${_lib}_LIBRARY)
       get_filename_component(_dir "${OpenMP_${_lib}_LIBRARY}" DIRECTORY)

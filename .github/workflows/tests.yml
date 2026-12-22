@@ -137,6 +137,50 @@ jobs:
           cd /tmp && python -m pytest -p no:cacheprovider \
             "$GITHUB_WORKSPACE/tests/python"
 
+  # The bindings built with SIF_CONDA=1 in the environment that
+  # python/environment.yml describes, next to a system HDF5 and FFTW that must
+  # not be picked up. One OpenMP runtime in the process, scikit-learn's
+  # included, is the point of that build, so it is what is checked.
+  conda:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libfftw3-dev libhdf5-dev libcfitsio-dev
+          "$CONDA/bin/conda" env create -q -f python/environment.yml
+          "$CONDA/bin/conda" install -q -y -n sif-env --override-channels \
+            -c conda-forge scikit-learn h5py pytest
+      - name: Build and install pysif
+        run: |
+          source "$CONDA/etc/profile.d/conda.sh" && conda activate sif-env
+          SIF_CONDA=1 pip install .
+      - name: Check that everything is the environment's
+        run: |
+          source "$CONDA/etc/profile.d/conda.sh" && conda activate sif-env
+          cd /tmp && python - <<'EOF'
+          import os, re
+          import h5py, sklearn.cluster, pysif
+          maps = open("/proc/self/maps").read()
+          libs = {os.path.realpath(p) for p in re.findall(
+              r"(/\S*/lib(?:g?omp|iomp5|fftw3|hdf5|cfitsio)[^/\s]*)", maps)}
+          print(*sorted(libs), sep="\n")
+          prefix = os.path.realpath(os.environ["CONDA_PREFIX"]) + "/"
+          assert all(p.startswith(prefix) for p in libs)
+          omp = [p for p in libs if re.search(r"/lib(g?omp|iomp5)\b", p)]
+          assert len(omp) == 1, omp
+          EOF
+      - name: Tests
+        run: |
+          source "$CONDA/etc/profile.d/conda.sh" && conda activate sif-env
+          cd /tmp && python "$GITHUB_WORKSPACE/packaging/test_wheel.py"
+          python -m pytest -p no:cacheprovider "$GITHUB_WORKSPACE/tests/python"
+
   # Hawkmoth parses the public headers with libclang for the C API pages, and
   # autodoc imports pysif for the Python API pages, so the library must be
   # built and installed before Sphinx runs.

@@ -3,17 +3,16 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
+# What `SIF_CONDA=1 pip install .` needs. pip brings the build tools itself.
 name: sif-env
 channels:
   - conda-forge
-  - defaults
 dependencies:
-  - python>=3.9
+  - python>=3.10
   - pip
-  - numpy>=1.20
-  - scikit-build-core
-  - cmake>=3.15
-  - ninja
-  - c-compiler
+  - numpy>=1.23
   - fftw
-  - llvm-openmp
+  - hdf5
+  - cfitsio
+  - llvm-openmp   # macOS
+  - c-compiler    # Linux; on macOS Apple's is used

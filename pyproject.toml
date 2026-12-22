@@ -87,6 +87,19 @@ SIF_FITS_SUPPORT = "AUTO"
 # wheel for distribution must say OFF: see SIF_NATIVE_ARCH in CMakeLists.txt.
 SIF_NATIVE_ARCH = "ON"
 
+# SIF_CONDA=1 pip install .
+#
+# Against the libraries of the active conda environment and no others, HDF5
+# and cfitsio required (see cmake/conda.cmake). A build directory of its own:
+# CMake remembers the libraries it found, and an ordinary build's are others.
+[[tool.scikit-build.overrides]]
+if.env.SIF_CONDA = true
+inherit.cmake.define = "append"
+build-dir = "build/conda-{wheel_tag}"
+cmake.define.SIF_CONDA = "ON"
+cmake.define.SIF_HDF5_SUPPORT = "ON"
+cmake.define.SIF_FITS_SUPPORT = "ON"
+
 # --- binary wheels ---
 #
 # Built with cibuildwheel (`cibuildwheel --platform linux`, or macos on a Mac),
