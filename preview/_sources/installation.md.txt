@@ -47,6 +47,7 @@ line. Here is a table with the most important `cmake` options
 | `SIF_FITS_SUPPORT` | `AUTO` `ON` `OFF` | `AUTO` | FITS I/O via cfitsio, found by pkg-config or `-DCFITSIO_ROOT=...` |
 | `SIF_FFTW_THREADING` | `omp` `threads` | `omp` | FFTW's threads; use `threads` with LLVM clang on macOS if FFTs crash or go wrong |
 | `SIF_NATIVE_ARCH` | `ON` `OFF` | `ON` | `-march=native` in Release builds; `OFF` if the binary runs on other CPUs |
+| `SIF_CONDA` | `ON` `OFF` | `OFF` | libraries from the active conda environment only |
 | `SIF_BUILD_PROGRAMS` | `ON` `OFF` | `ON` | `sif-exodus` and `sif-inspect`, in `build/bin/` and the prefix's `bin/` |
 | `SIF_SANITIZE` | e.g. `thread`, `address,undefined` | off | development only |
 
@@ -71,6 +72,23 @@ The Python package can be installed with pip
 pip install .
 pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)  # any CMake option
 ```
+
+#### In a conda environment
+
+NumPy, SciPy and other libraries from conda share the environment's OpenMP;
+To build against the environment's libraries only (to avoid runtime conflicts),
+activate it and set `SIF_CONDA`
+
+```shell
+conda install -c conda-forge fftw hdf5 cfitsio llvm-openmp  # macOS
+conda install -c conda-forge fftw hdf5 cfitsio c-compiler   # Linux
+SIF_CONDA=1 pip install .
+```
+
+`python/environment.yml` creates an environment with all of them. Rebuild if
+conda upgrades one of these libraries. For the C library and programs, use
+`cmake -B build -DSIF_CONDA=ON`.
+
 :::{admonition} Clusters
 :class: tip
 The build records where it found FFTW, HDF5 and OpenMP, so the modules only

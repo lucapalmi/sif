@@ -173,7 +173,10 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#from-source">From source</a><ul>
 <li><a class="reference internal" href="#dependencies">Dependencies</a></li>
 <li><a class="reference internal" href="#c-library-and-programs">C library and programs</a></li>
-<li><a class="reference internal" href="#python-package">Python package</a></li>
+<li><a class="reference internal" href="#python-package">Python package</a><ul>
+<li><a class="reference internal" href="#in-a-conda-environment">In a conda environment</a></li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
@@ -273,12 +276,17 @@ line. Here is a table with the most important <code class="docutils literal notr
 <td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">-march=native</span></code> in Release builds; <code class="docutils literal notranslate"><span class="pre">OFF</span></code> if the binary runs on other CPUs</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_BUILD_PROGRAMS</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_CONDA</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
+<td><p>libraries from the active conda environment only</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_BUILD_PROGRAMS</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code> <code class="docutils literal notranslate"><span class="pre">OFF</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">ON</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> and <code class="docutils literal notranslate"><span class="pre">sif-inspect</span></code>, in <code class="docutils literal notranslate"><span class="pre">build/bin/</span></code> and the prefix’s <code class="docutils literal notranslate"><span class="pre">bin/</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_SANITIZE</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SIF_SANITIZE</span></code></p></td>
 <td><p>e.g. <code class="docutils literal notranslate"><span class="pre">thread</span></code>, <code class="docutils literal notranslate"><span class="pre">address,undefined</span></code></p></td>
 <td><p>off</p></td>
 <td><p>development only</p></td>
@@ -305,12 +313,26 @@ line. Here is a table with the most important <code class="docutils literal notr
 </span><span data-line="2">pip<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>-C<span class="w"> </span>cmake.define.OpenMP_ROOT<span class="o">=</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>libomp<span class="k">)</span><span class="w">  </span><span class="c1"># any CMake option</span>
 </span></pre></div>
 </div>
+<section id="in-a-conda-environment">
+<h4>In a conda environment<a class="headerlink" href="#in-a-conda-environment" title="Link to this heading">#</a></h4>
+<p>NumPy, SciPy and other libraries from conda share the environment’s OpenMP;
+To build against the environment’s libraries only (to avoid runtime conflicts),
+activate it and set <code class="docutils literal notranslate"><span class="pre">SIF_CONDA</span></code></p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span><span data-line="1">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>fftw<span class="w"> </span>hdf5<span class="w"> </span>cfitsio<span class="w"> </span>llvm-openmp<span class="w">  </span><span class="c1"># macOS</span>
+</span><span data-line="2">conda<span class="w"> </span>install<span class="w"> </span>-c<span class="w"> </span>conda-forge<span class="w"> </span>fftw<span class="w"> </span>hdf5<span class="w"> </span>cfitsio<span class="w"> </span>c-compiler<span class="w">   </span><span class="c1"># Linux</span>
+</span><span data-line="3"><span class="nv">SIF_CONDA</span><span class="o">=</span><span class="m">1</span><span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>.
+</span></pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">python/environment.yml</span></code> creates an environment with all of them. Rebuild if
+conda upgrades one of these libraries. For the C library and programs, use
+<code class="docutils literal notranslate"><span class="pre">cmake</span> <span class="pre">-B</span> <span class="pre">build</span> <span class="pre">-DSIF_CONDA=ON</span></code>.</p>
 <div class="tip admonition">
 <p class="admonition-title">Clusters</p>
 <p>The build records where it found FFTW, HDF5 and OpenMP, so the modules only
 need to be loaded when <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">.</span></code> runs; rebuild if they are upgraded or
 removed.</p>
 </div>
+</section>
 </section>
 </section>
 </section>
