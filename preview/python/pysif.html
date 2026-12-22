@@ -76,6 +76,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/inspecting.html">Inspecting files</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
@@ -139,7 +140,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
@@ -241,7 +241,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Field.vy"><code class="docutils literal notranslate"><span class="pre">vy</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Field.vz"><code class="docutils literal notranslate"><span class="pre">vz</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Field.weights"><code class="docutils literal notranslate"><span class="pre">weights</span></code></a></li>
-<li><a class="reference internal" href="#pysif.Field.wrap"><code class="docutils literal notranslate"><span class="pre">wrap()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Field.x"><code class="docutils literal notranslate"><span class="pre">x</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Field.y"><code class="docutils literal notranslate"><span class="pre">y</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Field.z"><code class="docutils literal notranslate"><span class="pre">z</span></code></a></li>
@@ -252,8 +251,15 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Grid.assign_cic"><code class="docutils literal notranslate"><span class="pre">assign_cic()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.assign_cic_tessellation"><code class="docutils literal notranslate"><span class="pre">assign_cic_tessellation()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.assignment"><code class="docutils literal notranslate"><span class="pre">assignment</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.box_length"><code class="docutils literal notranslate"><span class="pre">box_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.cell_length"><code class="docutils literal notranslate"><span class="pre">cell_length</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.content"><code class="docutils literal notranslate"><span class="pre">content</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.interlaced"><code class="docutils literal notranslate"><span class="pre">interlaced</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.to_density_contrast"><code class="docutils literal notranslate"><span class="pre">to_density_contrast()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.to_numpy"><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.values"><code class="docutils literal notranslate"><span class="pre">values</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum"><code class="docutils literal notranslate"><span class="pre">PowerSpectrum</span></code></a><ul>
@@ -298,6 +304,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.clean"><code class="docutils literal notranslate"><span class="pre">clean()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.field_from_numpy"><code class="docutils literal notranslate"><span class="pre">field_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.get_setting"><code class="docutils literal notranslate"><span class="pre">get_setting()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.grid_from_numpy"><code class="docutils literal notranslate"><span class="pre">grid_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.power_spectrum_from_numpy"><code class="docutils literal notranslate"><span class="pre">power_spectrum_from_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.reload_settings"><code class="docutils literal notranslate"><span class="pre">reload_settings()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.set_setting"><code class="docutils literal notranslate"><span class="pre">set_setting()</span></code></a></li>
@@ -976,24 +983,6 @@ degrees, and redshift, held in x, y, z).</p>
 </dl>
 </dd></dl>
 
-<dl class="py method">
-<dt class="sig sig-object py" id="pysif.Field.wrap">
-<span class="sig-name descname"><span class="pre">wrap</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.wrap" title="Link to this definition">#</a></dt>
-<dd><p>Fold every coordinate into [0, box_length) periodically, in place.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>box_length</strong> – Side length of the periodic box.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>Counts of coordinates on the box edge (‘boundary’), outside
-the box (‘wrapped’) and not finite (‘nonfinite’).</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
-</dd>
-</dl>
-</dd></dl>
-
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.Field.x">
 <span class="sig-name descname"><span class="pre">x</span></span><a class="headerlink" href="#pysif.Field.x" title="Link to this definition">#</a></dt>
@@ -1087,15 +1076,71 @@ if unknown.</p>
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.box_length">
+<span class="sig-name descname"><span class="pre">box_length</span></span><a class="headerlink" href="#pysif.Grid.box_length" title="Link to this definition">#</a></dt>
+<dd><p>Side length of the box.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.cell_length">
+<span class="sig-name descname"><span class="pre">cell_length</span></span><a class="headerlink" href="#pysif.Grid.cell_length" title="Link to this definition">#</a></dt>
+<dd><p>Side length of a cell.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.content">
+<span class="sig-name descname"><span class="pre">content</span></span><a class="headerlink" href="#pysif.Grid.content" title="Link to this definition">#</a></dt>
+<dd><p>‘density’, ‘density-contrast’, or None if
+nothing was assigned.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>What the cells hold</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.Grid.interlaced">
 <span class="sig-name descname"><span class="pre">interlaced</span></span><a class="headerlink" href="#pysif.Grid.interlaced" title="Link to this definition">#</a></dt>
 <dd><p>Whether the grid was assigned with interlace=True.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.n_cells">
+<span class="sig-name descname"><span class="pre">n_cells</span></span><a class="headerlink" href="#pysif.Grid.n_cells" title="Link to this definition">#</a></dt>
+<dd><p>Cells per side.</p>
 </dd></dl>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Grid.to_density_contrast">
 <span class="sig-name descname"><span class="pre">to_density_contrast</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.to_density_contrast" title="Link to this definition">#</a></dt>
 <dd><p>Convert the cells from density to density contrast, in place.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.Grid.to_numpy">
+<span class="sig-name descname"><span class="pre">to_numpy</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.to_numpy" title="Link to this definition">#</a></dt>
+<dd><p>The cells as an array, a copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Returns<span class="colon">:</span></dt>
+<dd class="field-odd"><p>(n_cells, n_cells, n_cells) array, indexed [ix, iy, iz].</p>
+</dd>
+<dt class="field-even">Return type<span class="colon">:</span></dt>
+<dd class="field-even"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.total_cells">
+<span class="sig-name descname"><span class="pre">total_cells</span></span><a class="headerlink" href="#pysif.Grid.total_cells" title="Link to this definition">#</a></dt>
+<dd><p>Total number of cells.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.values">
+<span class="sig-name descname"><span class="pre">values</span></span><a class="headerlink" href="#pysif.Grid.values" title="Link to this definition">#</a></dt>
+<dd><p>Cell values, indexed [ix, iy, iz], a read-only view.</p>
 </dd></dl>
 
 </dd></dl>
@@ -1472,6 +1517,30 @@ be loaded.</p></li>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#str" title="(in Python v3.15)">str</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.grid_from_numpy">
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">grid_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">content</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assignment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interlaced</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.grid_from_numpy" title="Link to this definition">#</a></dt>
+<dd><p>New Grid from a NumPy array.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>values</strong> – Cell values, (n, n, n), indexed [ix, iy, iz].</p></li>
+<li><p><strong>box_length</strong> – Side length of the box.</p></li>
+<li><p><strong>content</strong> – What the cells hold: ‘density’ or ‘density-contrast’.</p></li>
+<li><p><strong>assignment</strong> – Scheme the cells were assigned with: ‘ngp’, ‘cic’,
+‘tsc’ or ‘pcs’; None is treated as ‘cic’.</p></li>
+<li><p><strong>interlaced</strong> – Whether the assignment was interlaced.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The grid.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="#pysif.Grid" title="pysif.Grid">Grid</a></p>
 </dd>
 </dl>
 </dd></dl>

@@ -37,6 +37,7 @@ Current version: v0.6 release 1
 - HDF5 and FITS writers fall back to text when sif did not write the group or HDU
 - `sif-exodus`: no `run` section; `threads` and `log_level` in `settings`,
   `checkpoint` and `save_memory` in `finder`, `log_file` at the top level (breaking)
+- `sif-exodus` refuses tracers outside the box (breaking)
 - `sif-exodus`: `tune_fft = false` is `settings.fft_tuning_max_gib = 0` (breaking)
 
 ### Removed
@@ -48,12 +49,14 @@ Current version: v0.6 release 1
 - The grid cache (`grid_cache_enabled`, `cache_directory`)
 - The `.xgrid` format: `sif_grid_write()`, `sif_grid_read()`, `sif_grid_read_into()`,
   `pysif.io.write_grid()`, `read_grid()` (breaking)
+- `sif_field_wrap_periodic()`, `pysif.Field.wrap()`, `read_field(wrap=)` (breaking)
 
 ### Fixed
 
 - Abort when planning FFTs from several threads at once
 - Settings written while other threads read them
 - `sif-exodus` ignored `settings.log_level` and `SIF_LOG_LEVEL`
+- `sif-inspect --check` missed an ASCII header that doesn't match the first row
 
 ## v0.6.1 -- 10/12/2026
 

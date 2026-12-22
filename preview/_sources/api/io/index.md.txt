@@ -14,7 +14,6 @@ file_check
 file_info
 fits_io
 gadget_io
-grid_io
 hdf5_io
 power_spectrum_io
 profiles_io

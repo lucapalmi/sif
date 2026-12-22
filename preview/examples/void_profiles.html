@@ -76,6 +76,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/inspecting.html">Inspecting files</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
@@ -139,7 +140,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
@@ -231,32 +231,30 @@ Python</label><div class="sd-tab-content docutils">
 </span><span data-line="10">    <span class="s2">"path/to/snapshot"</span><span class="p">,</span> <span class="n">ptype</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">velocities</span><span class="o">=</span><span class="s2">"peculiar"</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="s2">"mpc"</span>
 </span><span data-line="11"><span class="p">)</span>
 </span><span data-line="12">
-</span><span data-line="13"><span class="n">field</span><span class="o">.</span><span class="n">wrap</span><span class="p">(</span><span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">)</span>
-</span><span data-line="14">
-</span><span data-line="15"><span class="n">n_cells_mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">profiles_suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">n_particles</span><span class="p">)</span>
-</span><span data-line="16"><span class="n">mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">ChainMesh</span><span class="p">(</span>
-</span><span data-line="17">    <span class="n">n_cells</span><span class="o">=</span><span class="n">n_cells_mesh</span><span class="p">,</span>
-</span><span data-line="18">    <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">,</span>
-</span><span data-line="19">    <span class="n">field</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
-</span><span data-line="20">    <span class="n">drop_indices</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="21">    <span class="n">consume_field</span><span class="o">=</span><span class="kc">True</span>
-</span><span data-line="22"><span class="p">)</span>
-</span><span data-line="23">
-</span><span data-line="24"><span class="c1"># ext: outer edge, in void radii, split into n_bins</span>
-</span><span data-line="25"><span class="c1"># differential: False (default): contrast enclosed within each bin's edge</span>
-</span><span data-line="26"><span class="c1">#               | True: contrast of each shell</span>
-</span><span data-line="27"><span class="c1"># compute_velocity: needs a mesh with velocities</span>
-</span><span data-line="28"><span class="n">profiles</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">profiles</span><span class="p">(</span>
-</span><span data-line="29">    <span class="n">catalogue</span><span class="o">=</span><span class="n">catalogue</span><span class="p">,</span>
-</span><span data-line="30">    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span>
-</span><span data-line="31">    <span class="n">n_bins</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
-</span><span data-line="32">    <span class="n">ext</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span>
-</span><span data-line="33">    <span class="n">compute_velocity</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-</span><span data-line="34">    <span class="n">differential</span><span class="o">=</span><span class="kc">True</span>
-</span><span data-line="35"><span class="p">)</span>
-</span><span data-line="36">
-</span><span data-line="37"><span class="c1"># profiles and their catalogue, in one file</span>
-</span><span data-line="38"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_profiles_ascii</span><span class="p">(</span><span class="s2">"path/to/profiles.txt"</span><span class="p">,</span> <span class="n">profiles</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
+</span><span data-line="13"><span class="n">n_cells_mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">profiles_suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">n_particles</span><span class="p">)</span>
+</span><span data-line="14"><span class="n">mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">ChainMesh</span><span class="p">(</span>
+</span><span data-line="15">    <span class="n">n_cells</span><span class="o">=</span><span class="n">n_cells_mesh</span><span class="p">,</span>
+</span><span data-line="16">    <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="17">    <span class="n">field</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
+</span><span data-line="18">    <span class="n">drop_indices</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="19">    <span class="n">consume_field</span><span class="o">=</span><span class="kc">True</span>
+</span><span data-line="20"><span class="p">)</span>
+</span><span data-line="21">
+</span><span data-line="22"><span class="c1"># ext: outer edge, in void radii, split into n_bins</span>
+</span><span data-line="23"><span class="c1"># differential: False (default): contrast enclosed within each bin's edge</span>
+</span><span data-line="24"><span class="c1">#               | True: contrast of each shell</span>
+</span><span data-line="25"><span class="c1"># compute_velocity: needs a mesh with velocities</span>
+</span><span data-line="26"><span class="n">profiles</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">profiles</span><span class="p">(</span>
+</span><span data-line="27">    <span class="n">catalogue</span><span class="o">=</span><span class="n">catalogue</span><span class="p">,</span>
+</span><span data-line="28">    <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span>
+</span><span data-line="29">    <span class="n">n_bins</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span>
+</span><span data-line="30">    <span class="n">ext</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span>
+</span><span data-line="31">    <span class="n">compute_velocity</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span data-line="32">    <span class="n">differential</span><span class="o">=</span><span class="kc">True</span>
+</span><span data-line="33"><span class="p">)</span>
+</span><span data-line="34">
+</span><span data-line="35"><span class="c1"># profiles and their catalogue, in one file</span>
+</span><span data-line="36"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_profiles_ascii</span><span class="p">(</span><span class="s2">"path/to/profiles.txt"</span><span class="p">,</span> <span class="n">profiles</span><span class="p">,</span> <span class="n">catalogue</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
@@ -293,41 +291,37 @@ C</label><div class="sd-tab-content docutils">
 </span><span data-line="28"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">field</span><span class="p">)</span>
 </span><span data-line="29"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
 </span><span data-line="30">
-</span><span data-line="31"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_wrap_periodic</span><span class="p">(</span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span>
-</span><span data-line="32"><span class="w">      </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="33"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="34">
-</span><span data-line="35"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_cells_mesh</span><span class="w"> </span><span class="o">=</span>
-</span><span data-line="36"><span class="w">    </span><span class="n">sif_profiles_suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">);</span>
-</span><span data-line="37"><span class="w">  </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_chain_mesh_alloc_consume</span><span class="p">(</span>
-</span><span data-line="38"><span class="w">    </span><span class="n">n_cells_mesh</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_MESH_DROP_INDICES</span><span class="p">);</span>
-</span><span data-line="39">
-</span><span data-line="40"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span><span class="w"> </span><span class="c1">// emptied by the mesh, still to be freed</span>
-</span><span data-line="41"><span class="w">  </span><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
-</span><span data-line="42"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">mesh</span><span class="p">)</span>
-</span><span data-line="43"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="44">
-</span><span data-line="45"><span class="w">  </span><span class="c1">// ext: outer edge, in void radii, split into n_bins</span>
-</span><span data-line="46"><span class="w">  </span><span class="c1">// SIF_PROFILES_CUMULATIVE (default) | SIF_PROFILES_DIFFERENTIAL</span>
-</span><span data-line="47"><span class="w">  </span><span class="c1">// &amp;vel needs a mesh with velocities; NULL skips them</span>
-</span><span data-line="48"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">ext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.0f</span><span class="p">;</span>
-</span><span data-line="49"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_bins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span>
-</span><span data-line="50"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">opt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_PBC_PERIODIC</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_PROFILES_DIFFERENTIAL</span><span class="w"> </span><span class="o">|</span>
-</span><span data-line="51"><span class="w">                         </span><span class="n">SIF_PROFILES_VELOCITY_NUMBER</span><span class="p">;</span>
-</span><span data-line="52"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_profiles</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">ext</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">opt</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">dens</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">vel</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
-</span><span data-line="53"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
-</span><span data-line="54">
-</span><span data-line="55"><span class="w">  </span><span class="c1">// profiles and their catalogue, in one file</span>
-</span><span data-line="56"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_profiles_write_ascii</span><span class="p">(</span><span class="s">"path/to/profiles.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">dens</span><span class="p">,</span><span class="w"> </span><span class="n">vel</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="57">
-</span><span data-line="58"><span class="nl">done</span><span class="p">:</span>
-</span><span data-line="59"><span class="w">  </span><span class="n">sif_velocity_profiles_free</span><span class="p">(</span><span class="n">vel</span><span class="p">);</span>
-</span><span data-line="60"><span class="w">  </span><span class="n">sif_density_profiles_free</span><span class="p">(</span><span class="n">dens</span><span class="p">);</span>
-</span><span data-line="61"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">mesh</span><span class="p">);</span>
-</span><span data-line="62"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span>
-</span><span data-line="63"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
-</span><span data-line="64"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
-</span><span data-line="65"><span class="p">}</span>
+</span><span data-line="31"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_cells_mesh</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="32"><span class="w">    </span><span class="n">sif_profiles_suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">);</span>
+</span><span data-line="33"><span class="w">  </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_chain_mesh_alloc_consume</span><span class="p">(</span>
+</span><span data-line="34"><span class="w">    </span><span class="n">n_cells_mesh</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_MESH_DROP_INDICES</span><span class="p">);</span>
+</span><span data-line="35">
+</span><span data-line="36"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span><span class="w"> </span><span class="c1">// emptied by the mesh, still to be freed</span>
+</span><span data-line="37"><span class="w">  </span><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="38"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">mesh</span><span class="p">)</span>
+</span><span data-line="39"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="40">
+</span><span data-line="41"><span class="w">  </span><span class="c1">// ext: outer edge, in void radii, split into n_bins</span>
+</span><span data-line="42"><span class="w">  </span><span class="c1">// SIF_PROFILES_CUMULATIVE (default) | SIF_PROFILES_DIFFERENTIAL</span>
+</span><span data-line="43"><span class="w">  </span><span class="c1">// &amp;vel needs a mesh with velocities; NULL skips them</span>
+</span><span data-line="44"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="w"> </span><span class="n">ext</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.0f</span><span class="p">;</span>
+</span><span data-line="45"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_bins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">30</span><span class="p">;</span>
+</span><span data-line="46"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_option</span><span class="w"> </span><span class="n">opt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_PBC_PERIODIC</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">SIF_PROFILES_DIFFERENTIAL</span><span class="w"> </span><span class="o">|</span>
+</span><span data-line="47"><span class="w">                         </span><span class="n">SIF_PROFILES_VELOCITY_NUMBER</span><span class="p">;</span>
+</span><span data-line="48"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_profiles</span><span class="p">(</span><span class="n">catalogue</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="p">,</span><span class="w"> </span><span class="n">ext</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">opt</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">dens</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">vel</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="49"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="50">
+</span><span data-line="51"><span class="w">  </span><span class="c1">// profiles and their catalogue, in one file</span>
+</span><span data-line="52"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_profiles_write_ascii</span><span class="p">(</span><span class="s">"path/to/profiles.txt"</span><span class="p">,</span><span class="w"> </span><span class="n">dens</span><span class="p">,</span><span class="w"> </span><span class="n">vel</span><span class="p">,</span><span class="w"> </span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="53">
+</span><span data-line="54"><span class="nl">done</span><span class="p">:</span>
+</span><span data-line="55"><span class="w">  </span><span class="n">sif_velocity_profiles_free</span><span class="p">(</span><span class="n">vel</span><span class="p">);</span>
+</span><span data-line="56"><span class="w">  </span><span class="n">sif_density_profiles_free</span><span class="p">(</span><span class="n">dens</span><span class="p">);</span>
+</span><span data-line="57"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">mesh</span><span class="p">);</span>
+</span><span data-line="58"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">field</span><span class="p">);</span>
+</span><span data-line="59"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">catalogue</span><span class="p">);</span>
+</span><span data-line="60"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="61"><span class="p">}</span>
 </span></pre></div>
 </div>
 <p>It builds with the same <code class="docutils literal notranslate"><span class="pre">CMakeLists.txt</span></code> as the <a class="reference internal" href="run_exodus.html"><span class="doc">exodus example</span></a>.</p>
@@ -380,7 +374,7 @@ Python</label><div class="sd-tab-content docutils">
 </span><span data-line="4">    <span class="s2">"path/to/snapshot"</span><span class="p">,</span> <span class="n">ptype</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">velocities</span><span class="o">=</span><span class="s2">"peculiar"</span><span class="p">,</span> <span class="n">masses</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 </span><span data-line="5">    <span class="n">length</span><span class="o">=</span><span class="s2">"mpc"</span>
 </span><span data-line="6"><span class="p">)</span>
-</span><span data-line="7"><span class="c1"># ... wrap the field and build the mesh as above ...</span>
+</span><span data-line="7"><span class="c1"># ... build the mesh as above ...</span>
 </span><span data-line="8"><span class="n">profiles</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">profiles</span><span class="p">(</span>
 </span><span data-line="9">    <span class="n">catalogue</span><span class="o">=</span><span class="n">catalogue</span><span class="p">,</span> <span class="n">mesh</span><span class="o">=</span><span class="n">mesh</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">ext</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span>
 </span><span data-line="10">    <span class="n">compute_velocity</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">weighted_velocity</span><span class="o">=</span><span class="kc">True</span>

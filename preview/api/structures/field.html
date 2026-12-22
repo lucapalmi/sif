@@ -76,6 +76,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/inspecting.html">Inspecting files</a></li>
 </ul>
 </li>
 <li class="toctree-l1 _expand"><a class="reference internal" href="../../python/index.html">Python API Reference</a><ul>
@@ -139,7 +140,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
@@ -198,7 +198,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_field_assign_positions"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_positions()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_field_assign_velocities"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_velocities()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_field_assign_weights"><code class="docutils literal notranslate"><span class="pre">sif_field_assign_weights()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_field_wrap_periodic"><code class="docutils literal notranslate"><span class="pre">sif_field_wrap_periodic()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_field_translate"><code class="docutils literal notranslate"><span class="pre">sif_field_translate()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_field_refresh_bounds"><code class="docutils literal notranslate"><span class="pre">sif_field_refresh_bounds()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_field_require_bounds"><code class="docutils literal notranslate"><span class="pre">sif_field_require_bounds()</span></code></a></li>
@@ -514,27 +513,6 @@ allocation.</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
 allocation.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_field_wrap_periodic">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_field_wrap_periodic</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_field_t" title="sif_field_t"><span class="n"><span class="pre">sif_field_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">field</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">box_length</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_boundary</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_wrapped</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">n_nonfinite</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_field_wrap_periodic" title="Link to this definition">#</a><br /></dt>
-<dd><p>Wraps the positions into [0, box_length).</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>field</strong> – Field</p></li>
-<li><p><strong>box_length</strong> – Side length of the periodic box</p></li>
-<li><p><strong>n_boundary</strong> – <strong>[out]</strong> Coordinates equal to box_length; NULL to skip</p></li>
-<li><p><strong>n_wrapped</strong> – <strong>[out]</strong> Coordinates outside the box; NULL to skip</p></li>
-<li><p><strong>n_nonfinite</strong> – <strong>[out]</strong> Non-finite coordinates, left as they are; NULL to
-skip</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
 </dd>
 </dl>
 </dd></dl>

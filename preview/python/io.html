@@ -76,6 +76,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/inspecting.html">Inspecting files</a></li>
 </ul>
 </li>
 <li class="toctree-l1 current"><a class="reference internal" href="index.html">Python API Reference</a><ul class="current">
@@ -139,7 +140,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/io/grid_io.html"><code class="docutils literal notranslate"><span class="pre">grid_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
@@ -187,7 +187,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.read_field_header"><code class="docutils literal notranslate"><span class="pre">read_field_header()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_fits"><code class="docutils literal notranslate"><span class="pre">read_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_gadget"><code class="docutils literal notranslate"><span class="pre">read_gadget()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.io.read_grid"><code class="docutils literal notranslate"><span class="pre">read_grid()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_hdf5"><code class="docutils literal notranslate"><span class="pre">read_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_power_spectrum_ascii"><code class="docutils literal notranslate"><span class="pre">read_power_spectrum_ascii()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_power_spectrum_hdf5"><code class="docutils literal notranslate"><span class="pre">read_power_spectrum_hdf5()</span></code></a></li>
@@ -202,7 +201,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.write_catalogue_fits"><code class="docutils literal notranslate"><span class="pre">write_catalogue_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_catalogue_hdf5"><code class="docutils literal notranslate"><span class="pre">write_catalogue_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_field"><code class="docutils literal notranslate"><span class="pre">write_field()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.io.write_grid"><code class="docutils literal notranslate"><span class="pre">write_grid()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_power_spectrum_ascii"><code class="docutils literal notranslate"><span class="pre">write_power_spectrum_ascii()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_power_spectrum_hdf5"><code class="docutils literal notranslate"><span class="pre">write_power_spectrum_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_profiles_ascii"><code class="docutils literal notranslate"><span class="pre">write_profiles_ascii()</span></code></a></li>
@@ -249,7 +247,7 @@ data-aria-dark="Switch to auto color mode">
 <section class="tex2jax_ignore mathjax_ignore" id="pysif-io">
 <h1><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code><a class="headerlink" href="#pysif-io" title="Link to this heading">#</a></h1>
 <p>Reading and writing sif’s on-disk formats.</p>
-<p id="module-pysif.io">Reading and writing fields, grids, catalogues and their products.</p>
+<p id="module-pysif.io">Reading and writing fields, catalogues and their products.</p>
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.check">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">check</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">format</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.check" title="Link to this definition">#</a></dt>
@@ -278,7 +276,7 @@ data-aria-dark="Switch to auto color mode">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>path</strong> – File, or base name of a multi-file snapshot.</p></li>
-<li><p><strong>format</strong> – ‘ascii’, ‘fits’, ‘hdf5’, ‘gadget’, ‘xfield’, ‘xgrid’ or
+<li><p><strong>format</strong> – ‘ascii’, ‘fits’, ‘hdf5’, ‘gadget’, ‘xfield’ or
 ‘checkpoint’; None to detect it.</p></li>
 </ul>
 </dd>
@@ -471,14 +469,11 @@ own header.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.read_field">
-<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wrap</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_field" title="Link to this definition">#</a></dt>
 <dd><p>Reads an .xfield file.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>filepath</strong> – Input file.</p></li>
-<li><p><strong>wrap</strong> – Wrap the positions into [0, box_length).</p></li>
-</ul>
+<dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>The field.</p>
@@ -618,23 +613,6 @@ table.</p></li>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#tuple" title="(in Python v3.15)">tuple</a></p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pysif.io.read_grid">
-<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_grid" title="Link to this definition">#</a></dt>
-<dd><p>Reads an .xgrid file.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The grid.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.Grid" title="pysif.Grid">Grid</a></p>
 </dd>
 </dl>
 </dd></dl>
@@ -893,20 +871,6 @@ writes a text file next to filepath.</p>
 <li><p><strong>vy</strong> – y velocities.</p></li>
 <li><p><strong>vz</strong> – z velocities.</p></li>
 <li><p><strong>weights</strong> – Weights; None for none.</p></li>
-</ul>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py function">
-<dt class="sig sig-object py" id="pysif.io.write_grid">
-<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_grid" title="Link to this definition">#</a></dt>
-<dd><p>Writes a grid to an .xgrid file.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>filepath</strong> – Output file, overwritten if it exists.</p></li>
-<li><p><strong>grid</strong> – Grid.</p></li>
 </ul>
 </dd>
 </dl>

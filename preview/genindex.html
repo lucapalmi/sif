@@ -123,6 +123,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/pysif.html#pysif.ChainMesh.box_length">box_length (pysif.ChainMesh attribute)</a>
 
       <ul>
+        <li><a href="python/pysif.html#pysif.Grid.box_length">(pysif.Grid attribute)</a>
+</li>
         <li><a href="python/pysif.html#pysif.Tessellation.box_length">(pysif.Tessellation attribute)</a>
 </li>
       </ul></li>
@@ -139,7 +141,11 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/pysif.html#pysif.catalogue_from_numpy">catalogue_from_numpy() (in module pysif)</a>
 </li>
       <li><a href="python/pysif.html#pysif.ChainMesh.cell_length">cell_length (pysif.ChainMesh attribute)</a>
+
+      <ul>
+        <li><a href="python/pysif.html#pysif.Grid.cell_length">(pysif.Grid attribute)</a>
 </li>
+      </ul></li>
       <li><a href="python/pysif.html#pysif.ChainMesh.cell_offsets">cell_offsets (pysif.ChainMesh attribute)</a>
 </li>
       <li><a href="python/pysif.html#pysif.CellLinkedList">CellLinkedList (class in pysif)</a>
@@ -159,6 +165,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/model.html#pysif.model.comoving_distance">comoving_distance() (in module pysif.model)</a>
 </li>
       <li><a href="python/pysif.html#pysif.Tessellation.consumed">consumed (pysif.Tessellation attribute)</a>
+</li>
+      <li><a href="python/pysif.html#pysif.Grid.content">content (pysif.Grid attribute)</a>
 </li>
       <li><a href="python/pysif.html#pysif.Field.convert_sky_coordinates">convert_sky_coordinates() (pysif.Field method)</a>
 </li>
@@ -288,6 +296,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/finders.html#pysif.finders.grid_cells_from_size">grid_cells_from_size() (in module pysif.finders)</a>
 </li>
+      <li><a href="python/pysif.html#pysif.grid_from_numpy">grid_from_numpy() (in module pysif)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -399,6 +409,8 @@ data-aria-dark="Switch to auto color mode">
 
       <ul>
         <li><a href="python/pysif.html#pysif.ChainMesh.n_cells">(pysif.ChainMesh attribute)</a>
+</li>
+        <li><a href="python/pysif.html#pysif.Grid.n_cells">(pysif.Grid attribute)</a>
 </li>
       </ul></li>
       <li><a href="python/pysif.html#pysif.Tessellation.n_empty">n_empty (pysif.Tessellation attribute)</a>
@@ -584,8 +596,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/io.html#pysif.io.read_fits">read_fits() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.read_gadget">read_gadget() (in module pysif.io)</a>
-</li>
-      <li><a href="python/io.html#pysif.io.read_grid">read_grid() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.read_hdf5">read_hdf5() (in module pysif.io)</a>
 </li>
@@ -1163,8 +1173,6 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/structures/field.html#c.sif_field_translate">sif_field_translate (C function)</a>
 </li>
-      <li><a href="api/structures/field.html#c.sif_field_wrap_periodic">sif_field_wrap_periodic (C function)</a>
-</li>
       <li><a href="api/io/field_io.html#c.sif_field_write">sif_field_write (C function)</a>
 </li>
       <li><a href="api/io/file_info.html#c.SIF_FILE_ARRAY_MAX_RANK">SIF_FILE_ARRAY_MAX_RANK (C macro)</a>
@@ -1319,6 +1327,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_extras_t.checkpoint">sif_finder_exodus_extras_t.checkpoint (C member)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_extras_t.keep_checkpoint">sif_finder_exodus_extras_t.keep_checkpoint (C member)</a>
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_extras_t.prior">sif_finder_exodus_extras_t.prior (C member)</a>
@@ -1335,8 +1345,6 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_survey_box">sif_finder_exodus_survey_box (C function)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_survey_raw">sif_finder_exodus_survey_raw (C function)</a>
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_variant_from_name">sif_finder_exodus_variant_from_name (C function)</a>
@@ -1487,10 +1495,6 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/structures/grid.html#c.SIF_GRID_INTERLACE">SIF_GRID_INTERLACE (C macro)</a>
 </li>
-      <li><a href="api/io/grid_io.html#c.sif_grid_read">sif_grid_read (C function)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_grid_read_into">sif_grid_read_into (C function)</a>
-</li>
       <li><a href="api/structures/grid.html#c.sif_grid_t">sif_grid_t (C struct)</a>
 </li>
       <li><a href="api/structures/grid.html#c.sif_grid_t.assignment">sif_grid_t.assignment (C member)</a>
@@ -1514,8 +1518,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/structures/grid.html#c.sif_grid_t.values">sif_grid_t.values (C member)</a>
 </li>
       <li><a href="api/structures/grid.html#c.sif_grid_to_density_contrast">sif_grid_to_density_contrast (C function)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_grid_write">sif_grid_write (C function)</a>
 </li>
       <li><a href="api/io/hdf5_io.html#c.sif_hdf5_attr_count">sif_hdf5_attr_count (C function)</a>
 </li>
@@ -1562,8 +1564,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/io/fits_io.html#c.SIF_IO_FITS_IO_H">SIF_IO_FITS_IO_H (C macro)</a>
 </li>
       <li><a href="api/io/gadget_io.html#c.SIF_IO_GADGET_IO_H">SIF_IO_GADGET_IO_H (C macro)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.SIF_IO_GRID_IO_H">SIF_IO_GRID_IO_H (C macro)</a>
 </li>
       <li><a href="api/io/hdf5_io.html#c.SIF_IO_HDF5_IO_H">SIF_IO_HDF5_IO_H (C macro)</a>
 </li>
@@ -1987,34 +1987,6 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/io/field_io.html#c.SIF_XFIELD_VERSION">SIF_XFIELD_VERSION (C macro)</a>
 </li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t">sif_xgrid_header_t (C struct)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.assignment">sif_xgrid_header_t.assignment (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.box_length">sif_xgrid_header_t.box_length (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.content">sif_xgrid_header_t.content (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.crc32">sif_xgrid_header_t.crc32 (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.is_double">sif_xgrid_header_t.is_double (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.magic">sif_xgrid_header_t.magic (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.n_cells">sif_xgrid_header_t.n_cells (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.padding">sif_xgrid_header_t.padding (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.source_key">sif_xgrid_header_t.source_key (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.total_cells">sif_xgrid_header_t.total_cells (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.sif_xgrid_header_t.version">sif_xgrid_header_t.version (C member)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.SIF_XGRID_MAGIC">SIF_XGRID_MAGIC (C macro)</a>
-</li>
-      <li><a href="api/io/grid_io.html#c.SIF_XGRID_VERSION">SIF_XGRID_VERSION (C macro)</a>
-</li>
       <li><a href="python/measure.html#pysif.measure.DeltaMoments.sigma">sigma (pysif.measure.DeltaMoments attribute)</a>
 
       <ul>
@@ -2080,6 +2052,8 @@ data-aria-dark="Switch to auto color mode">
       <ul>
         <li><a href="python/pysif.html#pysif.Field.to_numpy">(pysif.Field method)</a>
 </li>
+        <li><a href="python/pysif.html#pysif.Grid.to_numpy">(pysif.Grid method)</a>
+</li>
       </ul></li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -2091,6 +2065,8 @@ data-aria-dark="Switch to auto color mode">
 
       <ul>
         <li><a href="python/pysif.html#pysif.ChainMesh.total_cells">(pysif.ChainMesh attribute)</a>
+</li>
+        <li><a href="python/pysif.html#pysif.Grid.total_cells">(pysif.Grid attribute)</a>
 </li>
       </ul></li>
       <li><a href="python/pysif.html#pysif.Catalogue.translate">translate() (pysif.Catalogue method)</a>
@@ -2123,6 +2099,8 @@ data-aria-dark="Switch to auto color mode">
 <h2 id="V">V</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="python/pysif.html#pysif.Grid.values">values (pysif.Grid attribute)</a>
+</li>
       <li><a href="python/model.html#pysif.model.VarianceKernel">VarianceKernel (class in pysif.model)</a>
 </li>
       <li><a href="python/measure.html#pysif.measure.Profiles.velocity">velocity (pysif.measure.Profiles attribute)</a>
@@ -2131,14 +2109,14 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/pysif.html#pysif.SizeFunction.vsf">vsf (pysif.SizeFunction attribute)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/pysif.html#pysif.ChainMesh.vx">vx (pysif.ChainMesh attribute)</a>
 
       <ul>
         <li><a href="python/pysif.html#pysif.Field.vx">(pysif.Field attribute)</a>
 </li>
       </ul></li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/pysif.html#pysif.ChainMesh.vy">vy (pysif.ChainMesh attribute)</a>
 
       <ul>
@@ -2173,8 +2151,6 @@ data-aria-dark="Switch to auto color mode">
       </ul></li>
       <li><a href="python/pysif.html#pysif.Bitmask.words">words (pysif.Bitmask attribute)</a>
 </li>
-      <li><a href="python/pysif.html#pysif.Field.wrap">wrap() (pysif.Field method)</a>
-</li>
       <li><a href="python/io.html#pysif.io.write_catalogue_ascii">write_catalogue_ascii() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_catalogue_fits">write_catalogue_fits() (in module pysif.io)</a>
@@ -2184,8 +2160,6 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/io.html#pysif.io.write_catalogue_hdf5">write_catalogue_hdf5() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_field">write_field() (in module pysif.io)</a>
-</li>
-      <li><a href="python/io.html#pysif.io.write_grid">write_grid() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_power_spectrum_ascii">write_power_spectrum_ascii() (in module pysif.io)</a>
 </li>

@@ -13,4 +13,5 @@ exodus
 models
 power_spectra
 settings
+inspecting
 ```
