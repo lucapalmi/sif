@@ -309,6 +309,8 @@ data-aria-dark="Switch to auto color mode">
 <code class="docutils literal notranslate"><span class="pre">checkpoint</span></code> and <code class="docutils literal notranslate"><span class="pre">save_memory</span></code> in <code class="docutils literal notranslate"><span class="pre">finder</span></code>, <code class="docutils literal notranslate"><span class="pre">log_file</span></code> at the top level (breaking)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> refuses tracers outside the box (breaking)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code>: <code class="docutils literal notranslate"><span class="pre">tune_fft</span> <span class="pre">=</span> <span class="pre">false</span></code> is <code class="docutils literal notranslate"><span class="pre">settings.fft_tuning_max_gib</span> <span class="pre">=</span> <span class="pre">0</span></code> (breaking)</p></li>
+<li><p>Writers replace a file only once the new one is complete</p></li>
+<li><p>pysif refuses integers out of range, complex and date arrays (breaking)</p></li>
 </ul>
 </section>
 <section id="removed">
@@ -331,6 +333,11 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Settings written while other threads read them</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> ignored <code class="docutils literal notranslate"><span class="pre">settings.log_level</span></code> and <code class="docutils literal notranslate"><span class="pre">SIF_LOG_LEVEL</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-inspect</span> <span class="pre">--check</span></code> missed an ASCII header that doesn’t match the first row</p></li>
+<li><p>NumPy scalars and 0-d arrays as metadata, attributes, FITS keywords, parameters and settings</p></li>
+<li><p>Reals in FITS headers lost digits</p></li>
+<li><p>Non-ASCII and overlong text in FITS headers was lost</p></li>
+<li><p>Long metadata strings in HDF5 and ASCII catalogues</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">write_field()</span></code> read past the end of columns shorter than <code class="docutils literal notranslate"><span class="pre">x</span></code></p></li>
 </ul>
 </section>
 </section>

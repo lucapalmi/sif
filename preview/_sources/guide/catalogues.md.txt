@@ -230,7 +230,8 @@ if (sif_catalogue_reserve_footprint(catalogue) != SIF_OK || /* optional */
 
 A catalogue built from arrays has no metadata; you can copy what you need with
 `set_metadata()`. Keys are case-insensitive identifiers, internally stored as
-lower case, and values can be integers, reals or strings. Setting a key again 
+lower case, and values can be integers, reals or strings, NumPy scalars
+included. Setting a key again
 replaces it, and setting it to `None` removes it.
 
 :::::{tab-set}
