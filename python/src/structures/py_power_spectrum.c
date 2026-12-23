@@ -11,6 +11,7 @@
  */
 
 #include "py_power_spectrum.h"
+#include "py_convert.h"
 
 #include <numpy/arrayobject.h>
 #include <stdbool.h>
@@ -284,7 +285,7 @@ static int optional_string(PyObject* obj, const char* name, const char** out) {
     PyErr_Format(PyExc_TypeError, "%s must be a str or None", name);
     return -1;
   }
-  *out = PyUnicode_AsUTF8(obj);
+  *out = py_sif_text(obj, name);
   return *out ? 0 : -1;
 }
 
@@ -299,36 +300,46 @@ static int set_params(sif_power_spectrum_t* ps, PyObject* params) {
   PyObject *key, *value;
   Py_ssize_t pos = 0;
   while (PyDict_Next(params, &pos, &key, &value)) {
-    const char* name = PyUnicode_Check(key) ? PyUnicode_AsUTF8(key) : NULL;
-    if (!name) {
+    if (!PyUnicode_Check(key)) {
       PyErr_SetString(PyExc_TypeError, "params: names must be str");
       return -1;
     }
-    int status;
-    sif_error_clear();
-    if (PyBool_Check(value)) {
-      PyErr_Format(PyExc_TypeError,
-        "params[%R]: bool (expected int, float or str)", key);
+    const char* name = py_sif_text(key, "params");
+    if (!name)
       return -1;
-    } else if (PyLong_Check(value)) {
-      const long long v = PyLong_AsLongLong(value);
-      if (v == -1 && PyErr_Occurred())
-        return -1;
-      status = sif_power_spectrum_param_int_set(ps, name, (int64_t)v);
-    } else if (PyFloat_Check(value)) {
-      status =
-        sif_power_spectrum_param_real_set(ps, name, PyFloat_AsDouble(value));
-    } else if (PyUnicode_Check(value)) {
-      const char* s = PyUnicode_AsUTF8(value);
-      if (!s)
-        return -1;
-      status = sif_power_spectrum_param_string_set(ps, name, s);
-    } else {
-      PyErr_Format(PyExc_TypeError,
-        "params[%R]: %s (expected int, float or str)", key,
-        Py_TYPE(value)->tp_name);
+    char what[128];
+    snprintf(what, sizeof what, "params['%.64s']", name);
+    py_sif_value_t v;
+    if (py_sif_value_from(value, what, &v) < 0) {
+      /* A bool is refused here, so the message must not offer it. */
+      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
+        PyErr_Clear();
+        PyErr_Format(PyExc_TypeError, "%s: %s (expected int, float or str)",
+          what, Py_TYPE(value)->tp_name);
+      }
       return -1;
     }
+
+    int status = SIF_OK;
+    sif_error_clear();
+    switch (v.kind) {
+    case PY_SIF_VALUE_NONE:
+    case PY_SIF_VALUE_BOOL:
+      PyErr_Format(PyExc_TypeError, "%s: %s (expected int, float or str)", what,
+        Py_TYPE(value)->tp_name);
+      py_sif_value_clear(&v);
+      return -1;
+    case PY_SIF_VALUE_INT:
+      status = sif_power_spectrum_param_int_set(ps, name, v.i);
+      break;
+    case PY_SIF_VALUE_REAL:
+      status = sif_power_spectrum_param_real_set(ps, name, v.d);
+      break;
+    case PY_SIF_VALUE_TEXT:
+      status = sif_power_spectrum_param_string_set(ps, name, v.s);
+      break;
+    }
+    py_sif_value_clear(&v);
     if (status != SIF_OK) {
       py_sif_raise(status, "params");
       return -1;
@@ -373,10 +384,9 @@ PyObject* pysif_power_spectrum_from_numpy(
   sif_power_spectrum_t* ps = NULL;
   PyObject* result = NULL;
 
-  const int flags = NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST;
-  k = (PyArrayObject*)PyArray_FROM_OTF(k_obj, NPY_REAL_T, flags);
-  pk = k ? (PyArrayObject*)PyArray_FROM_OTF(pk_obj, NPY_REAL_T, flags) : NULL;
-  z = pk ? (PyArrayObject*)PyArray_FROM_OTF(z_obj, NPY_REAL_T, flags) : NULL;
+  k = py_sif_as_array(k_obj, NPY_REAL_T, "k");
+  pk = k ? py_sif_as_array(pk_obj, NPY_REAL_T, "pk") : NULL;
+  z = pk ? py_sif_as_array(z_obj, NPY_REAL_T, "z") : NULL;
   if (!z)
     goto done;
 

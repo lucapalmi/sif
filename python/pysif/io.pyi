@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from os import PathLike
 from typing import Any, Literal, TypedDict
 
+import numpy as np
 from numpy.typing import ArrayLike
 
 from . import Catalogue, Field, PowerSpectrum, SizeFunction
@@ -346,14 +347,15 @@ def fits_key(path: _Path, key: str,
         int, float, str or bool: The value, or None if missing.
     """
 
-def set_fits_key(path: _Path, key: str, value: _Value,
+def set_fits_key(path: _Path, key: str, value: _Value | np.generic,
                  hdu: int | str | None = None) -> None:
     """Writes a FITS header keyword, replacing any of the same name.
 
     Args:
         path: File, which must exist.
         key: Keyword name.
-        value: int, float or str.
+        value: int, float, bool (written as 1 or 0) or str, or the NumPy
+            scalar of one.
         hdu: HDU, by EXTNAME or extension number; None for the primary
             header.
     """
@@ -512,14 +514,15 @@ def read_power_spectrum_hdf5(filepath: _Path) -> PowerSpectrum:
         PowerSpectrum: The power spectrum.
     """
 
-def set_hdf5_attr(filepath: _Path, key: str, value: _Value,
+def set_hdf5_attr(filepath: _Path, key: str, value: _Value | np.generic,
                   group: str | None = None) -> None:
     """Sets an attribute of an HDF5 file or of one of its groups.
 
     Args:
         filepath: File; created if missing when group is None.
         key: Attribute name.
-        value: int, float or str.
+        value: int, float, bool (written as 1 or 0) or str, or the NumPy
+            scalar of one.
         group: Group, e.g. 'catalogue'; None for the root.
     """
 

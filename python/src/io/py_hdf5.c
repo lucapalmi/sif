@@ -17,6 +17,7 @@
  */
 
 #include "io/py_io.h"
+#include "py_convert.h"
 
 #include "measure/py_profiles.h"
 #include "structures/py_catalogue.h"
@@ -350,7 +351,8 @@ static PyObject* meta_value(
     if (skip_other)
       Py_RETURN_NONE;
     return PyErr_Format(PyExc_TypeError,
-      "%s: '%s': not a scalar integer, number or string (read it with h5py)",
+      "%s: '%s': not a scalar 64-bit integer, number or string (read it with "
+      "h5py)",
       filepath, key);
   }
 }
@@ -367,34 +369,30 @@ static PyObject* set_hdf5_attr_impl(
         py_sif_path_arg, &filepath, &key, &value, &group))
     return NULL;
 
-  int status;
-  sif_error_clear();
+  char what[160];
+  snprintf(what, sizeof what, "set_hdf5_attr: '%.96s'", key);
+  py_sif_value_t v;
+  if (py_sif_value_from(value, what, &v) < 0)
+    return NULL;
 
-  /* bool before int, since bool is one; anything with __index__ (a numpy
-   * integer) as an integer; anything with __float__ as a real. */
-  if (PyUnicode_Check(value)) {
-    const char* str = PyUnicode_AsUTF8(value);
-    if (!str)
-      return NULL;
-    status = sif_hdf5_set_attr_string(filepath, group, key, str);
-  } else if (PyBool_Check(value) || PyIndex_Check(value)) {
-    PyObject* idx = PyNumber_Index(value);
-    if (!idx)
-      return NULL;
-    const long long v = PyLong_AsLongLong(idx);
-    Py_DECREF(idx);
-    if (v == -1 && PyErr_Occurred())
-      return NULL;
-    status = sif_hdf5_set_attr_int(filepath, group, key, (int64_t)v);
-  } else if (PyFloat_Check(value) || PyNumber_Check(value)) {
-    const double v = PyFloat_AsDouble(value);
-    if (v == -1.0 && PyErr_Occurred())
-      return NULL;
-    status = sif_hdf5_set_attr_real(filepath, group, key, v);
-  } else {
-    return PyErr_Format(PyExc_TypeError,
-      "metadata values are int, float or str, not %s", Py_TYPE(value)->tp_name);
+  int status = SIF_OK;
+  sif_error_clear();
+  switch (v.kind) {
+  case PY_SIF_VALUE_NONE:
+    return PyErr_Format(
+      PyExc_TypeError, "%s: None (expected an int, float, bool or str)", what);
+  case PY_SIF_VALUE_BOOL:
+  case PY_SIF_VALUE_INT:
+    status = sif_hdf5_set_attr_int(filepath, group, key, v.i);
+    break;
+  case PY_SIF_VALUE_REAL:
+    status = sif_hdf5_set_attr_real(filepath, group, key, v.d);
+    break;
+  case PY_SIF_VALUE_TEXT:
+    status = sif_hdf5_set_attr_string(filepath, group, key, v.s);
+    break;
   }
+  py_sif_value_clear(&v);
 
   return write_status(status, filepath);
 }
@@ -479,9 +477,9 @@ PyObject* pysif_read_hdf5(PyObject* self, PyObject* args, PyObject* kwds) {
   unsigned long long seed = 0;
   static char* kwlist[] = {"paths", "x", "y", "z", "ra", "dec", "vx", "vy",
     "vz", "w", "length_scale", "fraction", "seed", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|$zzzzzzzzzddK", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|$zzzzzzzzzddO&", kwlist,
         &paths_obj, &x, &y, &z, &ra, &dec, &vx, &vy, &vz, &w, &length_scale,
-        &fraction, &seed))
+        &fraction, py_sif_u64_arg, &seed))
     return NULL;
 
 #ifndef SIF_HAVE_HDF5

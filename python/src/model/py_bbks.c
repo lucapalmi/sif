@@ -4,6 +4,7 @@
  * This file is part of sif. See COPYING for the full license text.
  */
 
+#include "py_convert.h"
 #include "py_model.h"
 
 #include "py_delta_common.h"
@@ -40,12 +41,10 @@ PyObject* py_sif_bbks_g(PyObject* self, PyObject* args, PyObject* kwds) {
   if (py_sif_bbks_g_option(g_mode, &options) != 0)
     return NULL;
 
-  PyArrayObject* gamma = (PyArrayObject*)PyArray_FROM_OTF(
-    gamma_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  PyArrayObject* gamma = py_sif_as_array(gamma_obj, NPY_DOUBLE, "gamma");
   if (!gamma)
     return NULL;
-  PyArrayObject* w = (PyArrayObject*)PyArray_FROM_OTF(
-    w_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  PyArrayObject* w = py_sif_as_array(w_obj, NPY_DOUBLE, "w");
   if (!w) {
     Py_DECREF(gamma);
     return NULL;

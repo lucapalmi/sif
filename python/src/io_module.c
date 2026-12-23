@@ -264,7 +264,8 @@ static PyMethodDef io_methods[] = {
     "Args:\n"
     "    path: File, which must exist.\n"
     "    key: Keyword name.\n"
-    "    value: int, float or str.\n"
+    "    value: int, float, bool (written as 1 or 0) or str, or the NumPy\n"
+    "        scalar of one.\n"
     "    hdu: HDU, by EXTNAME or extension number; None for the primary\n"
     "        header."},
 
@@ -426,7 +427,8 @@ static PyMethodDef io_methods[] = {
     "Args:\n"
     "    filepath: File; created if missing when group is None.\n"
     "    key: Attribute name.\n"
-    "    value: int, float or str.\n"
+    "    value: int, float, bool (written as 1 or 0) or str, or the NumPy\n"
+    "        scalar of one.\n"
     "    group: Group, e.g. 'catalogue'; None for the root."},
 
   {"get_hdf5_attr", (PyCFunction)pysif_get_hdf5_attr,

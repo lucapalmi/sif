@@ -5,6 +5,7 @@
  */
 
 #include "py_chain_mesh.h"
+#include "py_convert.h"
 #include "py_field.h"
 #include <numpy/arrayobject.h>
 
@@ -32,9 +33,9 @@ static int sifChainMesh_init(
   static char* kwlist[] = {"n_cells", "box_length", "field", "drop_indices",
     "consume_field", "canonical", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "IdO!|ppp", kwlist, &n_cells,
-        &box_length_in, &sifFieldType, &field_obj, &drop_indices,
-        &consume_field, &canonical)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&dO!|ppp", kwlist,
+        py_sif_u32_arg, &n_cells, &box_length_in, &sifFieldType, &field_obj,
+        &drop_indices, &consume_field, &canonical)) {
     return -1;
   }
 

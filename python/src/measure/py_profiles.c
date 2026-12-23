@@ -5,6 +5,7 @@
  */
 
 #include "py_profiles.h"
+#include "py_convert.h"
 
 #include "structures/py_catalogue.h"
 #include "structures/py_chain_mesh.h"
@@ -200,7 +201,8 @@ PyObject* py_sif_profiles_suggest_mesh_cells(
 
   static char* kwlist[] = {"n_particles", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "K", kwlist, &n_particles))
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_u64_arg, &n_particles))
     return NULL;
 
   /* The C helper folds a zero count into a resolution of 1, which is a legal
@@ -229,9 +231,10 @@ PyObject* py_sif_profiles(PyObject* self, PyObject* args, PyObject* kwds) {
   static char* kwlist[] = {"catalogue", "mesh", "n_bins", "ext",
     "compute_velocity", "use_pbc", "differential", "weighted_velocity", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!I|dpppp", kwlist,
-        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj, &n_bins, &ext,
-        &compute_velocity, &use_pbc, &differential, &weighted_velocity)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O&|dpppp", kwlist,
+        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj,
+        py_sif_u32_arg, &n_bins, &ext, &compute_velocity, &use_pbc,
+        &differential, &weighted_velocity)) {
     return NULL;
   }
 

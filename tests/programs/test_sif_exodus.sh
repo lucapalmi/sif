@@ -973,7 +973,7 @@ sed 's/threshold = -0.7,/threshold = -0.7, exodus_params = { seeds = "minima", o
 run -D out=holes_minima.txt holes_minima.lua
 expect_status 0 "minima with displacement"
 grep -q '^#seeds="minima"$' holes_minima.txt &&
-  grep -q '^#overlap_fraction=1$' holes_minima.txt ||
+  grep -q '^#overlap_fraction=1.0$' holes_minima.txt ||
   fail "minima with displacement: the settings are not recorded"
 [ "$(voids holes_minima.txt | wc -l)" -ge 3 ] ||
   fail "minima with displacement: too few voids"

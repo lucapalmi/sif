@@ -5,6 +5,7 @@
  */
 
 #include "py_grid.h"
+#include "py_convert.h"
 #include "py_field.h"
 #include "py_tessellation.h"
 #include <numpy/arrayobject.h>
@@ -29,7 +30,7 @@ static int sifGrid_init(PyObject* self_obj, PyObject* args, PyObject* kwds) {
   static char* kwlist[] = {"n_cells", "box_length", NULL};
 
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "Id", kwlist, &n_cells, &box_length_in)) {
+        args, kwds, "O&d", kwlist, py_sif_u32_arg, &n_cells, &box_length_in)) {
     return -1;
   }
 
@@ -291,8 +292,7 @@ PyObject* pysif_grid_from_numpy(
       return NULL;
   }
 
-  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_OTF(
-    values_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  PyArrayObject* arr = py_sif_as_array(values_obj, NPY_REAL_T, "values");
   if (!arr)
     return NULL;
 

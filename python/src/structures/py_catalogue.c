@@ -5,6 +5,7 @@
  */
 
 #include "py_catalogue.h"
+#include "py_convert.h"
 
 #include "model/py_model.h"
 
@@ -29,7 +30,7 @@ static int sifCatalogue_init(PyObject* self_obj, PyObject* args, PyObject* kwds)
 
   static char* kwlist[] = {"capacity", NULL};
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "|K", kwlist, &initial_capacity)) {
+        args, kwds, "|O&", kwlist, py_sif_u64_arg, &initial_capacity)) {
     return -1;
   }
 
@@ -195,30 +196,6 @@ static PyGetSetDef sifCatalogue_getset[] = {
 
 /* --- From and to NumPy --- */
 
-/* One column: a contiguous 1D sif_real array of length n (n < 0 takes it from
- * this one), or NULL for None. 0, or -1 with an exception. */
-static int column(
-  PyObject* obj, const char* name, npy_intp n, PyArrayObject** out) {
-  *out = NULL;
-  if (obj == Py_None)
-    return 0;
-  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_OTF(
-    obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  if (!arr) {
-    PyErr_Format(PyExc_TypeError, "%s must be convertible to a %s array", name,
-      sizeof(sif_real) == 8 ? "float64" : "float32");
-    return -1;
-  }
-  if (PyArray_NDIM(arr) != 1 || (n >= 0 && PyArray_SHAPE(arr)[0] != n)) {
-    PyErr_Format(
-      PyExc_ValueError, "%s must be a 1D array with one entry per void", name);
-    Py_DECREF(arr);
-    return -1;
-  }
-  *out = arr;
-  return 0;
-}
-
 PyObject* pysif_catalogue_from_numpy(
   PyObject* module, PyObject* args, PyObject* kwds) {
   (void)module;
@@ -260,14 +237,17 @@ PyObject* pysif_catalogue_from_numpy(
   sif_catalogue_t* cat = NULL;
   PyObject* result = NULL;
 
-  if (column(c[0], sky ? sky_names[0] : cart_names[0], -1, &cols[X]) < 0)
+  if (py_sif_column(
+        c[0], sky ? sky_names[0] : cart_names[0], -1, "void", &cols[X]) < 0)
     goto done;
   const npy_intp n = PyArray_SHAPE(cols[X])[0];
-  if (column(c[1], sky ? sky_names[1] : cart_names[1], n, &cols[Y]) < 0 ||
-      column(c[2], sky ? sky_names[2] : cart_names[2], n, &cols[Z]) < 0 ||
-      column(r, "r", n, &cols[R]) < 0 ||
-      column(fp, "footprint", n, &cols[FP]) < 0 ||
-      column(fps, "footprint_shell", n, &cols[FPS]) < 0)
+  if (py_sif_column(
+        c[1], sky ? sky_names[1] : cart_names[1], n, "void", &cols[Y]) < 0 ||
+      py_sif_column(
+        c[2], sky ? sky_names[2] : cart_names[2], n, "void", &cols[Z]) < 0 ||
+      py_sif_column(r, "r", n, "void", &cols[R]) < 0 ||
+      py_sif_column(fp, "footprint", n, "void", &cols[FP]) < 0 ||
+      py_sif_column(fps, "footprint_shell", n, "void", &cols[FPS]) < 0)
     goto done;
 
   sif_error_clear();
@@ -406,8 +386,10 @@ static PyObject* sifCatalogue_select(
     flat = (PyArrayObject*)PyArray_FROM_OTF(
       (PyObject*)arr, NPY_BOOL, NPY_ARRAY_IN_ARRAY);
   } else {
+    /* uint64 does not cast to int64 on its own; what is too large for one
+     * turns negative, and is refused below. */
     flat = (PyArrayObject*)PyArray_FROM_OTF(
-      (PyObject*)arr, NPY_INT64, NPY_ARRAY_IN_ARRAY);
+      (PyObject*)arr, NPY_INT64, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
   }
   if (!flat)
     goto done;
@@ -426,11 +408,17 @@ static PyObject* sifCatalogue_select(
   } else {
     const int64_t* v = (const int64_t*)PyArray_DATA(flat);
     for (npy_intp i = 0; i < len; i++) {
+      const bool wrapped = v[i] < 0 && PyTypeNum_ISUNSIGNED(type);
       const int64_t k = v[i] < 0 ? v[i] + (int64_t)n : v[i];
-      if (k < 0 || k >= (int64_t)n) {
-        PyErr_Format(PyExc_IndexError,
-          "select: index %lld is out of range for %zd voids",
-          (long long)v[i], (Py_ssize_t)n);
+      if (wrapped || k < 0 || k >= (int64_t)n) {
+        if (wrapped)
+          PyErr_Format(PyExc_IndexError,
+            "select: index %llu is out of range for %zd voids",
+            (unsigned long long)v[i], (Py_ssize_t)n);
+        else
+          PyErr_Format(PyExc_IndexError,
+            "select: index %lld is out of range for %zd voids", (long long)v[i],
+            (Py_ssize_t)n);
         goto done;
       }
       indices[count++] = (uint64_t)k;
@@ -530,27 +518,30 @@ static PyObject* sifCatalogue_set_metadata(
     return NULL;
   sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
 
-  int status;
-  sif_error_clear();
-  if (value == Py_None) {
-    status = sif_catalogue_meta_remove(cat, key);
-  } else if (PyLong_Check(value)) { /* bool included, as 1 or 0 */
-    const long long v = PyLong_AsLongLong(value);
-    if (v == -1 && PyErr_Occurred())
-      return NULL;
-    status = sif_catalogue_meta_int_set(cat, key, (int64_t)v);
-  } else if (PyFloat_Check(value)) {
-    status = sif_catalogue_meta_real_set(cat, key, PyFloat_AS_DOUBLE(value));
-  } else if (PyUnicode_Check(value)) {
-    const char* v = PyUnicode_AsUTF8(value);
-    if (!v)
-      return NULL;
-    status = sif_catalogue_meta_string_set(cat, key, v);
-  } else {
-    PyErr_SetString(
-      PyExc_TypeError, "value must be an int, a float, a str or None");
+  char what[128];
+  snprintf(what, sizeof what, "set_metadata: '%.64s'", key);
+  py_sif_value_t v;
+  if (py_sif_value_from(value, what, &v) < 0)
     return NULL;
+
+  int status = SIF_OK;
+  sif_error_clear();
+  switch (v.kind) {
+  case PY_SIF_VALUE_NONE:
+    status = sif_catalogue_meta_remove(cat, key);
+    break;
+  case PY_SIF_VALUE_BOOL:
+  case PY_SIF_VALUE_INT:
+    status = sif_catalogue_meta_int_set(cat, key, v.i);
+    break;
+  case PY_SIF_VALUE_REAL:
+    status = sif_catalogue_meta_real_set(cat, key, v.d);
+    break;
+  case PY_SIF_VALUE_TEXT:
+    status = sif_catalogue_meta_string_set(cat, key, v.s);
+    break;
   }
+  py_sif_value_clear(&v);
   if (status != SIF_OK)
     return py_sif_raise(status, "set_metadata");
   Py_RETURN_NONE;
@@ -564,7 +555,8 @@ static PyMethodDef sifCatalogue_methods[] = {
     "Set a named value of the catalogue.\n\n"
     "Args:\n"
     "    key: Name, matched without regard to case.\n"
-    "    value: An int, a float or a str; None removes the key."},
+    "    value: An int, float, bool (kept as 1 or 0) or str, or the NumPy\n"
+    "        scalar of one; None removes the key."},
   {"to_numpy", (PyCFunction)sifCatalogue_to_numpy, METH_NOARGS,
     "to_numpy($self)\n"
     "--\n\n"

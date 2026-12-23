@@ -352,6 +352,7 @@ set(SOURCES
     src/io/file_info.c
     src/io/file_check.c
     src/io/scratch.c
+    src/io/replace.c
     src/io/catalogue_io.c
     src/io/power_spectrum_io.c
     src/io/profiles_io.c

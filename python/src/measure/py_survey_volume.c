@@ -5,6 +5,7 @@
  */
 
 #include "py_survey_volume.h"
+#include "py_convert.h"
 
 #include "py_delta_common.h"
 #include "sif/measure/survey_volume.h"
@@ -71,9 +72,9 @@ PyObject* py_sif_survey_effective_volume(
   static char* kwlist[] = {
     "random_mesh", "grid", "radii", "min_footprint", "subcell", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|I", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|O&", kwlist,
         &sifChainMeshType, &mesh_obj, &sifGridType, &grid_obj, &radii_obj,
-        &min_footprint, &subcell))
+        &min_footprint, py_sif_u32_arg, &subcell))
     return NULL;
 
   const sif_chain_mesh_t* mesh = ((sifChainMeshObject*)mesh_obj)->mesh;

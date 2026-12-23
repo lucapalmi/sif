@@ -18,6 +18,7 @@
 #define SIF__IO_INTERNAL_H
 
 #include <math.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -93,6 +94,62 @@ SIF_NODISCARD int sif__io_check_readable(
 
 /** @brief strerror(), safe to call from several threads. */
 const char* sif__io_strerror(int err);
+
+/**
+ * @brief Whether @p s is, whole, an integer an int64_t holds. One too large
+ * for it is not: read as a real it would lose digits.
+ *
+ * @param[out] digits Whether it is an integer of any size.
+ */
+bool sif__io_parse_int(const char* s, int64_t* out, bool* digits);
+
+/**
+ * @brief Write a real so that it reads back as the same real: every digit,
+ * and never as an integer, which "%.17g" makes of 3.0.
+ */
+void sif__io_put_real(FILE* f, double v);
+
+/**
+ * @defgroup replace Replacing files
+ * @brief Writing over a file so that a failure leaves the old one. See
+ * replace.c.
+ * @{
+ */
+
+/** @brief A file being written. Set by sif__replace_begin(). */
+typedef struct {
+  const char* path; /* the caller's, not owned */
+  char* target;     /* what tmp is renamed to */
+  char* tmp;        /* NULL when written in place */
+  bool created;     /* path did not exist */
+} sif__replace_t;
+
+/**
+ * @brief Where to write what is to become @p path: a temporary file beside it,
+ * empty, or a copy of what is there with @p keep_contents; or @p path itself
+ * if there can be none.
+ */
+const char* sif__replace_begin(
+  sif__replace_t* r, const char* path, bool keep_contents);
+
+/**
+ * @brief Put the written file in place, for a @p status of SIF_OK, or discard
+ * it. The file has to be closed.
+ *
+ * @return @p status, or SIF_ERR_IO, logged, if it could not be put in place.
+ */
+SIF_NODISCARD int sif__replace_end(
+  sif__replace_t* r, const char* tag, int status);
+
+/** @brief sif__replace_begin() and fopen(); NULL having logged why. */
+FILE* sif__replace_fopen(
+  sif__replace_t* r, const char* tag, const char* path, const char* mode);
+
+/** @brief fclose() and sif__replace_end(), with write errors logged. */
+SIF_NODISCARD int sif__replace_fclose(
+  sif__replace_t* r, const char* tag, FILE* f);
+
+/** @} */
 
 /* --- file checks --- */
 

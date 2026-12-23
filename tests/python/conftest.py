@@ -61,3 +61,4 @@ def _has_fits():
 
 HAS_FITS = _has_fits()
 requires_hdf5 = pytest.mark.skipif(not HAS_HDF5, reason="pysif built without HDF5")
+requires_fits = pytest.mark.skipif(not HAS_FITS, reason="pysif built without cfitsio")

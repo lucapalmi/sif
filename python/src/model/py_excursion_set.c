@@ -4,6 +4,7 @@
  * This file is part of sif. See COPYING for the full license text.
  */
 
+#include "py_convert.h"
 #include "py_model.h"
 
 #include "py_delta_common.h"
@@ -19,12 +20,9 @@
  * mirror the sif_real helpers in py_delta_common.h at fixed precision. */
 
 static PyArrayObject* py_sif_as_double_array(PyObject* obj, const char* name) {
-  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_OTF(
-    obj, NPY_FLOAT64, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  if (!arr) {
-    PyErr_Format(PyExc_TypeError, "%s must be a 1D array of numbers", name);
+  PyArrayObject* arr = py_sif_as_array(obj, NPY_FLOAT64, name);
+  if (!arr)
     return NULL;
-  }
   if (PyArray_NDIM(arr) != 1 || PyArray_SIZE(arr) == 0) {
     Py_DECREF(arr);
     PyErr_Format(PyExc_ValueError, "%s must be a non-empty 1D array", name);
@@ -213,20 +211,23 @@ static int as_collapse(PyObject* obj, npy_intp n, PyArrayObject** out) {
   if (obj == NULL || obj == Py_None)
     return 0;
 
-  if (PyFloat_Check(obj) || PyLong_Check(obj)) {
-    const double v = PyFloat_AsDouble(obj);
-    if (v == -1.0 && PyErr_Occurred())
-      return -1;
+  PyArrayObject* in = py_sif_as_array(obj, NPY_REAL_T, "collapse");
+  if (!in)
+    return -1;
+  if (PyArray_NDIM(in) == 0) {
+    const sif_real v = *(const sif_real*)PyArray_DATA(in);
+    Py_DECREF(in);
     *out = (PyArrayObject*)PyArray_SimpleNew(1, &n, NPY_REAL_T);
     if (!*out)
       return -1;
     sif_real* d = (sif_real*)PyArray_DATA(*out);
     for (npy_intp i = 0; i < n; i++)
-      d[i] = (sif_real)v;
+      d[i] = v;
     return 0;
   }
 
-  *out = py_sif_as_real_array(obj, "collapse");
+  *out = py_sif_as_real_array((PyObject*)in, "collapse");
+  Py_DECREF(in);
   if (!*out)
     return -1;
   if (PyArray_SIZE(*out) != n) {
@@ -299,16 +300,17 @@ static int parse_walk_args(
 
   int ok;
   if (counts_entry == 2)
-    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKO", kw_joint,
-      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed, &collapse_obj);
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|O&O&O", kw_joint,
+      &radii_obj, &cov_obj, &barrier_obj, py_sif_u64_arg, &w->n_paths,
+      py_sif_u64_arg, &w->seed, &collapse_obj);
   else if (counts_entry)
-    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKOp", kw_counts,
-      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed, &collapse_obj,
-      &w->return_extra);
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|O&O&Op", kw_counts,
+      &radii_obj, &cov_obj, &barrier_obj, py_sif_u64_arg, &w->n_paths,
+      py_sif_u64_arg, &w->seed, &collapse_obj, &w->return_extra);
   else
-    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|KKpO", kw_mult,
-      &radii_obj, &cov_obj, &barrier_obj, &w->n_paths, &w->seed,
-      &w->return_extra, &collapse_obj);
+    ok = PyArg_ParseTupleAndKeywords(args, kwds, "OOO|O&O&pO", kw_mult,
+      &radii_obj, &cov_obj, &barrier_obj, py_sif_u64_arg, &w->n_paths,
+      py_sif_u64_arg, &w->seed, &w->return_extra, &collapse_obj);
   if (!ok)
     return -1;
 

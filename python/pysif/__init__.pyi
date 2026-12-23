@@ -122,7 +122,8 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: float,
                               species: str | None = None,
                               backend: str | None = None,
                               backend_version: str | None = None,
-                              params: dict[str, int | float | str] | None = None
+                              params: dict[str, int | float | str | np.generic]
+                              | None = None
                               ) -> PowerSpectrum:
     """New PowerSpectrum from NumPy arrays.
 
@@ -150,10 +151,11 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: ArrayLike,
                               species: str | None = None,
                               backend: str | None = None,
                               backend_version: str | None = None,
-                              params: dict[str, int | float | str] | None = None
+                              params: dict[str, int | float | str | np.generic]
+                              | None = None
                               ) -> PowerSpectrum: ...
 
-def set_setting(key: str, value: str | int | float | bool | None,
+def set_setting(key: str, value: str | int | float | bool | np.generic | None,
                 persist: bool = False) -> None:
     """Sets a runtime setting.
 
@@ -305,12 +307,14 @@ class Catalogue:
             Catalogue: The chosen voids, with the same units, footprint columns
             and metadata, in its own memory.
         """
-    def set_metadata(self, key: str, value: int | float | str | None) -> None:
+    def set_metadata(self, key: str,
+                     value: int | float | str | np.generic | None) -> None:
         """Set a named value of the catalogue.
 
         Args:
             key: Name, matched without regard to case.
-            value: An int, a float or a str; None removes the key.
+            value: An int, float, bool (kept as 1 or 0) or str, or the NumPy
+                scalar of one; None removes the key.
         """
     def to_numpy(self) -> NDArray[np.void]:
         """The catalogue as one structured array, a copy.

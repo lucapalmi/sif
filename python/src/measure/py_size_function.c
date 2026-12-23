@@ -5,6 +5,7 @@
  */
 
 #include "py_size_function.h"
+#include "py_convert.h"
 
 #include "sif/measure/size_function.h"
 #include "structures/py_catalogue.h"
@@ -27,9 +28,9 @@ PyObject* py_sif_size_function_catalogue(
   static char* kwlist[] = {
     "catalogue", "box_length", "n_bins", "bins", "r_min", "r_max", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!dI|sdd", kwlist,
-        &sifCatalogueType, &cat_obj, &box_length, &n_bins, &bin_str, &r_min,
-        &r_max)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!dO&|sdd", kwlist,
+        &sifCatalogueType, &cat_obj, &box_length, py_sif_u32_arg, &n_bins,
+        &bin_str, &r_min, &r_max)) {
     return NULL;
   }
 
@@ -83,10 +84,10 @@ PyObject* py_sif_size_function_survey(
   static char* kwlist[] = {"catalogue", "random_mesh", "grid", "n_bins",
     "min_footprint", "subcell", "bins", "r_min", "r_max", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!Id|Isdd", kwlist,
-        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj,
-        &sifGridType, &grid_obj, &n_bins, &min_footprint, &subcell, &bin_str,
-        &r_min, &r_max)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O&d|O&sdd", kwlist,
+        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj, &sifGridType,
+        &grid_obj, py_sif_u32_arg, &n_bins, &min_footprint, py_sif_u32_arg,
+        &subcell, &bin_str, &r_min, &r_max)) {
     return NULL;
   }
 
@@ -133,8 +134,8 @@ PyObject* py_sif_size_function_combine(
   static char* kwlist[] = {
     "vsfs", "master_bins", "domains", "method", "bin", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OI|Oss", kwlist, &vsfs_seq,
-        &master_bins, &domains_seq, &method_str, &bin_str)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO&|Oss", kwlist, &vsfs_seq,
+        py_sif_u32_arg, &master_bins, &domains_seq, &method_str, &bin_str)) {
     return NULL;
   }
 

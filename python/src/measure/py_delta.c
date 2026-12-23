@@ -5,6 +5,7 @@
  */
 
 #include "py_delta.h"
+#include "py_convert.h"
 
 #include "py_delta_common.h"
 #include "sif/measure/delta_distribution.h"
@@ -44,9 +45,10 @@ PyObject* py_sif_delta_distribution_grid(
     "shuffle", "window", "seed", "keep_cic_window",
     "deconvolution", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!OIdd|zzKp$z", kwlist,
-        &sifGridType, &grid_obj, &radii_obj, &n_bins, &delta_min, &delta_max,
-        &shuffle, &window, &seed, &keep_cic_window, &deconvolution)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!OO&dd|zzO&p$z", kwlist,
+        &sifGridType, &grid_obj, &radii_obj, py_sif_u32_arg, &n_bins,
+        &delta_min, &delta_max, &shuffle, &window, py_sif_u64_arg, &seed,
+        &keep_cic_window, &deconvolution)) {
     return NULL;
   }
 
@@ -110,9 +112,10 @@ PyObject* py_sif_delta_moments_grid(
     "n_tracers", "seed", "keep_cic_window",
     "deconvolution", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O|bzzKKp$z", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O|bzzO&O&p$z", kwlist,
         &sifGridType, &grid_obj, &radii_obj, &order, &shuffle, &window,
-        &n_tracers, &seed, &keep_cic_window, &deconvolution)) {
+        py_sif_u64_arg, &n_tracers, py_sif_u64_arg, &seed, &keep_cic_window,
+        &deconvolution)) {
     return NULL;
   }
 

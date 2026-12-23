@@ -21,6 +21,7 @@
  */
 
 #include "io/py_io.h"
+#include "py_convert.h"
 
 #include "measure/py_profiles.h"
 #include "structures/py_catalogue.h"
@@ -41,7 +42,7 @@ static int hdu_string(PyObject* obj, char* buf, size_t len, const char** out) {
   *out = NULL;
   if (obj == Py_None)
     return 0;
-  if (PyLong_Check(obj)) {
+  if (PyIndex_Check(obj)) {
     const long ext = PyLong_AsLong(obj);
     if (ext < 0) {
       if (!PyErr_Occurred())
@@ -53,7 +54,7 @@ static int hdu_string(PyObject* obj, char* buf, size_t len, const char** out) {
     return 0;
   }
   if (PyUnicode_Check(obj)) {
-    *out = PyUnicode_AsUTF8(obj);
+    *out = py_sif_text(obj, "hdu");
     return *out ? 0 : -1;
   }
   PyErr_SetString(PyExc_TypeError, "hdu must be None, an EXTNAME or a number");
@@ -75,9 +76,9 @@ PyObject* pysif_read_fits(PyObject* self, PyObject* args, PyObject* kwds) {
   static char* kwlist[] = {"paths", "x", "y", "z", "ra", "dec", "vx", "vy",
     "vz", "w", "where", "hdu", "fraction", "seed", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|$zzzzzzzzzzOdK", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|$zzzzzzzzzzOdO&", kwlist,
         &paths_obj, &x, &y, &z, &ra, &dec, &vx, &vy, &vz, &w, &where, &hdu_obj,
-        &fraction, &seed))
+        &fraction, py_sif_u64_arg, &seed))
     return NULL;
 
   /* The C side refuses all of these too, but only says why in the log. */
@@ -369,8 +370,21 @@ PyObject* pysif_fits_key(PyObject* self, PyObject* args, PyObject* kwds) {
     result = PyFloat_FromDouble(sif_fits_get_key_real(path, hdu, key));
     break;
   case SIF_FITS_KEY_STRING:
-    sif_fits_get_key_string(path, hdu, key, text, sizeof text);
-    result = PyUnicode_DecodeLatin1(text, (Py_ssize_t)strlen(text), NULL);
+    /* Grown until the text does not fill it: there is no limit to one. */
+    for (size_t len = 4096;; len *= 4) {
+      char* buf = PyMem_Malloc(len);
+      if (!buf) {
+        PyErr_NoMemory();
+        break;
+      }
+      sif_fits_get_key_string(path, hdu, key, buf, len);
+      const size_t got = strlen(buf);
+      if (got + 1 < len)
+        result = PyUnicode_DecodeLatin1(buf, (Py_ssize_t)got, NULL);
+      PyMem_Free(buf);
+      if (got + 1 < len)
+        break;
+    }
     break;
   }
 
@@ -398,24 +412,31 @@ PyObject* pysif_set_fits_key(PyObject* self, PyObject* args, PyObject* kwds) {
       py_sif_require_file(path) < 0)
     goto done;
 
-  int status;
-  sif_error_clear();
-  if (PyLong_Check(value)) { /* bool included, as 1 or 0 */
-    const long long v = PyLong_AsLongLong(value);
-    if (v == -1 && PyErr_Occurred())
-      goto done;
-    status = sif_fits_set_key_int(path, hdu, key, (int64_t)v);
-  } else if (PyFloat_Check(value)) {
-    status = sif_fits_set_key_real(path, hdu, key, PyFloat_AS_DOUBLE(value));
-  } else if (PyUnicode_Check(value)) {
-    const char* v = PyUnicode_AsUTF8(value);
-    if (!v)
-      goto done;
-    status = sif_fits_set_key_string(path, hdu, key, v);
-  } else {
-    PyErr_SetString(PyExc_TypeError, "value must be an int, a float or a str");
+  char what[160];
+  snprintf(what, sizeof what, "set_fits_key: '%.96s'", key);
+  py_sif_value_t v;
+  if (py_sif_value_from(value, what, &v) < 0)
     goto done;
+
+  int status = SIF_OK;
+  sif_error_clear();
+  switch (v.kind) {
+  case PY_SIF_VALUE_NONE:
+    PyErr_Format(
+      PyExc_TypeError, "%s: None (expected an int, float, bool or str)", what);
+    goto done;
+  case PY_SIF_VALUE_BOOL:
+  case PY_SIF_VALUE_INT:
+    status = sif_fits_set_key_int(path, hdu, key, v.i);
+    break;
+  case PY_SIF_VALUE_REAL:
+    status = sif_fits_set_key_real(path, hdu, key, v.d);
+    break;
+  case PY_SIF_VALUE_TEXT:
+    status = sif_fits_set_key_string(path, hdu, key, v.s);
+    break;
   }
+  py_sif_value_clear(&v);
 
   if (status != SIF_OK)
     py_sif_raise(status, path);

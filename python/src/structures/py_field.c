@@ -5,6 +5,7 @@
  */
 
 #include "py_field.h"
+#include "py_convert.h"
 
 #include "model/py_model.h"
 
@@ -26,7 +27,7 @@ static int sifField_init(PyObject* self_obj, PyObject* args, PyObject* kwds) {
 
   static char* kwlist[] = {"capacity", NULL};
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "|K", kwlist, &initial_capacity)) {
+        args, kwds, "|O&", kwlist, py_sif_u64_arg, &initial_capacity)) {
     return -1;
   }
 
@@ -39,40 +40,6 @@ static int sifField_init(PyObject* self_obj, PyObject* args, PyObject* kwds) {
 
   sifFieldObject* self = (sifFieldObject*)self_obj;
   self->field = tmp;
-  return 0;
-}
-
-/*
- * One per-particle column: a contiguous 1D sif_real array of length `n`, or,
- * for an optional column passed as None or not at all, NULL. `n` < 0 takes
- * the length from this array instead, which is how the first column sets it
- * for the rest.
- *
- * @return 0 with *out set (a new reference, or NULL), -1 with an exception.
- */
-static int column_from_numpy(
-  PyObject* obj, const char* name, npy_intp n, PyArrayObject** out) {
-
-  *out = NULL;
-  if (!obj || obj == Py_None)
-    return 0;
-
-  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_OTF(
-    obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  if (!arr) {
-    PyErr_Format(PyExc_TypeError, "%s must be convertible to a %s array", name,
-      sizeof(sif_real) == 8 ? "float64" : "float32");
-    return -1;
-  }
-
-  if (PyArray_NDIM(arr) != 1 || (n >= 0 && PyArray_SHAPE(arr)[0] != n)) {
-    PyErr_Format(PyExc_ValueError,
-      "%s must be a 1D array with one entry per particle", name);
-    Py_DECREF(arr);
-    return -1;
-  }
-
-  *out = arr;
   return 0;
 }
 
@@ -126,17 +93,17 @@ PyObject* pysif_field_from_numpy(
   sif_field_t* field = NULL;
   int status = SIF_OK;
 
-  if (column_from_numpy(first, radec ? "ra" : "x", -1, &cols[X]) < 0)
+  if (py_sif_column(first, radec ? "ra" : "x", -1, "particle", &cols[X]) < 0)
     goto fail;
 
   const npy_intp n = PyArray_SHAPE(cols[X])[0];
 
-  if (column_from_numpy(second, radec ? "dec" : "y", n, &cols[Y]) < 0 ||
-      column_from_numpy(zs_obj, "z", n, &cols[Z]) < 0 ||
-      column_from_numpy(vxs_obj, "vx", n, &cols[VX]) < 0 ||
-      column_from_numpy(vys_obj, "vy", n, &cols[VY]) < 0 ||
-      column_from_numpy(vzs_obj, "vz", n, &cols[VZ]) < 0 ||
-      column_from_numpy(ws_obj, "weights", n, &cols[W]) < 0)
+  if (py_sif_column(second, radec ? "dec" : "y", n, "particle", &cols[Y]) < 0 ||
+      py_sif_column(zs_obj, "z", n, "particle", &cols[Z]) < 0 ||
+      py_sif_column(vxs_obj, "vx", n, "particle", &cols[VX]) < 0 ||
+      py_sif_column(vys_obj, "vy", n, "particle", &cols[VY]) < 0 ||
+      py_sif_column(vzs_obj, "vz", n, "particle", &cols[VZ]) < 0 ||
+      py_sif_column(ws_obj, "weights", n, "particle", &cols[W]) < 0)
     goto fail;
 
   sif_error_clear();

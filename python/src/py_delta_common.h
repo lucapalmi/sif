@@ -14,6 +14,7 @@
  */
 
 #include "py_common.h"
+#include "py_convert.h"
 #include "sif/utils/align.h"
 #include <string.h>
 
@@ -76,12 +77,9 @@ static inline int py_sif_delta_parse_options(const char* shuffle,
 static inline PyArrayObject* py_sif_as_real_array(
   PyObject* obj, const char* name) {
 
-  PyArrayObject* arr = (PyArrayObject*)PyArray_FROM_OTF(
-    obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  if (!arr) {
-    PyErr_Format(PyExc_TypeError, "%s must be a 1D array of numbers", name);
+  PyArrayObject* arr = py_sif_as_array(obj, NPY_REAL_T, name);
+  if (!arr)
     return NULL;
-  }
   if (PyArray_NDIM(arr) != 1 || PyArray_SIZE(arr) == 0) {
     Py_DECREF(arr);
     PyErr_Format(PyExc_ValueError, "%s must be a non-empty 1D array", name);

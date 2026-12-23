@@ -5,6 +5,7 @@
  */
 
 #include "py_cell_linked_list.h"
+#include "py_convert.h"
 #include <numpy/arrayobject.h>
 
 /* --- Lifecycle Methods --- */
@@ -28,8 +29,9 @@ static int sifCellLinkedList_init(
 
   static char* kwlist[] = {
     "n_cells", "box_length", "initial_capacity", "periodic", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Id|Kp", kwlist, &n_cells,
-        &box_length_in, &initial_capacity, &periodic)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&d|O&p", kwlist,
+        py_sif_u32_arg, &n_cells, &box_length_in, py_sif_u64_arg,
+        &initial_capacity, &periodic)) {
     return -1;
   }
 
@@ -138,7 +140,7 @@ static PyObject* sifCellLinkedList_ensure_capacity(
 
   static char* kwlist[] = {"required_capacity", NULL};
   if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "K", kwlist, &required_capacity)) {
+        args, kwds, "O&", kwlist, py_sif_u64_arg, &required_capacity)) {
     return NULL;
   }
 
@@ -166,8 +168,8 @@ static PyObject* sifCellLinkedList_insert(
   double cx, cy, cz;
 
   static char* kwlist[] = {"item_idx", "cx", "cy", "cz", NULL};
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "Kddd", kwlist, &item_idx, &cx, &cy, &cz)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&ddd", kwlist, py_sif_u64_arg,
+        &item_idx, &cx, &cy, &cz)) {
     return NULL;
   }
 

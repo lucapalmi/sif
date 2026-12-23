@@ -23,6 +23,7 @@
 #include "structures/results_internal.h"
 
 #include <errno.h>
+#include <float.h>
 #include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -904,6 +905,47 @@ static void test_products(void) {
   sif_size_function_free(f);
 }
 
+/* Metadata is kept to the last digit, or refused with the file that was there
+ * left alone. */
+static void test_metadata_values(void) {
+  printf("metadata values\n");
+  const char* path = "test_fits_meta.fits";
+  remove(path);
+
+  sif_catalogue_t* cat = sif_catalogue_alloc(1);
+  (void)sif_catalogue_append(cat, 1, 2, 3, 4);
+  CHECK(sif_catalogue_meta_real_set(cat, "third", 1.0 / 3.0) == SIF_OK &&
+          sif_catalogue_meta_real_set(cat, "largest", DBL_MAX) == SIF_OK &&
+          sif_catalogue_meta_real_set(cat, "one", 1.0) == SIF_OK &&
+          sif_catalogue_write_fits(path, cat) == SIF_OK,
+    "writing failed");
+
+  const char* key60 =
+    "k23456789_123456789_123456789_123456789_123456789_123456789_";
+  const char* bad[][2] = {{"survey", "caf\xc3\xa9"},
+    {key60, "a text that does not fit beside so long a key"}};
+  for (int i = 0; i < 2; i++) {
+    CHECK(sif_catalogue_meta_string_set(cat, bad[i][0], bad[i][1]) == SIF_OK,
+      "setting '%s' failed", bad[i][0]);
+    sif_error_clear();
+    CHECK(sif_catalogue_write_fits(path, cat) != SIF_OK, "'%s' was written",
+      bad[i][0]);
+    CHECK(error_has(bad[i][0]), "the error does not name '%s': '%s'", bad[i][0],
+      sif_error_message());
+    (void)sif_catalogue_meta_remove(cat, bad[i][0]);
+  }
+  sif_catalogue_free(cat);
+
+  cat = sif_catalogue_read_fits(path);
+  CHECK(cat && cat->n_voids == 1 && sif_catalogue_meta_count(cat) == 3 &&
+          sif_catalogue_meta_real_get(cat, "third") == 1.0 / 3.0 &&
+          sif_catalogue_meta_real_get(cat, "largest") == DBL_MAX &&
+          sif_catalogue_meta_kind(cat, "one") == SIF_CATALOGUE_META_REAL,
+    "the first file did not survive the refused writes with its values");
+  sif_catalogue_free(cat);
+  remove(path);
+}
+
 #endif /* SIF_HAVE_FITS */
 
 int main(void) {
@@ -929,6 +971,7 @@ int main(void) {
   test_reasons();
   test_keywords();
   test_products();
+  test_metadata_values();
   remove_fixtures();
 #else
   printf("no cfitsio: the reader refuses\n");

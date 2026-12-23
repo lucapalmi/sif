@@ -19,6 +19,7 @@ execute_process(
 set(PYTHON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/sif_library.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/py_log.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/py_convert.c
 
     # Submodule Entry Points
     ${CMAKE_CURRENT_SOURCE_DIR}/src/measure_module.c

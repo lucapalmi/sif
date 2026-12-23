@@ -37,9 +37,9 @@
 #define CHECK_WRITE(ptr, size, count, stream, msg)                             \
   do {                                                                         \
     if (fwrite((ptr), (size), (count), (stream)) != (count)) {                 \
-      SIF_LOG_ERROR(TAG, "failed to write %s", (msg));                    \
+      (void)sif__io_os_error(TAG, filepath, (msg), errno);                     \
       fclose(file);                                                            \
-      return SIF_ERR_IO;                                                       \
+      return sif__replace_end(&out, TAG, SIF_ERR_IO);                          \
     }                                                                          \
   } while (0)
 
@@ -74,11 +74,10 @@ int sif_field_write(
   if (sif__field_require_cartesian(field, TAG, "field") != SIF_OK)
     return SIF_ERR_INVALID;
 
-  FILE* file = fopen(filepath, "wb");
-  if (!file) {
-    SIF_LOG_ERROR(TAG, "failed to open %s", filepath);
+  sif__replace_t out;
+  FILE* file = sif__replace_fopen(&out, TAG, filepath, "wb");
+  if (!file)
     return SIF_ERR_IO;
-  }
 
   sif_xfield_header_t header;
   memset(&header, 0, sizeof(sif_xfield_header_t));
@@ -126,15 +125,8 @@ int sif_field_write(
     CHECK_WRITE(field->weights, sizeof(sif_real), n, file, "weights");
   }
 
-  /* fwrite() succeeding only means the bytes reached the stdio buffer. A full
-   * disk or an exceeded quota surfaces at the flush inside fclose(), and
-   * returning SIF_OK without looking would leave the caller with a truncated
-   * file it believes is complete. */
-  const bool ok = (ferror(file) == 0);
-  if (fclose(file) != 0 || !ok) {
-    SIF_LOG_ERROR(TAG, "failed to flush %s to disk", filepath);
+  if (sif__replace_fclose(&out, TAG, file) != SIF_OK)
     return SIF_ERR_IO;
-  }
 
   SIF_LOG_INFO(TAG, "%s: %" PRIu64 " particles saved", filepath, n);
   return SIF_OK;

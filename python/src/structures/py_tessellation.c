@@ -6,6 +6,7 @@
 
 #include "py_tessellation.h"
 #include "py_chain_mesh.h"
+#include "py_convert.h"
 #include <numpy/arrayobject.h>
 
 /* --- Lifecycle Methods --- */
@@ -29,8 +30,9 @@ static int sifTessellation_init(
   static char* kwlist[] = {
     "mesh", "samples_per_tracer", "seed", "use_pbc", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!|IKp", kwlist,
-        &sifChainMeshType, &mesh_obj, &samples_per_tracer, &seed, &use_pbc)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!|O&O&p", kwlist,
+        &sifChainMeshType, &mesh_obj, py_sif_u32_arg, &samples_per_tracer,
+        py_sif_u64_arg, &seed, &use_pbc)) {
     return -1;
   }
 
@@ -143,8 +145,8 @@ static PyObject* sifTessellation_mesh(
 
   static char* kwlist[] = {"n_cells", "drop_indices", "consume", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "I|pp", kwlist, &n_cells, &drop_indices, &consume)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|pp", kwlist, py_sif_u32_arg,
+        &n_cells, &drop_indices, &consume)) {
     return NULL;
   }
 

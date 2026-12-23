@@ -39,16 +39,6 @@
 
 /* --- writing --- */
 
-/* A real that reads back as a real: "%.17g" writes 3.0 as "3", which the
- * reader would take for an integer. */
-static void put_real(FILE* f, double v) {
-  char buf[40];
-  snprintf(buf, sizeof buf, "%.17g", v);
-  fputs(buf, f);
-  if (!strpbrk(buf, ".eEn"))
-    fputs(".0", f);
-}
-
 int sif_power_spectrum_write_ascii(
   const char* filepath, const sif_power_spectrum_t* ps) {
   if (!filepath || !ps) {
@@ -58,9 +48,10 @@ int sif_power_spectrum_write_ascii(
   if (sif_power_spectrum_check(ps) != SIF_OK)
     return SIF_ERR_INVALID;
 
-  FILE* f = fopen(filepath, "w");
+  sif__replace_t out;
+  FILE* f = sif__replace_fopen(&out, TAG, filepath, "w");
   if (!f)
-    return sif__io_os_error(TAG, filepath, NULL, errno);
+    return SIF_ERR_IO;
 
   fprintf(f, SIGNATURE "\n#n_k=%u\n#n_z=%u\n#units=\"%s\"\n", ps->n_k, ps->n_z,
     sif__pk_units_name(ps->units));
@@ -78,7 +69,7 @@ int sif_power_spectrum_write_ascii(
     if (e->kind == SIF_META_INT)
       fprintf(f, "%" PRId64, e->i);
     else if (e->kind == SIF_META_REAL)
-      put_real(f, e->d);
+      sif__io_put_real(f, e->d);
     else
       fprintf(f, "\"%s\"", e->text);
     fputc('\n', f);
@@ -99,9 +90,8 @@ int sif_power_spectrum_write_ascii(
     fputc('\n', f);
   }
 
-  const bool ok = ferror(f) == 0;
-  if (fclose(f) != 0 || !ok)
-    return sif__io_os_error(TAG, filepath, "write", errno);
+  if (sif__replace_fclose(&out, TAG, f) != SIF_OK)
+    return SIF_ERR_IO;
 
   SIF_LOG_INFO(TAG, "%s: power spectrum saved (ASCII)", filepath);
   return SIF_OK;
@@ -243,13 +233,14 @@ static void parse_param(
   value = unquote(value, &quoted);
   if (!quoted) {
     char* stop;
-    const long long i = strtoll(value, &stop, 10);
-    if (stop != value && !*stop) {
-      (void)sif__meta_int_set(&h->params, owner, name, (int64_t)i);
+    int64_t i;
+    bool digits;
+    if (sif__io_parse_int(value, &i, &digits)) {
+      (void)sif__meta_int_set(&h->params, owner, name, i);
       return;
     }
     const double d = strtod(value, &stop);
-    if (stop != value && !*stop && isfinite(d)) {
+    if (!digits && stop != value && !*stop && isfinite(d)) {
       (void)sif__meta_real_set(&h->params, owner, name, d);
       return;
     }

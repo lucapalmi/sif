@@ -6,6 +6,7 @@
 
 #define PYSIF_MAIN_MODULE
 #include "py_common.h"
+#include "py_convert.h"
 
 #include "sif/core/clean.h"
 #include "sif/core/settings.h"
@@ -57,25 +58,20 @@ static PyObject* py_sif_setting_set(
 
   /* The settings are text: a flag is written 1 or 0, a number as Python
    * writes it. */
-  PyObject* text = NULL;
-  if (PyBool_Check(value_obj))
-    text = PyUnicode_FromString(value_obj == Py_True ? "1" : "0");
-  else if (PyLong_Check(value_obj) || PyFloat_Check(value_obj))
-    text = PyObject_Str(value_obj);
-  else if (PyUnicode_Check(value_obj))
-    text = Py_NewRef(value_obj);
-  else if (value_obj != Py_None) {
-    PyErr_Format(PyExc_TypeError,
-      "set_setting: value: %R (expected str, int, float, bool or None)",
-      value_obj);
+  py_sif_value_t v;
+  if (py_sif_value_from(value_obj, "set_setting: value", &v) < 0)
     return NULL;
-  }
-  if (value_obj != Py_None && !text)
-    return NULL;
-  const char* value = text ? PyUnicode_AsUTF8(text) : NULL;
-  if (text && !value) {
-    Py_DECREF(text);
-    return NULL;
+  char digits[32];
+  char* real = NULL;
+  const char* value = v.s;
+  if (v.kind == PY_SIF_VALUE_BOOL || v.kind == PY_SIF_VALUE_INT) {
+    snprintf(digits, sizeof digits, "%" PRId64, v.i);
+    value = digits;
+  } else if (v.kind == PY_SIF_VALUE_REAL) {
+    real = PyOS_double_to_string(v.d, 'r', 0, Py_DTSF_ADD_DOT_0, NULL);
+    if (!real)
+      return NULL;
+    value = real;
   }
 
   if (!value && persist) {
@@ -87,7 +83,8 @@ static PyObject* py_sif_setting_set(
   sif_error_clear();
   const int status =
     persist ? sif_setting_save(key, value) : sif_setting_set(key, value);
-  Py_XDECREF(text);
+  PyMem_Free(real);
+  py_sif_value_clear(&v);
   if (status != SIF_OK)
     return py_sif_raise(status, "set_setting");
 

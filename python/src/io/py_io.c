@@ -5,6 +5,7 @@
  */
 
 #include "py_common.h"
+#include "py_convert.h"
 
 #include "io/py_io.h"
 
@@ -42,77 +43,58 @@ static PyObject* write_field_impl(
     return NULL;
   }
 
-  /* 1. Safely cast Python objects to contiguous NumPy arrays without copying */
-  PyArrayObject* x_arr = (PyArrayObject*)PyArray_FROM_OTF(
-    x_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  PyArrayObject* y_arr = (PyArrayObject*)PyArray_FROM_OTF(
-    y_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  PyArrayObject* z_arr = (PyArrayObject*)PyArray_FROM_OTF(
-    z_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-
-  if (!x_arr || !y_arr || !z_arr) {
-    Py_XDECREF(x_arr);
-    Py_XDECREF(y_arr);
-    Py_XDECREF(z_arr);
-    return PyErr_Format(
-      PyExc_TypeError, "Positions must be 1D numpy arrays of type float32/64");
+  const int given = (vx_obj && vx_obj != Py_None) +
+                    (vy_obj && vy_obj != Py_None) +
+                    (vz_obj && vz_obj != Py_None);
+  if (given != 0 && given != 3) {
+    PyErr_Format(PyExc_ValueError,
+      "write_field: %d of vx, vy and vz (expected all three or none)", given);
+    return NULL;
   }
 
-  uint64_t n_particles = PyArray_SIZE(x_arr);
+  /* The columns, borrowed by a field for as long as the write takes. */
+  PyObject* const objs[] = {
+    x_obj, y_obj, z_obj, vx_obj, vy_obj, vz_obj, weights_obj};
+  static const char* const names[] = {
+    "x", "y", "z", "vx", "vy", "vz", "weights"};
+  PyArrayObject* cols[7] = {NULL};
+  PyObject* result = NULL;
+  npy_intp n = -1;
 
-  /* 2. Temporarily wrap the NumPy pointers into our C struct (Zero-Copy) */
-  sif_field_t temp_field;
-  memset(&temp_field, 0, sizeof(sif_field_t));
-  temp_field.n_particles = n_particles;
-  temp_field.x = (sif_real*)PyArray_DATA(x_arr);
-  temp_field.y = (sif_real*)PyArray_DATA(y_arr);
-  temp_field.z = (sif_real*)PyArray_DATA(z_arr);
-
-  PyArrayObject *vx_arr = NULL, *vy_arr = NULL, *vz_arr = NULL, *m_arr = NULL;
-
-  if (vx_obj && vx_obj != Py_None && vy_obj && vy_obj != Py_None && vz_obj &&
-      vz_obj != Py_None) {
-    vx_arr = (PyArrayObject*)PyArray_FROM_OTF(
-      vx_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-    vy_arr = (PyArrayObject*)PyArray_FROM_OTF(
-      vy_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-    vz_arr = (PyArrayObject*)PyArray_FROM_OTF(
-      vz_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-    if (vx_arr && vy_arr && vz_arr) {
-      temp_field.vx = (sif_real*)PyArray_DATA(vx_arr);
-      temp_field.vy = (sif_real*)PyArray_DATA(vy_arr);
-      temp_field.vz = (sif_real*)PyArray_DATA(vz_arr);
+  for (int i = 0; i < 7; i++) {
+    if (py_sif_column(objs[i], names[i], n, "particle", &cols[i]) != 0)
+      goto done;
+    if (i < 3 && !cols[i]) {
+      PyErr_Format(PyExc_TypeError, "%s: None (expected an array)", names[i]);
+      goto done;
     }
+    if (i == 0)
+      n = PyArray_SIZE(cols[0]);
   }
 
-  if (weights_obj && weights_obj != Py_None) {
-    m_arr = (PyArrayObject*)PyArray_FROM_OTF(
-      weights_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-    if (m_arr)
-      temp_field.weights = (sif_real*)PyArray_DATA(m_arr);
-  }
+  sif_field_t field;
+  memset(&field, 0, sizeof field);
+  sif_real** const into[] = {&field.x, &field.y, &field.z, &field.vx, &field.vy,
+    &field.vz, &field.weights};
+  for (int i = 0; i < 7; i++)
+    *into[i] = cols[i] ? (sif_real*)PyArray_DATA(cols[i]) : NULL;
+  field.n_particles = (uint64_t)n;
 
-  /* 3. Release the GIL so Python can do other things while NVMe writes */
   int status = 0;
+  sif_error_clear();
   PY_SIF_BEGIN_ALLOW_THREADS status =
-    sif_field_write(filepath, &temp_field, box_length);
+    sif_field_write(filepath, &field, box_length);
   PY_SIF_END_ALLOW_THREADS
 
-    /* 4. Cleanup NumPy references */
-    Py_DECREF(x_arr);
-  Py_DECREF(y_arr);
-  Py_DECREF(z_arr);
-  Py_XDECREF(vx_arr);
-  Py_XDECREF(vy_arr);
-  Py_XDECREF(vz_arr);
-  Py_XDECREF(m_arr);
+  if (status != 0)
+    py_sif_raise_failed(PyExc_IOError, "write_field");
+  else
+    result = Py_NewRef(Py_None);
 
-  if (status != 0) {
-    return PyErr_Format(
-      PyExc_IOError, "Failed to write .xfield to %s", filepath);
-  }
-
-  Py_RETURN_NONE;
+done:
+  for (int i = 0; i < 7; i++)
+    Py_XDECREF(cols[i]);
+  return result;
 }
 
 PyObject* pysif_write_field(PyObject* self, PyObject* args, PyObject* kwds) {
@@ -290,9 +272,10 @@ static PyObject* read_field_binary_impl(
   static char* kwlist[] = {"filepath", "format", "layout", "precision",
     "byteorder", "header_bytes", "n_particles", "field", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|s$sssKKO", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|s$sssO&O&O", kwlist,
         py_sif_path_arg, &filepath, &format, &layout_s, &precision_s,
-        &byteorder_s, &header_bytes, &n_particles, &into))
+        &byteorder_s, py_sif_u64_arg, &header_bytes, py_sif_u64_arg,
+        &n_particles, &into))
     return NULL;
 
   static const char* const layouts[] = {"rows", "blocks"};
@@ -702,8 +685,7 @@ static PyObject* read_power_spectrum_ascii_impl(
 
   PyArrayObject* z = NULL;
   if (z_obj != Py_None) {
-    z = (PyArrayObject*)PyArray_FROM_OTF(
-      z_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+    z = py_sif_as_array(z_obj, NPY_REAL_T, "z");
     if (!z)
       return NULL;
     if (PyArray_NDIM(z) > 1) {

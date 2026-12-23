@@ -14,6 +14,7 @@
  */
 
 #include "model/py_model.h"
+#include "py_convert.h"
 
 #include "sif/model/cosmology.h"
 
@@ -87,8 +88,7 @@ PyObject* py_sif_comoving_distance(
   if (py_sif_cosmology_from(omega_m, omega_de, omega_r, w0, wa, &cosmo) < 0)
     return NULL;
 
-  PyArrayObject* z = (PyArrayObject*)PyArray_FROM_OTF(
-    z_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  PyArrayObject* z = py_sif_as_array(z_obj, NPY_DOUBLE, "z");
   if (!z)
     return NULL;
 

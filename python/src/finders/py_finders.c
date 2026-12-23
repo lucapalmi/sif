@@ -5,6 +5,7 @@
  */
 
 #include "py_finders.h"
+#include "py_convert.h"
 
 #include "structures/py_catalogue.h"
 #include "structures/py_chain_mesh.h"
@@ -58,8 +59,8 @@ PyObject* py_sif_finder_suggest_mesh_cells(
   static char* kwlist[] = {
     "n_particles", "box_length", "max_radius", "volume", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Kd|dO", kwlist, &n_particles,
-        &box_length, &max_radius, &volume_obj)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&d|dO", kwlist, py_sif_u64_arg,
+        &n_particles, &box_length, &max_radius, &volume_obj)) {
     return NULL;
   }
 
@@ -118,8 +119,9 @@ PyObject* py_sif_finder_grid_cells_from_size(
   static char* kwlist[] = {
     "n_particles", "box_length", "cell_size", "units", "volume", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Kdd|sO", kwlist, &n_particles,
-        &box_length, &cell_size, &units, &volume_obj))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&dd|sO", kwlist,
+        py_sif_u64_arg, &n_particles, &box_length, &cell_size, &units,
+        &volume_obj))
     return NULL;
 
   double volume;
@@ -171,14 +173,9 @@ PyObject* py_sif_finder_fft_cells(
 /* The radii argument as a contiguous sif_real array; NULL with an exception
  * set. */
 static PyArrayObject* radii_from_object(PyObject* radii_obj) {
-  PyArrayObject* radii_arr = (PyArrayObject*)PyArray_FROM_OTF(
-    radii_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
-  if (!radii_arr) {
-    PyErr_Format(PyExc_TypeError,
-      "radii must be a 1D contiguous %s NumPy array",
-      sizeof(sif_real) == 8 ? "float64" : "float32");
+  PyArrayObject* radii_arr = py_sif_as_array(radii_obj, NPY_REAL_T, "radii");
+  if (!radii_arr)
     return NULL;
-  }
 
   if (PyArray_NDIM(radii_arr) != 1 || PyArray_SIZE(radii_arr) == 0) {
     Py_DECREF(radii_arr);
@@ -224,14 +221,15 @@ static int exodus_extras(PyObject* checkpoint, PyObject* prior,
   out->extras.keep_checkpoint = keep_checkpoint;
   out->extras.save_memory = save_memory;
 
-  if (checkpoint == Py_False && raw) {
+  const int flag = py_sif_bool(checkpoint); /* -1: neither */
+  if (flag == 0 && raw) {
     out->options = SIF_FINDER_NO_CHECKPOINT;
-  } else if (checkpoint == Py_False) {
+  } else if (flag == 0) {
     PyErr_SetString(PyExc_ValueError,
       "checkpoint: False (expected a path, or None for a name of the run's "
       "own: a variant always checkpoints; exodus_raw() runs without)");
     return -1;
-  } else if (checkpoint == Py_True) {
+  } else if (flag == 1) {
     PyErr_SetString(PyExc_ValueError,
       "checkpoint: True (expected a path, None for a name of the run's own, "
       "or False for none)");

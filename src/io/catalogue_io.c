@@ -23,10 +23,10 @@
 #define TAG "io.catalogue"
 
 /*
- * Longest line the reader accepts. A row of every column at the widest
+ * Longest row the reader accepts. A row of every column at the widest
  * SIF_PRI_REAL is about 150 characters, so this is room to spare, not a limit
- * a written file can reach; a longer line is refused as malformed rather than
- * split.
+ * a written file can reach; a longer one is refused as malformed. A comment
+ * may be of any length: a metadata string is.
  */
 #define CATALOGUE_LINE_MAX 4096
 
@@ -42,9 +42,10 @@ int sif_catalogue_write_ascii(
     return SIF_ERR_INVALID;
   }
 
-  FILE* file = fopen(filepath, "w");
+  sif__replace_t out;
+  FILE* file = sif__replace_fopen(&out, TAG, filepath, "w");
   if (!file)
-    return sif__io_os_error(TAG, filepath, NULL, errno);
+    return SIF_ERR_IO;
 
   /* The count goes first so the reader can allocate the catalogue once,
    * instead of growing it a void at a time or scanning the file twice; the
@@ -62,8 +63,9 @@ int sif_catalogue_write_ascii(
         (long long)sif_catalogue_meta_int_get(catalogue, key));
       break;
     case SIF_CATALOGUE_META_REAL:
-      fprintf(
-        file, "#%s=%.17g\n", key, sif_catalogue_meta_real_get(catalogue, key));
+      fprintf(file, "#%s=", key);
+      sif__io_put_real(file, sif_catalogue_meta_real_get(catalogue, key));
+      fputc('\n', file);
       break;
     case SIF_CATALOGUE_META_STRING:
       fprintf(
@@ -92,12 +94,8 @@ int sif_catalogue_write_ascii(
     fputc('\n', file);
   }
 
-  /* fprintf() reports nothing useful per call, so the stream's error flag and
-   * the flush inside fclose() are what say whether the file actually reached
-   * the disk. Without this a full quota reads back as a short catalogue. */
-  const bool ok = (ferror(file) == 0);
-  if (fclose(file) != 0 || !ok)
-    return sif__io_os_error(TAG, filepath, "write", errno);
+  if (sif__replace_fclose(&out, TAG, file) != SIF_OK)
+    return SIF_ERR_IO;
 
   SIF_LOG_INFO(
     TAG, "%s: %" PRIu64 " voids saved (ASCII)", filepath, catalogue->n_voids);
@@ -107,6 +105,12 @@ int sif_catalogue_write_ascii(
 /* ------------------------------------------------------------------------ */
 /* reading                                                                   */
 /* ------------------------------------------------------------------------ */
+
+/* getline()'s buffer. */
+typedef struct {
+  char* s;
+  size_t cap;
+} line_t;
 
 /* What a line of the file is. */
 typedef enum { LINE_END, LINE_TOO_LONG, LINE_COMMENT, LINE_DATA } line_kind_t;
@@ -119,16 +123,15 @@ typedef enum { LINE_END, LINE_TOO_LONG, LINE_COMMENT, LINE_DATA } line_kind_t;
  * the file.
  */
 static line_kind_t next_line(
-  FILE* file, char* line, char** text, uint64_t* lineno) {
-  while (fgets(line, CATALOGUE_LINE_MAX, file)) {
+  FILE* file, line_t* line, char** text, uint64_t* lineno) {
+  ssize_t len;
+  while ((len = getline(&line->s, &line->cap, file)) >= 0) {
     (*lineno)++;
-    const size_t len = strlen(line);
-    if (len == CATALOGUE_LINE_MAX - 1 && line[len - 1] != '\n' && !feof(file))
-      return LINE_TOO_LONG;
-
-    char* p = line + strspn(line, " \t\r\n");
+    char* p = line->s + strspn(line->s, " \t\r\n");
     if (!*p)
       continue;
+    if (*p != '#' && len >= CATALOGUE_LINE_MAX)
+      return LINE_TOO_LONG;
     if (*p == '#') {
       p++;
       p += strspn(p, " \t");
@@ -397,13 +400,14 @@ static bool parse_meta(
     value++;
   } else {
     char* stop;
-    const long long i = strtoll(value, &stop, 10);
-    if (stop != value && !*stop) {
-      (void)sif_catalogue_meta_int_set(into, key, (int64_t)i);
+    int64_t i;
+    bool digits;
+    if (sif__io_parse_int(value, &i, &digits)) {
+      (void)sif_catalogue_meta_int_set(into, key, i);
       return true;
     }
     const double d = strtod(value, &stop);
-    if (stop != value && !*stop && isfinite(d)) {
+    if (!digits && stop != value && !*stop && isfinite(d)) {
       (void)sif_catalogue_meta_real_set(into, key, d);
       return true;
     }
@@ -419,7 +423,9 @@ static bool parse_meta(
 }
 
 /* Every exit after the file is open goes through here. */
-static sif_catalogue_t* fail(FILE* file, sif_catalogue_t* catalogue) {
+static sif_catalogue_t* fail(
+  FILE* file, line_t* line, sif_catalogue_t* catalogue) {
+  free(line->s);
   sif_catalogue_free(catalogue);
   fclose(file);
   return NULL;
@@ -448,7 +454,7 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
     return NULL;
   }
 
-  char line[CATALOGUE_LINE_MAX];
+  line_t line = {NULL, 0};
   char* text = NULL;
   line_kind_t kind;
   uint64_t lineno = 0;
@@ -465,13 +471,13 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
   sif_catalogue_t* meta = sif_catalogue_alloc(1);
   if (!meta) {
     SIF_LOG_ERROR(TAG, "%s: out of memory", filepath);
-    return fail(file, NULL);
+    return fail(file, &line, NULL);
   }
 
   for (;;) {
     data_at = ftell(file);
     data_line = lineno;
-    kind = next_line(file, line, &text, &lineno);
+    kind = next_line(file, &line, &text, &lineno);
     if (kind != LINE_COMMENT)
       break;
     if (!have_count && parse_count(text, &n_voids)) {
@@ -485,7 +491,7 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
           "%s:%" PRIu64 ": column names mix ra dec with cx cy", filepath,
           lineno);
         sif_catalogue_free(meta);
-        return fail(file, NULL);
+        return fail(file, &line, NULL);
       }
       have_names = named == 1;
     }
@@ -501,14 +507,14 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
       have_count = true;
       data_at = ftell(file);
       data_line = lineno;
-      kind = next_line(file, line, &text, &lineno);
+      kind = next_line(file, &line, &text, &lineno);
     }
   }
 
   /* Without a count the rows are counted first, and then read. */
   if (!have_count) {
     for (line_kind_t k = kind; k != LINE_END;
-      k = next_line(file, line, &text, &lineno)) {
+      k = next_line(file, &line, &text, &lineno)) {
       if (k == LINE_TOO_LONG)
         break;
       n_voids += k == LINE_DATA;
@@ -516,10 +522,10 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
     if (fseek(file, data_at, SEEK_SET) != 0) {
       (void)sif__io_os_error(TAG, filepath, "seek", errno);
       sif_catalogue_free(meta);
-      return fail(file, NULL);
+      return fail(file, &line, NULL);
     }
     lineno = data_line;
-    kind = next_line(file, line, &text, &lineno);
+    kind = next_line(file, &line, &text, &lineno);
   }
 
   sif_catalogue_t* catalogue = sif_catalogue_alloc(n_voids);
@@ -528,7 +534,7 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
   if (!catalogue || copied != SIF_OK) {
     SIF_LOG_ERROR(
       TAG, "%s: %" PRIu64 " voids: out of memory", filepath, n_voids);
-    return fail(file, catalogue);
+    return fail(file, &line, catalogue);
   }
   if (layout.sky)
     catalogue->units = SIF_COORDINATES_SKY;
@@ -556,24 +562,24 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
   uint64_t bad = 0;
   for (uint64_t i = 0; i < n_voids; i++) {
     while (kind == LINE_COMMENT)
-      kind = next_line(file, line, &text, &lineno);
+      kind = next_line(file, &line, &text, &lineno);
     if (kind == LINE_TOO_LONG) {
       SIF_LOG_ERROR(TAG, "%s:%" PRIu64 ": line longer than %d characters",
         filepath, lineno, CATALOGUE_LINE_MAX - 2);
-      return fail(file, catalogue);
+      return fail(file, &line, catalogue);
     }
     if (kind == LINE_END) {
       SIF_LOG_ERROR(TAG,
         "%s: %" PRIu64 " rows, header says %" PRIu64 " (truncated?)", filepath,
         i, n_voids);
-      return fail(file, catalogue);
+      return fail(file, &line, catalogue);
     }
 
     const int got = parse_row(text, v, have_names ? needed : 0, &bad);
     if (got < 0) {
       SIF_LOG_ERROR(TAG, "%s:%" PRIu64 ": more than %d columns", filepath,
         lineno, CATALOGUE_MAX_COLS);
-      return fail(file, catalogue);
+      return fail(file, &line, catalogue);
     }
 
     if (i == 0 && !have_names) {
@@ -586,14 +592,14 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
     if (i == 0 && layout.fp >= 0 &&
         sif_catalogue_reserve_footprint(catalogue) != SIF_OK) {
       SIF_LOG_ERROR(TAG, "%s: footprint: out of memory", filepath);
-      return fail(file, catalogue);
+      return fail(file, &line, catalogue);
     }
 
     if (have_names ? got < needed : got != n_columns) {
       SIF_LOG_ERROR(TAG, "%s:%" PRIu64 ": %d columns, expected %s%d", filepath,
         lineno, got, have_names ? "at least " : "",
         have_names ? needed : n_columns);
-      return fail(file, catalogue);
+      return fail(file, &line, catalogue);
     }
     for (int c = 0; c < 6; c++)
       if (placed[c] >= 0 && (bad >> placed[c] & 1)) {
@@ -602,7 +608,7 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
         SIF_LOG_ERROR(TAG,
           "%s:%" PRIu64 ": column %d (%s): '%.*s' is not a number", filepath,
           lineno, placed[c] + 1, placed_name[c], len, tok);
-        return fail(file, catalogue);
+        return fail(file, &line, catalogue);
       }
 
     catalogue->cx[i] = v[layout.x];
@@ -613,26 +619,27 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
       catalogue->footprint[i] = v[layout.fp];
       catalogue->footprint_shell[i] = v[layout.fp_shell];
     }
-    kind = next_line(file, line, &text, &lineno);
+    kind = next_line(file, &line, &text, &lineno);
   }
 
   /* More rows than the count said is as wrong as fewer. */
   while (kind == LINE_COMMENT)
-    kind = next_line(file, line, &text, &lineno);
+    kind = next_line(file, &line, &text, &lineno);
   if (kind != LINE_END) {
     SIF_LOG_ERROR(TAG, "%s:%" PRIu64 ": row beyond the header's n=%" PRIu64,
       filepath, lineno, n_voids);
-    return fail(file, catalogue);
+    return fail(file, &line, catalogue);
   }
   if (ferror(file)) {
     (void)sif__io_os_error(TAG, filepath, "read", errno);
-    return fail(file, catalogue);
+    return fail(file, &line, catalogue);
   }
 
   /* Filled in directly rather than through sif_catalogue_append(), so the size
    * has to be set by hand. */
   catalogue->n_voids = n_voids;
 
+  free(line.s);
   fclose(file);
   SIF_LOG_INFO(TAG, "%s: %" PRIu64 " voids loaded (ASCII%s%s)", filepath,
     n_voids, catalogue->footprint ? ", with footprint" : "",

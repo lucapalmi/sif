@@ -68,9 +68,10 @@ int sif_profiles_write_ascii(const char* filepath,
     return SIF_ERR_INVALID;
   }
 
-  FILE* file = fopen(filepath, "w");
+  sif__replace_t out;
+  FILE* file = sif__replace_fopen(&out, TAG, filepath, "w");
   if (!file)
-    return sif__io_os_error(TAG, filepath, NULL, errno);
+    return SIF_ERR_IO;
 
   /* What the file is, then what each column is, all behind '#': the shape
    * first, so the reader can size everything once, then the bin edges every
@@ -110,12 +111,8 @@ int sif_profiles_write_ascii(const char* filepath,
     fputc('\n', file);
   }
 
-  /* fprintf() reports nothing useful per call, so the stream's error flag and
-   * the flush inside fclose() are what say whether the file actually reached
-   * the disk. Without this a full quota reads back as a short file. */
-  const bool ok = (ferror(file) == 0);
-  if (fclose(file) != 0 || !ok)
-    return sif__io_os_error(TAG, filepath, "write", errno);
+  if (sif__replace_fclose(&out, TAG, file) != SIF_OK)
+    return SIF_ERR_IO;
 
   SIF_LOG_INFO(TAG, "%s: %" PRIu64 " %s profiles saved (ASCII)", filepath,
     n_voids,

@@ -16,6 +16,7 @@
  */
 
 #include "io/py_io.h"
+#include "py_convert.h"
 
 #include "structures/py_field.h"
 
@@ -34,8 +35,10 @@ static int parse_format(PyObject* obj, sif_gadget_format_t* out) {
     return 0;
   }
 
-  if (PyLong_Check(obj)) {
+  if (PyIndex_Check(obj)) {
     const long v = PyLong_AsLong(obj);
+    if (v == -1 && PyErr_Occurred())
+      PyErr_Clear(); /* no such format */
     if (v == 1 || v == 2) {
       *out = v == 1 ? SIF_GADGET_FORMAT_1 : SIF_GADGET_FORMAT_2;
       return 0;
@@ -331,9 +334,9 @@ static PyObject* read_gadget_impl(
   static char* kwlist[] = {"path", "ptype", "velocities", "masses", "length",
     "fraction", "seed", "format", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|$iOpsdKO", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|$iOpsdO&O", kwlist,
         py_sif_path_arg, &path, &ptype, &velocities_obj, &masses, &length_s,
-        &fraction, &seed, &format_obj))
+        &fraction, py_sif_u64_arg, &seed, &format_obj))
     return NULL;
 
   sif_gadget_format_t format;
@@ -356,7 +359,7 @@ static PyObject* read_gadget_impl(
 
   /* None or False skips them; a string names the convention. */
   int velocity = SIF_GADGET_VELOCITY_SKIP;
-  if (velocities_obj != Py_None && velocities_obj != Py_False) {
+  if (velocities_obj != Py_None && py_sif_bool(velocities_obj) != 0) {
     const char* s =
       PyUnicode_Check(velocities_obj) ? PyUnicode_AsUTF8(velocities_obj) : NULL;
     if (!s) {

@@ -76,7 +76,10 @@ _RESCALE_METHODS = ("no-radiation", "radiation")
 # --- checks ---------------------------------------------------------------
 
 def _number(fn, name, value, *, low=None, low_open=False):
-    if isinstance(value, bool) or not isinstance(value, (int, float, np.number)):
+    if isinstance(value, np.ndarray) and value.ndim == 0:
+        value = value[()]
+    if (isinstance(value, bool) or
+            not isinstance(value, (int, float, np.integer, np.floating))):
         raise TypeError(f"{fn}: {name}: {value!r} (expected a number)")
     value = float(value)
     if not math.isfinite(value):
@@ -673,7 +676,7 @@ def _compute(fn, kind, k, z, backend, given, fixed, cache):
     k = _k_array(fn, k)
     za, scalar = _z_array(fn, z)
     be = _backend(fn, backend)
-    if not isinstance(cache, bool):
+    if not isinstance(cache, (bool, np.bool_)):
         raise TypeError(f"{fn}: cache: {cache!r} (expected True or False)")
     params, units, species = _resolve(fn, given, fixed)
     version = be.version()

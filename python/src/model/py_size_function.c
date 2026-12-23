@@ -4,6 +4,7 @@
  * This file is part of sif. See COPYING for the full license text.
  */
 
+#include "py_convert.h"
 #include "py_model.h"
 
 #include "py_delta_common.h"
@@ -118,10 +119,10 @@ static PyObject* size_function(
     "method", "omega_m", "multiplicity", "n_paths", "seed", "kernel", "walk",
     NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOddzzO$zOKOO",
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOddzzO$zOO&OO",
         evm ? kwlist_evm : kwlist_ex, &k_obj, &pk_obj, &radii_obj, &delta_nl,
         &second, &units, &method, &omega_m_obj, &multiplicity, &n_paths_obj,
-        &seed, &kernel_obj, &walk_obj)) {
+        py_sif_u64_arg, &seed, &kernel_obj, &walk_obj)) {
     return NULL;
   }
 
@@ -423,8 +424,7 @@ static PyObject* py_sif_spherical_map(PyObject* args, PyObject* kwds,
   if (py_sif_spherical_option(method, omega_m_obj, &opt, &omega_m) != 0)
     return NULL;
 
-  PyArrayObject* in = (PyArrayObject*)PyArray_FROM_OTF(
-    delta_obj, NPY_DOUBLE, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST);
+  PyArrayObject* in = py_sif_as_array(delta_obj, NPY_DOUBLE, name);
   if (!in)
     return NULL;
 

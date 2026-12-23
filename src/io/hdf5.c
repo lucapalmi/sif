@@ -240,6 +240,19 @@ done:
   return status;
 }
 
+/* The whole of a string attribute, to be freed; NULL if it does not read. */
+static char* attr_dup_str(hid_t obj, const char* name) {
+  for (size_t len = 4096;; len *= 4) {
+    char* buf = malloc(len);
+    const int status = buf ? attr_read_str(obj, name, buf, len) : SIF_ERR_ALLOC;
+    if (status == SIF_OK)
+      return buf;
+    free(buf);
+    if (status != SIF_ERR_RANGE)
+      return NULL;
+  }
+}
+
 /* --- datasets --- */
 
 /* A whole array, written in one go. A dataset with a zero dimension is still
@@ -496,9 +509,12 @@ static const char* const PRODUCTS[] = {
  * did not write: that is somebody's data. Both before anything is changed, and
  * both set *refused, for the writer to save its product as text instead; a path
  * that cannot be written at all does not.
+ *
+ * With @p out, what is opened is the file that will replace @p path, and it is
+ * closed with finish_write(); without, @p path itself.
  */
 static hid_t open_for_write(const char* path, const char* group_1,
-  const char* group_2, bool* refused) {
+  const char* group_2, bool* refused, sif__replace_t* out) {
   struct stat st;
   *refused = false;
 
@@ -507,17 +523,19 @@ static hid_t open_for_write(const char* path, const char* group_1,
       (void)sif__io_os_error(TAG, path, NULL, errno);
       return H5I_INVALID_HID;
     }
-    hid_t file = H5Fcreate(path, H5F_ACC_EXCL, H5P_DEFAULT, H5P_DEFAULT);
-    if (file < 0) {
+    const char* target = out ? sif__replace_begin(out, path, true) : path;
+    hid_t file = H5Fcreate(target,
+      target == path ? H5F_ACC_EXCL : H5F_ACC_TRUNC, H5P_DEFAULT, H5P_DEFAULT);
+    if (file < 0)
       SIF_LOG_ERROR(TAG, "%s: create: %s", path, sif__h5_cause());
-      return H5I_INVALID_HID;
-    }
-    if (stamp_root(file) != SIF_OK) {
+    else if (stamp_root(file) != SIF_OK)
       SIF_LOG_ERROR(TAG, "%s: root attributes: %s", path, sif__h5_kept());
-      close_id(file);
-      return H5I_INVALID_HID;
-    }
-    return file;
+    else
+      return file;
+    close_id(file);
+    if (out)
+      (void)sif__replace_end(out, TAG, SIF_ERR_IO);
+    return H5I_INVALID_HID;
   }
 
   if (S_ISDIR(st.st_mode)) {
@@ -548,8 +566,33 @@ static hid_t open_for_write(const char* path, const char* group_1,
     close_id(file);
     return H5I_INVALID_HID;
   }
+  if (!out)
+    return file;
 
+  /* Closed before it is copied: what HDF5 would still have to write. */
+  close_id(file);
+  file =
+    H5Fopen(sif__replace_begin(out, path, true), H5F_ACC_RDWR, H5P_DEFAULT);
+  if (file < 0) {
+    SIF_LOG_ERROR(TAG, "%s: %s", path, sif__h5_cause());
+    (void)sif__replace_end(out, TAG, SIF_ERR_IO);
+  }
   return file;
+}
+
+/* Closes what open_for_write() opened for replacement, everything in it closed
+ * already, and puts it in place if the write succeeded and all of it reached
+ * the disk, which HDF5 may only find out here. */
+static int finish_write(hid_t file, sif__replace_t* out, int status) {
+  if (status == SIF_OK && H5Fflush(file, H5F_SCOPE_GLOBAL) < 0) {
+    SIF_LOG_ERROR(TAG, "%s: write: %s", out->path, sif__h5_cause());
+    status = SIF_ERR_IO;
+  }
+  if (H5Fclose(file) < 0 && status == SIF_OK) {
+    SIF_LOG_ERROR(TAG, "%s: close: %s", out->path, sif__h5_cause());
+    status = SIF_ERR_IO;
+  }
+  return sif__replace_end(out, TAG, status);
 }
 
 /* A file sif created, or one it added something to. */
@@ -724,7 +767,7 @@ static int meta_read(
         sif__meta_key_ok(owner, name)) {
       int64_t iv;
       double dv;
-      char text[4096];
+      char* text;
       switch (attr_kind_of(attr)) {
       case SIF_HDF5_ATTR_INT:
         if (H5Aread(attr, H5T_NATIVE_INT64, &iv) >= 0)
@@ -735,9 +778,10 @@ static int meta_read(
           (void)sif__meta_real_set(meta, owner, name, dv);
         break;
       case SIF_HDF5_ATTR_STRING:
-        if (attr_read_str(group, name, text, sizeof text) == SIF_OK &&
-            !strpbrk(text, "\n\r\""))
+        text = attr_dup_str(group, name);
+        if (text && !strpbrk(text, "\n\r\""))
           (void)sif__meta_string_set(meta, owner, name, text);
+        free(text);
         break;
       default:
         break;
@@ -759,7 +803,8 @@ int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalo
 
   int status = SIF_ERR_IO;
   bool refused = false;
-  hid_t file = open_for_write(filepath, G_CATALOGUE, NULL, &refused);
+  sif__replace_t out;
+  hid_t file = open_for_write(filepath, G_CATALOGUE, NULL, &refused, &out);
   hid_t group = H5I_INVALID_HID, dset = H5I_INVALID_HID,
         space = H5I_INVALID_HID;
   if (file < 0)
@@ -807,7 +852,6 @@ int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalo
   warn_rows(file, filepath, G_VELOCITY, n, G_CATALOGUE);
 
   status = SIF_OK;
-  SIF_LOG_INFO(TAG, "%s: %" PRIu64 " voids saved", filepath, n);
   goto done;
 
 fail:
@@ -818,8 +862,12 @@ done:
   close_id(dset);
   close_id(space);
   close_id(group);
-  close_id(file);
+  if (file >= 0)
+    status = finish_write(file, &out, status);
   sif__h5_quiet_end(&quiet);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(
+      TAG, "%s: %" PRIu64 " voids saved", filepath, catalogue->n_voids);
   if (refused)
     return sif__text_fallback_catalogue(&FALLBACK, filepath, catalogue);
   return status;
@@ -994,8 +1042,9 @@ int sif_profiles_write_hdf5(const char* filepath,
 
   int status = SIF_ERR_IO;
   bool refused = false;
-  hid_t file = open_for_write(filepath, dens ? G_DENSITY : NULL,
-    vel ? G_VELOCITY : NULL, &refused);
+  sif__replace_t out;
+  hid_t file = open_for_write(
+    filepath, dens ? G_DENSITY : NULL, vel ? G_VELOCITY : NULL, &refused, &out);
   if (file < 0)
     goto done;
 
@@ -1021,11 +1070,13 @@ int sif_profiles_write_hdf5(const char* filepath,
   }
 
   status = SIF_OK;
-  SIF_LOG_INFO(TAG, "%s: profiles saved", filepath);
 
 done:
-  close_id(file);
+  if (file >= 0)
+    status = finish_write(file, &out, status);
   sif__h5_quiet_end(&quiet);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: profiles saved", filepath);
   if (refused)
     return sif__text_fallback_profiles(&FALLBACK, filepath, dens, vel);
   return status;
@@ -1203,7 +1254,8 @@ int sif_size_function_write_hdf5(
 
   int status = SIF_ERR_IO;
   bool refused = false;
-  hid_t file = open_for_write(filepath, G_VSF, NULL, &refused);
+  sif__replace_t out;
+  hid_t file = open_for_write(filepath, G_VSF, NULL, &refused, &out);
   hid_t g = file >= 0 ? group_replace(file, G_VSF) : H5I_INVALID_HID;
 
   if (g >= 0) {
@@ -1239,14 +1291,15 @@ int sif_size_function_write_hdf5(
       status = SIF_OK;
   }
 
-  if (status == SIF_OK)
-    SIF_LOG_INFO(TAG, "%s: size function saved", filepath);
-  else if (file >= 0)
+  if (status != SIF_OK && file >= 0)
     SIF_LOG_ERROR(TAG, "%s: write /%s: %s", filepath, G_VSF, sif__h5_kept());
 
   close_id(g);
-  close_id(file);
+  if (file >= 0)
+    status = finish_write(file, &out, status);
   sif__h5_quiet_end(&quiet);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: size function saved", filepath);
   if (refused)
     return sif__text_fallback_size_function(&FALLBACK, filepath, vsf);
   return status;
@@ -1338,7 +1391,8 @@ int sif_power_spectrum_write_hdf5(
 
   int status = SIF_ERR_IO;
   bool refused = false;
-  hid_t file = open_for_write(filepath, G_PK, NULL, &refused);
+  sif__replace_t out;
+  hid_t file = open_for_write(filepath, G_PK, NULL, &refused, &out);
   hid_t g = file >= 0 ? group_replace(file, G_PK) : H5I_INVALID_HID;
   /* The parameters keep the order they were set in: h before the densities
    * reads better than the alphabet. */
@@ -1384,15 +1438,16 @@ int sif_power_spectrum_write_hdf5(
       status = SIF_OK;
   }
 
-  if (status == SIF_OK)
-    SIF_LOG_INFO(TAG, "%s: power spectrum saved", filepath);
-  else if (file >= 0)
+  if (status != SIF_OK && file >= 0)
     SIF_LOG_ERROR(TAG, "%s: write /%s: %s", filepath, G_PK, sif__h5_kept());
 
   close_id(gp);
   close_id(g);
-  close_id(file);
+  if (file >= 0)
+    status = finish_write(file, &out, status);
   sif__h5_quiet_end(&quiet);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: power spectrum saved", filepath);
   if (refused)
     return sif__text_fallback_power_spectrum(&FALLBACK, filepath, ps);
   return status;
@@ -1898,7 +1953,7 @@ static int attr_target_open(const char* path, const char* group, int writing,
   }
 
   bool refused;
-  hid_t file = writing ? open_for_write(path, NULL, NULL, &refused)
+  hid_t file = writing ? open_for_write(path, NULL, NULL, &refused, NULL)
                        : open_for_read(path);
   if (file < 0)
     return SIF_ERR_IO;
@@ -2002,7 +2057,8 @@ int sif_hdf5_set_attr_string(
 }
 
 /* The kind of an open attribute. One value only: a scalar, or an array of
- * one, which is what numpy hands h5py for a single number. */
+ * one, which is what numpy hands h5py for a single number; and one the getters
+ * can return. */
 static sif_hdf5_attr_kind_t attr_kind_of(hid_t attr) {
   hid_t type = H5Aget_type(attr);
   hid_t space = H5Aget_space(attr);
@@ -2010,9 +2066,15 @@ static sif_hdf5_attr_kind_t attr_kind_of(hid_t attr) {
 
   if (type >= 0 && space >= 0 && H5Sget_simple_extent_npoints(space) == 1) {
     switch (H5Tget_class(type)) {
-    case H5T_INTEGER:
-      kind = SIF_HDF5_ATTR_INT;
+    case H5T_INTEGER: {
+      /* HDF5 would clamp what an int64_t does not hold. */
+      uint64_t u = 0;
+      const bool wide =
+        H5Tget_sign(type) == H5T_SGN_NONE && H5Tget_size(type) >= sizeof u &&
+        (H5Aread(attr, H5T_NATIVE_UINT64, &u) < 0 || u > (uint64_t)INT64_MAX);
+      kind = wide ? SIF_HDF5_ATTR_OTHER : SIF_HDF5_ATTR_INT;
       break;
+    }
     case H5T_FLOAT:
       kind = SIF_HDF5_ATTR_REAL;
       break;
@@ -2074,7 +2136,8 @@ static int kind_mismatch(const char* path, const char* group, const char* key,
   const char* got = (kind == SIF_HDF5_ATTR_INT)      ? KIND[0]
                     : (kind == SIF_HDF5_ATTR_REAL)   ? KIND[1]
                     : (kind == SIF_HDF5_ATTR_STRING) ? KIND[2]
-                                                     : "not a scalar";
+                                                     : "not a scalar, or "
+                                                       "too large an integer";
   SIF_LOG_ERROR(TAG, "%s: %s: %s, expected %s", path,
     obj_path(sif__hdf5_group(group), key), got, want);
   return SIF_ERR_INVALID;

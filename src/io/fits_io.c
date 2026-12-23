@@ -48,6 +48,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #define TAG "io.fits"
 
@@ -1444,9 +1445,13 @@ static bool is_marked(fitsfile* f) {
  * the HDUs about to be written (up to two, NULL for none) and sif did not
  * write it: that is somebody's data. That, or a file that is not FITS, sets
  * *refused, for the writer to save its product as text instead; a path that
- * cannot be written at all does not. */
+ * cannot be written at all does not.
+ *
+ * What is opened is the file that will replace @p path: product_close() puts
+ * it in place. */
 static int product_open(const char* path, const char* extname_1,
-  const char* extname_2, fitsfile** out, bool* refused) {
+  const char* extname_2, fitsfile** out, sif__replace_t* replace,
+  bool* refused) {
   *out = NULL;
   *refused = false;
   fitsfile* f = NULL;
@@ -1454,7 +1459,10 @@ static int product_open(const char* path, const char* extname_1,
   struct stat sb;
 
   if (stat(path, &sb) != 0) {
-    fits_create_diskfile(&f, path, &st);
+    const char* target = sif__replace_begin(replace, path, true);
+    if (target != path)
+      (void)unlink(target); /* cfitsio creates only what is not there */
+    fits_create_diskfile(&f, target, &st);
     fits_create_img(f, BYTE_IMG, 0, NULL, &st);
     fits_update_key(f, TSTRING, FORMAT_KEY, FORMAT_NAME, "written by sif", &st);
     fits_update_key(f, TSTRING, "SIFVER", SIF_VERSION_STRING,
@@ -1465,7 +1473,7 @@ static int product_open(const char* path, const char* extname_1,
         int close_st = 0;
         fits_close_file(f, &close_st);
       }
-      return SIF_ERR_IO;
+      return sif__replace_end(replace, TAG, SIF_ERR_IO);
     }
     *out = f;
     return SIF_OK;
@@ -1489,6 +1497,14 @@ static int product_open(const char* path, const char* extname_1,
     *refused = true;
     fits_close_file(f, &st);
     return SIF_ERR_IO;
+  }
+
+  fits_close_file(f, &st);
+  fits_open_diskfile(
+    &f, sif__replace_begin(replace, path, true), READWRITE, &st);
+  if (st) {
+    log_fits(st, "%s", path);
+    return sif__replace_end(replace, TAG, SIF_ERR_IO);
   }
   *out = f;
   return SIF_OK;
@@ -1515,15 +1531,86 @@ static void hdu_mark(fitsfile* f, int* st) {
   fits_update_key(f, TSTRING, FORMAT_KEY, FORMAT_NAME, "written by sif", st);
 }
 
-/* Closes a file written into, and says whether everything reached it. */
-static int product_close(fitsfile* f, int st, const char* path) {
+/* Closes a file written into, and puts it in place if everything reached it:
+ * @p st is cfitsio's status, @p status that of a failure already logged. */
+static int product_close(
+  fitsfile* f, int st, int status, const char* path, sif__replace_t* replace) {
   int close_st = 0;
-  fits_close_file(f, &close_st);
-  if (st || close_st) {
-    log_fits(st ? st : close_st, "%s: write", path);
-    return SIF_ERR_IO;
+  if (status == SIF_OK && st) {
+    log_fits(st, "%s: write", path);
+    status = SIF_ERR_IO;
   }
-  return SIF_OK;
+  fits_close_file(f, &close_st);
+  if (status == SIF_OK && close_st) {
+    log_fits(close_st, "%s: write", path);
+    status = SIF_ERR_IO;
+  }
+  fits_clear_errmsg();
+  return sif__replace_end(replace, TAG, status);
+}
+
+/* A real keyword that reads back as the same double, in the fewest digits that
+ * do: fits_update_key() writes 15, which not every double survives. */
+static void update_real(
+  fitsfile* f, const char* key, double v, const char* comment, int* st) {
+  int digits = 15;
+  for (; digits < 17; digits++) {
+    char text[40];
+    snprintf(text, sizeof text, "%.*g", digits, v);
+    if (strtod(text, NULL) == v)
+      break;
+  }
+  fits_update_key_dbl(f, key, v, -digits, comment, st);
+}
+
+/* A string keyword, over several cards if it is long. SIF_ERR_INVALID, logged
+ * and with the header as it was, for text a header cannot hold: cfitsio writes
+ * what is not printable ASCII and cannot read it back, and where a long key
+ * leaves the text no room it cuts it short without a word. */
+static int update_text(
+  fitsfile* f, const char* path, const char* key, const char* text, int* st) {
+  for (const char* c = text; *c; c++) {
+    if (*c >= 32 && *c <= 126)
+      continue;
+    SIF_LOG_ERROR(TAG,
+      "%s: %s: byte 0x%02x at position %zu (a FITS header holds printable "
+      "ASCII only)",
+      path, key, (unsigned char)*c, (size_t)(c - text) + 1);
+    return SIF_ERR_INVALID;
+  }
+
+  /* Tried on a header in memory first. */
+  int status = SIF_OK;
+  fitsfile* trial = NULL;
+  char* back = NULL;
+  fits_create_file(&trial, "mem://", st);
+  fits_create_img(trial, BYTE_IMG, 0, NULL, st);
+  fits_update_key_longstr(trial, key, (char*)text, NULL, st);
+  fits_read_key_longstr(trial, key, &back, NULL, st);
+  if (!*st) {
+    /* FITS does not count trailing blanks. */
+    size_t len = strlen(text), got = strlen(back);
+    while (len > 0 && text[len - 1] == ' ')
+      len--;
+    while (got > 0 && back[got - 1] == ' ')
+      got--;
+    if (len != got || memcmp(text, back, len) != 0) {
+      SIF_LOG_ERROR(TAG,
+        "%s: %s: %zu characters, a key this long leaves room for %zu in a FITS "
+        "header",
+        path, key, len, got);
+      status = SIF_ERR_INVALID;
+    }
+  }
+  int end_st = 0;
+  if (back)
+    fits_free_memory(back, &end_st);
+  if (trial)
+    fits_close_file(trial, &end_st);
+
+  if (status == SIF_OK)
+    fits_update_key_longstr(f, key, (char*)text, NULL, st);
+  return status;
 }
 
 /* Opens a file for reading at a product's HDU. SIF_ERR_INVALID for a file
@@ -1579,30 +1666,39 @@ static void warn_rows(
 /* catalogues                                                                */
 /* ------------------------------------------------------------------------ */
 
-/* The catalogue's metadata, as keywords of the current header. */
-static void meta_write(fitsfile* f, const sif_catalogue_t* catalogue, int* st) {
-  for (uint32_t m = 0; m < sif_catalogue_meta_count(catalogue) && !*st; m++) {
+/* The catalogue's metadata, as keywords of the current header.
+ * SIF_ERR_INVALID, logged, for an entry a header cannot hold. */
+static int meta_write(
+  fitsfile* f, const char* path, const sif_catalogue_t* catalogue) {
+  int st = 0;
+  for (uint32_t m = 0; m < sif_catalogue_meta_count(catalogue); m++) {
     char key[FLEN_KEYWORD + 64];
     snprintf(key, sizeof key, "%s", sif_catalogue_meta_name(catalogue, m));
     switch (sif_catalogue_meta_kind(catalogue, key)) {
     case SIF_CATALOGUE_META_INT: {
       LONGLONG v = (LONGLONG)sif_catalogue_meta_int_get(catalogue, key);
-      fits_update_key(f, TLONGLONG, key, &v, NULL, st);
+      fits_update_key(f, TLONGLONG, key, &v, NULL, &st);
       break;
     }
-    case SIF_CATALOGUE_META_REAL: {
-      double v = sif_catalogue_meta_real_get(catalogue, key);
-      fits_update_key(f, TDOUBLE, key, &v, NULL, st);
+    case SIF_CATALOGUE_META_REAL:
+      update_real(
+        f, key, sif_catalogue_meta_real_get(catalogue, key), NULL, &st);
+      break;
+    case SIF_CATALOGUE_META_STRING: {
+      const char* text = sif_catalogue_meta_string_get(catalogue, key);
+      if (update_text(f, path, key, text, &st) != SIF_OK)
+        return SIF_ERR_INVALID;
       break;
     }
-    case SIF_CATALOGUE_META_STRING:
-      fits_update_key_longstr(
-        f, key, (char*)sif_catalogue_meta_string_get(catalogue, key), NULL, st);
-      break;
     case SIF_CATALOGUE_META_MISSING:
       break;
     }
+    if (st) {
+      log_fits(st, "%s: metadata '%s'", path, key);
+      return st == BAD_KEYCHAR ? SIF_ERR_INVALID : SIF_ERR_IO;
+    }
   }
+  return SIF_OK;
 }
 
 /* Every keyword of the current header that is not structure, as the
@@ -1640,7 +1736,12 @@ static void meta_read(fitsfile* f, sif_catalogue_t* catalogue) {
     } else if (kind == 'L') {
       (void)sif_catalogue_meta_int_set(catalogue, lower, value[0] == 'T');
     } else if (kind == 'I') {
-      (void)sif_catalogue_meta_int_set(catalogue, lower, strtoll(value, NULL, 10));
+      int64_t i;
+      bool digits;
+      if (sif__io_parse_int(value, &i, &digits))
+        (void)sif_catalogue_meta_int_set(catalogue, lower, i);
+      else /* too large for one: every digit, as text */
+        (void)sif_catalogue_meta_string_set(catalogue, lower, value);
     } else if (kind == 'F') {
       /* FITS may write the exponent with a D. */
       for (char* d = value; *d; d++)
@@ -1675,8 +1776,10 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
     catalogue->radii, catalogue->footprint, catalogue->footprint_shell};
 
   fitsfile* f;
+  sif__replace_t replace;
   bool refused;
-  if (product_open(filepath, CAT_EXTNAME, NULL, &f, &refused) != SIF_OK)
+  if (product_open(filepath, CAT_EXTNAME, NULL, &f, &replace, &refused) !=
+      SIF_OK)
     return refused
              ? sif__text_fallback_catalogue(&FALLBACK, filepath, catalogue)
              : SIF_ERR_IO;
@@ -1688,13 +1791,14 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
   hdu_mark(f, &st);
   fits_update_key(f, TSTRING, "COORDS", sky ? "sky" : "cartesian",
     "what the centres are", &st);
-  meta_write(f, catalogue, &st);
-  for (int c = 0; c < n_cols && catalogue->n_voids > 0; c++)
+  const int status = st ? SIF_OK : meta_write(f, filepath, catalogue);
+  for (int c = 0; c < n_cols && status == SIF_OK && catalogue->n_voids > 0; c++)
     fits_write_col(
       f, REAL_TYPE, c + 1, 1, 1, (LONGLONG)catalogue->n_voids, cols[c], &st);
 
-  if (product_close(f, st, filepath) != SIF_OK)
-    return SIF_ERR_IO;
+  const int closed = product_close(f, st, status, filepath, &replace);
+  if (closed != SIF_OK)
+    return closed;
   SIF_LOG_INFO(TAG, "%s: %" PRIu64 " voids saved (FITS%s)", filepath,
     catalogue->n_voids, sky ? ", on the sky" : "");
   return SIF_OK;
@@ -1847,9 +1951,8 @@ static void profiles_table_write(fitsfile* f, const char* extname,
   hdu_mark(f, st);
 
   LONGLONG nb = n_bins;
-  double e = (double)ext;
   fits_update_key(f, TLONGLONG, "N_BINS", &nb, "bins per profile", st);
-  fits_update_key(f, TDOUBLE, "EXT", &e, "outer edge, in void radii", st);
+  update_real(f, "EXT", (double)ext, "outer edge, in void radii", st);
   if (differential >= 0) {
     int d = differential;
     fits_update_key(f, TLOGICAL, "DIFFERENTIAL", &d,
@@ -1858,8 +1961,7 @@ static void profiles_table_write(fitsfile* f, const char* extname,
   for (uint32_t j = 0; j <= n_bins; j++) {
     char key[FLEN_KEYWORD];
     snprintf(key, sizeof key, "EDGE%" PRIu32, j);
-    double v = (double)r_edges[j];
-    fits_update_key(f, TDOUBLE, key, &v, NULL, st);
+    update_real(f, key, (double)r_edges[j], NULL, st);
   }
   if (n_voids > 0)
     fits_write_col(
@@ -1882,9 +1984,10 @@ int sif_profiles_write_fits(const char* filepath,
   }
 
   fitsfile* f;
+  sif__replace_t replace;
   bool refused;
   if (product_open(filepath, dens ? DENS_EXTNAME : NULL,
-        vel ? VEL_EXTNAME : NULL, &f, &refused) != SIF_OK)
+        vel ? VEL_EXTNAME : NULL, &f, &replace, &refused) != SIF_OK)
     return refused
              ? sif__text_fallback_profiles(&FALLBACK, filepath, dens, vel)
              : SIF_ERR_IO;
@@ -1902,7 +2005,7 @@ int sif_profiles_write_fits(const char* filepath,
   if (!st && vel)
     warn_rows(f, filepath, vel->n_voids, VEL_EXTNAME);
 
-  if (product_close(f, st, filepath) != SIF_OK)
+  if (product_close(f, st, SIF_OK, filepath, &replace) != SIF_OK)
     return SIF_ERR_IO;
   SIF_LOG_INFO(TAG, "%s: profiles saved (FITS)", filepath);
   return SIF_OK;
@@ -2080,8 +2183,10 @@ int sif_size_function_write_fits(
   const uint32_t b = vsf->n_bins;
 
   fitsfile* f;
+  sif__replace_t replace;
   bool refused;
-  if (product_open(filepath, VSF_EXTNAME, NULL, &f, &refused) != SIF_OK)
+  if (product_open(filepath, VSF_EXTNAME, NULL, &f, &replace, &refused) !=
+      SIF_OK)
     return refused
              ? sif__text_fallback_size_function(&FALLBACK, filepath, vsf)
              : SIF_ERR_IO;
@@ -2096,10 +2201,9 @@ int sif_size_function_write_fits(
     ((vsf->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR) ? "linear"
                                                                : "ln";
   LONGLONG nb = b, opt = (LONGLONG)vsf->options;
-  double r_min = (double)vsf->r_min, r_max = (double)vsf->r_max;
   fits_update_key(f, TLONGLONG, "N_BINS", &nb, NULL, &st);
-  fits_update_key(f, TDOUBLE, "R_MIN", &r_min, NULL, &st);
-  fits_update_key(f, TDOUBLE, "R_MAX", &r_max, NULL, &st);
+  update_real(f, "R_MIN", (double)vsf->r_min, NULL, &st);
+  update_real(f, "R_MAX", (double)vsf->r_max, NULL, &st);
   fits_update_key(f, TLONGLONG, "OPTIONS", &opt, "sif's options", &st);
   fits_update_key(f, TSTRING, "BINNING", (char*)binning,
     "VSF per unit ln R, or per unit R", &st);
@@ -2113,7 +2217,7 @@ int sif_size_function_write_fits(
     fits_write_col(f, REAL_TYPE, 6, 1, 1, b, vsf->err, &st);
   }
 
-  if (product_close(f, st, filepath) != SIF_OK)
+  if (product_close(f, st, SIF_OK, filepath, &replace) != SIF_OK)
     return SIF_ERR_IO;
   SIF_LOG_INFO(TAG, "%s: size function saved (FITS)", filepath);
   return SIF_OK;
@@ -2340,10 +2444,10 @@ static int set_key(
   char name[FLEN_KEYWORD + 16];
   snprintf(name, sizeof name, "%s", key);
   int fstatus = 0;
-  /* A string longer than a card holds goes over several, with the CONTINUE
-   * convention -- a path, say -- rather than cut at 68 characters. */
   if (type == TSTRING)
-    fits_update_key_longstr(f, name, (char*)value, NULL, &fstatus);
+    status = update_text(f, path, name, value, &fstatus);
+  else if (type == TDOUBLE)
+    update_real(f, name, *(const double*)value, NULL, &fstatus);
   else
     fits_update_key(f, type, name, value, NULL, &fstatus);
   if (fstatus) {

@@ -41,6 +41,8 @@ Current version: v0.6 release 1
   `checkpoint` and `save_memory` in `finder`, `log_file` at the top level (breaking)
 - `sif-exodus` refuses tracers outside the box (breaking)
 - `sif-exodus`: `tune_fft = false` is `settings.fft_tuning_max_gib = 0` (breaking)
+- Writers replace a file only once the new one is complete
+- pysif refuses integers out of range, complex and date arrays (breaking)
 
 ### Removed
 
@@ -59,6 +61,11 @@ Current version: v0.6 release 1
 - Settings written while other threads read them
 - `sif-exodus` ignored `settings.log_level` and `SIF_LOG_LEVEL`
 - `sif-inspect --check` missed an ASCII header that doesn't match the first row
+- NumPy scalars and 0-d arrays as metadata, attributes, FITS keywords, parameters and settings
+- Reals in FITS headers lost digits
+- Non-ASCII and overlong text in FITS headers was lost
+- Long metadata strings in HDF5 and ASCII catalogues
+- `write_field()` read past the end of columns shorter than `x`
 
 ## v0.6.1 -- 10/12/2026
 

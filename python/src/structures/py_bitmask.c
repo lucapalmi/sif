@@ -5,6 +5,7 @@
  */
 
 #include "py_bitmask.h"
+#include "py_convert.h"
 #include <numpy/arrayobject.h>
 
 /* --- Lifecycle Methods --- */
@@ -22,7 +23,8 @@ static int sifBitmask_init(PyObject* self_obj, PyObject* args, PyObject* kwds) {
   uint64_t n_bits;
 
   static char* kwlist[] = {"n_bits", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "K", kwlist, &n_bits)) {
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_u64_arg, &n_bits)) {
     return -1;
   }
 
@@ -90,7 +92,7 @@ static PyObject* sifBitmask_count_set(PyObject* self_obj, PyObject* args) {
 static PyObject* sifBitmask_set(PyObject* self_obj, PyObject* args) {
   sifBitmaskObject* self = (sifBitmaskObject*)self_obj;
   uint64_t ind;
-  if (!PyArg_ParseTuple(args, "K", &ind)) {
+  if (!PyArg_ParseTuple(args, "O&", py_sif_u64_arg, &ind)) {
     return NULL;
   }
   if (ind >= self->bitmask->n_bits) {
@@ -104,7 +106,7 @@ static PyObject* sifBitmask_set(PyObject* self_obj, PyObject* args) {
 static PyObject* sifBitmask_unset(PyObject* self_obj, PyObject* args) {
   sifBitmaskObject* self = (sifBitmaskObject*)self_obj;
   uint64_t ind;
-  if (!PyArg_ParseTuple(args, "K", &ind)) {
+  if (!PyArg_ParseTuple(args, "O&", py_sif_u64_arg, &ind)) {
     return NULL;
   }
   if (ind >= self->bitmask->n_bits) {
@@ -118,7 +120,7 @@ static PyObject* sifBitmask_unset(PyObject* self_obj, PyObject* args) {
 static PyObject* sifBitmask_get(PyObject* self_obj, PyObject* args) {
   sifBitmaskObject* self = (sifBitmaskObject*)self_obj;
   uint64_t ind;
-  if (!PyArg_ParseTuple(args, "K", &ind)) {
+  if (!PyArg_ParseTuple(args, "O&", py_sif_u64_arg, &ind)) {
     return NULL;
   }
   if (ind >= self->bitmask->n_bits) {

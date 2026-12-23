@@ -17,6 +17,7 @@
 #include <errno.h>
 #include <inttypes.h>
 #include <stdarg.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -82,6 +83,23 @@ int sif__io_os_error(
     SIF_LOG_ERROR(tag, "%s: %s", path, sif__io_strerror(err));
   sif__error_os_set(err);
   return SIF_ERR_IO;
+}
+
+bool sif__io_parse_int(const char* s, int64_t* out, bool* digits) {
+  char* stop;
+  errno = 0;
+  const long long v = strtoll(s, &stop, 10);
+  *digits = stop != s && !*stop;
+  *out = (int64_t)v;
+  return *digits && errno != ERANGE;
+}
+
+void sif__io_put_real(FILE* f, double v) {
+  char buf[40];
+  snprintf(buf, sizeof buf, "%.17g", v);
+  fputs(buf, f);
+  if (!strpbrk(buf, ".eEn"))
+    fputs(".0", f);
 }
 
 void sif__io_problem(sif__io_problems_t* p, const char* fmt, ...) {

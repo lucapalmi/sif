@@ -1474,6 +1474,70 @@ static void test_ascii_check(void) {
     "a malformed format should be refused");
 }
 
+static long file_size(const char* path) {
+  FILE* f = fopen(path, "rb");
+  if (!f)
+    return -1;
+  fseek(f, 0, SEEK_END);
+  const long size = ftell(f);
+  fclose(f);
+  return size;
+}
+
+/* A real stays a real, an integer beyond int64_t is not clamped to one, and a
+ * comment has no longest length. */
+static void test_metadata_values(void) {
+  printf("metadata values\n");
+
+  enum { LONG = 20000 };
+  char* text = malloc(LONG + 1);
+  if (!text) {
+    CHECK(false, "no memory");
+    return;
+  }
+  memset(text, 'x', LONG);
+  text[LONG] = '\0';
+
+  sif_catalogue_t* cat = sif_catalogue_alloc(1);
+  (void)sif_catalogue_append(cat, 1, 2, 3, 4);
+  CHECK(sif_catalogue_meta_real_set(cat, "one", 1.0) == SIF_OK &&
+          sif_catalogue_meta_real_set(cat, "third", 1.0 / 3.0) == SIF_OK &&
+          sif_catalogue_meta_string_set(cat, "long", text) == SIF_OK &&
+          sif_catalogue_write_ascii(CAT_PATH, cat) == SIF_OK,
+    "writing failed");
+  sif_catalogue_free(cat);
+
+  FILE* f = fopen(CAT_PATH, "r+");
+  char* all = NULL;
+  const long size = file_size(CAT_PATH);
+  if (f && size > 0 && (all = malloc((size_t)size)) &&
+      fread(all, 1, (size_t)size, f) == (size_t)size) {
+    rewind(f);
+    fputs("#huge=18446744073709551615\n", f);
+    fwrite(all, 1, (size_t)size, f);
+  }
+  free(all);
+  if (f)
+    fclose(f);
+
+  cat = sif_catalogue_read_ascii(CAT_PATH, NULL);
+  CHECK(cat && cat->n_voids == 1, "reading failed");
+  if (cat) {
+    CHECK(sif_catalogue_meta_kind(cat, "one") == SIF_CATALOGUE_META_REAL &&
+            sif_catalogue_meta_real_get(cat, "one") == 1.0,
+      "1.0 did not come back as a real");
+    CHECK(sif_catalogue_meta_real_get(cat, "third") == 1.0 / 3.0,
+      "1/3 lost digits");
+    const char* s = sif_catalogue_meta_string_get(cat, "long");
+    CHECK(s && strcmp(s, text) == 0, "the long text did not survive");
+    s = sif_catalogue_meta_string_get(cat, "huge");
+    CHECK(s && strcmp(s, "18446744073709551615") == 0,
+      "an integer beyond int64_t was changed");
+  }
+  sif_catalogue_free(cat);
+  free(text);
+}
+
 int main(void) {
   if (test_configure("warning", false) != 0) {
     return 1;
@@ -1485,6 +1549,7 @@ int main(void) {
   test_catalogue_roundtrip();
   test_catalogue_format();
   test_catalogue_metadata();
+  test_metadata_values();
   test_profiles_roundtrip();
   test_ascii_field();
   test_ascii_consume();

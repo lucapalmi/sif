@@ -4,6 +4,7 @@
  * This file is part of sif. See COPYING for the full license text.
  */
 
+#include "py_convert.h"
 #include "py_model.h"
 
 #include "py_delta_common.h"
@@ -103,9 +104,7 @@ PyObject* py_sif_radius_from_peak_height(
   PyArrayObject* k_arr = py_sif_as_real_array(k_obj, "k");
   PyArrayObject* pk_arr = k_arr ? py_sif_as_real_array(pk_obj, "pk") : NULL;
   PyArrayObject* nu_arr =
-    pk_arr ? (PyArrayObject*)PyArray_FROM_OTF(
-               nu_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST)
-           : NULL;
+    pk_arr ? py_sif_as_array(nu_obj, NPY_REAL_T, "nu") : NULL;
   PyArrayObject* radii_arr = NULL;
   PyArrayObject* out = NULL;
 
@@ -177,9 +176,7 @@ PyObject* py_sif_sigma_pk(PyObject* self, PyObject* args, PyObject* kwds) {
   PyArrayObject* k_arr = py_sif_as_real_array(k_obj, "k");
   PyArrayObject* pk_arr = k_arr ? py_sif_as_real_array(pk_obj, "pk") : NULL;
   PyArrayObject* radii_arr =
-    pk_arr ? (PyArrayObject*)PyArray_FROM_OTF(
-               radii_obj, NPY_REAL_T, NPY_ARRAY_IN_ARRAY | NPY_ARRAY_FORCECAST)
-           : NULL;
+    pk_arr ? py_sif_as_array(radii_obj, NPY_REAL_T, "radii") : NULL;
   PyArrayObject* out = NULL;
 
   if (!radii_arr)
