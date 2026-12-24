@@ -13,7 +13,7 @@ if(SIF_CONDA)
   include(${CMAKE_CURRENT_LIST_DIR}/cmake/conda.cmake)
 endif()
 
-project(sif VERSION 0.6.1 LANGUAGES C)
+project(sif VERSION 0.7.0 LANGUAGES C)
 
 # Configuration
 set(CMAKE_C_STANDARD 99)

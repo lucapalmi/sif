@@ -114,8 +114,8 @@ def test_rates():
 
 
 def test_growth_closed_forms():
-    from scipy.integrate import quad
-    from scipy.special import hyp2f1
+    quad = pytest.importorskip("scipy.integrate").quad
+    hyp2f1 = pytest.importorskip("scipy.special").hyp2f1
     a = 1 / (1 + Z)
     # flat LambdaCDM
     def flat(a):
@@ -137,7 +137,7 @@ def test_growth_closed_forms():
 
 
 def test_growth_w0wa_and_radiation():
-    from scipy.integrate import solve_ivp
+    solve_ivp = pytest.importorskip("scipy.integrate").solve_ivp
     m, k, r, w0, wa = 0.3, -0.05, 9e-5, -0.8, 0.2
 
     def rhs(x, y):

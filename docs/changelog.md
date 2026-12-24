@@ -1,8 +1,8 @@
 # Changelog
 
-Current version: v0.6 release 1
+Current version: v0.7 release 0
 
-## Unreleased
+## v0.7.0 -- 24/12/2026
 
 ### Added
 
