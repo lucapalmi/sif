@@ -105,24 +105,31 @@ const char* sif__replace_begin(
   return r->tmp;
 }
 
+void sif__replace_discard(sif__replace_t* r) {
+  if (r->tmp)
+    unlink(r->tmp);
+  else if (r->created)
+    unlink(r->path);
+  forget(r);
+}
+
 int sif__replace_end(sif__replace_t* r, const char* tag, int status) {
   if (status == SIF_OK && r->tmp && rename(r->tmp, r->target) != 0)
     status = sif__io_os_error(tag, r->path, "replace", errno);
-  if (status != SIF_OK) {
-    if (r->tmp)
-      unlink(r->tmp);
-    else if (r->created)
-      unlink(r->path);
-  }
-  forget(r);
+  if (status == SIF_OK)
+    forget(r);
+  else
+    sif__replace_discard(r);
   return status;
 }
 
 FILE* sif__replace_fopen(
   sif__replace_t* r, const char* tag, const char* path, const char* mode) {
   FILE* f = fopen(sif__replace_begin(r, path, false), mode);
-  if (!f)
-    (void)sif__replace_end(r, tag, sif__io_os_error(tag, path, NULL, errno));
+  if (!f) {
+    (void)sif__io_os_error(tag, path, NULL, errno);
+    sif__replace_discard(r);
+  }
   return f;
 }
 

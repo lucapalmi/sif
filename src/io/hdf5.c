@@ -534,7 +534,7 @@ static hid_t open_for_write(const char* path, const char* group_1,
       return file;
     close_id(file);
     if (out)
-      (void)sif__replace_end(out, TAG, SIF_ERR_IO);
+      sif__replace_discard(out);
     return H5I_INVALID_HID;
   }
 
@@ -575,7 +575,7 @@ static hid_t open_for_write(const char* path, const char* group_1,
     H5Fopen(sif__replace_begin(out, path, true), H5F_ACC_RDWR, H5P_DEFAULT);
   if (file < 0) {
     SIF_LOG_ERROR(TAG, "%s: %s", path, sif__h5_cause());
-    (void)sif__replace_end(out, TAG, SIF_ERR_IO);
+    sif__replace_discard(out);
   }
   return file;
 }

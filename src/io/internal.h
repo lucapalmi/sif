@@ -141,6 +141,9 @@ const char* sif__replace_begin(
 SIF_NODISCARD int sif__replace_end(
   sif__replace_t* r, const char* tag, int status);
 
+/** @brief Discard the written file, which has to be closed. */
+void sif__replace_discard(sif__replace_t* r);
+
 /** @brief sif__replace_begin() and fopen(); NULL having logged why. */
 FILE* sif__replace_fopen(
   sif__replace_t* r, const char* tag, const char* path, const char* mode);

@@ -154,8 +154,9 @@ static void test_conversion(void) {
   printf("sky coordinates to positions\n");
 
   const sif_cosmology_t* c = SIF_COSMOLOGY_FLAT_LCDM(0.31);
-  double d1;
-  (void)sif_cosmology_comoving_distance(c, 1.0, &d1);
+  double d1 = NAN;
+  CHECK(sif_cosmology_comoving_distance(c, 1.0, &d1) == SIF_OK,
+    "no distance to z = 1");
 
   /* Along x, along y, along z, and down -z; the last at z = 0, the origin. */
   const sif_real ra[] = {0.0f, 90.0f, 17.0f, 250.0f, 33.0f};
@@ -203,8 +204,9 @@ static void test_conversion(void) {
     "the conversion of %llu tracers failed", (unsigned long long)n);
   double worst = 0.0;
   for (uint64_t i = 0; i < n; i++) {
-    double want_d;
-    (void)sif_cosmology_comoving_distance(c, (double)z[i], &want_d);
+    double want_d = NAN;
+    CHECK(sif_cosmology_comoving_distance(c, (double)z[i], &want_d) == SIF_OK,
+      "no distance to z = %g", (double)z[i]);
     const double got =
       sqrt((double)f->x[i] * f->x[i] + (double)f->y[i] * f->y[i] +
            (double)f->z[i] * f->z[i]);
@@ -297,7 +299,8 @@ static void test_catalogue_to_sky(void) {
   /* A real mesh, so that it is the catalogue being refused. */
   const sif_real px[] = {10, 50, 90}, py[] = {20, 50, 80}, pz[] = {30, 50, 70};
   sif_field_t* tracers = sif_field_alloc(3);
-  (void)sif_field_assign_positions(tracers, px, py, pz);
+  CHECK(sif_field_assign_positions(tracers, px, py, pz) == SIF_OK,
+    "positions not assigned");
   sif_chain_mesh_t* mesh =
     sif_chain_mesh_alloc(4, 100.0f, tracers, SIF_DEFAULT);
   sif_density_profiles_t* dens = NULL;

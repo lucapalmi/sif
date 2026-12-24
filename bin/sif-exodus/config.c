@@ -2216,8 +2216,10 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
   fprintf(out, "  variant = \"%s\",\n", VARIANTS[p->finder.variant]);
   sif_real overlap = 0.0f;
   sif_option options = 0;
-  (void)sif_finder_exodus_preset(
+  /* Of a variant the configuration was accepted with: it has a preset. */
+  const int status = sif_finder_exodus_preset(
     (sif_exodus_variant_t)p->finder.variant, &overlap, &options);
+  (void)status;
   const exodus_seeds_t seeds = (options & SIF_FINDER_SEEDS_MINIMA)
                                  ? EXODUS_SEEDS_MINIMA
                                  : EXODUS_SEEDS_CELLS;

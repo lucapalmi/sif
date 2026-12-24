@@ -205,7 +205,8 @@ void sif__log_level_take(uint8_t level) {
 static void level_resolve(void) {
   if (__atomic_load_n(&level_settled, __ATOMIC_ACQUIRE))
     return;
-  (void)sif__settings_start();
+  const int status = sif__settings_start();
+  (void)status;
   sif__log_level_settle();
 }
 

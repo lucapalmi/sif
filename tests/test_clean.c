@@ -72,7 +72,7 @@ static void test_clean(void) {
   char target[1024], link[1024];
   snprintf(target, sizeof target, "%s/notes.npy", pk_dir);
   snprintf(link, sizeof link, "%s/" HASH64 "x.npy", pk_dir);
-  (void)symlink(target, link);
+  CHECK(symlink(target, link) == 0, "symlink made");
   make(scratch_dir, "sif-scratch-0123456789abcdef.bin", 40);
   make(scratch_dir, "grid_0123456789abcdef0123456789abcdef.xgrid", 40);
 
@@ -144,7 +144,8 @@ int main(void) {
   sif_system_finalise();
   char cmd[600];
   snprintf(cmd, sizeof cmd, "rm -rf '%s'", base);
-  (void)system(cmd);
+  if (system(cmd) != 0)
+    printf("%s: not removed\n", base);
 
   printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "PASSED", failures,
     failures == 1 ? "" : "s");
