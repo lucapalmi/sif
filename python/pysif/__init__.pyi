@@ -329,30 +329,20 @@ class Catalogue:
         Args:
             offset: Three numbers, added to x, y and z.
         """
-    def to_sky(self, omega_m: float, omega_de: float | None = None,
-               omega_r: float = 0.0, w0: float = -1.0,
-               wa: float = 0.0) -> None:
+    def to_sky(self, cosmology: dict[str, Any]) -> None:
         """Convert the void centres to sky coordinates, in place.
 
         Args:
-            omega_m: Matter density today.
-            omega_de: Dark-energy density today; None for a flat model.
-            omega_r: Radiation density today.
-            w0: Dark-energy equation of state today.
-            wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a).
+            cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+                and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.
         """
-    def to_cartesian(self, omega_m: float, omega_de: float | None = None,
-                     omega_r: float = 0.0, w0: float = -1.0,
-                     wa: float = 0.0) -> None:
+    def to_cartesian(self, cosmology: dict[str, Any]) -> None:
         """Convert void centres on the sky to comoving Cartesian ones, in
         place.
 
         Args:
-            omega_m: Matter density today.
-            omega_de: Dark-energy density today; None for a flat model.
-            omega_r: Radiation density today.
-            w0: Dark-energy equation of state today.
-            wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a).
+            cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+                and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.
         """
 
 @final
@@ -516,18 +506,12 @@ class Field:
             ndarray: (N, k) array with columns x, y, z, then vx, vy, vz and the
             weight when present.
         """
-    def convert_sky_coordinates(self, omega_m: float,
-                                omega_de: float | None = None,
-                                omega_r: float = 0.0, w0: float = -1.0,
-                                wa: float = 0.0) -> None:
+    def convert_sky_coordinates(self, cosmology: dict[str, Any]) -> None:
         """Convert sky coordinates to comoving Cartesian positions, in place.
 
         Args:
-            omega_m: Matter density today.
-            omega_de: Dark-energy density today; None for a flat model.
-            omega_r: Radiation density today.
-            w0: Dark-energy equation of state today.
-            wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a).
+            cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+                and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.
         """
     def translate(self, offset: _Vec3) -> None:
         """Shift every position by offset, in place.

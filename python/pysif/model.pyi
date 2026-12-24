@@ -20,7 +20,7 @@ These return the same containers pysif.measure fills, so a
 prediction and a measurement can be compared directly.
 """
 
-from typing import Literal, TypedDict, overload
+from typing import Any, Literal, TypedDict, overload
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -30,7 +30,7 @@ from .measure import DeltaMoments
 
 _Window = Literal["top_hat", "gaussian"]
 _G = Literal["fitted", "exact"]
-_Method = Literal["b94", "eds", "lcdm"]
+_Linearisation = Literal["b94", "eds", "lcdm"]
 _Units = Literal["ln_r", "r"]
 _Multiplicity = Literal["analytic", "montecarlo", "emulator"]
 _Counts = NDArray[np.uint64]
@@ -43,27 +43,19 @@ class _Domain(TypedDict):
     expected_error: float
 
 @overload
-def comoving_distance(z: float, omega_m: float, omega_de: float | None = None,
-                      omega_r: float = 0.0, w0: float = -1.0,
-                      wa: float = 0.0) -> float:
+def comoving_distance(z: float, cosmology: dict[str, Any]) -> float:
     """Line-of-sight comoving distance, in Mpc/h.
 
     Args:
         z: Redshift, or an array of them; at least 0.
-        omega_m: Matter density today.
-        omega_de: Dark-energy density today; None for a flat model.
-        omega_r: Radiation density today.
-        w0: Dark-energy equation of state today.
-        wa: Its evolution, w(a) = w0 + wa (1 - a).
+        cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+            and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.
 
     Returns:
         float or ndarray: Distance, shaped like z.
     """
 @overload
-def comoving_distance(z: ArrayLike, omega_m: float,
-                      omega_de: float | None = None, omega_r: float = 0.0,
-                      w0: float = -1.0,
-                      wa: float = 0.0) -> NDArray[np.float64]: ...
+def comoving_distance(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
 
 def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                      order: int, window: _Window = "top_hat") -> DeltaMoments:
@@ -198,43 +190,57 @@ def delta_sigma_slope_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
     """
 
 @overload
-def spherical_map_nonlinear(delta_linear: float, method: _Method = "b94",
-                            omega_m: float | None = None) -> float:
+def spherical_map_nonlinear(delta_linear: float,
+                            linearisation: _Linearisation = "b94",
+                            cosmology: dict[str, Any] | None = None,
+                            z: float | None = None) -> float:
     """Non-linear density contrast of a void from its linear one.
 
     Args:
         delta_linear: Linear density contrast, negative; a number or an
             array.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
+            or 'lcdm'.
+        cosmology: Dict of parameters, as for comoving_distance(); read by
+            'lcdm' only, which requires it.
+        z: Redshift of the voids; read by 'lcdm' only, which requires it.
 
     Returns:
         float or ndarray: Non-linear contrast, in (-1, 0), shaped like
         delta_linear.
     """
 @overload
-def spherical_map_nonlinear(delta_linear: ArrayLike, method: _Method = "b94",
-                            omega_m: float | None = None
+def spherical_map_nonlinear(delta_linear: ArrayLike,
+                            linearisation: _Linearisation = "b94",
+                            cosmology: dict[str, Any] | None = None,
+                            z: float | None = None
                             ) -> NDArray[np.float64]: ...
 
 @overload
-def spherical_map_linear(delta_nonlinear: float, method: _Method = "b94",
-                         omega_m: float | None = None) -> float:
+def spherical_map_linear(delta_nonlinear: float,
+                         linearisation: _Linearisation = "b94",
+                         cosmology: dict[str, Any] | None = None,
+                         z: float | None = None) -> float:
     """Linear density contrast of a void from its non-linear one.
 
     Args:
         delta_nonlinear: Non-linear density contrast, in (-1, 0); a number or
             an array.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
+            or 'lcdm'.
+        cosmology: Dict of parameters, as for comoving_distance(); read by
+            'lcdm' only, which requires it.
+        z: Redshift of the voids; read by 'lcdm' only, which requires it.
 
     Returns:
         float or ndarray: Linear contrast, negative, shaped like
         delta_nonlinear.
     """
 @overload
-def spherical_map_linear(delta_nonlinear: ArrayLike, method: _Method = "b94",
-                         omega_m: float | None = None
+def spherical_map_linear(delta_nonlinear: ArrayLike,
+                         linearisation: _Linearisation = "b94",
+                         cosmology: dict[str, Any] | None = None,
+                         z: float | None = None
                          ) -> NDArray[np.float64]: ...
 
 def svdw_multiplicity_function(sigma: ArrayLike, delta_v: float,
@@ -253,7 +259,8 @@ def svdw_multiplicity_function(sigma: ArrayLike, delta_v: float,
 def size_function_svdw(k: ArrayLike | None = None, pk: ArrayLike | None = None,
                        radii: ArrayLike | None = None, delta_nl: float = -0.8,
                        delta_c: float = 1.686, units: _Units = "ln_r",
-                       method: _Method = "b94", omega_m: float | None = None,
+                       linearisation: _Linearisation = "b94",
+                       cosmology: dict[str, Any] | None = None, z: float | None = None,
                        *, multiplicity: _Multiplicity = "analytic",
                        n_paths: int | None = None, seed: int = 0,
                        kernel: VarianceKernel | None = None,
@@ -267,8 +274,11 @@ def size_function_svdw(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         delta_nl: Non-linear void threshold, in (-1, 0).
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
+            or 'lcdm'.
+        cosmology: Dict of parameters, as for comoving_distance(); read by
+            'lcdm' only, which requires it.
+        z: Redshift of the voids; read by 'lcdm' only, which requires it.
         multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.
@@ -524,7 +534,8 @@ def ep_multiplicity_function_emu(walk: Walk, barrier: ArrayLike,
 def size_function_vdn(k: ArrayLike | None = None, pk: ArrayLike | None = None,
                       radii: ArrayLike | None = None, delta_nl: float = -0.8,
                       delta_c: float = 1.686, units: _Units = "ln_r",
-                      method: _Method = "b94", omega_m: float | None = None,
+                      linearisation: _Linearisation = "b94",
+                      cosmology: dict[str, Any] | None = None, z: float | None = None,
                       *, multiplicity: _Multiplicity = "analytic",
                       n_paths: int | None = None, seed: int = 0,
                       kernel: VarianceKernel | None = None,
@@ -538,8 +549,11 @@ def size_function_vdn(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         delta_nl: Non-linear void threshold, in (-1, 0).
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
+            or 'lcdm'.
+        cosmology: Dict of parameters, as for comoving_distance(); read by
+            'lcdm' only, which requires it.
+        z: Redshift of the voids; read by 'lcdm' only, which requires it.
         multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.
@@ -554,8 +568,8 @@ def size_function_vdn(k: ArrayLike | None = None, pk: ArrayLike | None = None,
 
 def size_function_evm(k: ArrayLike | None = None, pk: ArrayLike | None = None,
                       radii: ArrayLike | None = None, delta_nl: float | None = None,
-                      h: float | None = None, units: _Units = "ln_r",
-                      method: _Method = "b94", omega_m: float | None = None,
+                      cosmology: dict[str, Any] | None = None, units: _Units = "ln_r",
+                      linearisation: _Linearisation = "b94", z: float | None = None,
                       *, multiplicity: Literal["emulator", "montecarlo"] = "emulator",
                       n_paths: int | None = None, seed: int = 0,
                       kernel: VarianceKernel | None = None,
@@ -567,10 +581,12 @@ def size_function_evm(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         pk: Linear power spectrum at k, at the epoch of the voids.
         radii: Eulerian void radii, positive, ascending.
         delta_nl: Non-linear void threshold, in (-1, 0).
-        h: Hubble parameter, H0 / (100 km/s/Mpc).
+        cosmology: Dict of parameters, with h; 'lcdm' needs its Omega_m
+            too.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        method: Spherical-evolution mapping: 'b94' (default), 'eds' or 'lcdm'.
-        omega_m: Omega_m at the epoch of the voids; required by 'lcdm' only.
+        linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
+            or 'lcdm'.
+        z: Redshift of the voids; read by 'lcdm' only, which requires it.
         multiplicity: 'emulator' (default) or 'montecarlo'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.

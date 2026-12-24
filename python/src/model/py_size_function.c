@@ -19,13 +19,20 @@
 #include <stdio.h>
 #include <string.h>
 
-/* Forward-declared: shared with the mapping entry points further down. */
-static int py_sif_spherical_option(const char* method, PyObject* omega_m_obj,
-  sif_option* opt, double* omega_m);
+/* What linearisation=, cosmology= and z= ask for. */
+typedef struct {
+  sif_option opt;
+  sif_cosmology_t cosmo;
+  bool has_cosmo;
+  double z;
+} spherical_t;
 
-/* The units=, method= and omega_m= every model size function takes. */
-static int py_sif_vsf_options(const char* units, const char* method,
-  PyObject* omega_m_obj, sif_option* options, double* omega_m) {
+/* Forward-declared: shared with the mapping entry points further down. */
+static int py_sif_spherical(const char* linearisation, PyObject* cosmology,
+  PyObject* z_obj, spherical_t* out);
+
+/* The units= every model size function takes. */
+static int py_sif_units_option(const char* units, sif_option* options) {
 
   *options = SIF_DEFAULT;
   if (units == NULL || strcmp(units, "ln_r") == 0) {
@@ -37,11 +44,6 @@ static int py_sif_vsf_options(const char* units, const char* method,
       "units must be None, 'ln_r' (dn/dlnR) or 'r' (dn/dR), not '%s'", units);
     return -1;
   }
-
-  sif_option spherical;
-  if (py_sif_spherical_option(method, omega_m_obj, &spherical, omega_m) != 0)
-    return -1;
-  *options |= spherical;
   return 0;
 }
 
@@ -92,8 +94,9 @@ static int py_sif_multiplicity_option(const char* multiplicity,
 }
 
 /*
- * The three models take the same arguments but one: delta_c for SvdW and Vdn,
- * h for EVM. The spectrum comes as k and pk, as a kernel and pk, or as a walk.
+ * The three models take the same arguments but one: delta_c is SvdW's and
+ * Vdn's, and EVM, which always needs the cosmology, has it in its place. The
+ * spectrum comes as k and pk, as a kernel and pk, or as a walk.
  */
 static PyObject* size_function(
   PyObject* args, PyObject* kwds, vsf_model model, const char* name) {
@@ -102,10 +105,11 @@ static PyObject* size_function(
   PyObject* radii_obj = Py_None;
   const bool evm = model == MODEL_EVM;
   double delta_nl = evm ? NAN : -0.8;
-  double second = evm ? NAN : 1.686; /* delta_c, or h */
+  double delta_c = 1.686;
   const char* units = NULL;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
+  const char* linearisation = NULL;
+  PyObject* cosmology = Py_None;
+  PyObject* z_obj = Py_None;
   const char* multiplicity = NULL;
   PyObject* n_paths_obj = Py_None;
   unsigned long long seed = 0;
@@ -113,46 +117,55 @@ static PyObject* size_function(
   PyObject* walk_obj = Py_None;
 
   static char* kwlist_ex[] = {"k", "pk", "radii", "delta_nl", "delta_c",
-    "units", "method", "omega_m", "multiplicity", "n_paths", "seed", "kernel",
+    "units", "linearisation", "cosmology", "z", "multiplicity", "n_paths",
+    "seed", "kernel", "walk", NULL};
+  static char* kwlist_evm[] = {"k", "pk", "radii", "delta_nl", "cosmology",
+    "units", "linearisation", "z", "multiplicity", "n_paths", "seed", "kernel",
     "walk", NULL};
-  static char* kwlist_evm[] = {"k", "pk", "radii", "delta_nl", "h", "units",
-    "method", "omega_m", "multiplicity", "n_paths", "seed", "kernel", "walk",
-    NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOddzzO$zOO&OO",
-        evm ? kwlist_evm : kwlist_ex, &k_obj, &pk_obj, &radii_obj, &delta_nl,
-        &second, &units, &method, &omega_m_obj, &multiplicity, &n_paths_obj,
-        py_sif_u64_arg, &seed, &kernel_obj, &walk_obj)) {
+  const int parsed =
+    evm ? PyArg_ParseTupleAndKeywords(args, kwds, "|OOOdOzzO$zOO&OO",
+            kwlist_evm, &k_obj, &pk_obj, &radii_obj, &delta_nl, &cosmology,
+            &units, &linearisation, &z_obj, &multiplicity, &n_paths_obj,
+            py_sif_u64_arg, &seed, &kernel_obj, &walk_obj)
+        : PyArg_ParseTupleAndKeywords(args, kwds, "|OOOddzzOO$zOO&OO",
+            kwlist_ex, &k_obj, &pk_obj, &radii_obj, &delta_nl, &delta_c, &units,
+            &linearisation, &cosmology, &z_obj, &multiplicity, &n_paths_obj,
+            py_sif_u64_arg, &seed, &kernel_obj, &walk_obj);
+  if (!parsed)
     return NULL;
-  }
 
   if (radii_obj == Py_None) {
     PyErr_SetString(PyExc_TypeError, "radii: required");
     return NULL;
   }
-  if (evm && (isnan(delta_nl) || isnan(second))) {
-    PyErr_SetString(PyExc_TypeError, "delta_nl and h: required");
+  if (evm && (isnan(delta_nl) || cosmology == Py_None)) {
+    PyErr_SetString(PyExc_TypeError, "delta_nl and cosmology: required");
     return NULL;
   }
 
   sif_option options, source;
-  double omega_m;
+  spherical_t sph;
   sif_vsf_montecarlo_t mc;
-  if (py_sif_vsf_options(units, method, omega_m_obj, &options, &omega_m) != 0 ||
+  if (py_sif_units_option(units, &options) != 0 ||
+      py_sif_spherical(linearisation, cosmology, z_obj, &sph) != 0 ||
       py_sif_multiplicity_option(
         multiplicity, n_paths_obj, seed, &source, &mc) != 0) {
     return NULL;
   }
-  options |= source;
+  options |= source | sph.opt;
 
   if (!(delta_nl > -1.0 && delta_nl < 0.0)) {
     PyErr_SetString(
       PyExc_ValueError, "delta_nl must lie strictly between -1 and 0");
     return NULL;
   }
-  if (!(second > 0.0)) {
-    PyErr_SetString(PyExc_ValueError,
-      evm ? "h must be strictly positive" : "delta_c must be strictly positive");
+  if (evm && !(sph.cosmo.h > 0.0)) {
+    PyErr_SetString(PyExc_ValueError, "cosmology: missing h");
+    return NULL;
+  }
+  if (!(delta_c > 0.0)) {
+    PyErr_SetString(PyExc_ValueError, "delta_c must be strictly positive");
     return NULL;
   }
 
@@ -223,8 +236,8 @@ static PyObject* size_function(
   const uint32_t n_radii = (uint32_t)PyArray_SIZE(radii_arr);
   const sif_real* radii = (const sif_real*)PyArray_DATA(radii_arr);
   const sif_real dnl = (sif_real)delta_nl;
-  const sif_real arg = (sif_real)second;
-  const sif_real om = (sif_real)omega_m;
+  const sif_real dc = (sif_real)delta_c;
+  const sif_cosmology_t* cosmo = sph.has_cosmo ? &sph.cosmo : NULL;
   sif_walk_t* own_walk = NULL;
   sif_size_function_t* vsf = NULL;
 
@@ -238,26 +251,26 @@ static PyObject* size_function(
   if (walk) {
     if (model == MODEL_SVDW)
       vsf = sif_size_function_svdw_walk(
-        walk, radii, n_radii, dnl, arg, om, &mc, options);
+        walk, radii, n_radii, dnl, dc, cosmo, sph.z, &mc, options);
     else if (model == MODEL_VDN)
       vsf = sif_size_function_vdn_walk(
-        walk, radii, n_radii, dnl, arg, om, &mc, options);
+        walk, radii, n_radii, dnl, dc, cosmo, sph.z, &mc, options);
     else
       vsf = sif_size_function_evm_walk(
-        walk, radii, n_radii, dnl, arg, om, &mc, options);
+        walk, radii, n_radii, dnl, cosmo, sph.z, &mc, options);
   } else if (!kernel) {
     const sif_real* k = (const sif_real*)PyArray_DATA(k_arr);
     const sif_real* pk = (const sif_real*)PyArray_DATA(pk_arr);
     const uint32_t n_points = (uint32_t)PyArray_SIZE(k_arr);
     if (model == MODEL_SVDW)
       vsf = sif_size_function_svdw(
-        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
+        k, pk, n_points, radii, n_radii, dnl, dc, cosmo, sph.z, &mc, options);
     else if (model == MODEL_VDN)
       vsf = sif_size_function_vdn(
-        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
+        k, pk, n_points, radii, n_radii, dnl, dc, cosmo, sph.z, &mc, options);
     else
       vsf = sif_size_function_evm(
-        k, pk, n_points, radii, n_radii, dnl, arg, om, &mc, options);
+        k, pk, n_points, radii, n_radii, dnl, cosmo, sph.z, &mc, options);
   }
 
   sif_walk_free(own_walk);
@@ -361,46 +374,47 @@ PyObject* py_sif_delta_sigma_slope_pk(
   return py_sif_owned_array(values, n_radii);
 }
 
-/* method= and omega_m=: omega_m is required by 'lcdm' and refused by the
- * others, so no cosmology is ever assumed. */
-static int py_sif_spherical_option(const char* method, PyObject* omega_m_obj,
-  sif_option* opt, double* omega_m) {
-  *omega_m = 1.0;
-  if (!method || strcmp(method, "b94") == 0) {
-    *opt = SIF_SPHERICAL_B94;
-  } else if (strcmp(method, "eds") == 0) {
-    *opt = SIF_SPHERICAL_EDS;
-  } else if (strcmp(method, "lcdm") == 0) {
-    *opt = SIF_SPHERICAL_LCDM;
+/* linearisation=, cosmology= and z=: 'lcdm' requires both of the others, which
+ * the rest never read, so no cosmology is ever assumed. */
+static int py_sif_spherical(const char* linearisation, PyObject* cosmology,
+  PyObject* z_obj, spherical_t* out) {
+  *out = (spherical_t){0};
+  if (!linearisation || strcmp(linearisation, "b94") == 0) {
+    out->opt = SIF_SPHERICAL_B94;
+  } else if (strcmp(linearisation, "eds") == 0) {
+    out->opt = SIF_SPHERICAL_EDS;
+  } else if (strcmp(linearisation, "lcdm") == 0) {
+    out->opt = SIF_SPHERICAL_LCDM;
   } else {
     PyErr_Format(PyExc_ValueError,
-      "method: '%s' (expected 'b94', 'eds' or 'lcdm')", method);
+      "linearisation: '%s' (expected 'b94', 'eds' or 'lcdm')", linearisation);
     return -1;
   }
 
-  if (*opt != SIF_SPHERICAL_LCDM) {
-    if (omega_m_obj != Py_None) {
-      PyErr_SetString(
-        PyExc_ValueError, "omega_m: given, but only method='lcdm' reads it");
+  if (cosmology != Py_None) {
+    if (py_sif_cosmology_from(cosmology, &out->cosmo) < 0)
+      return -1;
+    out->has_cosmo = true;
+  }
+  if (z_obj != Py_None) {
+    out->z = PyFloat_AsDouble(z_obj);
+    if (out->z == -1.0 && PyErr_Occurred())
+      return -1;
+    if (!isfinite(out->z) || !(out->z > -1.0)) {
+      /* PyErr_Format has no %g (Python 3.12 rejects it), so format here. */
+      char message[96];
+      snprintf(message, sizeof message, "z: %g (expected finite > -1)", out->z);
+      PyErr_SetString(PyExc_ValueError, message);
       return -1;
     }
-    return 0;
   }
 
-  if (omega_m_obj == Py_None) {
-    PyErr_SetString(PyExc_ValueError,
-      "omega_m: required by method='lcdm' (Omega_m at the epoch of the voids)");
-    return -1;
-  }
-  *omega_m = PyFloat_AsDouble(omega_m_obj);
-  if (*omega_m == -1.0 && PyErr_Occurred())
-    return -1;
-  if (!(*omega_m > 0.0 && *omega_m <= 1.0)) {
-    /* PyErr_Format has no %g (Python 3.12 rejects it), so format here. */
-    char message[96];
-    snprintf(message, sizeof message, "omega_m: %g (expected 0 < omega_m <= 1)",
-      *omega_m);
-    PyErr_SetString(PyExc_ValueError, message);
+  if (out->opt == SIF_SPHERICAL_LCDM &&
+      (cosmology == Py_None || z_obj == Py_None)) {
+    PyErr_Format(PyExc_ValueError, "%s: required by linearisation='lcdm'",
+      cosmology != Py_None
+        ? "z"
+        : (z_obj != Py_None ? "cosmology" : "cosmology and z"));
     return -1;
   }
   return 0;
@@ -411,18 +425,19 @@ static int py_sif_spherical_option(const char* method, PyObject* omega_m_obj,
 static PyObject* py_sif_spherical_map(PyObject* args, PyObject* kwds,
   char* name, bool to_nonlinear) {
   PyObject* delta_obj;
-  const char* method = NULL;
-  PyObject* omega_m_obj = Py_None;
-  char* kwlist[] = {name, "method", "omega_m", NULL};
+  const char* linearisation = NULL;
+  PyObject* cosmology = Py_None;
+  PyObject* z_obj = Py_None;
+  char* kwlist[] = {name, "linearisation", "cosmology", "z", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "O|zO", kwlist, &delta_obj, &method, &omega_m_obj))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O|zOO", kwlist, &delta_obj,
+        &linearisation, &cosmology, &z_obj))
     return NULL;
 
-  sif_option opt;
-  double omega_m;
-  if (py_sif_spherical_option(method, omega_m_obj, &opt, &omega_m) != 0)
+  spherical_t sph;
+  if (py_sif_spherical(linearisation, cosmology, z_obj, &sph) != 0)
     return NULL;
+  const sif_cosmology_t* cosmo = sph.has_cosmo ? &sph.cosmo : NULL;
 
   PyArrayObject* in = py_sif_as_array(delta_obj, NPY_DOUBLE, name);
   if (!in)
@@ -454,15 +469,25 @@ static PyObject* py_sif_spherical_map(PyObject* args, PyObject* kwds,
     return NULL;
   }
   double* y = (double*)PyArray_DATA(out);
+  int status = SIF_OK;
+  sif_error_clear();
   PY_SIF_BEGIN_ALLOW_THREADS
-  for (npy_intp i = 0; i < n; i++)
-    y[i] = to_nonlinear
-           ? (double)sif_spherical_map_nonlinear(
-               (sif_real)x[i], (sif_real)omega_m, opt)
-           : (double)sif_spherical_map_linear(
-               (sif_real)x[i], (sif_real)omega_m, opt);
+  for (npy_intp i = 0; i < n && status == SIF_OK; i++) {
+    y[i] = to_nonlinear ? (double)sif_spherical_map_nonlinear(
+                            (sif_real)x[i], cosmo, sph.z, sph.opt)
+                        : (double)sif_spherical_map_linear(
+                            (sif_real)x[i], cosmo, sph.z, sph.opt);
+    if (y[i] == 0.0) /* a cosmology the map cannot follow */
+      status =
+        sif_error_status() != SIF_OK ? sif_error_status() : SIF_ERR_INVALID;
+  }
   PY_SIF_END_ALLOW_THREADS
   Py_DECREF(in);
+  if (status != SIF_OK) {
+    Py_DECREF(out);
+    return py_sif_raise(status,
+      to_nonlinear ? "spherical_map_nonlinear" : "spherical_map_linear");
+  }
 
   if (PyArray_NDIM(out) == 0) {
     const double v = y[0];

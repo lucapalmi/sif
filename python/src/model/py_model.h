@@ -11,14 +11,16 @@
 #include "sif/model/cosmology.h"
 
 /*
- * The cosmology wherever a function takes one, from its keyword arguments:
- * omega_de None (or NULL) makes it flat. Validated here, so that a bad value
- * raises a ValueError that names it rather than one pointing at the log.
+ * The cosmology of a cosmology= argument, a dict of parameters. A TypeError or
+ * ValueError names the parameter at fault.
  *
  * @return 0 with *out set, -1 with the exception set.
  */
-int py_sif_cosmology_from(double omega_m, PyObject* omega_de, double omega_r,
-  double w0, double wa, sif_cosmology_t* out);
+int py_sif_cosmology_from(PyObject* dict, sif_cosmology_t* out);
+
+/* pysif._cosmology_resolve(dict): what wpow needs of one, every density given
+ * or derived in both forms (the physical ones with h only), w0 and wa. */
+PyObject* py_sif_cosmology_resolve(PyObject* self, PyObject* dict);
 
 /* The ValueError for a cosmology with no expansion history out to z; always
  * returns NULL. */

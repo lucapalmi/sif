@@ -22,8 +22,9 @@ input = {
   -- observer at the origin unless observer says otherwise, and so are the
   -- voids.
   coordinates = "sky",
-  -- Sky only. Flat unless omega_de is given.
-  cosmology = { omega_m = 0.31, omega_r = 0, w0 = -1, wa = 0 },
+  -- Sky only. Omega_* are fractions of the critical density; the physical
+  -- omega_* = Omega_* h^2 can be given instead, with h.
+  cosmology = { Omega_m = 0.31, Omega_k = 0, Omega_r = 0, w0 = -1, wa = 0 },
   -- Cartesian only: where the observer is, if not at the origin.
   -- observer = { 0, 0, 0 },
   -- The footprint's volume, in (Mpc/h)^3, which sets the mean separation

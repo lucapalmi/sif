@@ -87,23 +87,27 @@ the packages that actually compute the results) are not dependencies of **pysif*
 and must be installed separately. The backend is chosen with the `backend` 
 parameter, and using a backend that is not installed triggers an `ImportError`.
 
-The `model` parameter specifies the assumed cosmological model, which sets 
-some parameters to specific values, and all the parameters required by a model
-must be specified. The two exceptions are `nu_hierarchy` and `species`, which 
-are not required when `m_nu=0` (the only default parameter).
+The parameters of the model are given as a [cosmology](#cosmology), a
+dictionary. The `model` parameter specifies the assumed cosmological model,
+which sets some of them to specific values, and all the parameters required by a
+model must be in the dictionary. The two exceptions are `nu_hierarchy` and
+`species`, which are not required when `m_nu=0` (the only default parameter). A
+parameter fixed by the model can be given with the same value only.
 
 | Parameter | `model='lcdm'` | `model='klcdm'` | `model='w0wacdm'` | `model='kw0wacdm'` |
 | - | - | - | - | - |
 | `k` | required | required | required | required |
 | `z` | required | required | required | required |
+| `units` | required | required | required | required |
 | `backend` | required | required | required | required |
+| `species` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` |
+| **`cosmology`** | | | | |
 | `h` | required | required | required | required |
 | `Omega_b`, `Omega_cdm` or `omega_b`, `omega_cdm` | required | required | required | required |
 | `n_s` | required | required | required | required |
 | `A_s` or `sigma8` / `sigma12` | required | required | required | required |
 | `m_nu` [eV] | default `0` | default `0` | default `0` | default `0` |
 | `nu_hierarchy` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` |
-| `species` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` | if `m_nu > 0` |
 | `w0`, `wa` | `-1`{.fixed}, `0`{.fixed} | `-1`{.fixed}, `0`{.fixed} | required | required |
 | `Omega_k` or `omega_k` | `0`{.fixed} | required | `0`{.fixed} | required |
 | `alpha_s` | `0`{.fixed} | `0`{.fixed} | `0`{.fixed} | `0`{.fixed} |
@@ -113,12 +117,11 @@ are not required when `m_nu=0` (the only default parameter).
 | `N_eff` | `3.044`{.fixed} | `3.044`{.fixed} | `3.044`{.fixed} | `3.044`{.fixed} |
 | `Y_He` | `'bbn'`{.fixed} | `'bbn'`{.fixed} | `'bbn'`{.fixed} | `'bbn'`{.fixed} |
 
-The units of the output (k, pk) couple are defined by the units of the input
-densities: $\Omega_i$ will output a spectrum in h units, $\omega_i$ will output
-a spectrum in physical units. They cannot be mixed in the function call, and 
-are indicated by `Omega_b`, `Omega_cdm`, `Omega_k` and `omega_b`, `omega_cdm`,
-`omega_k`, respectively. The normalisation of the power spectrum can either be
-specified with $A_s$, or $\sigma_{8}$ (h units) or $\sigma_{12}$ (physical units).
+The units of the output (k, pk) couple, and of the input `k`, are set by
+`units`: `'h'` (h/Mpc) or `'physical'` (1/Mpc). They do not depend on how the
+densities are given. The normalisation of the power spectrum can either be
+specified with $A_s$, or $\sigma_{8}$ (8 Mpc/h) or $\sigma_{12}$ (12 Mpc); $A_s$
+is used over the others.
 
 After the computation, the units of a power spectrum are carried inside the 
 object and can be easily converted using the helper functions
@@ -173,8 +176,10 @@ import numpy as np
 
 k = np.logspace(-3, 2, 600)
 
-ps = pysif.wpow.matter_linear(np.logspace(-3, 2, 600), 0.00, model='lcdm', backend='camb',
-    h=0.67, omega_b=0.02244, omega_cdm=0.1206, n_s=0.96, A_s=2.127e-9)
+cosmology = dict(h=0.67, omega_b=0.02244, omega_cdm=0.1206, n_s=0.96,
+                 A_s=2.127e-9)
+ps = pysif.wpow.matter_linear(k, 0.0, cosmology, model='lcdm',
+                              units='physical', backend='camb')
 ```
 :::
 

@@ -363,12 +363,16 @@ static void describe_catalogue(
       sif_catalogue_meta_real_set(cat, "footprint_volume", r->footprint_volume);
     s |= sif_catalogue_meta_int_set(cat, "sky_input", r->sky_input);
     if (p->survey.has_cosmology) {
+      /* The store lowers the case of its names, so the densities are named
+       * as in a power spectrum: frac_omega_m for Omega_m. */
       const sif_cosmology_t* c = &p->survey.cosmology;
-      s |= sif_catalogue_meta_real_set(cat, "omega_m", c->omega_m);
-      s |= sif_catalogue_meta_real_set(cat, "omega_de", c->omega_de);
-      s |= sif_catalogue_meta_real_set(cat, "omega_r", c->omega_r);
+      s |= sif_catalogue_meta_real_set(cat, "frac_omega_m", c->Omega_m);
+      s |= sif_catalogue_meta_real_set(cat, "frac_omega_k", c->Omega_k);
+      s |= sif_catalogue_meta_real_set(cat, "frac_omega_r", c->Omega_r);
       s |= sif_catalogue_meta_real_set(cat, "w0", c->w0);
       s |= sif_catalogue_meta_real_set(cat, "wa", c->wa);
+      if (c->h > 0.0)
+        s |= sif_catalogue_meta_real_set(cat, "h", c->h);
     }
   }
   if (p->prior.path) {

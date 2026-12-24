@@ -342,6 +342,7 @@ set(SOURCES
     src/model/bbks.c
     src/model/size_function.c
     src/model/cosmology.c
+    src/model/cosmology_params.c
     src/model/excursion_set.c
     src/model/ep_upcrossing.c
     src/model/ep_emu.c
@@ -370,6 +371,7 @@ set(SOURCES
     src/utils/array.c
     src/utils/crc32.c
     src/utils/meta.c
+    src/utils/names.c
 
   # library
     src/core/system.c

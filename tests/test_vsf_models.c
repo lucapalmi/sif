@@ -178,22 +178,23 @@ static void test_delta_mapping(void) {
   const double barriers[5] = {-2.7, -1.8, -1.24, -0.8, -0.5};
   const sif_option methods[3] = {
     SIF_SPHERICAL_B94, SIF_SPHERICAL_EDS, SIF_SPHERICAL_LCDM};
-  const sif_real omega_m[3] = {1.0f, 1.0f, 0.31858f};
+  /* Only the last reads it. */
+  const sif_cosmology_t* cosmo = SIF_COSMOLOGY_FLAT_LCDM(0.31858);
   const char* names[3] = {"B94", "EdS", "LCDM"};
 
   for (int m = 0; m < 3; m++) {
     double worst_trip = 0.0;
 
     for (int i = 0; i < 5; i++) {
-      const sif_real dnl =
-        sif_spherical_map_nonlinear(
-        (sif_real)barriers[i], omega_m[m], methods[m]);
+      const sif_real dnl = sif_spherical_map_nonlinear(
+        (sif_real)barriers[i], cosmo, 0.0, methods[m]);
 
       CHECK(dnl < 0.0f && dnl > -1.0f,
         "%s: delta_L=%g gave delta_NL=%g, outside (-1, 0)", names[m],
         barriers[i], (double)dnl);
 
-      const sif_real back = sif_spherical_map_linear(dnl, omega_m[m], methods[m]);
+      const sif_real back =
+        sif_spherical_map_linear(dnl, cosmo, 0.0, methods[m]);
       const double rel = fabs((double)back - barriers[i]) / fabs(barriers[i]);
       if (rel > worst_trip)
         worst_trip = rel;
@@ -213,9 +214,9 @@ static void test_delta_mapping(void) {
   double worst_f = 0.0;
   for (int i = 0; i < 5; i++) {
     const double a = (double)sif_spherical_map_nonlinear(
-      (sif_real)barriers[i], 1.0f, SIF_SPHERICAL_B94);
+      (sif_real)barriers[i], NULL, 0.0, SIF_SPHERICAL_B94);
     const double b = (double)sif_spherical_map_nonlinear(
-      (sif_real)barriers[i], 1.0f, SIF_SPHERICAL_EDS);
+      (sif_real)barriers[i], NULL, 0.0, SIF_SPHERICAL_EDS);
 
     const double fa = pow(1.0 + a, -1.0 / 3.0);
     const double fb = pow(1.0 + b, -1.0 / 3.0);
@@ -234,7 +235,7 @@ static void test_delta_mapping(void) {
   /* Shell crossing, the one value the literature pins down. */
   for (int m = 0; m < 3; m++) {
     const double d =
-      (double)sif_spherical_map_nonlinear(-2.7f, omega_m[m], methods[m]);
+      (double)sif_spherical_map_nonlinear(-2.7f, cosmo, 0.0, methods[m]);
     const double f = pow(1.0 + d, -1.0 / 3.0);
     CHECK(fabs(f - 1.69) < 0.02,
       "%s: shell crossing gave F=%g, expected about 1.69", names[m], f);
@@ -249,20 +250,20 @@ static void test_delta_mapping(void) {
   for (int m = 0; m < 3; m++) {
     const double tiny = -1e-4;
     const double d = (double)sif_spherical_map_nonlinear(
-      (sif_real)tiny, omega_m[m], methods[m]);
+      (sif_real)tiny, cosmo, 0.0, methods[m]);
     CHECK(fabs(d - tiny) < 1e-6,
       "%s: delta_L=%g should map to nearly itself, gave %g", names[m], tiny, d);
   }
 
   /* Out of the expanding branch, both directions, both methods. */
   for (int m = 0; m < 3; m++) {
-    CHECK(sif_spherical_map_nonlinear(0.5f, omega_m[m], methods[m]) == 0.0f,
+    CHECK(sif_spherical_map_nonlinear(0.5f, cosmo, 0.0, methods[m]) == 0.0f,
       "%s: a positive linear contrast was accepted", names[m]);
-    CHECK(sif_spherical_map_nonlinear(0.0f, omega_m[m], methods[m]) == 0.0f,
+    CHECK(sif_spherical_map_nonlinear(0.0f, cosmo, 0.0, methods[m]) == 0.0f,
       "%s: a zero linear contrast was accepted", names[m]);
-    CHECK(sif_spherical_map_linear(-1.0f, omega_m[m], methods[m]) == 0.0f,
+    CHECK(sif_spherical_map_linear(-1.0f, cosmo, 0.0, methods[m]) == 0.0f,
       "%s: total evacuation was accepted", names[m]);
-    CHECK(sif_spherical_map_linear(0.5f, omega_m[m], methods[m]) == 0.0f,
+    CHECK(sif_spherical_map_linear(0.5f, cosmo, 0.0, methods[m]) == 0.0f,
       "%s: a positive non-linear contrast was accepted", names[m]);
   }
 }
@@ -286,8 +287,9 @@ static void test_lcdm_mapping(void) {
   double worst = 0.0;
   for (int o = 0; o < 2; o++) {
     for (int i = 0; i < 4; i++) {
-      const double got = (double)sif_spherical_map_linear(
-        (sif_real)nonlinear[i], (sif_real)om[o], SIF_SPHERICAL_LCDM);
+      const double got =
+        (double)sif_spherical_map_linear((sif_real)nonlinear[i],
+          SIF_COSMOLOGY_FLAT_LCDM(om[o]), 0.0, SIF_SPHERICAL_LCDM);
       const double rel = fabs(got / linear[o][i] - 1.0);
       if (rel > worst)
         worst = rel;
@@ -300,10 +302,10 @@ static void test_lcdm_mapping(void) {
   /* Omega_m = 1 is Einstein-de Sitter. */
   double worst_eds = 0.0;
   for (int i = 0; i < 4; i++) {
-    const double a = (double)sif_spherical_map_linear(
-      (sif_real)nonlinear[i], 1.0f, SIF_SPHERICAL_LCDM);
+    const double a = (double)sif_spherical_map_linear((sif_real)nonlinear[i],
+      SIF_COSMOLOGY_FLAT_LCDM(1.0), 0.0, SIF_SPHERICAL_LCDM);
     const double b = (double)sif_spherical_map_linear(
-      (sif_real)nonlinear[i], 1.0f, SIF_SPHERICAL_EDS);
+      (sif_real)nonlinear[i], NULL, 0.0, SIF_SPHERICAL_EDS);
     const double rel = fabs(a / b - 1.0);
     if (rel > worst_eds)
       worst_eds = rel;
@@ -311,14 +313,44 @@ static void test_lcdm_mapping(void) {
   CHECK(worst_eds < 2e-6, "Omega_m = 1 differs from EdS by %.2e", worst_eds);
   printf("  Omega_m = 1 against EdS: worst relative error %.2e\n", worst_eds);
 
-  /* Omega_m outside (0, 1] is refused; B94 and EdS never read it. */
-  CHECK(sif_spherical_map_linear(-0.5f, 0.0f, SIF_SPHERICAL_LCDM) == 0.0f,
+  /* Curved and w0waCDM backgrounds at other epochs: the same reference in
+   * the full background, from a = 1e-6. */
+  const struct {
+    double z;
+    sif_cosmology_t c;
+    double linear; /* of delta_NL = -0.8 */
+  } other[] = {{1.0, {0.31, 0.0, 0.0, -1.0, 0.0, 0.0}, -2.78208711},
+    {0.0, {0.3, 0.1, 0.0, -1.0, 0.0, 0.0}, -2.79033478},
+    {0.5, {0.3, -0.05, 0.0, -1.0, 0.0, 0.0}, -2.78129275},
+    {0.0, {0.3, 0.0, 0.0, -0.8, -0.6, 0.0}, -2.78585512},
+    {1.0, {0.3, 0.05, 0.0, -0.9, 0.3, 0.0}, -2.78526737}};
+  for (size_t i = 0; i < sizeof other / sizeof other[0]; i++) {
+    const double got = (double)sif_spherical_map_linear(
+      -0.8f, &other[i].c, other[i].z, SIF_SPHERICAL_LCDM);
+    CHECK(fabs(got / other[i].linear - 1.0) < 5e-7,
+      "background %zu: delta_L %.8f, expected %.8f", i, got, other[i].linear);
+  }
+
+  /* What it cannot follow is refused; B94 and EdS never read it. */
+  const sif_cosmology_t early = {0.3, 0.0, 0.0, -0.5, 0.6, 0.0};
+  CHECK(sif_spherical_map_linear(-0.5f, NULL, 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+    "no cosmology was accepted");
+  CHECK(sif_spherical_map_linear(
+          -0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.0), 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
     "Omega_m = 0 was accepted");
-  CHECK(sif_spherical_map_nonlinear(-1.0f, 1.5f, SIF_SPHERICAL_LCDM) == 0.0f,
+  CHECK(sif_spherical_map_nonlinear(
+          -1.0f, SIF_COSMOLOGY_FLAT_LCDM(1.5), 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
     "Omega_m = 1.5 was accepted");
-  CHECK(sif_spherical_map_linear(-0.5f, 0.0f, SIF_SPHERICAL_EDS) ==
-          sif_spherical_map_linear(-0.5f, 1.0f, SIF_SPHERICAL_EDS),
-    "EdS read Omega_m");
+  CHECK(
+    sif_spherical_map_linear(-0.5f, &early, 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+    "an early dark energy was accepted");
+  CHECK(sif_spherical_map_linear(-0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.3), -1.0,
+          SIF_SPHERICAL_LCDM) == 0.0f,
+    "z = -1 was accepted");
+  CHECK(sif_spherical_map_linear(-0.5f, NULL, 0.0, SIF_SPHERICAL_EDS) ==
+          sif_spherical_map_linear(
+            -0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.3), 1.0, SIF_SPHERICAL_EDS),
+    "EdS read the cosmology");
 }
 
 /* The multiplicity function has to be continuous across its branch. */
@@ -390,10 +422,10 @@ static void test_svdw_vdn_ratio(void) {
   const double f =
     pow(1.0 + (double)dnl, -1.0 / 3.0);
 
-  sif_size_function_t* sw =
-    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
-  sif_size_function_t* vdn =
-    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* sw = sif_size_function_svdw(
+    k, pk, N_K, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_DEFAULT);
+  sif_size_function_t* vdn = sif_size_function_vdn(
+    k, pk, N_K, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_DEFAULT);
 
   CHECK(sw && vdn, "size functions returned NULL");
 
@@ -429,8 +461,8 @@ static void test_svdw_vdn_ratio(void) {
   }
 
   /* The linear convention is the log one over R. */
-  sif_size_function_t* per_r =
-    sif_size_function_vdn(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_BIN_LINEAR);
+  sif_size_function_t* per_r = sif_size_function_vdn(
+    k, pk, N_K, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_VSF_BIN_LINEAR);
   if (per_r && vdn) {
     double worst = 0.0;
     for (uint32_t i = 0; i < n_r; i++) {
@@ -447,8 +479,8 @@ static void test_svdw_vdn_ratio(void) {
    * agree to well under a percent on the expansion factor, so the two curves
    * must differ -- proving the flag is threaded through -- but only slightly.
    */
-  sif_size_function_t* forced =
-    sif_size_function_svdw(k, pk, N_K, radii, n_r, dnl, dc, 1.0f, NULL, SIF_SPHERICAL_EDS);
+  sif_size_function_t* forced = sif_size_function_svdw(
+    k, pk, N_K, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_SPHERICAL_EDS);
   if (forced && sw) {
     double worst = 0.0;
     int differs = 0;
@@ -512,23 +544,24 @@ static void test_evm(void) {
     radii[i] = (sif_real)(6.0 * exp(log(150.0) * i / (double)(n_r - 1)));
 
   const sif_real dv = -0.5f; /* the non-linear threshold */
-  const sif_real h = 0.67f;
+  const sif_cosmology_t* cosmo =
+    &(sif_cosmology_t){0.31, 0.0, 0.0, -1.0, 0.0, 0.67};
 
   sif_variance_kernel_t* kernel = sif_variance_kernel_alloc(
     k, n_k, 0.3f, 1000.0f, 0.02f, SIF_DELTA_FILTER_TOP_HAT);
   CHECK(kernel != NULL, "kernel returned NULL");
 
   sif_walk_t* walk = sif_walk_pk(kernel, pk);
-  sif_size_function_t* direct =
-    sif_size_function_evm_walk(walk, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* direct = sif_size_function_evm_walk(
+    walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_DEFAULT);
   sif_size_function_t* wrapped = sif_size_function_evm(
-    k, pk, n_k, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT);
+    k, pk, n_k, radii, n_r, dv, cosmo, 0.0, NULL, SIF_DEFAULT);
   sif_size_function_t* per_r = sif_size_function_evm_walk(
-    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_BIN_LINEAR);
+    walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_VSF_BIN_LINEAR);
   sif_size_function_t* exact = sif_size_function_evm_walk(
-    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_SPHERICAL_EDS);
+    walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_SPHERICAL_EDS);
   sif_size_function_t* shared = sif_size_function_evm_walk(
-    walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+    walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_VSF_MULT_EMULATOR);
 
   CHECK(direct && wrapped && per_r && exact && shared, "EVM returned NULL");
 
@@ -569,34 +602,34 @@ static void test_evm(void) {
   const sif_vsf_montecarlo_t no_paths = {0, 1};
 
   CHECK(!sif_size_function_evm_walk(
-          NULL, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT),
+          NULL, radii, n_r, dv, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted a NULL walk");
   CHECK(!sif_size_function_evm_walk(
-          walk, descending, 2, dv, h, 1.0f, NULL, SIF_DEFAULT),
+          walk, descending, 2, dv, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted descending radii");
   CHECK(!sif_size_function_evm_walk(
-          walk, too_large, 2, dv, h, 1.0f, NULL, SIF_DEFAULT),
+          walk, too_large, 2, dv, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted a radius beyond the lattice");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, 0.5f, h, 1.0f, NULL, SIF_DEFAULT),
+          walk, radii, n_r, 0.5f, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted a positive delta_nl");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, -1.0f, h, 1.0f, NULL, SIF_DEFAULT),
+          walk, radii, n_r, -1.0f, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted delta_nl = -1");
+  CHECK(!sif_size_function_evm_walk(walk, radii, n_r, dv,
+          SIF_COSMOLOGY_FLAT_LCDM(0.31), 0.0, NULL, SIF_DEFAULT),
+    "accepted a cosmology without h");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, dv, 0.0f, 1.0f, NULL, SIF_DEFAULT),
-    "accepted h = 0");
-  CHECK(!sif_size_function_evm_walk(
-          gaussian_walk, radii, n_r, dv, h, 1.0f, NULL, SIF_DEFAULT),
+          gaussian_walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_DEFAULT),
     "accepted a Gaussian walk");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_ANALYTIC),
+          walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_VSF_MULT_ANALYTIC),
     "accepted the analytic multiplicity");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, dv, h, 1.0f, NULL, SIF_VSF_MULT_MONTECARLO),
+          walk, radii, n_r, dv, cosmo, 0.0, NULL, SIF_VSF_MULT_MONTECARLO),
     "accepted the Monte Carlo without settings");
   CHECK(!sif_size_function_evm_walk(
-          walk, radii, n_r, dv, h, 1.0f, &no_paths, SIF_VSF_MULT_MONTECARLO),
+          walk, radii, n_r, dv, cosmo, 0.0, &no_paths, SIF_VSF_MULT_MONTECARLO),
     "accepted the Monte Carlo with no walks");
 
   sif_walk_free(gaussian_walk);
@@ -658,7 +691,9 @@ static void test_multiplicity_sources(void) {
   for (uint32_t i = 0; i < n_r; i++)
     radii[i] = (sif_real)(4.0 * exp(log(8.0) * i / (double)(n_r - 1)));
 
-  const sif_real dnl = -0.7f, dc = 1.686f, h = 0.67f;
+  const sif_real dnl = -0.7f, dc = 1.686f;
+  const sif_cosmology_t* cosmo =
+    &(sif_cosmology_t){0.31, 0.0, 0.0, -1.0, 0.0, 0.67};
   const sif_vsf_montecarlo_t mc = {200000, 7};
 
   sif_variance_kernel_t* kernel = sif_variance_kernel_alloc(
@@ -666,20 +701,20 @@ static void test_multiplicity_sources(void) {
   sif_walk_t* walk = kernel ? sif_walk_pk(kernel, pk) : NULL;
   CHECK(walk != NULL, "walk returned NULL");
 
-  sif_size_function_t* an =
-    sif_size_function_vdn(k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT);
+  sif_size_function_t* an = sif_size_function_vdn(
+    k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_DEFAULT);
   sif_size_function_t* an_walk = sif_size_function_vdn_walk(
-    walk, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_ANALYTIC);
+    walk, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_VSF_MULT_ANALYTIC);
   sif_size_function_t* emu = sif_size_function_vdn(
-    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+    k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_VSF_MULT_EMULATOR);
   sif_size_function_t* emu_walk = sif_size_function_vdn_walk(
-    walk, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+    walk, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_VSF_MULT_EMULATOR);
   sif_size_function_t* mc_pk = sif_size_function_vdn(
-    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+    k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0, &mc, SIF_VSF_MULT_MONTECARLO);
   sif_size_function_t* mc_walk = sif_size_function_vdn_walk(
-    walk, radii, n_r, dnl, dc, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+    walk, radii, n_r, dnl, dc, NULL, 0.0, &mc, SIF_VSF_MULT_MONTECARLO);
   sif_size_function_t* sw_emu = sif_size_function_svdw(
-    k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_EMULATOR);
+    k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_VSF_MULT_EMULATOR);
 
   CHECK(an && an_walk && emu && emu_walk && mc_pk && mc_walk && sw_emu,
     "a size function returned NULL");
@@ -725,9 +760,9 @@ static void test_multiplicity_sources(void) {
 
   /* The Monte Carlo with the EVM barrier, against the emulator. */
   sif_size_function_t* evm_emu = sif_size_function_evm_walk(
-    walk, radii, n_r, -0.5f, h, 1.0f, NULL, SIF_DEFAULT);
+    walk, radii, n_r, -0.5f, cosmo, 0.0, NULL, SIF_DEFAULT);
   sif_size_function_t* evm_mc = sif_size_function_evm_walk(
-    walk, radii, n_r, -0.5f, h, 1.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+    walk, radii, n_r, -0.5f, cosmo, 0.0, &mc, SIF_VSF_MULT_MONTECARLO);
   CHECK(evm_emu && evm_mc, "EVM returned NULL");
   if (evm_emu && evm_mc) {
     const double rel = sum_relative(evm_mc, evm_emu, 0, n_r);
@@ -739,17 +774,17 @@ static void test_multiplicity_sources(void) {
   /* Refused rather than evaluated. */
   const sif_vsf_montecarlo_t no_paths = {0, 1};
   sif_real far[2] = {4.0f, 5000.0f};
-  CHECK(!sif_size_function_svdw(
-          k, pk, n_k, radii, n_r, dnl, dc, 1.0f, NULL, SIF_VSF_MULT_MONTECARLO),
+  CHECK(!sif_size_function_svdw(k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0,
+          NULL, SIF_VSF_MULT_MONTECARLO),
     "accepted the Monte Carlo without settings");
-  CHECK(!sif_size_function_svdw(k, pk, n_k, radii, n_r, dnl, dc, 1.0f,
+  CHECK(!sif_size_function_svdw(k, pk, n_k, radii, n_r, dnl, dc, NULL, 0.0,
           &no_paths, SIF_VSF_MULT_MONTECARLO),
     "accepted the Monte Carlo with no walks");
   CHECK(!sif_size_function_svdw_walk(
-          NULL, radii, n_r, dnl, dc, 1.0f, NULL, SIF_DEFAULT),
+          NULL, radii, n_r, dnl, dc, NULL, 0.0, NULL, SIF_DEFAULT),
     "accepted a NULL walk");
   CHECK(!sif_size_function_svdw_walk(
-          walk, far, 2, dnl, dc, 1.0f, NULL, SIF_DEFAULT),
+          walk, far, 2, dnl, dc, NULL, 0.0, NULL, SIF_DEFAULT),
     "accepted a radius beyond the lattice");
 
   sif_size_function_free(an);

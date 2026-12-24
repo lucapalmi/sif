@@ -69,8 +69,6 @@ static const char* const BOX_INPUT_KEYS[] = {"box_length", NULL};
 /* A survey's holds two, and what they share. */
 static const char* const SURVEY_INPUT_KEYS[] = {"data", "random", "coordinates",
   "cosmology", "observer", "footprint_volume", NULL};
-static const char* const COSMOLOGY_KEYS[] = {
-  "omega_m", "omega_de", "omega_r", "w0", "wa", NULL};
 /* The columns of a fits or hdf5 table: positions, or sky coordinates. */
 static const char* const FITS_COLUMN_KEYS[] = {"x", "y", "z", "w", NULL};
 static const char* const SKY_COLUMN_KEYS[] = {"ra", "dec", "z", "w", NULL};
@@ -1089,13 +1087,11 @@ static int read_source(reader_t* r, int v, const source_t* s,
 }
 
 /* input.cosmology: the background that takes the survey off the sky, and
- * its voids back. A flat model unless omega_de is given. */
+ * its voids back. The same parameters as pysif's cosmology dicts, read by the
+ * same rules. */
 static void read_cosmology(reader_t* r, int t, exodus_config_t* c) {
   const char* path = "input.cosmology";
   lua_State* L = r->L;
-  sif_cosmology_t* k = &c->params.survey.cosmology;
-  char w[160];
-  double x;
 
   const int type = field(L, t, "cosmology");
   const int ct = lua_gettop(L);
@@ -1103,7 +1099,7 @@ static void read_cosmology(reader_t* r, int t, exodus_config_t* c) {
     if (on_sky(c))
       report(r, path,
         "missing: the background that turns redshifts into distances, as "
-        "cosmology = { omega_m = 0.31 }");
+        "cosmology = { Omega_m = 0.31 }");
   } else if (type != LUA_TTABLE) {
     type_error(r, "input", "cosmology", "a table", type);
   } else if (!on_sky(c)) {
@@ -1111,46 +1107,37 @@ static void read_cosmology(reader_t* r, int t, exodus_config_t* c) {
       "not used: input.coordinates is \"cartesian\", so nothing is taken "
       "off the sky or put back on it");
   } else {
-    check_keys(r, ct, path, COSMOLOGY_KEYS);
-    k->omega_m = 0.0;
-    k->omega_r = 0.0;
-    k->w0 = -1.0;
-    k->wa = 0.0;
-    bool flat = true;
-
-    if (get_number(r, ct, path, "omega_m", &x)) {
-      if (x > 0.0)
-        k->omega_m = x;
-      else
-        report(
-          r, at(w, sizeof w, path, "omega_m"), "must be positive, got %g", x);
-    } else if (field(L, ct, "omega_m") == LUA_TNIL) {
-      report(r, at(w, sizeof w, path, "omega_m"),
-        "missing: the matter density today, e.g. 0.31");
-    }
-    lua_settop(L, ct);
-    if (get_number(r, ct, path, "omega_r", &x)) {
-      if (x >= 0.0)
-        k->omega_r = x;
-      else
-        report(
-          r, at(w, sizeof w, path, "omega_r"), "must be at least 0, got %g", x);
-    }
-    if (get_number(r, ct, path, "omega_de", &x)) {
-      if (x >= 0.0) {
-        k->omega_de = x;
-        flat = false;
-      } else {
-        report(r, at(w, sizeof w, path, "omega_de"),
-          "must be at least 0, got %g", x);
+    sif__cosmology_param_t params[64];
+    uint32_t n = 0;
+    bool ok = true;
+    lua_pushnil(L);
+    while (lua_next(L, ct)) {
+      const int kind = lua_type(L, -1);
+      if (lua_type(L, -2) != LUA_TSTRING) {
+        report(r, path,
+          "holds name = value settings, not a list; found an entry with a %s "
+          "key",
+          luaL_typename(L, -2));
+        ok = false;
+      } else if (kind != LUA_TNUMBER && kind != LUA_TSTRING) {
+        type_error(r, path, lua_tostring(L, -2), "a number", kind);
+        ok = false;
+      } else if (n < sizeof params / sizeof params[0]) {
+        /* The table keeps the name alive. */
+        params[n++] = (sif__cosmology_param_t){.name = lua_tostring(L, -2),
+          .value = kind == LUA_TNUMBER ? lua_tonumber(L, -1) : 0.0,
+          .is_text = kind == LUA_TSTRING};
       }
+      lua_pop(L, 1);
     }
-    if (get_number(r, ct, path, "w0", &x))
-      k->w0 = x;
-    if (get_number(r, ct, path, "wa", &x))
-      k->wa = x;
-    if (flat)
-      k->omega_de = 1.0 - k->omega_m - k->omega_r;
+
+    sif__cosmology_resolved_t all;
+    char why[512];
+    if (ok &&
+        sif__cosmology_resolve(params, n, &all, why, sizeof why) != SIF_OK)
+      report(r, path, "%s", why);
+    else if (ok)
+      c->params.survey.cosmology = all.background;
     c->params.survey.has_cosmology = true;
   }
   lua_settop(L, ct - 1);
@@ -2147,11 +2134,14 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
     fprintf(out, "  coordinates = \"%s\",\n", sky ? "sky" : "cartesian");
     if (sky) {
       const sif_cosmology_t* k = &p->survey.cosmology;
-      const double v[] = {k->omega_m, k->omega_de, k->omega_r, k->w0, k->wa};
+      const char* const names[] = {
+        "Omega_m", "Omega_k", "Omega_r", "w0", "wa", "h"};
+      const double v[] = {
+        k->Omega_m, k->Omega_k, k->Omega_r, k->w0, k->wa, k->h};
       fputs("  cosmology = {", out);
-      for (int i = 0; COSMOLOGY_KEYS[i]; i++) {
+      for (int i = 0; i < (k->h > 0.0 ? 6 : 5); i++) {
         format_double(num, sizeof num, v[i]);
-        fprintf(out, "%s %s = %s", i ? "," : "", COSMOLOGY_KEYS[i], num);
+        fprintf(out, "%s %s = %s", i ? "," : "", names[i], num);
       }
       fputs(" },\n", out);
     }
@@ -2810,9 +2800,9 @@ static void check_survey(
   if (p->survey.sky) {
     const sif_cosmology_t* k = &p->survey.cosmology;
     check_say(ch, SIF_LOG_LEVEL_INFO, NULL,
-      "coordinates: sky, to comoving Mpc/h with omega_m %g, omega_de %g, "
-      "omega_r %g, w0 %g, wa %g; the voids are written back on the sky",
-      k->omega_m, k->omega_de, k->omega_r, k->w0, k->wa);
+      "coordinates: sky, to comoving Mpc/h with Omega_m %g, Omega_k %g, "
+      "Omega_r %g, w0 %g, wa %g; the voids are written back on the sky",
+      k->Omega_m, k->Omega_k, k->Omega_r, k->w0, k->wa);
   } else {
     check_say(ch, SIF_LOG_LEVEL_INFO, NULL,
       "coordinates: cartesian, observer at the origin");

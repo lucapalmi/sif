@@ -36,33 +36,66 @@ static const double GL_W[8] = {0.1012285362903763, 0.2223810344533745,
   0.3137066458778873, 0.3626837833783620, 0.3626837833783620,
   0.3137066458778873, 0.2223810344533745, 0.1012285362903763};
 
+double sif__cosmology_omega_de(const sif_cosmology_t* c) {
+  const double de = 1.0 - c->Omega_m - c->Omega_k - c->Omega_r;
+  return fabs(de) < 1e-12 ? 0.0 : de;
+}
+
 /* E(z)^2 = H(z)^2 / H0^2. */
 static double e2(const sif_cosmology_t* c, double z) {
   const double a1 = 1.0 + z;
   const double a2 = a1 * a1;
-  const double omega_k = 1.0 - c->omega_m - c->omega_de - c->omega_r;
-  const double de = c->omega_de * pow(a1, 3.0 * (1.0 + c->w0 + c->wa)) *
+  const double de = sif__cosmology_omega_de(c) *
+                    pow(a1, 3.0 * (1.0 + c->w0 + c->wa)) *
                     exp(-3.0 * c->wa * z / a1);
-  return c->omega_r * a2 * a2 + c->omega_m * a2 * a1 + omega_k * a2 + de;
+  return c->Omega_r * a2 * a2 + c->Omega_m * a2 * a1 + c->Omega_k * a2 + de;
 }
 
-static int check_parameters(const sif_cosmology_t* c) {
+int sif__cosmology_check(const sif_cosmology_t* c) {
   if (!c) {
     SIF_LOG_ERROR(TAG, "no cosmology");
     return SIF_ERR_INVALID;
   }
-  if (!isfinite(c->omega_m) || !isfinite(c->omega_de) ||
-      !isfinite(c->omega_r) || !isfinite(c->w0) || !isfinite(c->wa)) {
+  if (!isfinite(c->Omega_m) || !isfinite(c->Omega_k) || !isfinite(c->Omega_r) ||
+      !isfinite(c->w0) || !isfinite(c->wa) || !isfinite(c->h)) {
     SIF_LOG_ERROR(TAG, "a cosmological parameter is not a finite number");
     return SIF_ERR_INVALID;
   }
-  if (c->omega_m < 0.0 || c->omega_de < 0.0 || c->omega_r < 0.0) {
+  const double de = sif__cosmology_omega_de(c);
+  if (c->Omega_m < 0.0 || c->Omega_r < 0.0 || de < 0.0) {
     SIF_LOG_ERROR(TAG,
-      "densities cannot be negative: omega_m = %g, omega_de = %g, "
-      "omega_r = %g",
-      c->omega_m, c->omega_de, c->omega_r);
+      "densities cannot be negative: Omega_m = %g, Omega_r = %g, dark energy "
+      "%g (1 - Omega_m - Omega_k - Omega_r)",
+      c->Omega_m, c->Omega_r, de);
     return SIF_ERR_INVALID;
   }
+  return SIF_OK;
+}
+
+int sif__cosmology_at(
+  const sif_cosmology_t* c, double z, sif_cosmology_t* out) {
+
+  const int status = sif__cosmology_check(c);
+  if (status != SIF_OK)
+    return status;
+  if (!(z > -1.0) || !isfinite(z)) {
+    SIF_LOG_ERROR(TAG, "redshift: %g (expected finite > -1)", z);
+    return SIF_ERR_INVALID;
+  }
+  const double e = e2(c, z);
+  if (!(e > 0.0)) {
+    SIF_LOG_ERROR(TAG, "E(z)^2: %g at z = %g (expected > 0)", e, z);
+    return SIF_ERR_RANGE;
+  }
+
+  /* w(a) = w0 + wa (1 - a) in s = a / a_z: the same form, from w(a_z). */
+  const double a1 = 1.0 + z, a = 1.0 / a1;
+  out->Omega_m = c->Omega_m * a1 * a1 * a1 / e;
+  out->Omega_k = c->Omega_k * a1 * a1 / e;
+  out->Omega_r = c->Omega_r * a1 * a1 * a1 * a1 / e;
+  out->w0 = c->w0 + c->wa * (1.0 - a);
+  out->wa = c->wa * a;
+  out->h = c->h * sqrt(e);
   return SIF_OK;
 }
 
@@ -98,7 +131,7 @@ int sif_cosmology_comoving_distance(
     SIF_LOG_ERROR(TAG, "no output for the distance");
     return SIF_ERR_INVALID;
   }
-  int status = check_parameters(cosmo);
+  int status = sif__cosmology_check(cosmo);
   if (status != SIF_OK)
     return status;
   if (!(z >= 0.0) || !isfinite(z)) {
@@ -128,7 +161,7 @@ int sif__distance_table_build(
   t->distance = t->slope = NULL;
   t->n = 0;
 
-  int status = check_parameters(cosmo);
+  int status = sif__cosmology_check(cosmo);
   if (status != SIF_OK)
     return status;
   if (!(z_max >= 0.0) || !isfinite(z_max)) {

@@ -615,7 +615,7 @@ sky_points 15000 2 >sky_randoms.txt
 cat >survey.lua <<'EOF'
 mode = "survey"
 input = {
-  cosmology = { omega_m = 0.31 },
+  cosmology = { Omega_m = 0.31 },
   data = { path = "sky_data.txt", format = "ascii" },
   random = { path = "sky_randoms.txt", format = "ascii" },
 }

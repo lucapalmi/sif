@@ -407,10 +407,10 @@ def test_to_cartesian_undoes_to_sky():
         cz=np.array([50.0, -200.0], dtype=real),
         r=np.array([10.0, 10.0], dtype=real))
     before = columns(cat)
-    cat.to_sky(0.31)
+    cat.to_sky(dict(Omega_m=0.31))
     assert cat.units == "sky"
-    cat.to_cartesian(0.31)
+    cat.to_cartesian(dict(Omega_m=0.31))
     assert cat.units == "cartesian"
     np.testing.assert_allclose(columns(cat), before, rtol=1e-5)
     with pytest.raises(ValueError, match="already Cartesian"):
-        cat.to_cartesian(0.31)
+        cat.to_cartesian(dict(Omega_m=0.31))

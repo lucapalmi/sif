@@ -209,8 +209,12 @@ def evm_pipeline(kernel, pk, radii, delta_nl):
     return volume_conserving * np.exp(ln_t)
 
 
+COSMOLOGY = dict(Omega_m=0.31858, h=H)
+
+
 def evm(kernel, pk, radii, delta_nl, h, **kw):
-    return M.size_function_evm(pk=pk, radii=radii, delta_nl=delta_nl, h=h,
+    return M.size_function_evm(pk=pk, radii=radii, delta_nl=delta_nl,
+                               cosmology=dict(Omega_m=0.31858, h=h),
                                kernel=kernel, **kw)
 
 
@@ -229,9 +233,9 @@ def test_evm_spectrum_kernel_and_walk_agree(evm_kernel):
     pk = cdm(evm_kernel.k)
     radii = np.geomspace(6.0, 60.0, 12)
     for delta_nl in (-0.3, -0.5, -0.7):
-        wrapped = M.size_function_evm(evm_kernel.k, pk, radii, delta_nl, H)
+        wrapped = M.size_function_evm(evm_kernel.k, pk, radii, delta_nl, COSMOLOGY)
         direct = evm(evm_kernel, pk, radii, delta_nl, H)
-        shared = M.size_function_evm(radii=radii, delta_nl=delta_nl, h=H,
+        shared = M.size_function_evm(radii=radii, delta_nl=delta_nl, cosmology=COSMOLOGY,
                                      walk=evm_kernel(pk))
         np.testing.assert_array_equal(wrapped.vsf, direct.vsf)
         np.testing.assert_array_equal(shared.vsf, direct.vsf)
@@ -246,7 +250,7 @@ def test_evm_arguments_reach_the_c_side(evm_kernel):
     per_r = evm(evm_kernel, pk, radii, delta_v, H, units="r")
     np.testing.assert_allclose(per_r.vsf, per_ln_r.vsf / radii, rtol=1e-5)
 
-    exact = evm(evm_kernel, pk, radii, delta_v, H, method="eds")
+    exact = evm(evm_kernel, pk, radii, delta_v, H, linearisation="eds")
     assert not np.array_equal(exact.vsf, per_ln_r.vsf)
 
     other_h = evm(evm_kernel, pk, radii, delta_v, 0.7)
@@ -270,9 +274,9 @@ def test_evm_refusals(evm_kernel):
         evm(evm_kernel, pk, radii, 0.5, H)
     with pytest.raises(ValueError, match="delta_nl"):
         evm(evm_kernel, pk, radii, -1.0, H)
-    with pytest.raises(ValueError, match="h must"):
-        M.size_function_evm(evm_kernel.k, pk, radii, -0.9, 0.0)
-    with pytest.raises(TypeError, match="delta_nl and h"):
+    with pytest.raises(ValueError, match="missing h"):
+        M.size_function_evm(evm_kernel.k, pk, radii, -0.9, dict(Omega_m=0.3))
+    with pytest.raises(TypeError, match="delta_nl and cosmology"):
         M.size_function_evm(evm_kernel.k, pk, radii, -0.9)
     with pytest.raises(ValueError, match="one per node"):
         evm(evm_kernel, pk[:-1], radii, -0.9, H)
@@ -291,12 +295,12 @@ def test_evm_refusals(evm_kernel):
     with pytest.raises(ValueError):
         evm(gaussian, cdm(gaussian.k), radii, -0.9, H)
     with pytest.raises(ValueError):
-        M.size_function_evm(radii=radii, delta_nl=-0.9, h=H,
+        M.size_function_evm(radii=radii, delta_nl=-0.9, cosmology=COSMOLOGY,
                             walk=gaussian(cdm(gaussian.k)))
     with pytest.raises(TypeError):
-        M.size_function_evm(radii=radii, delta_nl=-0.9, h=H, walk=evm_kernel)
+        M.size_function_evm(radii=radii, delta_nl=-0.9, cosmology=COSMOLOGY, walk=evm_kernel)
     with pytest.raises(ValueError, match="walk"):
-        M.size_function_evm(evm_kernel.k, pk, radii, -0.9, H,
+        M.size_function_evm(evm_kernel.k, pk, radii, -0.9, COSMOLOGY,
                             walk=evm_kernel(pk))
 
 
@@ -347,33 +351,51 @@ def test_excursion_set_multiplicity_sources(evm_kernel, model):
 def test_spherical_map_methods():
     # Omega_m = 1 is Einstein-de Sitter; at 0.31858 the reference from an
     # independent integration (see tests/test_vsf_models.c).
+    def lcdm(delta_nl, omega_m, z=0.0, **kw):
+        return M.spherical_map_linear(delta_nl, linearisation="lcdm",
+                                      cosmology=dict(Omega_m=omega_m, **kw), z=z)
     for delta_nl in (-0.3, -0.8):
-        assert M.spherical_map_linear(delta_nl, method="lcdm", omega_m=1.0) == \
-            pytest.approx(M.spherical_map_linear(delta_nl, method="eds"), rel=2e-6)
-    assert M.spherical_map_linear(-0.8, method="lcdm", omega_m=0.31858) == \
-        pytest.approx(-2.78584771, rel=2e-6)
-    delta_l = M.spherical_map_linear(-0.5, method="lcdm", omega_m=0.3)
-    assert M.spherical_map_nonlinear(delta_l, method="lcdm", omega_m=0.3) == \
-        pytest.approx(-0.5, rel=1e-6)
+        assert lcdm(delta_nl, 1.0) == pytest.approx(
+            M.spherical_map_linear(delta_nl, linearisation="eds"), rel=2e-6)
+    assert lcdm(-0.8, 0.31858) == pytest.approx(-2.78584771, rel=2e-6)
+    assert lcdm(-0.8, 0.3, z=1.0, Omega_k=0.05, w0=-0.9, wa=0.3) == \
+        pytest.approx(-2.78526737, rel=5e-7)
+    # today's Omega_m at z = 1 is Omega_m(z = 1) today
+    assert lcdm(-0.8, 0.31, z=1.0) == pytest.approx(
+        lcdm(-0.8, 0.31 * 8 / (0.31 * 8 + 0.69)), rel=1e-6)
+    kw = dict(linearisation="lcdm", cosmology=dict(Omega_m=0.3), z=0.5)
+    delta_l = M.spherical_map_linear(-0.5, **kw)
+    assert M.spherical_map_nonlinear(delta_l, **kw) == pytest.approx(-0.5, rel=1e-6)
 
-    with pytest.raises(ValueError, match="required"):
-        M.spherical_map_linear(-0.5, method="lcdm")
-    with pytest.raises(ValueError, match="only method='lcdm'"):
-        M.spherical_map_linear(-0.5, method="eds", omega_m=0.3)
-    with pytest.raises(ValueError, match="expected 0 < omega_m <= 1"):
-        M.spherical_map_nonlinear(-1.0, method="lcdm", omega_m=1.2)
+    # The others have no use for a cosmology, and take one all the same.
+    assert M.spherical_map_linear(-0.5, cosmology=dict(Omega_m=0.3), z=1.0) == \
+        M.spherical_map_linear(-0.5)
+
+    with pytest.raises(ValueError, match="cosmology and z: required"):
+        M.spherical_map_linear(-0.5, linearisation="lcdm")
+    with pytest.raises(ValueError, match="^z: required"):
+        M.spherical_map_linear(-0.5, linearisation="lcdm", cosmology=dict(Omega_m=0.3))
+    with pytest.raises(ValueError, match=r"z: -1 \(expected finite > -1\)"):
+        lcdm(-0.5, 0.3, z=-1.0)
+    with pytest.raises(ValueError, match="expected <= 1"):
+        lcdm(-0.5, 1.2)
+    with pytest.raises(ValueError, match=r"w0 \+ wa: 0.1"):
+        lcdm([-0.5, -0.4], 0.3, w0=-0.5, wa=0.6)
     with pytest.raises(ValueError, match="expected 'b94', 'eds' or 'lcdm'"):
-        M.spherical_map_linear(-0.5, method="exact")
+        M.spherical_map_linear(-0.5, linearisation="exact")
 
 
 def test_size_function_lcdm(evm_kernel):
     pk = cdm(evm_kernel.k)
     radii = np.geomspace(6.0, 60.0, 12)
-    delta_v = -0.5  # the non-linear threshold
-    eds = evm(evm_kernel, pk, radii, delta_v, H, method="eds")
-    one = evm(
-        evm_kernel, pk, radii, delta_v, H, method="lcdm", omega_m=1.0)
-    lcdm = evm(
-        evm_kernel, pk, radii, delta_v, H, method="lcdm", omega_m=0.31858)
-    np.testing.assert_allclose(one.vsf, eds.vsf, rtol=1e-5)
-    assert not np.array_equal(lcdm.vsf, eds.vsf)
+
+    def vsf(omega_m, z=0.0, **kw):
+        return M.size_function_evm(
+            pk=pk, kernel=evm_kernel, radii=radii, delta_nl=-0.5,
+            cosmology=dict(Omega_m=omega_m, h=H), z=z, **kw).vsf
+    eds = vsf(1.0, linearisation="eds")
+    lcdm = vsf(0.31858, linearisation="lcdm")
+    np.testing.assert_allclose(vsf(1.0, linearisation="lcdm"), eds, rtol=1e-5)
+    assert not np.array_equal(lcdm, eds)
+    # the epoch reaches the mapping
+    assert not np.array_equal(vsf(0.31858, z=2.0, linearisation="lcdm"), lcdm)

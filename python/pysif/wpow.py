@@ -11,10 +11,11 @@ The backends are optional: each is imported when a function first needs it
 
 # How a call becomes a spectrum:
 #
-#   matter_linear()         the user's names, the model's fixed values filled in
+#   matter_linear()  the user's cosmology, a dict, and the model
 #        |
 #   _resolve()       one dict of sif's parameter names (the PowerSpectrum's
-#        |           params, in the order they are stored), checked
+#        |           params, in the order they are stored), checked, the
+#        |           model's fixed values filled in
 #   _compute()       the cache, keyed on everything that changes the numbers
 #        |
 #   <backend>.matter_linear()   sif's names translated to the backend's
@@ -30,7 +31,7 @@ import logging
 import math
 import os
 import time
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -67,7 +68,11 @@ _ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
           "a_s", "sigma8", "sigma12", "w0", "wa", "de_model", "t_cmb",
           "n_eff", "y_he", "m_nu", "nu_hierarchy")
 
-_DENSITY_NAMES = ("Omega_b", "Omega_cdm", "Omega_k", "omega_b", "omega_cdm", "omega_k")
+# The cosmology's names of the values a model can fix, by their stored name.
+_FIXED_NAMES = {"omega_k": ("Omega_k", "omega_k"), "w0": ("w0",), "wa": ("wa",),
+                "t_cmb": ("T_cmb",), "n_eff": ("N_eff",), "y_he": ("Y_He",),
+                "alpha_s": ("alpha_s",), "k_pivot": ("k_pivot",)}
+_UNITS = ("h", "physical")
 _HIERARCHIES = ("degenerate", "normal", "inverted")
 _SPECIES = ("cb", "m")
 _RESCALE_METHODS = ("no-radiation", "radiation")
@@ -140,72 +145,84 @@ def _z_array(fn, z):
 
 # --- parameters -----------------------------------------------------------
 
-def _resolve(fn, given, fixed):
-    """sif's parameters from the user's: (params, units, species).
+def _resolve(fn, cosmology, model, units, species):
+    """sif's parameters from a cosmology: (params, species)."""
+    fixed = _MODELS.get(model)
+    if fixed is None:
+        raise ValueError(f"{fn}: model: {model!r} (expected {_one_of(_MODELS)})")
+    # The densities, by the rules every function follows; also refuses names
+    # that are no parameter, and values that are no number.
+    densities = _pysif._cosmology_resolve(cosmology)
+    given = {n: v[()] if isinstance(v, np.ndarray) else v
+             for n, v in cosmology.items() if v is not None}
 
-    given holds the user's names, None for not given; fixed, the model's
-    values in sif's names."""
-    # The system, from the density names: Omega_* (h units) or omega_*
-    # (physical). Never both.
-    dens = {n: given[n] for n in _DENSITY_NAMES if given.get(n) is not None}
-    upper = sorted(n for n in dens if n[0] == "O")
-    lower = sorted(n for n in dens if n[0] == "o")
-    if upper and lower:
-        raise ValueError(f"{fn}: {upper[0]} with {lower[0]} mixes the two systems. "
-                         "Give every density as Omega_* (h units) or as omega_* (physical)")
-    physical = bool(lower)
-    units = "physical" if physical else "h"
-    prefix, sym = ("phys_", "omega") if physical else ("frac_", "Omega")
+    # What the model fixes can be given, as the same value.
+    for key, names in _FIXED_NAMES.items():
+        for name in names:
+            if key in fixed and name in given and given[name] != fixed[key]:
+                hint = ""
+                if key in ("omega_k", "w0", "wa"):
+                    # The model that frees this one and keeps what this one frees.
+                    curved = key == "omega_k" or "omega_k" not in fixed
+                    dark = key != "omega_k" or "w0" not in fixed
+                    other = ("k" if curved else "") + ("w0wacdm" if dark else "lcdm")
+                    hint = f". Use model={other!r}"
+                value = fixed[key]
+                value = f"{value:g}" if isinstance(value, float) else repr(value)
+                raise ValueError(f"{fn}: cosmology: {name}: {given[name]} (fixed by "
+                                 f"model={model!r}, {value}){hint}")
+
+    missing = [n for n in ("h", "n_s") if n not in given]
+    missing += [f"Omega_{d} or omega_{d}" for d in ("b", "cdm")
+                if f"Omega_{d}" not in densities]
+    missing += [" or ".join(_FIXED_NAMES[key]) for key in ("omega_k", "w0", "wa")
+                if key not in fixed and not any(n in given for n in _FIXED_NAMES[key])]
+    if missing:
+        raise ValueError(f"{fn}: cosmology: missing {', '.join(missing)} "
+                         f"(model={model!r})")
 
     p = dict(fixed)
     p["h"] = _number(fn, "h", given["h"], low=0, low_open=True)
+    sym = "omega" if units == "physical" else "Omega"
     for d in ("b", "cdm", "k"):
-        if f"omega_{d}" in p:  # fixed by the model
-            continue
-        name = f"{sym}_{d}"
-        if name not in dens:
-            raise TypeError(f"{fn}: missing {name}")
-        p[f"omega_{d}"] = _number(fn, name, dens[name], low=None if d == "k" else 0)
+        p.setdefault(f"omega_{d}", densities[f"{sym}_{d}"])
     p["n_s"] = _number(fn, "n_s", given["n_s"])
-
-    # The normalisation: A_s, or the sigma of the system.
-    sigma, other = ("sigma12", "sigma8") if physical else ("sigma8", "sigma12")
-    if given.get(other) is not None:
-        raise ValueError(
-            f"{fn}: {other} with {'omega_*' if physical else 'Omega_*'} densities. "
-            f"Give {sigma} or A_s")
-    if given.get("A_s") is not None:
-        p["a_s"] = _number(fn, "A_s", given["A_s"], low=0, low_open=True)
-        if given.get(sigma) is not None:
-            _log.warning("%s: A_s and %s both given, %s ignored. Pass only one",
-                         fn, sigma, sigma)
-    elif given.get(sigma) is not None:
-        p[sigma] = _number(fn, sigma, given[sigma], low=0, low_open=True)
-    else:
-        raise TypeError(f"{fn}: missing A_s or {sigma}")
-
     for name in ("w0", "wa"):
-        if name not in p:
-            p[name] = _number(fn, name, given[name])
+        p.setdefault(name, densities[name])
+
+    # The normalisation: A_s, or a sigma.
+    sigmas = [n for n in ("sigma8", "sigma12") if n in given]
+    if "A_s" in given:
+        p["a_s"] = _number(fn, "A_s", given["A_s"], low=0, low_open=True)
+        if sigmas:
+            _log.info("%s: A_s and %s given, using A_s", fn, " and ".join(sigmas))
+    elif len(sigmas) == 1:
+        p[sigmas[0]] = _number(fn, sigmas[0], given[sigmas[0]], low=0, low_open=True)
+    elif sigmas:
+        raise ValueError(f"{fn}: cosmology: sigma8 and sigma12 both given "
+                         "(expected one, or A_s)")
+    else:
+        raise ValueError(f"{fn}: cosmology: missing A_s, sigma8 or sigma12")
 
     # Neutrinos: massless unless m_nu > 0, which then needs the rest.
-    p["m_nu"] = _number(fn, "m_nu", given["m_nu"], low=0)
-    species = given.get("species")
+    p["m_nu"] = _number(fn, "m_nu", given.get("m_nu", 0.0), low=0)
     if p["m_nu"] > 0:
-        missing = [n for n in ("nu_hierarchy", "species") if given.get(n) is None]
-        if missing:
-            raise TypeError(f"{fn}: m_nu > 0: missing {' and '.join(missing)}")
+        if "nu_hierarchy" not in given:
+            raise ValueError(f"{fn}: cosmology: m_nu > 0: missing nu_hierarchy")
         p["nu_hierarchy"] = _choice(fn, "nu_hierarchy", given["nu_hierarchy"], _HIERARCHIES)
+        if species is None:
+            raise TypeError(f"{fn}: m_nu > 0: missing species")
     if species is None:
         species = "m"  # massless neutrinos: cb and m are the same
     species = _choice(fn, "species", species, _SPECIES)
 
-    # Stored under sif's names, densities with their system's prefix.
+    # Stored under sif's names, densities with the prefix of the units.
+    prefix = "phys_" if units == "physical" else "frac_"
     params = {}
     for key in _ORDER:
         if key in p:
             params[prefix + key if key.startswith("omega_") else key] = p[key]
-    return params, units, species
+    return params, species
 
 
 # --- growth ---------------------------------------------------------------
@@ -397,8 +414,8 @@ class _Camb:
             # Its redshifts come in CAMB's order, not the table's: looked
             # up, not indexed.
             _, zs_sigma, sig = res.get_sigmaR(
-                R, var1="delta_tot", var2="delta_tot", hubble_units=hunits,
-                return_R_z=True)
+                R, var1="delta_tot", var2="delta_tot",
+                hubble_units=sigma == "sigma8", return_R_z=True)
             sig = np.asarray(sig).reshape(len(zs_sigma), -1)[:, 0]
             s0 = float(sig[int(np.argmin(np.abs(np.asarray(zs_sigma))))])
             out *= (p[sigma] / s0) ** 2
@@ -672,13 +689,14 @@ def _cache_store(path, pk):
 
 # --- the spectra ----------------------------------------------------------
 
-def _compute(fn, kind, k, z, backend, given, fixed, cache):
+def _compute(fn, kind, k, z, cosmology, model, units, species, backend, cache):
     k = _k_array(fn, k)
     za, scalar = _z_array(fn, z)
     be = _backend(fn, backend)
     if not isinstance(cache, (bool, np.bool_)):
         raise TypeError(f"{fn}: cache: {cache!r} (expected True or False)")
-    params, units, species = _resolve(fn, given, fixed)
+    _choice(fn, "units", units, _UNITS)
+    params, species = _resolve(fn, cosmology, model, units, species)
     version = be.version()
 
     d = _cache_dir() if cache and be.cached else None
@@ -709,91 +727,46 @@ def _compute(fn, kind, k, z, backend, given, fixed, cache):
 def matter_linear(
     k: ArrayLike,
     z: float | ArrayLike,
+    cosmology: dict[str, Any],
     *,
     model: Literal["lcdm", "klcdm", "w0wacdm", "kw0wacdm"],
+    units: Literal["h", "physical"],
     backend: Literal["camb", "cbl_emulator"],
-    h: float,
-    Omega_b: float | None = None,
-    Omega_cdm: float | None = None,
-    Omega_k: float | None = None,
-    omega_b: float | None = None,
-    omega_cdm: float | None = None,
-    omega_k: float | None = None,
-    n_s: float,
-    A_s: float | None = None,
-    sigma8: float | None = None,
-    sigma12: float | None = None,
-    w0: float | None = None,
-    wa: float | None = None,
-    m_nu: float = 0.0,
-    nu_hierarchy: Literal["degenerate", "normal", "inverted"] | None = None,
     species: Literal["cb", "m"] | None = None,
     cache: bool = True,
 ) -> "PowerSpectrum":
     """Linear matter power spectrum of a cosmological model.
 
     Args:
-        k: Wavenumbers, ascending: in h/Mpc with Omega_* densities, in 1/Mpc
-            with omega_* densities.
+        k: Wavenumbers, ascending, in the units of units.
         z: Redshift, or an array of them; z < 0 (> -1) is z = 0 scaled by
             the linear growth factor, with m_nu = 0 only.
-        model: 'lcdm' (flat, w0 = -1, wa = 0), 'klcdm' (the same with
-            curvature), 'w0wacdm' (flat, with w0 and wa, PPF dark energy) or
-            'kw0wacdm' (the same with curvature). All fix N_eff = 3.044, T_cmb = 2.7255 K, Y_He from BBN, no
-            running and k_pivot = 0.05/Mpc.
+        cosmology: Dict of parameters. Densities are Omega_* or omega_* =
+            Omega_* h^2, in either units. Always needed: h; two of Omega_b,
+            Omega_cdm and Omega_m; n_s; A_s, sigma8 (8 Mpc/h spheres) or
+            sigma12 (12 Mpc), the last two for the total matter at z = 0 and
+            ignored with A_s. Optional: m_nu, the sum of the neutrino masses
+            in eV, with nu_hierarchy, 'degenerate', 'normal' or 'inverted'.
+            Omega_k, w0 and wa as the model asks.
+        model: 'lcdm' (flat, w0 = -1, wa = 0), 'klcdm' (the same, needs
+            Omega_k), 'w0wacdm' (flat, needs w0 and wa, PPF dark energy) or
+            'kw0wacdm' (needs all three). All fix N_eff = 3.044, T_cmb =
+            2.7255 K, Y_He from BBN, no running and k_pivot = 0.05/Mpc.
+        units: 'h' (k in h/Mpc, P in (Mpc/h)^3) or 'physical' (k in 1/Mpc, P
+            in Mpc^3).
         backend: The code that computes it: 'camb', or 'cbl_emulator'
             (CosmoBolognaLib's CAMB emulator: m_nu = 0, densities within its
             training range, k from 1.5e-4 to 75 1/Mpc, z <= 9999).
-        h: H0 / (100 km/s/Mpc).
-        Omega_b: Baryon density parameter; with Omega_cdm, for h units.
-        Omega_cdm: Cold dark matter density parameter.
-        Omega_k: Curvature density parameter; 'klcdm' and 'kw0wacdm' only.
-        omega_b: Physical baryon density, Omega_b h^2; with omega_cdm, for
-            physical units.
-        omega_cdm: Physical cold dark matter density, Omega_cdm h^2.
-        omega_k: Physical curvature density, Omega_k h^2; 'klcdm' and
-            'kw0wacdm' only.
-        n_s: Scalar spectral index.
-        A_s: Primordial amplitude at k_pivot; used over sigma8 or sigma12.
-        sigma8: Linear rms of the total matter in 8 Mpc/h spheres at z = 0;
-            with Omega_* only.
-        sigma12: The same in 12 Mpc spheres; with omega_* only.
-        w0: Dark energy w today; 'w0wacdm' and 'kw0wacdm' only.
-        wa: Dark energy w slope in the scale factor; 'w0wacdm' and
-            'kw0wacdm' only.
-        m_nu: Sum of the neutrino masses, in eV.
-        nu_hierarchy: 'degenerate', 'normal' or 'inverted'; required when
-            m_nu > 0.
         species: 'cb' (CDM and baryons) or 'm' (all matter); required when
             m_nu > 0.
         cache: Read and write the disk cache (pk_cache_* settings).
 
     Returns:
-        PowerSpectrum: P(k) in (Mpc/h)^3 with Omega_*, in Mpc^3 with
-        omega_*; (n_k,) for one z, (n_z, n_k) for an array.
+        PowerSpectrum: P(k) in units; (n_k,) for one z, (n_z, n_k) for an
+        array.
     """
-    fn = "matter_linear"
-    fixed = _MODELS.get(model)
-    if fixed is None:
-        raise ValueError(f"{fn}: model: {model!r} (expected {_one_of(_MODELS)})")
-    for name, v, key in (("Omega_k", Omega_k, "omega_k"),
-                         ("omega_k", omega_k, "omega_k"),
-                         ("w0", w0, "w0"), ("wa", wa, "wa")):
-        if v is not None and key in fixed:
-            # The model that frees this one and keeps what this one frees.
-            curved = key == "omega_k" or "omega_k" not in fixed
-            dark = key != "omega_k" or "w0" not in fixed
-            other = ("k" if curved else "") + ("w0wacdm" if dark else "lcdm")
-            raise ValueError(f"{fn}: {name} is fixed by model={model!r} "
-                             f"({fixed[key]:g}). Use model={other!r}")
-    missing = [n for n, v in (("w0", w0), ("wa", wa)) if v is None and n not in fixed]
-    if missing:
-        raise TypeError(f"{fn}: model={model!r}: missing {' and '.join(missing)}")
-    given = dict(h=h, Omega_b=Omega_b, Omega_cdm=Omega_cdm, Omega_k=Omega_k,
-                 omega_b=omega_b, omega_cdm=omega_cdm, omega_k=omega_k, n_s=n_s,
-                 A_s=A_s, sigma8=sigma8, sigma12=sigma12, w0=w0, wa=wa, m_nu=m_nu,
-                 nu_hierarchy=nu_hierarchy, species=species)
-    return _compute(fn, "matter_linear", k, z, backend, given, fixed, cache)
+    return _compute("matter_linear", "matter_linear", k, z, cosmology, model, units,
+                    species, backend, cache)
 
 
 def _rescale_cosmology(fn, params, method):

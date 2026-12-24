@@ -30,7 +30,7 @@ vsf = pysif.model.size_function_vdn(k, pk, radii, delta_nl=-0.7)
 #include "sif/model/size_function.h"
 
 sif_size_function_t* vsf = sif_size_function_vdn(k, pk, n_k, radii,
-  n_radii, -0.7f, 1.686f, 0.0f, NULL, SIF_DEFAULT);
+  n_radii, -0.7f, 1.686f, NULL, 0.0, NULL, SIF_DEFAULT);
 ```
 ::::
 
@@ -38,8 +38,9 @@ sif_size_function_t* vsf = sif_size_function_vdn(k, pk, n_k, radii,
 
 The functions require the power spectrum (k, pk) in h units, an array of radii,
 and the **non-linear** void threshold `delta_nl`. The threshold is converted to
-linear with the method specified the `method` parameter ([Bernardeau94](https://arxiv.org/abs/astro-ph/9403020) 
-by default), and the spherical collapse barrier can be specified with `delta_c`
+linear with the method specified by the `linearisation` parameter ([Bernardeau94](https://arxiv.org/abs/astro-ph/9403020) 
+by default; `'lcdm'` follows the background of a given `cosmology` up to the
+redshift `z` of the voids, and requires both), and the spherical collapse barrier can be specified with `delta_c`
 (by default, the standard 1.686). Finally, the function outputs the void size
 function in `dn/dlnR` units by default, or in `dn/dR` units with `units='r'`.
 
@@ -52,21 +53,24 @@ with an effective mapping to non-linear space, also calibrated on simulations.
 
 ::::{tab-item} Python
 ```python
-vsf = pysif.model.size_function_evm(k, pk, radii, delta_nl=-0.7, h=0.67)
+cosmology = dict(h=0.67, Omega_m=0.31)
+vsf = pysif.model.size_function_evm(k, pk, radii, delta_nl=-0.7,
+                                    cosmology=cosmology)
 ```
 ::::
 
 ::::{tab-item} C
 ```c
+const sif_cosmology_t cosmology = {.Omega_m = 0.31, .w0 = -1.0, .h = 0.67};
 sif_size_function_t* vsf = sif_size_function_evm(k, pk, n_k, radii,
-  n_radii, -0.7f, 0.67f, 0.0f, NULL, SIF_DEFAULT);
+  n_radii, -0.7f, &cosmology, 0.0, NULL, SIF_DEFAULT);
 ```
 ::::
 
 :::::
 
 This model accepts the same parameters as [Svdw and Vdn](#svdw-and-vdn), but it
-also requires `h` to compute interally the value of $\sigma_{12}$ (i.e. 
+also requires a [cosmology](#cosmology) with `h` to compute internally the value of $\sigma_{12}$ (i.e. 
 $\sigma$ at 12 Mpc). 
 
 The domain of the mapping is $0.39 < \sigma_{12} < 1.0$  and, at z = 0, 
@@ -108,7 +112,7 @@ vsf = pysif.model.size_function_vdn(k, pk, radii, delta_nl=-0.7,
 ```c
 const sif_vsf_montecarlo_t mc = {.n_paths = 1000000, .seed = 1};
 sif_size_function_t* vsf = sif_size_function_vdn(k, pk, n_k, radii,
-  n_radii, -0.7f, 1.686f, 0.0f, &mc, SIF_VSF_MULT_MONTECARLO);
+  n_radii, -0.7f, 1.686f, NULL, 0.0, &mc, SIF_VSF_MULT_MONTECARLO);
 ```
 ::::
 
@@ -152,7 +156,7 @@ kernel = pysif.model.VarianceKernel()
 for theta in chain:
     pk = linear_pk(theta, kernel.k)    # P(k) on the kernel's nodes, from any source
     vsf = pysif.model.size_function_evm(pk=pk, kernel=kernel, radii=radii,
-                delta_nl=-0.7, h=0.67)
+                delta_nl=-0.7, cosmology=cosmology)
 
 ```
 ::::
@@ -165,7 +169,7 @@ sif_variance_kernel_t* kernel = sif_variance_kernel_alloc(k, n_k, 0.5f,
 /* per step */
 sif_walk_t* walk = sif_walk_pk(kernel, pk);  /* pk at kernel->k */
 sif_size_function_t* vsf = sif_size_function_evm_walk(walk, radii, n_radii,
-  -0.7f, 0.67f, 0.0f, NULL, SIF_DEFAULT);
+  -0.7f, &cosmology, 0.0, NULL, SIF_DEFAULT);
 sif_walk_free(walk);
 ```
 ::::

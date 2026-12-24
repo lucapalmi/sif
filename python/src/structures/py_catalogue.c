@@ -449,17 +449,14 @@ done:
 
 static PyObject* sifCatalogue_to_sky(
   PyObject* self_obj, PyObject* args, PyObject* kwds) {
-  double omega_m;
-  PyObject* omega_de = Py_None;
-  double omega_r = 0.0, w0 = -1.0, wa = 0.0;
-  static char* kwlist[] = {"omega_m", "omega_de", "omega_r", "w0", "wa", NULL};
+  PyObject* cosmology;
+  static char* kwlist[] = {"cosmology", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "d|Oddd", kwlist, &omega_m, &omega_de, &omega_r, &w0, &wa))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O", kwlist, &cosmology))
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(omega_m, omega_de, omega_r, w0, wa, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
     return NULL;
 
   sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
@@ -485,17 +482,14 @@ static PyObject* sifCatalogue_to_sky(
 
 static PyObject* sifCatalogue_to_cartesian(
   PyObject* self_obj, PyObject* args, PyObject* kwds) {
-  double omega_m;
-  PyObject* omega_de = Py_None;
-  double omega_r = 0.0, w0 = -1.0, wa = 0.0;
-  static char* kwlist[] = {"omega_m", "omega_de", "omega_r", "w0", "wa", NULL};
+  PyObject* cosmology;
+  static char* kwlist[] = {"cosmology", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "d|Oddd", kwlist, &omega_m, &omega_de, &omega_r, &w0, &wa))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O", kwlist, &cosmology))
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(omega_m, omega_de, omega_r, w0, wa, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
     return NULL;
 
   sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
@@ -583,28 +577,21 @@ static PyMethodDef sifCatalogue_methods[] = {
     "    Catalogue: The chosen voids, with the same units, footprint columns\n"
     "    and metadata, in its own memory."},
   {"to_sky", (PyCFunction)sifCatalogue_to_sky, METH_VARARGS | METH_KEYWORDS,
-    "to_sky($self, omega_m, omega_de=None, omega_r=0.0, w0=-1.0, wa=0.0)\n"
+    "to_sky($self, cosmology)\n"
     "--\n\n"
     "Convert the void centres to sky coordinates, in place.\n\n"
     "Args:\n"
-    "    omega_m: Matter density today.\n"
-    "    omega_de: Dark-energy density today; None for a flat model.\n"
-    "    omega_r: Radiation density today.\n"
-    "    w0: Dark-energy equation of state today.\n"
-    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
+    "    cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),\n"
+    "        and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h."},
   {"to_cartesian", (PyCFunction)sifCatalogue_to_cartesian,
     METH_VARARGS | METH_KEYWORDS,
-    "to_cartesian($self, omega_m, omega_de=None, omega_r=0.0, w0=-1.0, "
-    "wa=0.0)\n"
+    "to_cartesian($self, cosmology)\n"
     "--\n\n"
     "Convert void centres on the sky to comoving Cartesian ones, in\n"
     "place.\n\n"
     "Args:\n"
-    "    omega_m: Matter density today.\n"
-    "    omega_de: Dark-energy density today; None for a flat model.\n"
-    "    omega_r: Radiation density today.\n"
-    "    w0: Dark-energy equation of state today.\n"
-    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
+    "    cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),\n"
+    "        and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h."},
   {NULL, NULL, 0, NULL}};
 
 /* --- Type Object --- */

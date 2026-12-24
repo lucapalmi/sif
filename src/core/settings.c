@@ -11,6 +11,7 @@
 #include "core/settings_internal.h"
 #include "core/threads_internal.h"
 #include "utils/logger_internal.h"
+#include "utils/names.h"
 
 #include <ctype.h>
 #include <errno.h>
@@ -968,46 +969,6 @@ static int value_problem(
 }
 
 /*
- * How many single-character edits -- insertions, deletions, substitutions and
- * swaps of neighbours -- turn @p a into @p b, ignoring case and taking '-' for
- * '_'; the optimal string alignment distance. Keys are short, so the full
- * table is cheap.
- */
-static size_t key_distance(const char* a, const char* b) {
-  size_t na = strlen(a), nb = strlen(b);
-  if (na >= KEY_CAP)
-    na = KEY_CAP - 1;
-  if (nb >= KEY_CAP)
-    nb = KEY_CAP - 1;
-  char ca[KEY_CAP], cb[KEY_CAP];
-  for (size_t i = 0; i < na; i++)
-    ca[i] = a[i] == '-' ? '_' : (char)tolower((unsigned char)a[i]);
-  for (size_t j = 0; j < nb; j++)
-    cb[j] = b[j] == '-' ? '_' : (char)tolower((unsigned char)b[j]);
-
-  size_t dist[KEY_CAP + 1][KEY_CAP + 1];
-  for (size_t i = 0; i <= na; i++)
-    dist[i][0] = i;
-  for (size_t j = 0; j <= nb; j++)
-    dist[0][j] = j;
-  for (size_t i = 1; i <= na; i++) {
-    for (size_t j = 1; j <= nb; j++) {
-      const size_t cost = ca[i - 1] == cb[j - 1] ? 0 : 1;
-      size_t best = dist[i - 1][j] + 1;
-      if (dist[i][j - 1] + 1 < best)
-        best = dist[i][j - 1] + 1;
-      if (dist[i - 1][j - 1] + cost < best)
-        best = dist[i - 1][j - 1] + cost;
-      if (i > 1 && j > 1 && ca[i - 1] == cb[j - 2] && ca[i - 2] == cb[j - 1] &&
-          dist[i - 2][j - 2] + 1 < best)
-        best = dist[i - 2][j - 2] + 1;
-      dist[i][j] = best;
-    }
-  }
-  return dist[na][nb];
-}
-
-/*
  * Why @p key, which the registry does not hold, is refused, into @p reason:
  * a retired key says why it went; otherwise the known keys closest to it, as
  * git suggests commands -- within a third of its length in edits, or starting
@@ -1026,7 +987,7 @@ static void describe_unknown(
   const size_t near = n / 3 > 1 ? n / 3 : 1;
   size_t best = (size_t)-1;
   for (size_t i = 0; i < N_REGISTRY; i++) {
-    const size_t d = key_distance(key, registry[i].key);
+    const size_t d = sif__name_distance(key, registry[i].key);
     if (d < best)
       best = d;
   }
@@ -1034,8 +995,9 @@ static void describe_unknown(
   size_t n_close = 0;
   for (size_t i = 0; i < N_REGISTRY; i++) {
     const bool prefix = n >= 3 && strncasecmp(registry[i].key, key, n) == 0;
-    close[i] = (best <= near && key_distance(key, registry[i].key) == best) ||
-               prefix;
+    close[i] =
+      (best <= near && sif__name_distance(key, registry[i].key) == best) ||
+      prefix;
     n_close += close[i];
   }
 

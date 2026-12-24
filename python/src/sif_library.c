@@ -5,6 +5,7 @@
  */
 
 #define PYSIF_MAIN_MODULE
+#include "model/py_model.h"
 #include "py_common.h"
 #include "py_convert.h"
 
@@ -321,6 +322,11 @@ static PyMethodDef sif_module_methods[] = {
     "--\n\n"
     "The power spectrum in other units. Private: pysif.wpow.to_h_units()\n"
     "and to_physical() are the API."},
+  {"_cosmology_resolve", (PyCFunction)py_sif_cosmology_resolve, METH_O,
+    "_cosmology_resolve(cosmology)\n"
+    "--\n\n"
+    "The densities, w0 and wa of a dict of parameters. Private: for\n"
+    "pysif.wpow."},
   {"clean", (PyCFunction)py_sif_clean, METH_VARARGS | METH_KEYWORDS,
     "clean(targets=('pk_cache', 'scratch'), max_age_days=None)\n"
     "--\n\n"

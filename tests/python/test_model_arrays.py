@@ -15,8 +15,8 @@ import pysif.model as M
 @pytest.mark.parametrize("fn, values, kw", [
     (M.spherical_map_linear, [-0.9, -0.5, -0.1], {}),
     (M.spherical_map_linear, [-0.9, -0.5, -0.1],
-     {"method": "lcdm", "omega_m": 0.3}),
-    (M.spherical_map_nonlinear, [-3.0, -1.0, -0.2], {"method": "eds"}),
+     {"linearisation": "lcdm", "cosmology": {"Omega_m": 0.3}, "z": 0.5}),
+    (M.spherical_map_nonlinear, [-3.0, -1.0, -0.2], {"linearisation": "eds"}),
 ])
 def test_spherical_map_arrays(fn, values, kw):
     assert isinstance(fn(values[0], **kw), float)
@@ -31,8 +31,10 @@ def test_spherical_map_arrays(fn, values, kw):
 
 def test_spherical_map_round_trip():
     delta_nl = np.linspace(-0.95, -0.05, 19)
-    delta_l = M.spherical_map_linear(delta_nl, method="lcdm", omega_m=0.3)
-    assert M.spherical_map_nonlinear(delta_l, method="lcdm", omega_m=0.3) == \
+    delta_l = M.spherical_map_linear(delta_nl, linearisation="lcdm",
+                                      cosmology={"Omega_m": 0.3}, z=0.0)
+    assert M.spherical_map_nonlinear(delta_l, linearisation="lcdm",
+                                      cosmology={"Omega_m": 0.3}, z=0.0) == \
         pytest.approx(delta_nl, rel=1e-6)
 
 

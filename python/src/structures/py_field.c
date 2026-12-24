@@ -236,17 +236,14 @@ static PyObject* sifField_convert_sky_coordinates(
   PyObject* self_obj, PyObject* args, PyObject* kwds) {
   sifFieldObject* self = (sifFieldObject*)self_obj;
 
-  double omega_m;
-  PyObject* omega_de = Py_None;
-  double omega_r = 0.0, w0 = -1.0, wa = 0.0;
-  static char* kwlist[] = {"omega_m", "omega_de", "omega_r", "w0", "wa", NULL};
+  PyObject* cosmology;
+  static char* kwlist[] = {"cosmology", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "d|Oddd", kwlist, &omega_m, &omega_de, &omega_r, &w0, &wa))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O", kwlist, &cosmology))
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(omega_m, omega_de, omega_r, w0, wa, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
     return NULL;
 
   /* The one refusal checked here rather than left to the C side, whose
@@ -450,16 +447,12 @@ static PyMethodDef sifField_methods[] = {
     "    weight when present."},
   {"convert_sky_coordinates", (PyCFunction)sifField_convert_sky_coordinates,
     METH_VARARGS | METH_KEYWORDS,
-    "convert_sky_coordinates($self, omega_m, omega_de=None, omega_r=0.0, "
-    "w0=-1.0, wa=0.0)\n"
+    "convert_sky_coordinates($self, cosmology)\n"
     "--\n\n"
     "Convert sky coordinates to comoving Cartesian positions, in place.\n\n"
     "Args:\n"
-    "    omega_m: Matter density today.\n"
-    "    omega_de: Dark-energy density today; None for a flat model.\n"
-    "    omega_r: Radiation density today.\n"
-    "    w0: Dark-energy equation of state today.\n"
-    "    wa: Evolution of the equation of state, w(a) = w0 + wa (1 - a)."},
+    "    cosmology: Dict of parameters: Omega_m (or Omega_b and Omega_cdm),\n"
+    "        and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h."},
   {"translate", (PyCFunction)sifField_translate, METH_VARARGS | METH_KEYWORDS,
     "translate($self, offset)\n"
     "--\n\n"

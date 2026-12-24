@@ -149,4 +149,4 @@ def test_to_sky_names_the_first_centre():
     c = pysif.catalogue_from_numpy(*(np.array([v], R)
                                      for v in (1.0, 2.0, np.inf, 3.0)))
     with pytest.raises(ValueError, match=r"first: void 0 at \(1, 2, inf\)"):
-        c.to_sky(omega_m=0.3)
+        c.to_sky(cosmology=dict(Omega_m=0.3))

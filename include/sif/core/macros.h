@@ -160,7 +160,7 @@ typedef uint32_t sif_option;
 /**
  * @defgroup opt_spherical Spherical-evolution mapping
  * @brief Linear to non-linear contrast mapping: Bernardeau (1994) fit,
- * Einstein-de Sitter, or flat LambdaCDM.
+ * Einstein-de Sitter, or the background of a cosmology.
  * @{
  */
 #define SIF_SPHERICAL_B94   (0u << 8)

@@ -14,6 +14,10 @@
 
 #include "sif/core/macros.h"
 
+#include <stdbool.h>
+#include <stddef.h>
+#include <stdint.h>
+
 /**
  * @brief Coordinate system of a set of positions.
  */
@@ -28,33 +32,37 @@ typedef enum {
 #define SIF_HUBBLE_DISTANCE 2997.92458
 
 /**
- * @brief w0waCDM background; densities today, in units of the critical
- * density. Curvature is 1 minus their sum.
+ * @brief w0waCDM cosmology; densities today, in units of the critical
+ * density. Dark energy is 1 minus their sum.
  */
 typedef struct {
-  /** Matter density. */
-  double omega_m;
-  /** Dark-energy density. */
-  double omega_de;
+  /** Matter density, neutrinos included. */
+  double Omega_m;
+  /** Curvature density; 0 for a flat cosmology. */
+  double Omega_k;
   /** Radiation density. */
-  double omega_r;
+  double Omega_r;
   /** Dark-energy equation of state today. */
   double w0;
   /** Its evolution, w(a) = w0 + wa (1 - a). */
   double wa;
+  /** H0 / (100 km/s/Mpc), or 0 if not given; no distance needs it. */
+  double h;
 } sif_cosmology_t;
 
 /**
- * @brief Pointer to a flat LambdaCDM cosmology with matter density @p om.
+ * @brief Pointer to a flat LambdaCDM cosmology with matter density @p om and
+ * no h.
  *
  * @warning A compound literal: valid only within the enclosing block.
  */
 #define SIF_COSMOLOGY_FLAT_LCDM(om)                                            \
-  (&(sif_cosmology_t){.omega_m = (om),                                         \
-    .omega_de = 1.0 - (om),                                                    \
-    .omega_r = 0.0,                                                            \
+  (&(sif_cosmology_t){.Omega_m = (om),                                         \
+    .Omega_k = 0.0,                                                            \
+    .Omega_r = 0.0,                                                            \
     .w0 = -1.0,                                                                \
-    .wa = 0.0})
+    .wa = 0.0,                                                                 \
+    .h = 0.0})
 
 /**
  * @brief Line-of-sight comoving distance to redshift @p z.
@@ -68,5 +76,45 @@ typedef struct {
  */
 SIF_NODISCARD int sif_cosmology_comoving_distance(
   const sif_cosmology_t* cosmo, double z, double* distance);
+
+/**
+ * @defgroup cosmology_params Named cosmological parameters
+ * @brief Back pysif and sif-exodus. Not part of the API.
+ * @{
+ */
+
+/** Densities a cosmology can name, as Omega_* or omega_* = Omega_* h^2. */
+typedef enum {
+  SIF__DENSITY_M = 0,
+  SIF__DENSITY_B,
+  SIF__DENSITY_CDM,
+  SIF__DENSITY_K,
+  SIF__DENSITY_R,
+  SIF__N_DENSITIES
+} sif__density_t;
+
+/** A parameter as given. */
+typedef struct {
+  const char* name;
+  /** Ignored for text. */
+  double value;
+  bool is_text;
+} sif__cosmology_param_t;
+
+/** What a set of parameters means. */
+typedef struct {
+  sif_cosmology_t background;
+  /** Densities given or derived, in both forms; physical needs h. */
+  double fraction[SIF__N_DENSITIES];
+  double physical[SIF__N_DENSITIES];
+  bool known[SIF__N_DENSITIES];
+} sif__cosmology_resolved_t;
+
+/** @brief The cosmology of @p n named parameters; SIF_OK, or SIF_ERR_INVALID
+ * with the reason in @p why. Logs nothing. */
+SIF_NODISCARD int sif__cosmology_resolve(const sif__cosmology_param_t* params,
+  uint32_t n, sif__cosmology_resolved_t* out, char* why, size_t why_size);
+
+/** @} */
 
 #endif /* SIF_MODEL_COSMOLOGY_H */

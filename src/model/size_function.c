@@ -21,6 +21,7 @@
 
 #include "sif/model/size_function.h"
 
+#include "model/cosmology_internal.h"
 #include "sif/model/delta_moments.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/variance_kernel.h"
@@ -162,125 +163,158 @@ static int brent(double (*g)(double, const void*), const void* ctx,
 }
 
 /*
- * The spherical top-hat in flat LambdaCDM without radiation, in u = ln(1 +
- * delta) and x = ln a, ' = d/dx:
+ * The spherical top-hat in the background of a cosmology, without radiation
+ * and with a dark energy that does not cluster, in u = ln(1 + delta) and
+ * x = ln a, ' = d/dx:
  *
- *     u'' = u'^2 / 3 - (2 - 3/2 Om(a)) u' + 3/2 Om(a) (e^u - 1)
+ *     u'' = u'^2 / 3 - q(a) u' + 3/2 Om(a) (e^u - 1),   q = 2 + dlnH/dlna
  *
- * which is delta'' + (2 + dlnH/dlna) delta' - (4/3) delta'^2 / (1 + delta) =
+ * which is delta'' + q delta' - (4/3) delta'^2 / (1 + delta) =
  * (3/2) Om(a) delta (1 + delta) rewritten so that nothing diverges as delta
  * approaches -1. The linear contrast obeys the same equation without its
- * non-linear terms, D'' = -(2 - 3/2 Om(a)) D' + 3/2 Om(a) D.
+ * non-linear terms, D'' = -q D' + 3/2 Om(a) D.
  *
- * The solution reached at a = 1 depends on Omega_m and the epoch only through
- * Om(a) there, since shifting ln a maps one flat LambdaCDM onto another; so
- * the epoch of the voids is a = 1 with Omega_m = Om(a) of that epoch.
+ * The epoch of the voids is a = 1: the background is the cosmology as written
+ * by an observer there, sif__cosmology_at().
  *
- * Both start in matter domination, where the run is still Einstein-de Sitter
- * to (1 / Omega_m - 1) a^3, on the growing mode: D = a, and delta to third
- * order in the linear contrast d, delta = d + (17/21) d^2 + (341/567) d^3
- * (Bernardeau 1992), with d small enough for the next order to be below
- * double precision.
+ * Both runs start at the same a0, deep in matter domination, on the growing
+ * mode: D = a, and delta to third order in the linear contrast d,
+ * delta = d + (17/21) d^2 + (341/567) d^3 (Bernardeau 1992), with d small
+ * enough for the next order to be below double precision.
  */
 
-/* Latest start: (1 / Omega_m - 1) a^3 is then below 1e-9 for Omega_m > 0.5%,
- * and the start only gets earlier from there. */
-#define LCDM_A_START_MAX 1e-3
+/* Latest start: in flat LambdaCDM (1 / Omega_m - 1) a^3 is then below 1e-9 for
+ * Omega_m > 0.5%. Curvature fades only as a, but it changes the two runs
+ * alike, and so not their ratio. */
+#define SPH_A_START_MAX 1e-3
 /* Largest |linear contrast| at the start: the fourth order is ~1e-16. */
-#define LCDM_D_START_MAX 1e-4
+#define SPH_D_START_MAX 1e-4
 /* RK4 step in ln a: a global error of ~1e-11 on delta_L, measured against
  * an adaptive DOP853 at rtol 1e-12. */
-#define LCDM_STEP 2e-3
+#define SPH_STEP 2e-3
 /* The bracket in delta_L the inverse searches: -1e4 is delta_NL ~ -0.99996. */
-#define LCDM_LINEAR_MIN -1e4
+#define SPH_LINEAR_MIN -1e4
 
 typedef struct {
-  double omega_m;
-  double growth; /* D(1) on D = a at early times */
-} lcdm_ctx_t;
+  /* The background at the epoch of the voids. */
+  double m, k, de, w0, wa;
+  double a0;     /* start of both runs */
+  double growth; /* D(1) on D = a at a0 */
+} spherical_ctx_t;
 
-static double lcdm_om(double x, double omega_m) {
-  const double a3 = exp(3.0 * x);
-  return omega_m / (omega_m + (1.0 - omega_m) * a3);
+/* Om(a) and q(a) at x = ln a; false where E^2 is not positive. */
+static bool spherical_background(
+  double x, const spherical_ctx_t* c, double* om, double* q) {
+  /* Each density over that of matter today, times a^3. */
+  const double a = exp(x);
+  const double w = c->w0 + c->wa * (1.0 - a);
+  const double k = c->k * a;
+  const double de =
+    c->de * exp(-3.0 * ((c->w0 + c->wa) * x + c->wa * (1.0 - a)));
+  const double total = c->m + k + de;
+  *om = c->m / total;
+  *q = 2.0 - 0.5 * (3.0 * c->m + 2.0 * k + 3.0 * (1.0 + w) * de) / total;
+  return total > 0.0;
 }
 
-/* One RK4 step of the non-linear equation, y = (u, u'). */
-static void lcdm_step_nonlinear(double x, double h, double omega_m, double y[2]) {
+/* One RK4 step of the non-linear equation, y = (u, u'), or of the linear one,
+ * y = (D, D'). */
+static void spherical_step(
+  double x, double h, const spherical_ctx_t* c, bool linear, double y[2]) {
   double k[4][2], t[2];
   const double xs[4] = {x, x + 0.5 * h, x + 0.5 * h, x + h};
   const double fs[4] = {0.0, 0.5, 0.5, 1.0};
+  double om = 0.0, q = 0.0;
   for (int s = 0; s < 4; s++) {
     t[0] = y[0] + (s ? fs[s] * h * k[s - 1][0] : 0.0);
     t[1] = y[1] + (s ? fs[s] * h * k[s - 1][1] : 0.0);
-    const double om = lcdm_om(xs[s], omega_m);
+    if (s != 2) /* the two middle stages share their x */
+      (void)spherical_background(xs[s], c, &om, &q);
     k[s][0] = t[1];
-    k[s][1] = t[1] * t[1] / 3.0 - (2.0 - 1.5 * om) * t[1] + 1.5 * om * expm1(t[0]);
+    k[s][1] = linear ? 1.5 * om * t[0] - q * t[1]
+                     : t[1] * t[1] / 3.0 - q * t[1] + 1.5 * om * expm1(t[0]);
   }
   for (int i = 0; i < 2; i++)
     y[i] += h / 6.0 * (k[0][i] + 2.0 * k[1][i] + 2.0 * k[2][i] + k[3][i]);
 }
 
-/* One RK4 step of the linear equation, y = (D, D'). */
-static void lcdm_step_linear(double x, double h, double omega_m, double y[2]) {
-  double k[4][2], t[2];
-  const double xs[4] = {x, x + 0.5 * h, x + 0.5 * h, x + h};
-  const double fs[4] = {0.0, 0.5, 0.5, 1.0};
-  for (int s = 0; s < 4; s++) {
-    t[0] = y[0] + (s ? fs[s] * h * k[s - 1][0] : 0.0);
-    t[1] = y[1] + (s ? fs[s] * h * k[s - 1][1] : 0.0);
-    const double om = lcdm_om(xs[s], omega_m);
-    k[s][0] = t[1];
-    k[s][1] = -(2.0 - 1.5 * om) * t[1] + 1.5 * om * t[0];
-  }
-  for (int i = 0; i < 2; i++)
-    y[i] += h / 6.0 * (k[0][i] + 2.0 * k[1][i] + 2.0 * k[2][i] + k[3][i]);
-}
-
-/* Number of RK4 steps from x0 to 0, at most LCDM_STEP apart. */
-static uint32_t lcdm_n_steps(double x0) {
-  return (uint32_t)ceil(-x0 / LCDM_STEP);
-}
-
-/* D(1), normalised to D = a at early times. */
-static double lcdm_growth(double omega_m) {
-  const double x0 = log(LCDM_A_START_MAX);
-  const uint32_t n = lcdm_n_steps(x0);
+/* From a0 to a = 1, in steps of at most SPH_STEP. */
+static void spherical_run(const spherical_ctx_t* c, bool linear, double y[2]) {
+  const double x0 = log(c->a0);
+  const uint32_t n = (uint32_t)ceil(-x0 / SPH_STEP);
   const double h = -x0 / n;
-  double y[2] = {LCDM_A_START_MAX, LCDM_A_START_MAX};
   for (uint32_t i = 0; i < n; i++)
-    lcdm_step_linear(x0 + i * h, h, omega_m, y);
-  return y[0];
+    spherical_step(x0 + i * h, h, c, linear, y);
 }
 
 /* delta_NL at a = 1 of the shell whose linear contrast there is delta_l. */
-static double lcdm_nonlinear(double delta_l, const void* vctx) {
-  const lcdm_ctx_t* ctx = vctx;
-  /* Early enough for |d| <= LCDM_D_START_MAX, with d = delta_l a / D(1). */
-  const double a0 =
-    fmin(LCDM_A_START_MAX, LCDM_D_START_MAX * ctx->growth / fabs(delta_l));
-  const double d = delta_l * a0 / ctx->growth;
+static double spherical_nonlinear(double delta_l, const void* vctx) {
+  const spherical_ctx_t* c = vctx;
+  const double d = delta_l * c->a0 / c->growth;
   const double delta0 = d + 17.0 / 21.0 * d * d + 341.0 / 567.0 * d * d * d;
   const double ddelta0 = d + 34.0 / 21.0 * d * d + 341.0 / 189.0 * d * d * d;
-
-  const double x0 = log(a0);
-  const uint32_t n = lcdm_n_steps(x0);
-  const double h = -x0 / n;
   double y[2] = {log1p(delta0), ddelta0 / (1.0 + delta0)};
-  for (uint32_t i = 0; i < n; i++)
-    lcdm_step_nonlinear(x0 + i * h, h, ctx->omega_m, y);
+  spherical_run(c, false, y);
   return expm1(y[0]);
 }
 
-static int lcdm_check_omega(double omega_m) {
-  if (!(omega_m > 0.0 && omega_m <= 1.0)) {
-    SIF_LOG_ERROR(TAG, "omega_m: %g (expected 0 < omega_m <= 1)", omega_m);
+/* Start the runs early enough for linear contrasts up to |delta_l|. */
+static void spherical_start(spherical_ctx_t* c, double delta_l) {
+  c->a0 = SPH_A_START_MAX;
+  for (int pass = 0; pass < 2; pass++) {
+    double y[2] = {c->a0, c->a0};
+    spherical_run(c, true, y);
+    c->growth = y[0];
+    const double latest = SPH_D_START_MAX * c->growth / fabs(delta_l);
+    if (c->a0 <= latest)
+      break;
+    if (pass == 0)
+      c->a0 = 0.99 * latest;
+  }
+}
+
+/* The background at redshift z; already logged if there is none. */
+static int spherical_ctx_init(
+  spherical_ctx_t* c, const sif_cosmology_t* cosmo, double z) {
+  if (!cosmo) {
+    SIF_LOG_ERROR(TAG, "no cosmology, which SIF_SPHERICAL_LCDM needs");
     return SIF_ERR_INVALID;
+  }
+  /* Dark energy takes the place of radiation. */
+  sif_cosmology_t matter = *cosmo, at;
+  matter.Omega_r = 0.0;
+  const int status = sif__cosmology_at(&matter, z, &at);
+  if (status != SIF_OK)
+    return status;
+
+  c->m = at.Omega_m;
+  c->k = at.Omega_k;
+  c->de = sif__cosmology_omega_de(&at);
+  c->w0 = at.w0;
+  c->wa = at.wa;
+  if (!(c->m > 0.0)) {
+    SIF_LOG_ERROR(TAG, "Omega_m: %g (expected > 0)", c->m);
+    return SIF_ERR_INVALID;
+  }
+  if (c->de > 0.0 && !(c->w0 + c->wa < 0.0)) {
+    SIF_LOG_ERROR(TAG, "w0 + wa: %g (expected < 0)", cosmo->w0 + cosmo->wa);
+    return SIF_ERR_INVALID;
+  }
+  const double x0 = log(SPH_A_START_MAX);
+  for (int i = 0; i < 1000; i++) {
+    double om, q;
+    const double x = x0 * (1.0 - i / 999.0);
+    if (!spherical_background(x, c, &om, &q)) {
+      SIF_LOG_ERROR(TAG, "E(z)^2: not positive at z = %g (expected > 0)",
+        (1.0 + z) * exp(-x) - 1.0);
+      return SIF_ERR_RANGE;
+    }
   }
   return SIF_OK;
 }
 
-sif_real sif_spherical_map_nonlinear(
-  sif_real delta_linear, sif_real omega_m, sif_option opt) {
+sif_real sif_spherical_map_nonlinear(sif_real delta_linear,
+  const sif_cosmology_t* cosmo, double z, sif_option opt) {
   const double d = (double)delta_linear;
 
   if (!(d < 0.0)) {
@@ -299,10 +333,14 @@ sif_real sif_spherical_map_nonlinear(
   }
 
   if (method == SIF_SPHERICAL_LCDM) {
-    if (lcdm_check_omega((double)omega_m) != SIF_OK)
+    spherical_ctx_t ctx;
+    const int status = spherical_ctx_init(&ctx, cosmo, z);
+    if (status != SIF_OK) {
+      sif__error_status_set(status);
       return (sif_real)0.0;
-    const lcdm_ctx_t ctx = {(double)omega_m, lcdm_growth((double)omega_m)};
-    return (sif_real)lcdm_nonlinear(d, &ctx);
+    }
+    spherical_start(&ctx, d);
+    return (sif_real)spherical_nonlinear(d, &ctx);
   }
 
   double eta;
@@ -317,8 +355,8 @@ sif_real sif_spherical_map_nonlinear(
   return (sif_real)eds_nonlinear(eta, NULL);
 }
 
-sif_real sif_spherical_map_linear(
-  sif_real delta_nonlinear, sif_real omega_m, sif_option opt) {
+sif_real sif_spherical_map_linear(sif_real delta_nonlinear,
+  const sif_cosmology_t* cosmo, double z, sif_option opt) {
   const double d = (double)delta_nonlinear;
 
   if (!(d < 0.0) || !(d > -1.0)) {
@@ -337,22 +375,27 @@ sif_real sif_spherical_map_linear(
   }
 
   if (method == SIF_SPHERICAL_LCDM) {
-    if (lcdm_check_omega((double)omega_m) != SIF_OK)
+    spherical_ctx_t ctx;
+    const int status = spherical_ctx_init(&ctx, cosmo, z);
+    if (status != SIF_OK) {
+      sif__error_status_set(status);
       return (sif_real)0.0;
-    const lcdm_ctx_t ctx = {(double)omega_m, lcdm_growth((double)omega_m)};
-    /* B94 is within 0.2% of the answer: a tight bracket first, the whole
-     * branch if that misses. */
+    }
+    /* B94 is within 0.2% of the answer in flat LambdaCDM: a tight bracket
+     * first, the whole branch if that misses. */
     const double c = SIF_SPHERICAL_EXPANSION_C;
     const double guess = c * (1.0 - pow(1.0 + d, -1.0 / c));
     double root;
-    if (brent(lcdm_nonlinear, &ctx, d, 1.05 * guess, 0.95 * guess, &root) ==
-          SIF_OK ||
-        brent(lcdm_nonlinear, &ctx, d, LCDM_LINEAR_MIN, 1e-3 * guess, &root) ==
-          SIF_OK) {
+    spherical_start(&ctx, 1.05 * guess);
+    if (brent(spherical_nonlinear, &ctx, d, 1.05 * guess, 0.95 * guess,
+          &root) == SIF_OK)
       return (sif_real)root;
-    }
+    spherical_start(&ctx, SPH_LINEAR_MIN);
+    if (brent(spherical_nonlinear, &ctx, d, SPH_LINEAR_MIN, 1e-3 * guess,
+          &root) == SIF_OK)
+      return (sif_real)root;
     SIF_LOG_ERROR(TAG,
-      "delta_nonlinear = %g lies outside the range the LCDM solution is "
+      "delta_nonlinear = %g lies outside the range the solution is "
       "bracketed over",
       d);
     return (sif_real)0.0;
@@ -841,8 +884,9 @@ static sif_walk_t* walk_covering(const sif_real* k, const sif_real* pk,
  */
 static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
   uint32_t n_points, const sif_walk_t* walk, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
-  const sif_vsf_montecarlo_t* mc, sif_option opt, bool conserve_volume) {
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt, bool conserve_volume) {
 
   const sif_option source = multiplicity_of(opt, SIF_VSF_MULT_ANALYTIC);
 
@@ -853,7 +897,7 @@ static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
 
   /* The barrier the field must cross is the linear contrast of the threshold
    * asked for. */
-  const sif_real delta_v = sif_spherical_map_linear(delta_nl, omega_m, opt);
+  const sif_real delta_v = sif_spherical_map_linear(delta_nl, cosmo, z, opt);
   if (!(delta_v < 0.0f)) /* outside the expanding branch; already logged */
     return NULL;
 
@@ -936,40 +980,44 @@ static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
 
 sif_size_function_t* sif_size_function_svdw(const sif_real* k,
   const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
-  const sif_vsf_montecarlo_t* mc, sif_option opt) {
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt) {
 
-  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl,
-    delta_c, omega_m, mc, opt, false);
+  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl, delta_c,
+    cosmo, z, mc, opt, false);
 }
 
 sif_size_function_t* sif_size_function_svdw_walk(const sif_walk_t* walk,
   const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
-  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt) {
 
   if (check_walk(walk) != SIF_OK)
     return NULL;
   return size_function(NULL, NULL, 0, walk, radii, n_radii, delta_nl, delta_c,
-    omega_m, mc, opt, false);
+    cosmo, z, mc, opt, false);
 }
 
 sif_size_function_t* sif_size_function_vdn(const sif_real* k,
   const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real delta_c, sif_real omega_m,
-  const sif_vsf_montecarlo_t* mc, sif_option opt) {
+  uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt) {
 
-  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl,
-    delta_c, omega_m, mc, opt, true);
+  return size_function(k, pk, n_points, NULL, radii, n_radii, delta_nl, delta_c,
+    cosmo, z, mc, opt, true);
 }
 
 sif_size_function_t* sif_size_function_vdn_walk(const sif_walk_t* walk,
   const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real delta_c,
-  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt) {
 
   if (check_walk(walk) != SIF_OK)
     return NULL;
   return size_function(NULL, NULL, 0, walk, radii, n_radii, delta_nl, delta_c,
-    omega_m, mc, opt, true);
+    cosmo, z, mc, opt, true);
 }
 
 /* --- The EVM size function --- */
@@ -996,9 +1044,23 @@ static double evm_ln_correction(double u, double w, double l, double s) {
            offset * offset);
 }
 
+/* The calibration is in Mpc, the spectrum and the radii in Mpc/h. */
+static int check_h(const sif_cosmology_t* cosmo) {
+  if (!cosmo || !(cosmo->h > 0.0)) {
+    if (cosmo)
+      SIF_LOG_ERROR(TAG, "cosmology: h %g (expected > 0)", cosmo->h);
+    else
+      SIF_LOG_ERROR(TAG, "no cosmology, whose h the EVM model needs");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return SIF_ERR_INVALID;
+  }
+  return SIF_OK;
+}
+
 sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
-  const sif_real* radii, uint32_t n_radii, sif_real delta_nl, sif_real h,
-  sif_real omega_m, const sif_vsf_montecarlo_t* mc, sif_option opt) {
+  const sif_real* radii, uint32_t n_radii, sif_real delta_nl,
+  const sif_cosmology_t* cosmo, double z, const sif_vsf_montecarlo_t* mc,
+  sif_option opt) {
 
   const sif_option source = multiplicity_of(opt, SIF_VSF_MULT_EMULATOR);
 
@@ -1015,13 +1077,10 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
   }
   if (source == SIF_VSF_MULT_MONTECARLO && check_montecarlo(mc) != SIF_OK)
     return NULL;
-  if (!(h > 0.0f)) {
-    SIF_LOG_ERROR(TAG, "h: %g (expected strictly positive)", (double)h);
-    sif__error_status_set(SIF_ERR_INVALID);
+  if (check_h(cosmo) != SIF_OK)
     return NULL;
-  }
 
-  const double radius12 = EVM_SIGMA12_RADIUS_MPC * (double)h;
+  const double radius12 = EVM_SIGMA12_RADIUS_MPC * cosmo->h;
   const double lattice_lo = (double)walk->radii[0];
   const double lattice_hi = (double)walk->radii[walk->n_radii - 1];
 
@@ -1040,7 +1099,7 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
   }
 
   /* The barrier is the linear contrast of the threshold asked for. */
-  const sif_real delta_v = sif_spherical_map_linear(delta_nl, omega_m, opt);
+  const sif_real delta_v = sif_spherical_map_linear(delta_nl, cosmo, z, opt);
   if (!(delta_v < 0.0f)) /* outside the expanding branch; already logged */
     return NULL;
 
@@ -1128,20 +1187,20 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
 
 sif_size_function_t* sif_size_function_evm(const sif_real* k,
   const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, sif_real delta_nl, sif_real h, sif_real omega_m,
+  uint32_t n_radii, sif_real delta_nl, const sif_cosmology_t* cosmo, double z,
   const sif_vsf_montecarlo_t* mc, sif_option opt) {
 
-  if (check_radii(radii, n_radii) != SIF_OK)
+  if (check_radii(radii, n_radii) != SIF_OK || check_h(cosmo) != SIF_OK)
     return NULL;
 
   /* The threshold must be reachable by a void; already logged if not. */
-  if (!(sif_spherical_map_linear(delta_nl, omega_m, opt) < 0.0f))
+  if (!(sif_spherical_map_linear(delta_nl, cosmo, z, opt) < 0.0f))
     return NULL;
 
   /* The calibration's lattice, stretched for radii or an h beyond it. */
   const double r_small = (double)radii[0] * cbrt(1.0 + (double)delta_nl);
   const double r_large = (double)radii[n_radii - 1];
-  const double radius12 = EVM_SIGMA12_RADIUS_MPC * (double)h;
+  const double radius12 = EVM_SIGMA12_RADIUS_MPC * cosmo->h;
 
   sif_walk_t* walk = walk_covering(k, pk, n_points, fmin(r_small, radius12),
     fmax(r_large, radius12));
@@ -1149,7 +1208,7 @@ sif_size_function_t* sif_size_function_evm(const sif_real* k,
     return NULL;
 
   sif_size_function_t* out = sif_size_function_evm_walk(
-    walk, radii, n_radii, delta_nl, h, omega_m, mc, opt);
+    walk, radii, n_radii, delta_nl, cosmo, z, mc, opt);
 
   sif_walk_free(walk);
   return out;

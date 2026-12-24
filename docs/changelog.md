@@ -13,6 +13,7 @@ Current version: v0.6 release 1
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
 - `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
 - `pysif.wpow.rescale()`
+- `linearisation='lcdm'` in curved and w0wa cosmologies
 - `sif_clean()` / `pysif.clean()`
 - `sif_catalogue_select()` / `pysif.Catalogue.select()`
 - Settings `log_level` and `threads` (`SIF_THREADS`)
@@ -43,6 +44,15 @@ Current version: v0.6 release 1
 - `sif-exodus`: `tune_fft = false` is `settings.fft_tuning_max_gib = 0` (breaking)
 - Writers replace a file only once the new one is complete
 - pysif refuses integers out of range, complex and date arrays (breaking)
+- Cosmologies are one dict, `cosmology=`, in pysif: `comoving_distance()`,
+  `convert_sky_coordinates()`, `to_sky()`, `to_cartesian()` (breaking)
+- Densities are `Omega_*` or, as Omega h^2, `omega_*`, in pysif and `sif-exodus` (breaking)
+- `Omega_k` in place of `omega_de` (breaking)
+- `sif_cosmology_t`: `Omega_m`, `Omega_k`, `Omega_r`, `w0`, `wa`, `h` (breaking)
+- Spherical maps and size functions take a cosmology and a redshift in place of
+  `omega_m` and `h` (breaking)
+- pysif `method` is `linearisation` in spherical maps and size functions (breaking)
+- `sif-exodus` catalogues: `frac_omega_m`, `frac_omega_k`, `frac_omega_r` (breaking)
 
 ### Removed
 

@@ -31,6 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "model/cosmology_internal.h"
 #include "test_util.h"
 
 static int failures = 0;
@@ -75,11 +76,10 @@ static double brute(const sif_cosmology_t* c, double z) {
   double sum = 0.0;
   for (int i = 0; i <= n; i++) {
     const double x = i * h, a1 = 1.0 + x;
-    const double ok = 1.0 - c->omega_m - c->omega_de - c->omega_r;
-    const double e2 = c->omega_r * pow(a1, 4) + c->omega_m * pow(a1, 3) +
-                      ok * a1 * a1 +
-                      c->omega_de * pow(a1, 3.0 * (1.0 + c->w0 + c->wa)) *
-                        exp(-3.0 * c->wa * x / a1);
+    const double de = 1.0 - c->Omega_m - c->Omega_k - c->Omega_r;
+    const double e2 =
+      c->Omega_r * pow(a1, 4) + c->Omega_m * pow(a1, 3) + c->Omega_k * a1 * a1 +
+      de * pow(a1, 3.0 * (1.0 + c->w0 + c->wa)) * exp(-3.0 * c->wa * x / a1);
     const double w = (i == 0 || i == n) ? 1.0 : (i % 2 ? 4.0 : 2.0);
     sum += w / sqrt(e2);
   }
@@ -89,15 +89,15 @@ static double brute(const sif_cosmology_t* c, double z) {
 static void test_distances(void) {
   printf("comoving distances\n");
 
+  check_closed_form("Einstein-de Sitter",
+    &(sif_cosmology_t){1.0, 0.0, 0.0, -1.0, 0.0, 0.0}, eds);
   check_closed_form(
-    "Einstein-de Sitter", &(sif_cosmology_t){1.0, 0.0, 0.0, -1.0, 0.0}, eds);
+    "empty (Milne)", &(sif_cosmology_t){0.0, 1.0, 0.0, -1.0, 0.0, 0.0}, milne);
   check_closed_form(
-    "empty (Milne)", &(sif_cosmology_t){0.0, 0.0, 0.0, -1.0, 0.0}, milne);
-  check_closed_form(
-    "de Sitter", &(sif_cosmology_t){0.0, 1.0, 0.0, -1.0, 0.0}, de_sitter);
+    "de Sitter", &(sif_cosmology_t){0.0, 0.0, 0.0, -1.0, 0.0, 0.0}, de_sitter);
 
   /* w0waCDM, open, with radiation: nothing is special about it. */
-  const sif_cosmology_t w0wa = {0.3, 0.65, 8.5e-5, -0.8, -0.6};
+  const sif_cosmology_t w0wa = {0.3, 0.05, 8.5e-5, -0.8, -0.6, 0.0};
   static const double zs[] = {0.5, 1.2, 3.0};
   for (size_t i = 0; i < 3; i++) {
     double d;
@@ -109,12 +109,12 @@ static void test_distances(void) {
 
   /* The flat LambdaCDM preset is what it says. */
   double a, b;
-  CHECK(
-    sif_cosmology_comoving_distance(SIF_COSMOLOGY_FLAT_LCDM(0.31), 1.0, &a) ==
-        SIF_OK &&
-      sif_cosmology_comoving_distance(
-        &(sif_cosmology_t){0.31, 0.69, 0.0, -1.0, 0.0}, 1.0, &b) == SIF_OK &&
-      a == b,
+  CHECK(sif_cosmology_comoving_distance(
+          SIF_COSMOLOGY_FLAT_LCDM(0.31), 1.0, &a) == SIF_OK &&
+          sif_cosmology_comoving_distance(
+            &(sif_cosmology_t){0.31, 0.0, 0.0, -1.0, 0.0, 0.0}, 1.0, &b) ==
+            SIF_OK &&
+          a == b,
     "the flat LambdaCDM preset differs from the parameters it stands for");
 
   /* What it refuses. */
@@ -126,15 +126,139 @@ static void test_distances(void) {
   CHECK(sif_cosmology_comoving_distance(&w0wa, NAN, &d) == SIF_ERR_INVALID,
     "accepted a NaN redshift");
   CHECK(sif_cosmology_comoving_distance(
-          &(sif_cosmology_t){-0.1, 1.1, 0.0, -1.0, 0.0}, 1.0, &d) ==
+          &(sif_cosmology_t){-0.1, 0.0, 0.0, -1.0, 0.0, 0.0}, 1.0, &d) ==
           SIF_ERR_INVALID,
     "accepted a negative density");
-  /* No matter, omega_de = 3 and so omega_k = -2: E^2 = 3 - 2 (1+z)^2, which
+  CHECK(sif_cosmology_comoving_distance(
+          SIF_COSMOLOGY_FLAT_LCDM(1.1), 1.0, &d) == SIF_ERR_INVALID,
+    "accepted a negative dark energy");
+  /* No matter, Omega_k = -2 and so dark energy 3: E^2 = 3 - 2 (1+z)^2, which
    * turns negative past z = 0.22 -- a bounce, with no past beyond it. */
-  CHECK(
-    sif_cosmology_comoving_distance(
-      &(sif_cosmology_t){0.0, 3.0, 0.0, -1.0, 0.0}, 3.0, &d) == SIF_ERR_RANGE,
+  CHECK(sif_cosmology_comoving_distance(
+          &(sif_cosmology_t){0.0, -2.0, 0.0, -1.0, 0.0, 0.0}, 3.0, &d) ==
+          SIF_ERR_RANGE,
     "accepted a cosmology with no expansion history out to z = 3");
+}
+
+/* --- another epoch ------------------------------------------------------- */
+
+/* The cosmology seen from z has the same expansion history. */
+static void test_epoch(void) {
+  printf("the cosmology at another epoch\n");
+
+  const sif_cosmology_t c = {0.3, 0.05, 8.5e-5, -0.8, -0.6, 0.7};
+  sif_cosmology_t at, back;
+  CHECK(sif__cosmology_at(&c, 1.5, &at) == SIF_OK &&
+          sif__cosmology_at(&at, 1.0 / 2.5 - 1.0, &back) == SIF_OK,
+    "no cosmology at z = 1.5");
+  CHECK(rel(back.Omega_m, c.Omega_m) < 1e-12 &&
+          rel(back.Omega_k, c.Omega_k) < 1e-12 &&
+          rel(back.Omega_r, c.Omega_r) < 1e-12 && rel(back.w0, c.w0) < 1e-12 &&
+          rel(back.wa, c.wa) < 1e-12 && rel(back.h, c.h) < 1e-12,
+    "z = 1.5 and back is another cosmology");
+
+  /* D(0 to 4) - D(0 to 1.5), from here and, in units of c / H(z), from there:
+   * 1 + z = 5 is 1 + z = 2 seen from 1.5. */
+  double far, near, there;
+  CHECK(sif_cosmology_comoving_distance(&c, 4.0, &far) == SIF_OK &&
+          sif_cosmology_comoving_distance(&c, 1.5, &near) == SIF_OK &&
+          sif_cosmology_comoving_distance(&at, 1.0, &there) == SIF_OK,
+    "no distances");
+  /* H(z) = at.h, comoving lengths 1 + z shorter there. */
+  CHECK(rel(there * (c.h / at.h) * 2.5, far - near) < 1e-10,
+    "distances from z = 1.5: %.12g, expected %.12g", there * (c.h / at.h) * 2.5,
+    far - near);
+
+  const double m = 0.31 * 8.0;
+  CHECK(sif__cosmology_at(SIF_COSMOLOGY_FLAT_LCDM(0.31), 1.0, &at) == SIF_OK &&
+          rel(at.Omega_m, m / (m + 0.69)) < 1e-14 && at.w0 == -1.0,
+    "Omega_m(z = 1) = %.15g", at.Omega_m);
+  CHECK(sif__cosmology_at(&c, -1.0, &at) == SIF_ERR_INVALID, "accepted z = -1");
+}
+
+/* --- parameters by name -------------------------------------------------- */
+
+#define P(...)                                                                 \
+  (const sif__cosmology_param_t[]){__VA_ARGS__},                               \
+    sizeof((const sif__cosmology_param_t[]){__VA_ARGS__}) /                    \
+      sizeof(sif__cosmology_param_t)
+
+static void test_params(void) {
+  printf("parameters by name\n");
+  sif__cosmology_resolved_t r;
+  char why[512];
+
+  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.31}), &r, why, sizeof why) ==
+            SIF_OK &&
+          r.background.Omega_m == 0.31 && r.background.Omega_k == 0.0 &&
+          r.background.Omega_r == 0.0 && r.background.w0 == -1.0 &&
+          r.background.wa == 0.0 && r.background.h == 0.0 &&
+          !r.known[SIF__DENSITY_B],
+    "Omega_m alone: %s", why);
+
+  /* Both forms, neutrinos, and parameters no background needs. */
+  CHECK(
+    sif__cosmology_resolve(
+      P({"h", 0.7}, {"omega_b", 0.0224}, {"Omega_cdm", 0.25}, {"m_nu", 0.09304},
+        {"nu_hierarchy", 0.0, true}, {"n_s", 0.96}, {"A_s", 2.1e-9}),
+      &r, why, sizeof why) == SIF_OK &&
+      rel(r.background.Omega_m, (0.0224 + 0.001) / 0.49 + 0.25) < 1e-12 &&
+      r.physical[SIF__DENSITY_B] == 0.0224 &&
+      r.fraction[SIF__DENSITY_CDM] == 0.25 &&
+      rel(r.physical[SIF__DENSITY_CDM], 0.1225) < 1e-12,
+    "mixed forms: %s", why);
+
+  /* The third of Omega_m, Omega_b and Omega_cdm. */
+  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.31}, {"Omega_b", 0.05}), &r, why,
+          sizeof why) == SIF_OK &&
+          rel(r.fraction[SIF__DENSITY_CDM], 0.26) < 1e-12,
+    "Omega_cdm from the others: %s", why);
+
+  /* Given twice: the physical one is used, if they agree. */
+  CHECK(sif__cosmology_resolve(
+          P({"h", 0.7}, {"Omega_m", 0.3001}, {"omega_m", 0.147}), &r, why,
+          sizeof why) == SIF_OK &&
+          r.background.Omega_m == 0.147 / (0.7 * 0.7),
+    "the physical density is not the one used: %s", why);
+
+  const struct {
+    sif__cosmology_param_t p[4];
+    uint32_t n;
+    const char* want;
+  } bad[] = {
+    {{{"h", 0.7}, {"Omega_m", 0.31}, {"omega_m", 0.147}}, 3,
+      "expected the same"},
+    {{{"Omega_m", 0.31}, {"Omega_b", 0.05}, {"Omega_cdm", 0.2}}, 3,
+      "Omega_b + Omega_cdm = 0.25"},
+    {{{"Omega_m", 0.04}, {"Omega_b", 0.05}}, 2, "below Omega_b"},
+    {{{"omega_m", 0.147}}, 1, "without h"},
+    {{{"Omega_b", 0.05}}, 1, "missing the matter density"},
+    {{{"Omega_m", 0.3}, {"Omega_de", 0.7}}, 2, "Give Omega_k"},
+    {{{"Omega_m", 0.3}, {"omega_lambda", 0.7}}, 2, "Give Omega_k"},
+    {{{"Omega_m", 0.3}, {"sigma_8", 0.8}}, 2, "did you mean sigma8?"},
+    {{{"Omega_m", 0.3}, {"banana", 1.0}}, 2, "expected Omega_m, omega_m"},
+    {{{"Omega_m", 1.1}}, 1, "expected <= 1"},
+    {{{"Omega_m", -0.1}}, 1, "expected >= 0"},
+    {{{"Omega_m", NAN}}, 1, "finite"},
+    {{{"Omega_m", 0.0, true}}, 1, "expected a number"},
+    {{{"Omega_m", 0.3}, {"nu_hierarchy", 1.0}}, 2, "expected text"},
+    {{{"Omega_m", 0.3}, {"h", 0.0}}, 2, "h: 0 (expected > 0)"},
+  };
+  for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+    why[0] = '\0';
+    CHECK(sif__cosmology_resolve(bad[i].p, bad[i].n, &r, why, sizeof why) ==
+              SIF_ERR_INVALID &&
+            strstr(why, bad[i].want),
+      "case %zu: '%s' (expected '%s')", i, why, bad[i].want);
+  }
+
+  /* A message longer than its buffer is cut, not overrun. */
+  char tiny[24];
+  memset(tiny, 'x', sizeof tiny);
+  CHECK(sif__cosmology_resolve(P({"banana", 1.0}), &r, tiny, 16) ==
+            SIF_ERR_INVALID &&
+          strlen(tiny) == 15 && tiny[16] == 'x',
+    "the message overran its buffer");
 }
 
 /* --- conversion --------------------------------------------------------- */
@@ -245,7 +369,7 @@ static void test_catalogue_to_sky(void) {
 
   /* Tracers on the sky, taken to positions and back through a catalogue:
    * the two conversions have to be each other's inverse. */
-  const sif_cosmology_t cosmo = {0.3, 0.65, 8.5e-5, -0.9, -0.3};
+  const sif_cosmology_t cosmo = {0.3, 0.05, 8.5e-5, -0.9, -0.3, 0.0};
   const uint64_t n = 5000;
   sif_real* a = malloc(n * sizeof(sif_real));
   sif_real* b = malloc(n * sizeof(sif_real));
@@ -434,6 +558,8 @@ int main(void) {
     return 1;
 
   test_distances();
+  test_epoch();
+  test_params();
   test_conversion();
   test_catalogue_to_sky();
   test_refusals();

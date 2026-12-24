@@ -4,12 +4,12 @@
  * This file is part of sif. See COPYING for the full license text.
  */
 
-/* A comoving-distance table, for converting many redshifts at once: the
- * distance and its derivative, c / H(z), on an even grid in z, interpolated
- * with cubic Hermite polynomials. Both values at a node are exact to about
- * machine precision, so the interpolation error is the Hermite one, of order
- * dz^4 -- far below single precision at the spacing used. One integral per
- * node rather than one per tracer. */
+/* Backgrounds, and a comoving-distance table, for converting many redshifts at
+ * once: the distance and its derivative, c / H(z), on an even grid in z,
+ * interpolated with cubic Hermite polynomials. Both values at a node are exact
+ * to about machine precision, so the interpolation error is the Hermite one, of
+ * order dz^4 -- far below single precision at the spacing used. One integral
+ * per node rather than one per tracer. */
 
 #ifndef SIF__MODEL_COSMOLOGY_INTERNAL_H
 #define SIF__MODEL_COSMOLOGY_INTERNAL_H
@@ -17,6 +17,19 @@
 #include "sif/model/cosmology.h"
 
 #include <stdint.h>
+
+/* The dark-energy density today, which closes the sum; exactly 0 within
+ * round-off of it. */
+double sif__cosmology_omega_de(const sif_cosmology_t* cosmo);
+
+/* SIF_OK, or SIF_ERR_INVALID with the reason logged. */
+int sif__cosmology_check(const sif_cosmology_t* cosmo);
+
+/* The cosmology as an observer at redshift z > -1 would write it: Omega_m(z)
+ * and the others, w(z) and its evolution, h(z). Returns SIF_OK,
+ * SIF_ERR_INVALID, or SIF_ERR_RANGE where E(z)^2 is not positive. */
+int sif__cosmology_at(
+  const sif_cosmology_t* cosmo, double z, sif_cosmology_t* out);
 
 typedef struct {
   /** Node spacing in z; node i is at i * dz. */

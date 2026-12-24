@@ -154,7 +154,7 @@ def test_inspect(capsys):
 
 # --- catalogues and keywords ------------------------------------------------
 
-COSMOLOGY = dict(omega_m=0.31)
+COSMOLOGY = dict(Omega_m=0.31)
 
 
 def make_catalogue(tmp_path, n=50):
@@ -177,7 +177,7 @@ def test_catalogue_to_sky(tmp_path):
     cartesian = np.array(cat.centres)
     radii = np.array(cat.radii)
 
-    cat.to_sky(**COSMOLOGY)
+    cat.to_sky(COSMOLOGY)
     assert cat.units == "sky"
     ra, dec, z = np.array(cat.centres).T
     assert ((ra >= 0) & (ra < 360)).all() and (np.abs(dec) <= 90).all()
@@ -185,12 +185,12 @@ def test_catalogue_to_sky(tmp_path):
 
     # Back through a field: the same positions, within single precision.
     field = pysif.field_from_numpy(ra=ra, dec=dec, z=z)
-    field.convert_sky_coordinates(**COSMOLOGY)
+    field.convert_sky_coordinates(COSMOLOGY)
     back = np.column_stack([field.x, field.y, field.z])
     np.testing.assert_allclose(back, cartesian, rtol=0, atol=2e-3)
 
     with pytest.raises(ValueError):
-        cat.to_sky(**COSMOLOGY)
+        cat.to_sky(COSMOLOGY)
     with pytest.raises(ValueError):
         cat.translate((1.0, 1.0, 1.0))
 
@@ -199,7 +199,7 @@ def test_catalogue_to_sky(tmp_path):
 def test_catalogue_round_trips(tmp_path, sky):
     cat = make_catalogue(tmp_path)
     if sky:
-        cat.to_sky(**COSMOLOGY)
+        cat.to_sky(COSMOLOGY)
 
     fits = tmp_path / "voids.fits"
     pysif.io.write_catalogue_fits(fits, cat)

@@ -488,9 +488,9 @@ mesh = { n_cells = "auto" }
 
 Fields read with `ra`, `dec`, `z` are marked as sky, and grids, chain meshes
 and `translate` refuse them until they are converted to comoving Cartesian
-positions: w0waCDM, observer at the origin, Mpc/h. Python assumes a
-flat cosmology unless `omega_de` is given; C takes every parameter. An
-out-of-range coordinate leaves the field unchanged.
+positions: w0waCDM, observer at the origin, Mpc/h. the
+cosmology is flat unless `Omega_k` is given. An out-of-range coordinate leaves
+the field unchanged.
 
 A survey has two fields, the galaxies (`data`) and the randoms, converted with
 the same cosmology.
@@ -499,9 +499,9 @@ the same cosmology.
 
 ::::{tab-item} Python
 ```python
-cosmology = dict(omega_m=0.31, w0=-1.0, wa=0.0)
-data.convert_sky_coordinates(**cosmology)
-randoms.convert_sky_coordinates(**cosmology)
+cosmology = dict(Omega_m=0.31, w0=-1.0, wa=0.0)
+data.convert_sky_coordinates(cosmology)
+randoms.convert_sky_coordinates(cosmology)
 ```
 ::::
 
@@ -510,7 +510,7 @@ randoms.convert_sky_coordinates(**cosmology)
 #include "sif/model/cosmology.h"
 
 const sif_cosmology_t cosmology = {
-  .omega_m = 0.31, .omega_de = 0.69, .omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
+  .Omega_m = 0.31, .Omega_k = 0.0, .Omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
 if (sif_field_convert_sky_coordinates(data, &cosmology) != SIF_OK ||
     sif_field_convert_sky_coordinates(randoms, &cosmology) != SIF_OK)
   goto done;
@@ -521,7 +521,7 @@ if (sif_field_convert_sky_coordinates(data, &cosmology) != SIF_OK ||
 ```lua
 input = {
   coordinates = "sky",             -- default; "cartesian" for x, y, z
-  cosmology = { omega_m = 0.31 },  -- flat unless omega_de is given
+  cosmology = { Omega_m = 0.31 },  -- flat unless Omega_k is given
   data = { --[[ ... ]] },
   random = { --[[ ... ]] },
 }
@@ -574,3 +574,21 @@ Automatic in survey mode.
 ::::
 
 :::::
+
+(cosmology)=
+### Cosmology
+
+In Python a cosmology is a dictionary, and in `sif-exodus` a table with the same
+names. It is passed whole to every function that needs one, which reads the
+parameters it uses and ignores the others: the same dictionary converts the
+coordinates, computes a [power spectrum](./power_spectra.md) and predicts a
+[size function](./models.md). Unknown names are refused.
+
+- `Omega_m`, `Omega_b`, `Omega_cdm`, `Omega_k`, `Omega_r` are fractions of the
+  critical density today; `omega_m`, `omega_b`, ... are the physical densities
+  $\omega_i = \Omega_i h^2$, and need `h`. If a density is given in both forms they
+  must agree within 0.1%, and the physical one is used.
+- `Omega_m` is the total matter, massive neutrinos (`m_nu`) included. Any two of
+  `m`, `b` and `cdm` give the third.
+- Dark energy closes the sum of the densities, so it is not a parameter. By
+  default `Omega_k` and `Omega_r` are 0, `w0` is -1 and `wa` is 0.

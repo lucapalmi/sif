@@ -24,32 +24,54 @@ def eds(z):
 
 def test_closed_form():
     z = np.array([0.0, 0.5, 1.0, 3.0])
-    d = pysif.model.comoving_distance(z, omega_m=1.0, omega_de=0.0)
+    d = pysif.model.comoving_distance(z, dict(Omega_m=1.0))
     np.testing.assert_allclose(d, eds(z), rtol=1e-12)
 
 
 def test_scalar_in_scalar_out_and_shape_kept():
-    assert isinstance(pysif.model.comoving_distance(1.0, 0.3), float)
-    assert pysif.model.comoving_distance(np.ones((2, 3)), 0.3).shape == (2, 3)
+    assert isinstance(pysif.model.comoving_distance(1.0, dict(Omega_m=0.3)), float)
+    assert pysif.model.comoving_distance(np.ones((2, 3)), dict(Omega_m=0.3)).shape == (2, 3)
 
 
 def test_flat_by_default():
-    flat = pysif.model.comoving_distance(1.0, 0.31)
-    explicit = pysif.model.comoving_distance(1.0, 0.31, omega_de=0.69)
-    open_ = pysif.model.comoving_distance(1.0, 0.31, omega_de=0.5)
-    assert flat == explicit and open_ != flat
+    def d(**cosmology):
+        return pysif.model.comoving_distance(1.0, cosmology)
+    assert d(Omega_m=0.31) == d(Omega_m=0.31, Omega_k=0.0) == d(Omega_m=0.31, Omega_k=None)
+    assert d(Omega_m=0.31, Omega_k=0.1) != d(Omega_m=0.31)
 
 
-@pytest.mark.parametrize("kwargs, message", [
-    (dict(z=-0.5, omega_m=0.3), "redshift"),
-    (dict(z=float("nan"), omega_m=0.3), "redshift"),
-    (dict(z=1.0, omega_m=-0.3), "negative"),
-    (dict(z=1.0, omega_m=0.3, w0=float("inf")), "finite"),
-    (dict(z=3.0, omega_m=0.0, omega_de=3.0), "expansion history"),
+def test_one_dict_for_everything():
+    """The forms of a density, and what a distance has no use for."""
+    want = pysif.model.comoving_distance(1.0, dict(Omega_m=0.31))
+    for cosmology in (
+            dict(Omega_b=0.05, Omega_cdm=0.26),
+            dict(h=0.7, omega_b=0.05 * 0.49, Omega_cdm=0.26),
+            dict(h=0.7, omega_m=0.31 * 0.49),
+            dict(Omega_m=np.float32(0.31).astype(float).round(6), n_s=0.96, A_s=2e-9,
+                 sigma8=np.array(0.8), nu_hierarchy="normal", Y_He="bbn")):
+        assert pysif.model.comoving_distance(1.0, cosmology) == pytest.approx(want, rel=1e-12)
+
+
+@pytest.mark.parametrize("z, cosmology, error, message", [
+    (-0.5, dict(Omega_m=0.3), ValueError, "redshift"),
+    (float("nan"), dict(Omega_m=0.3), ValueError, "redshift"),
+    (1.0, dict(Omega_m=-0.3), ValueError, r"cosmology: Omega_m: -0.3 \(expected >= 0"),
+    (1.0, dict(Omega_m=0.3, w0=float("inf")), ValueError, "finite"),
+    (3.0, dict(Omega_m=0.0, Omega_k=-2.0), ValueError, "expansion history"),
+    (1.0, dict(omega_m=0.3), ValueError, "Give h, or the fraction as Omega_m"),
+    (1.0, dict(Omega_m=0.3, Omega_de=0.7), ValueError, "Give Omega_k"),
+    (1.0, dict(Omega_M=0.3), ValueError, r"did you mean Omega_m\?"),
+    (1.0, dict(h=0.7, omega_b=0.02, Omega_b=0.05, Omega_m=0.3), ValueError,
+     "expected the same"),
+    (1.0, {}, ValueError, "missing the matter density"),
+    (1.0, dict(Omega_m="0.3"), ValueError, "expected a number"),
+    (1.0, dict(Omega_m=True), TypeError, "expected a number"),
+    (1.0, {1: 0.3}, TypeError, "expected a parameter name"),
+    (1.0, 0.3, TypeError, "expected a dict"),
 ])
-def test_distance_refusals(kwargs, message):
-    with pytest.raises(ValueError, match=message):
-        pysif.model.comoving_distance(**kwargs)
+def test_distance_refusals(z, cosmology, error, message):
+    with pytest.raises(error, match=message):
+        pysif.model.comoving_distance(z, cosmology)
 
 
 # --- units and conversion ---
@@ -86,10 +108,10 @@ def test_conversion_follows_pyrecon():
     z = rng.uniform(0, 2, 500)
     w = rng.uniform(0.5, 1.5, 500)
     f = sky(ra, dec, z, weights=w)
-    f.convert_sky_coordinates(omega_m=0.31)
+    f.convert_sky_coordinates(dict(Omega_m=0.31))
 
     # pyrecon.utils.sky_to_cartesian, written out
-    d = pysif.model.comoving_distance(z.astype(pysif.real), omega_m=0.31)
+    d = pysif.model.comoving_distance(z.astype(pysif.real), dict(Omega_m=0.31))
     r, t = np.radians(ra.astype(pysif.real)), np.radians(dec.astype(pysif.real))
     want = d * np.array([np.cos(t) * np.cos(r), np.cos(t) * np.sin(r), np.sin(t)])
 
@@ -102,12 +124,12 @@ def test_conversion_refusals_leave_the_field():
     f = sky([10.0, 20.0], [0.0, 95.0], [0.5, 0.6])
     with pytest.raises(ValueError,
                        match=r"1 dec outside \[-90, 90\].*first: particle 1"):
-        f.convert_sky_coordinates(0.3)
+        f.convert_sky_coordinates(dict(Omega_m=0.3))
     assert f.units == "sky" and f.y[1] == np.float32(95.0)
 
     g = pysif.field_from_numpy(*np.ones((3, 2), dtype=pysif.real))
     with pytest.raises(ValueError, match="already holds Cartesian"):
-        g.convert_sky_coordinates(0.3)
+        g.convert_sky_coordinates(dict(Omega_m=0.3))
 
 
 # --- refusals of a sky field ---
