@@ -12,11 +12,17 @@
 
 /*
  * The cosmology of a cosmology= argument, a dict of parameters. A TypeError or
- * ValueError names the parameter at fault.
+ * ValueError names the parameter at fault. Without need_matter the matter
+ * density can be missing, and is then 0.
  *
  * @return 0 with *out set, -1 with the exception set.
  */
-int py_sif_cosmology_from(PyObject* dict, sif_cosmology_t* out);
+int py_sif_cosmology_from(
+  PyObject* dict, bool need_matter, sif_cosmology_t* out);
+
+/* Checks a cosmology given with a spectrum that has its own, which is the one
+ * used: a warning if they differ. 0, or -1 with the exception set. */
+int py_sif_cosmology_compare(PyObject* given, PyObject* own);
 
 /* pysif._cosmology_resolve(dict): what wpow needs of one, every density given
  * or derived in both forms (the physical ones with h only), w0 and wa. */
@@ -28,6 +34,16 @@ PyObject* py_sif_cosmology_range_error(double z);
 
 PyObject* py_sif_comoving_distance(
   PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_expansion_rate(PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_hubble_rate(PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_Omega_m(PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_growth_factor(PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_growth_rate(PyObject* self, PyObject* args, PyObject* kwds);
 
 PyObject* py_sif_delta_moments_pk(
   PyObject* self, PyObject* args, PyObject* kwds);

@@ -197,25 +197,10 @@ static int brent(double (*g)(double, const void*), const void* ctx,
 
 typedef struct {
   /* The background at the epoch of the voids. */
-  double m, k, de, w0, wa;
+  sif__background_t bg;
   double a0;     /* start of both runs */
   double growth; /* D(1) on D = a at a0 */
 } spherical_ctx_t;
-
-/* Om(a) and q(a) at x = ln a; false where E^2 is not positive. */
-static bool spherical_background(
-  double x, const spherical_ctx_t* c, double* om, double* q) {
-  /* Each density over that of matter today, times a^3. */
-  const double a = exp(x);
-  const double w = c->w0 + c->wa * (1.0 - a);
-  const double k = c->k * a;
-  const double de =
-    c->de * exp(-3.0 * ((c->w0 + c->wa) * x + c->wa * (1.0 - a)));
-  const double total = c->m + k + de;
-  *om = c->m / total;
-  *q = 2.0 - 0.5 * (3.0 * c->m + 2.0 * k + 3.0 * (1.0 + w) * de) / total;
-  return total > 0.0;
-}
 
 /* One RK4 step of the non-linear equation, y = (u, u'), or of the linear one,
  * y = (D, D'). */
@@ -229,7 +214,7 @@ static void spherical_step(
     t[0] = y[0] + (s ? fs[s] * h * k[s - 1][0] : 0.0);
     t[1] = y[1] + (s ? fs[s] * h * k[s - 1][1] : 0.0);
     if (s != 2) /* the two middle stages share their x */
-      (void)spherical_background(xs[s], c, &om, &q);
+      (void)sif__background_at(&c->bg, xs[s], &om, &q);
     k[s][0] = t[1];
     k[s][1] = linear ? 1.5 * om * t[0] - q * t[1]
                      : t[1] * t[1] / 3.0 - q * t[1] + 1.5 * om * expm1(t[0]);
@@ -277,7 +262,7 @@ static void spherical_start(spherical_ctx_t* c, double delta_l) {
 static int spherical_ctx_init(
   spherical_ctx_t* c, const sif_cosmology_t* cosmo, double z) {
   if (!cosmo) {
-    SIF_LOG_ERROR(TAG, "no cosmology, which SIF_SPHERICAL_LCDM needs");
+    SIF_LOG_ERROR(TAG, "no cosmology, which SIF_SPHERICAL_EXACT needs");
     return SIF_ERR_INVALID;
   }
   /* Dark energy takes the place of radiation. */
@@ -287,16 +272,12 @@ static int spherical_ctx_init(
   if (status != SIF_OK)
     return status;
 
-  c->m = at.Omega_m;
-  c->k = at.Omega_k;
-  c->de = sif__cosmology_omega_de(&at);
-  c->w0 = at.w0;
-  c->wa = at.wa;
-  if (!(c->m > 0.0)) {
-    SIF_LOG_ERROR(TAG, "Omega_m: %g (expected > 0)", c->m);
+  c->bg = sif__background(&at);
+  if (!(c->bg.m > 0.0)) {
+    SIF_LOG_ERROR(TAG, "Omega_m: %g (expected > 0)", c->bg.m);
     return SIF_ERR_INVALID;
   }
-  if (c->de > 0.0 && !(c->w0 + c->wa < 0.0)) {
+  if (c->bg.de > 0.0 && !(c->bg.w0 + c->bg.wa < 0.0)) {
     SIF_LOG_ERROR(TAG, "w0 + wa: %g (expected < 0)", cosmo->w0 + cosmo->wa);
     return SIF_ERR_INVALID;
   }
@@ -304,7 +285,7 @@ static int spherical_ctx_init(
   for (int i = 0; i < 1000; i++) {
     double om, q;
     const double x = x0 * (1.0 - i / 999.0);
-    if (!spherical_background(x, c, &om, &q)) {
+    if (!sif__background_at(&c->bg, x, &om, &q)) {
       SIF_LOG_ERROR(TAG, "E(z)^2: not positive at z = %g (expected > 0)",
         (1.0 + z) * exp(-x) - 1.0);
       return SIF_ERR_RANGE;
@@ -332,7 +313,7 @@ sif_real sif_spherical_map_nonlinear(sif_real delta_linear,
     return (sif_real)(pow(1.0 - d / c, -c) - 1.0);
   }
 
-  if (method == SIF_SPHERICAL_LCDM) {
+  if (method == SIF_SPHERICAL_EXACT) {
     spherical_ctx_t ctx;
     const int status = spherical_ctx_init(&ctx, cosmo, z);
     if (status != SIF_OK) {
@@ -374,7 +355,7 @@ sif_real sif_spherical_map_linear(sif_real delta_nonlinear,
     return (sif_real)(c * (1.0 - pow(1.0 + d, -1.0 / c)));
   }
 
-  if (method == SIF_SPHERICAL_LCDM) {
+  if (method == SIF_SPHERICAL_EXACT) {
     spherical_ctx_t ctx;
     const int status = spherical_ctx_init(&ctx, cosmo, z);
     if (status != SIF_OK) {

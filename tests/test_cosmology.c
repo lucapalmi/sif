@@ -176,6 +176,80 @@ static void test_epoch(void) {
   CHECK(sif__cosmology_at(&c, -1.0, &at) == SIF_ERR_INVALID, "accepted z = -1");
 }
 
+/* --- functions of redshift ----------------------------------------------- */
+
+static void test_functions(void) {
+  printf("expansion, matter density and growth\n");
+  const double z[4] = {1100.0, 1.0, 0.0, -0.5};
+  double v[4], w[4];
+
+  /* Einstein-de Sitter: E = (1 + z)^3/2, D = a, f = 1, whichever way D is
+   * normalised. */
+  const sif_cosmology_t* eds = SIF_COSMOLOGY_FLAT_LCDM(1.0);
+  CHECK(sif_cosmology_expansion_rate(eds, z, 4, v) == SIF_OK, "no E");
+  for (int i = 0; i < 4; i++)
+    CHECK(
+      rel(v[i], pow(1.0 + z[i], 1.5)) < 1e-14, "EdS: E(%g) = %g", z[i], v[i]);
+  for (int normalised = 0; normalised < 2; normalised++) {
+    CHECK(sif_cosmology_growth_factor(eds, z, 4, normalised, v) == SIF_OK &&
+            sif_cosmology_growth_rate(eds, z, 4, w) == SIF_OK,
+      "no growth");
+    for (int i = 0; i < 4; i++)
+      CHECK(rel(v[i], 1.0 / (1.0 + z[i])) < 1e-13 && rel(w[i], 1.0) < 1e-13,
+        "EdS: D(%g) = %.15g, f = %.15g", z[i], v[i], w[i]);
+  }
+
+  /* Matter and radiation: D = a + (2/3) a_eq (Meszaros 1974). */
+  const sif_cosmology_t early = {0.999, 0.0, 0.001, -1.0, 0.0, 0.0};
+  CHECK(sif_cosmology_growth_factor(&early, z, 4, false, v) == SIF_OK &&
+          sif_cosmology_growth_rate(&early, z, 4, w) == SIF_OK,
+    "no growth with radiation");
+  for (int i = 0; i < 4; i++) {
+    const double a = 1.0 / (1.0 + z[i]), d = a + 2.0 / 3.0 * 0.001 / 0.999;
+    CHECK(rel(v[i], d) < 1e-9 && rel(w[i], a / d) < 1e-9,
+      "matter and radiation: D(%g) = %.12g, expected %.12g", z[i], v[i], d);
+  }
+
+  /* As the cosmology of another epoch has them. */
+  const sif_cosmology_t c = {0.3, 0.05, 8.5e-5, -0.8, -0.6, 0.7};
+  sif_cosmology_t at;
+  CHECK(sif_cosmology_Omega_m(&c, z, 4, v) == SIF_OK &&
+          sif_cosmology_hubble_rate(&c, z, 4, w) == SIF_OK,
+    "no Omega_m or H");
+  for (int i = 0; i < 4; i++)
+    CHECK(sif__cosmology_at(&c, z[i], &at) == SIF_OK &&
+            rel(v[i], at.Omega_m) < 1e-14 && rel(w[i], 100.0 * at.h) < 1e-14,
+      "z = %g: Omega_m %g, H %g", z[i], v[i], w[i]);
+
+  /* D(0) = 1, and D at a redshift does not depend on the others. */
+  double one;
+  CHECK(sif_cosmology_growth_factor(&c, z, 4, true, v) == SIF_OK &&
+          sif_cosmology_growth_factor(&c, &z[1], 1, true, &one) == SIF_OK &&
+          v[2] == 1.0 && v[1] == one,
+    "normalised: D(0) = %.17g, D(1) = %.17g and %.17g", v[2], v[1], one);
+  CHECK(sif_cosmology_growth_factor(&c, NULL, 0, true, NULL) == SIF_OK,
+    "refused no redshifts");
+
+  const double bad = -1.0;
+  const sif_cosmology_t no_matter = {0.0, 0.0, 0.0, -1.0, 0.0, 0.0};
+  const sif_cosmology_t loiter = {0.01, -2.0, 0.0, -1.0, 0.0, 0.0};
+  const double three = 3.0;
+  CHECK(sif_cosmology_expansion_rate(&c, &bad, 1, v) == SIF_ERR_INVALID &&
+          sif_cosmology_growth_rate(&c, &bad, 1, v) == SIF_ERR_INVALID,
+    "accepted z = -1");
+  CHECK(
+    sif_cosmology_hubble_rate(eds, z, 4, v) == SIF_ERR_INVALID, "H without h");
+  CHECK(sif_cosmology_growth_rate(&no_matter, z, 4, v) == SIF_ERR_INVALID,
+    "growth without matter");
+  CHECK(sif_cosmology_expansion_rate(&loiter, &three, 1, v) == SIF_ERR_RANGE &&
+          sif_cosmology_growth_rate(&loiter, &three, 1, v) == SIF_ERR_RANGE,
+    "accepted a cosmology with no expansion history");
+  CHECK(sif_cosmology_growth_factor(&c, z, 4, true, NULL) == SIF_ERR_INVALID &&
+          sif_cosmology_Omega_m(&c, NULL, 4, v) == SIF_ERR_INVALID &&
+          sif_cosmology_growth_rate(NULL, z, 4, v) == SIF_ERR_INVALID,
+    "accepted NULL");
+}
+
 /* --- parameters by name -------------------------------------------------- */
 
 #define P(...)                                                                 \
@@ -188,8 +262,8 @@ static void test_params(void) {
   sif__cosmology_resolved_t r;
   char why[512];
 
-  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.31}), &r, why, sizeof why) ==
-            SIF_OK &&
+  CHECK(sif__cosmology_resolve(
+          P({"Omega_m", 0.31}), true, &r, why, sizeof why) == SIF_OK &&
           r.background.Omega_m == 0.31 && r.background.Omega_k == 0.0 &&
           r.background.Omega_r == 0.0 && r.background.w0 == -1.0 &&
           r.background.wa == 0.0 && r.background.h == 0.0 &&
@@ -201,7 +275,7 @@ static void test_params(void) {
     sif__cosmology_resolve(
       P({"h", 0.7}, {"omega_b", 0.0224}, {"Omega_cdm", 0.25}, {"m_nu", 0.09304},
         {"nu_hierarchy", 0.0, true}, {"n_s", 0.96}, {"A_s", 2.1e-9}),
-      &r, why, sizeof why) == SIF_OK &&
+      true, &r, why, sizeof why) == SIF_OK &&
       rel(r.background.Omega_m, (0.0224 + 0.001) / 0.49 + 0.25) < 1e-12 &&
       r.physical[SIF__DENSITY_B] == 0.0224 &&
       r.fraction[SIF__DENSITY_CDM] == 0.25 &&
@@ -209,14 +283,14 @@ static void test_params(void) {
     "mixed forms: %s", why);
 
   /* The third of Omega_m, Omega_b and Omega_cdm. */
-  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.31}, {"Omega_b", 0.05}), &r, why,
-          sizeof why) == SIF_OK &&
+  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.31}, {"Omega_b", 0.05}), true,
+          &r, why, sizeof why) == SIF_OK &&
           rel(r.fraction[SIF__DENSITY_CDM], 0.26) < 1e-12,
     "Omega_cdm from the others: %s", why);
 
   /* Given twice: the physical one is used, if they agree. */
   CHECK(sif__cosmology_resolve(
-          P({"h", 0.7}, {"Omega_m", 0.3001}, {"omega_m", 0.147}), &r, why,
+          P({"h", 0.7}, {"Omega_m", 0.3001}, {"omega_m", 0.147}), true, &r, why,
           sizeof why) == SIF_OK &&
           r.background.Omega_m == 0.147 / (0.7 * 0.7),
     "the physical density is not the one used: %s", why);
@@ -246,16 +320,35 @@ static void test_params(void) {
   };
   for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
     why[0] = '\0';
-    CHECK(sif__cosmology_resolve(bad[i].p, bad[i].n, &r, why, sizeof why) ==
-              SIF_ERR_INVALID &&
+    CHECK(sif__cosmology_resolve(
+            bad[i].p, bad[i].n, true, &r, why, sizeof why) == SIF_ERR_INVALID &&
             strstr(why, bad[i].want),
       "case %zu: '%s' (expected '%s')", i, why, bad[i].want);
   }
 
+  /* h alone, for who needs no matter; what is given is checked all the same. */
+  CHECK(sif__cosmology_resolve(P({"h", 0.7}, {"Omega_b", 0.05}), false, &r, why,
+          sizeof why) == SIF_OK &&
+          r.background.h == 0.7 && !r.known[SIF__DENSITY_M] &&
+          !r.known[SIF__DENSITY_CDM] && r.fraction[SIF__DENSITY_B] == 0.05,
+    "no matter density: %s", why);
+  CHECK(sif__cosmology_resolve(P({"h", -0.7}), false, &r, why, sizeof why) ==
+          SIF_ERR_INVALID,
+    "accepted h < 0");
+
+  /* How a spectrum was computed is no parameter, but passes. */
+  CHECK(sif__cosmology_resolve(P({"Omega_m", 0.3}, {"de_model", 0.0, true},
+                                 {"rescaled_from_z", 1.0}),
+          true, &r, why, sizeof why) == SIF_OK &&
+          !sif__cosmology_is_param("de_model") &&
+          sif__cosmology_is_param("omega_cdm") &&
+          !sif__cosmology_is_param("omega_de"),
+    "a spectrum's records: %s", why);
+
   /* A message longer than its buffer is cut, not overrun. */
   char tiny[24];
   memset(tiny, 'x', sizeof tiny);
-  CHECK(sif__cosmology_resolve(P({"banana", 1.0}), &r, tiny, 16) ==
+  CHECK(sif__cosmology_resolve(P({"banana", 1.0}), true, &r, tiny, 16) ==
             SIF_ERR_INVALID &&
           strlen(tiny) == 15 && tiny[16] == 'x',
     "the message overran its buffer");
@@ -559,6 +652,7 @@ int main(void) {
 
   test_distances();
   test_epoch();
+  test_functions();
   test_params();
   test_conversion();
   test_catalogue_to_sky();

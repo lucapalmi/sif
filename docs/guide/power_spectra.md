@@ -87,8 +87,7 @@ the packages that actually compute the results) are not dependencies of **pysif*
 and must be installed separately. The backend is chosen with the `backend` 
 parameter, and using a backend that is not installed triggers an `ImportError`.
 
-The parameters of the model are given as a [cosmology](#cosmology), a
-dictionary. The `model` parameter specifies the assumed cosmological model,
+The parameters of the model are given in a dictionary, `cosmology`. The `model` parameter specifies the assumed cosmological model,
 which sets some of them to specific values, and all the parameters required by a
 model must be in the dictionary. The two exceptions are `nu_hierarchy` and
 `species`, which are not required when `m_nu=0` (the only default parameter). A
@@ -131,6 +130,15 @@ ps_h_units = pysif.wpow.to_h_units(ps_phys_units)
 
 # from h units to physical
 ps_phys_units = pysif.wpow.to_physical(ps_h_units)
+```
+
+The cosmology is carried as well, in `params`:
+```python
+vsf = pysif.model.size_function_evm(*ps_h_units, radii, delta_nl=-0.7,
+                                    cosmology=ps_h_units.params)
+
+# a power spectrum computed elsewhere
+ps = pysif.power_spectrum_from_numpy(k, pk, z=0.0, units='h', cosmology=cosmology)
 ```
 
 This is a comparison between the raw `camb` API and the `pysif.wpow` wrapper
@@ -215,8 +223,9 @@ original programs.
     - `'no-radiation'`: matter, curvature, dark energy
     - `'radiation'`: matter, curvature, radiation, massless neutrinos, dark energy
 
-    The cosmology is read from the `params` of the power spectrum object; the
-    new object also records the rescaling through `rescaled_from_z` and 
+    The cosmology is the one in the `params` of the power spectrum object, or
+    the one given with `cosmology` if the object has none; the new object also
+    records the rescaling through `rescaled_from_z` and 
     `rescaled_method`. Massive neutrinos are not supported
 
     :::{admonition} Rescaling vs computing at the redshift

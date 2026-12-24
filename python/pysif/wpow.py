@@ -13,9 +13,9 @@ The backends are optional: each is imported when a function first needs it
 #
 #   matter_linear()  the user's cosmology, a dict, and the model
 #        |
-#   _resolve()       one dict of sif's parameter names (the PowerSpectrum's
-#        |           params, in the order they are stored), checked, the
-#        |           model's fixed values filled in
+#   _resolve()       the PowerSpectrum's params: a cosmology too, checked, in
+#        |           the order they are stored, the densities in the form of
+#        |           the units, the model's fixed values filled in
 #   _compute()       the cache, keyed on everything that changes the numbers
 #        |
 #   <backend>.matter_linear()   sif's names translated to the backend's
@@ -49,29 +49,25 @@ _log = logging.getLogger("pysif.wpow")
 # returns, so a fix is never hidden behind entries cached before it.
 _WRAPPER_VERSION = 1
 
-# The values the models fix, in sif's names: a model's free parameters are the
+# The values the models fix: a model's free parameters are the
 # ones missing here. The curvature is fixed the same in both unit systems.
-_LCDM = {"omega_k": 0.0, "w0": -1.0, "wa": 0.0, "de_model": "fluid",
-         "t_cmb": 2.7255, "n_eff": 3.044, "y_he": "bbn", "alpha_s": 0.0,
+_LCDM = {"Omega_k": 0.0, "w0": -1.0, "wa": 0.0, "de_model": "fluid",
+         "T_cmb": 2.7255, "N_eff": 3.044, "Y_He": "bbn", "alpha_s": 0.0,
          "k_pivot": 0.05}
 _MODELS = {
     "lcdm": _LCDM,
-    "klcdm": {n: v for n, v in _LCDM.items() if n != "omega_k"},
+    "klcdm": {n: v for n, v in _LCDM.items() if n != "Omega_k"},
     "w0wacdm": {**{n: v for n, v in _LCDM.items() if n not in ("w0", "wa")},
                 "de_model": "ppf"},
     "kw0wacdm": {**{n: v for n, v in _LCDM.items()
-                    if n not in ("omega_k", "w0", "wa")}, "de_model": "ppf"},
+                    if n not in ("Omega_k", "w0", "wa")}, "de_model": "ppf"},
 }
 
-# Order of the stored parameters.
-_ORDER = ("h", "omega_b", "omega_cdm", "omega_k", "n_s", "alpha_s", "k_pivot",
-          "a_s", "sigma8", "sigma12", "w0", "wa", "de_model", "t_cmb",
-          "n_eff", "y_he", "m_nu", "nu_hierarchy")
+# Order of the stored parameters, whichever form the densities have.
+_ORDER = ("h", "Omega_b", "omega_b", "Omega_cdm", "omega_cdm", "Omega_k", "omega_k",
+          "n_s", "alpha_s", "k_pivot", "A_s", "sigma8", "sigma12", "w0", "wa",
+          "de_model", "T_cmb", "N_eff", "Y_He", "m_nu", "nu_hierarchy")
 
-# The cosmology's names of the values a model can fix, by their stored name.
-_FIXED_NAMES = {"omega_k": ("Omega_k", "omega_k"), "w0": ("w0",), "wa": ("wa",),
-                "t_cmb": ("T_cmb",), "n_eff": ("N_eff",), "y_he": ("Y_He",),
-                "alpha_s": ("alpha_s",), "k_pivot": ("k_pivot",)}
 _UNITS = ("h", "physical")
 _HIERARCHIES = ("degenerate", "normal", "inverted")
 _SPECIES = ("cb", "m")
@@ -146,7 +142,7 @@ def _z_array(fn, z):
 # --- parameters -----------------------------------------------------------
 
 def _resolve(fn, cosmology, model, units, species):
-    """sif's parameters from a cosmology: (params, species)."""
+    """What a spectrum is computed with and stores: (params, species)."""
     fixed = _MODELS.get(model)
     if fixed is None:
         raise ValueError(f"{fn}: model: {model!r} (expected {_one_of(_MODELS)})")
@@ -156,18 +152,20 @@ def _resolve(fn, cosmology, model, units, species):
     given = {n: v[()] if isinstance(v, np.ndarray) else v
              for n, v in cosmology.items() if v is not None}
 
-    # What the model fixes can be given, as the same value.
-    for key, names in _FIXED_NAMES.items():
-        for name in names:
-            if key in fixed and name in given and given[name] != fixed[key]:
+    # What the model fixes can be given, as the same value; the dark-energy
+    # model, which only another spectrum's params name, is always its own.
+    def names(key):
+        return ("Omega_k", "omega_k") if key == "Omega_k" else (key,)
+    for key, value in fixed.items():
+        for name in names(key):
+            if key != "de_model" and name in given and given[name] != value:
                 hint = ""
-                if key in ("omega_k", "w0", "wa"):
+                if key in ("Omega_k", "w0", "wa"):
                     # The model that frees this one and keeps what this one frees.
-                    curved = key == "omega_k" or "omega_k" not in fixed
-                    dark = key != "omega_k" or "w0" not in fixed
+                    curved = key == "Omega_k" or "Omega_k" not in fixed
+                    dark = key != "Omega_k" or "w0" not in fixed
                     other = ("k" if curved else "") + ("w0wacdm" if dark else "lcdm")
                     hint = f". Use model={other!r}"
-                value = fixed[key]
                 value = f"{value:g}" if isinstance(value, float) else repr(value)
                 raise ValueError(f"{fn}: cosmology: {name}: {given[name]} (fixed by "
                                  f"model={model!r}, {value}){hint}")
@@ -175,17 +173,17 @@ def _resolve(fn, cosmology, model, units, species):
     missing = [n for n in ("h", "n_s") if n not in given]
     missing += [f"Omega_{d} or omega_{d}" for d in ("b", "cdm")
                 if f"Omega_{d}" not in densities]
-    missing += [" or ".join(_FIXED_NAMES[key]) for key in ("omega_k", "w0", "wa")
-                if key not in fixed and not any(n in given for n in _FIXED_NAMES[key])]
+    missing += [" or ".join(names(key)) for key in ("Omega_k", "w0", "wa")
+                if key not in fixed and not any(n in given for n in names(key))]
     if missing:
         raise ValueError(f"{fn}: cosmology: missing {', '.join(missing)} "
                          f"(model={model!r})")
 
-    p = dict(fixed)
+    p = {n: v for n, v in fixed.items() if n != "Omega_k"}
     p["h"] = _number(fn, "h", given["h"], low=0, low_open=True)
     sym = "omega" if units == "physical" else "Omega"
     for d in ("b", "cdm", "k"):
-        p.setdefault(f"omega_{d}", densities[f"{sym}_{d}"])
+        p[f"{sym}_{d}"] = densities[f"{sym}_{d}"]
     p["n_s"] = _number(fn, "n_s", given["n_s"])
     for name in ("w0", "wa"):
         p.setdefault(name, densities[name])
@@ -193,7 +191,7 @@ def _resolve(fn, cosmology, model, units, species):
     # The normalisation: A_s, or a sigma.
     sigmas = [n for n in ("sigma8", "sigma12") if n in given]
     if "A_s" in given:
-        p["a_s"] = _number(fn, "A_s", given["A_s"], low=0, low_open=True)
+        p["A_s"] = _number(fn, "A_s", given["A_s"], low=0, low_open=True)
         if sigmas:
             _log.info("%s: A_s and %s given, using A_s", fn, " and ".join(sigmas))
     elif len(sigmas) == 1:
@@ -216,13 +214,7 @@ def _resolve(fn, cosmology, model, units, species):
         species = "m"  # massless neutrinos: cb and m are the same
     species = _choice(fn, "species", species, _SPECIES)
 
-    # Stored under sif's names, densities with the prefix of the units.
-    prefix = "phys_" if units == "physical" else "frac_"
-    params = {}
-    for key in _ORDER:
-        if key in p:
-            params[prefix + key if key.startswith("omega_") else key] = p[key]
-    return params, species
+    return {n: p[n] for n in _ORDER if n in p}, species
 
 
 # --- growth ---------------------------------------------------------------
@@ -233,15 +225,6 @@ def _expansion(a, omega, w0, wa):
     de = omega["de"] * a ** (-3 * (1 + w0 + wa)) * np.exp(-3 * wa * (1 - a))
     r, m, k = omega["r"] * a**-4, omega["m"] * a**-3, omega["k"] * a**-2
     return r + m + k + de, -4 * r - 3 * m - 2 * k - 3 * (1 + w) * de
-
-
-def _growth_rhs(omega, w0, wa):
-    """The linear growth equation in N = ln a, for y = (D, D')."""
-    def rhs(n, y):
-        a = np.exp(n)
-        e2, de2 = _expansion(a, omega, w0, wa)
-        return [y[1], -(2 + de2 / (2 * e2)) * y[1] + 1.5 * omega["m"] * a**-3 / e2 * y[0]]
-    return rhs
 
 
 def _growth(a, f0, omega, w0, wa):
@@ -256,7 +239,11 @@ def _growth(a, f0, omega, w0, wa):
     """
     from scipy.integrate import solve_ivp
 
-    rhs = _growth_rhs(omega, w0, wa)
+    def rhs(n, y):
+        a = np.exp(n)
+        e2, de2 = _expansion(a, omega, w0, wa)
+        return [y[1], -(2 + de2 / (2 * e2)) * y[1] + 1.5 * omega["m"] * a**-3 / e2 * y[0]]
+
     n = np.log(np.asarray(a, dtype=np.float64))
     order = np.argsort(n)
     out = np.empty(n.size)
@@ -269,35 +256,6 @@ def _growth(a, f0, omega, w0, wa):
             out[idx] = sol.y[0]
     out[n == 0] = 1.0
     return out
-
-
-def _growing_mode(fn, a, omega, w0, wa):
-    """D(a), arbitrary normalisation, of the mode that grows from early times.
-
-    Needs no backend, unlike _growth(). It starts from D = a + 2/3 a_eq, the
-    growing mode of matter and radiation (D = a without radiation), long
-    before the first a. Any decaying mode left in the start dies on the way.
-    """
-    from scipy.integrate import solve_ivp
-
-    if w0 + wa >= 0:  # dark energy would dominate the start
-        raise ValueError(f"{fn}: w0 + wa: {w0 + wa:g} (expected < 0)")
-    au, inverse = np.unique(a, return_inverse=True)
-    start = min(1e-8, 1e-4 * au[0])
-    grid = np.geomspace(start, au[-1], 4000)
-    e2 = _expansion(grid, omega, w0, wa)[0]
-    bad = np.flatnonzero(~(e2 > 0))
-    if bad.size:
-        i = bad[0]
-        raise ValueError(f"{fn}: E(z)^2: {e2[i]:g} at z = {1 / grid[i] - 1:g} "
-                         "(expected > 0)")
-    n = np.log(au)
-    sol = solve_ivp(_growth_rhs(omega, w0, wa), (math.log(start), n[-1]),
-                    [start + 2 / 3 * omega["r"] / omega["m"], start], t_eval=n,
-                    method="DOP853", rtol=1e-10, atol=1e-10 * start)
-    if not sol.success:
-        raise RuntimeError(f"{fn}: growth factor: {sol.message}")
-    return sol.y[0][inverse]
 
 
 # --- backends -------------------------------------------------------------
@@ -333,7 +291,7 @@ class _Camb:
         hunits = units == "h"
 
         def phys(name):  # omega h^2
-            return p[f"phys_{name}"] if f"phys_{name}" in p else p[f"frac_{name}"] * h * h
+            return p[f"omega_{name}"] if f"omega_{name}" in p else p[f"Omega_{name}"] * h * h
 
         m_nu = p["m_nu"]
         hierarchy = p.get("nu_hierarchy", "degenerate")
@@ -346,13 +304,13 @@ class _Camb:
         pars = camb.CAMBparams()
         pars.WantCls = False
         pars.set_cosmology(
-            H0=100.0 * h, ombh2=phys("omega_b"), omch2=phys("omega_cdm"),
-            omk=phys("omega_k") / (h * h), mnu=m_nu,
+            H0=100.0 * h, ombh2=phys("b"), omch2=phys("cdm"),
+            omk=phys("k") / (h * h), mnu=m_nu,
             num_massive_neutrinos=3 if m_nu > 0 else 0,
-            neutrino_hierarchy=hierarchy, nnu=p["n_eff"],
-            YHe=None if p["y_he"] == "bbn" else p["y_he"], TCMB=p["t_cmb"])
+            neutrino_hierarchy=hierarchy, nnu=p["N_eff"],
+            YHe=None if p["Y_He"] == "bbn" else p["Y_He"], TCMB=p["T_cmb"])
         pars.set_dark_energy(w=p["w0"], wa=p["wa"], dark_energy_model=p["de_model"])
-        pars.InitPower.set_params(As=p.get("a_s", 2e-9), ns=p["n_s"],
+        pars.InitPower.set_params(As=p.get("A_s", 2e-9), ns=p["n_s"],
                                   nrun=p["alpha_s"], pivot_scalar=p["k_pivot"])
 
         # z < 0 is z = 0 grown forward; with massive neutrinos the growth
@@ -522,10 +480,10 @@ class _CblEmulator:
         physical = units == "physical"
 
         def frac(name):  # Omega
-            return p[f"phys_{name}"] / (h * h) if physical else p[f"frac_{name}"]
+            return p[f"omega_{name}"] / (h * h) if physical else p[f"Omega_{name}"]
 
-        dens = {"b": frac("omega_b"), "cdm": frac("omega_cdm"), "k": frac("omega_k"),
-                "r": _omega_r(p["t_cmb"], p["n_eff"]) / (h * h)}
+        dens = {"b": frac("b"), "cdm": frac("cdm"), "k": frac("k"),
+                "r": _omega_r(p["T_cmb"], p["N_eff"]) / (h * h)}
         dens["de"] = 1.0 - dens["b"] - dens["cdm"] - dens["r"] - dens["k"]
         self._check(fn, k, z, units, p, dens)
         cbl = self._import()
@@ -535,7 +493,7 @@ class _CblEmulator:
         cosmo = cbl.cosmology.kw0waCDM("Planck18")
         for name, v in (("h", h), ("Omega_baryon", dens["b"]), ("Omega_CDM", dens["cdm"]),
                         ("Omega_radiation", dens["r"]), ("Omega_DE", dens["de"]),
-                        ("n_spec", p["n_s"]), ("scalar_amp", p.get("a_s", 2.1e-9)),
+                        ("n_spec", p["n_s"]), ("scalar_amp", p.get("A_s", 2.1e-9)),
                         ("scalar_pivot", p["k_pivot"]), ("w0", p["w0"]), ("wa", p["wa"])):
             cosmo.set_parameter(name, float(v))
         pkxi = cbl.cosmology.PkXi(cosmo)
@@ -721,7 +679,7 @@ def _compute(fn, kind, k, z, cosmology, model, units, species, backend, cache):
     return _pysif.power_spectrum_from_numpy(
         k, pk[0] if scalar else pk, z=float(za[0]) if scalar else za, units=units,
         kind=kind, species=species, backend=be.name, backend_version=version,
-        params=params)
+        cosmology=params)
 
 
 def matter_linear(
@@ -770,36 +728,27 @@ def matter_linear(
 
 
 def _rescale_cosmology(fn, params, method):
-    """(omega, w0, wa) for _growing_mode(), from a spectrum's params."""
-    radiation = method == "radiation"
-    # The densities in either system: h turns omega into Omega.
-    prefix = "phys_" if "phys_omega_cdm" in params else "frac_"
-    dens = [f"{prefix}omega_{d}" for d in ("b", "cdm", "k")]
-    need = dens + ["w0", "wa"]
-    if radiation or prefix == "phys_":
-        need.append("h")
-    if radiation:
-        need += ["t_cmb", "n_eff"]
-    missing = [n for n in need if n not in params]
-    if missing:
-        raise ValueError(f"{fn}: params: missing {', '.join(missing)}. Give them "
-                         "with power_spectrum_from_numpy(..., params=...)")
-    low = {dens[0]: 0, dens[1]: 0, "h": 0, "t_cmb": 0, "n_eff": 0}
-    p = {n: _number(fn, f"params[{n!r}]", params[n], low=low.get(n), low_open=n == "h")
-         for n in need}
-
-    m_nu = _number(fn, "params['m_nu']", params.get("m_nu", 0.0), low=0)
+    """The cosmology whose growth factor is used, from a spectrum's params."""
+    # A file can hold more than a cosmology: only what the growth needs.
+    used = [f"{o}_{d}" for o in ("Omega", "omega") for d in ("m", "b", "cdm", "k")]
+    c = {n: params[n] for n in (*used, "h", "w0", "wa", "m_nu") if n in params}
+    if not any(n in c for n in used):
+        raise ValueError(f"{fn}: the power spectrum has no cosmology. Give it as "
+                         "cosmology=")
+    m_nu = _number(fn, "m_nu", c.pop("m_nu", 0.0), low=0)
     if m_nu > 0:
         raise ValueError(f"{fn}: m_nu: {m_nu:g} (expected 0, growth scale-dependent)")
-
-    h2 = p["h"] ** 2 if "h" in p else 1.0
-    b, cdm, k = (p[n] / (h2 if prefix == "phys_" else 1.0) for n in dens)
-    if b + cdm <= 0:
-        raise ValueError(f"{fn}: {dens[0]} + {dens[1]}: 0 (expected > 0)")
-    r = _omega_r(p["t_cmb"], p["n_eff"]) / h2 if radiation else 0.0
+    d = _pysif._cosmology_resolve(c)
+    r = 0.0
+    if method == "radiation":
+        missing = [n for n in ("h", "T_cmb", "N_eff") if n not in params]
+        if missing:
+            raise ValueError(f"{fn}: cosmology: missing {', '.join(missing)} "
+                             "(method='radiation')")
+        t_cmb, n_eff = (_number(fn, n, params[n], low=0) for n in ("T_cmb", "N_eff"))
+        r = _omega_r(t_cmb, n_eff) / params["h"] ** 2
     # Dark energy closes the sum, so leaving radiation out gives it Omega_r.
-    omega = {"m": b + cdm, "r": r, "k": k, "de": 1.0 - b - cdm - k - r}
-    return omega, p["w0"], p["wa"]
+    return {**{n: d[n] for n in ("Omega_m", "Omega_k", "w0", "wa")}, "Omega_r": r}
 
 
 def rescale(
@@ -807,16 +756,19 @@ def rescale(
     z: float | ArrayLike,
     *,
     method: Literal["no-radiation", "radiation"],
+    cosmology: dict[str, Any] | None = None,
 ) -> "PowerSpectrum":
     """Linear power spectrum scaled to other redshifts by the growth factor.
 
     Args:
-        power_spectrum: Linear PowerSpectrum at one redshift, with its
-            densities, w0 and wa in params, and m_nu = 0.
+        power_spectrum: Linear PowerSpectrum at one redshift, with m_nu = 0.
         z: Target redshift (> -1), or an array of them.
         method: What the growth factor includes: 'no-radiation' (matter,
             curvature and dark energy, which takes the place of radiation) or
-            'radiation' (the same with photons and massless neutrinos).
+            'radiation' (the same with photons and massless neutrinos; needs
+            h, T_cmb and N_eff).
+        cosmology: Dict of the parameters it was computed with, for a spectrum
+            that has none in its params; ignored otherwise.
 
     Returns:
         PowerSpectrum: P(k) at z, with rescaled_from_z and rescaled_method in
@@ -833,6 +785,7 @@ def rescale(
         raise ValueError(f"{fn}: kind: {ps.kind!r} (expected 'matter_linear')")
     if ps.n_z != 1:
         raise ValueError(f"{fn}: power_spectrum: {ps.n_z} redshifts (expected 1)")
+    ps = _pysif._power_spectrum_with_cosmology(ps, cosmology)
     params = ps.params
     before = params.get("rescaled_method", method)
     if before != method:
@@ -840,8 +793,9 @@ def rescale(
                          f"{before!r}. Use the same, or start from the original")
 
     z0 = float(np.ravel(ps.z)[0])
-    omega, w0, wa = _rescale_cosmology(fn, params, method)
-    d = _growing_mode(fn, 1.0 / (1.0 + np.append(za, z0)), omega, w0, wa)
+    d = _pysif.model.growth_factor(np.append(za, z0),
+                                   _rescale_cosmology(fn, params, method),
+                                   normalised=False)
     pk = ((d[:-1] / d[-1]) ** 2)[:, None] * np.ravel(ps.pk).astype(np.float64)
 
     # A chain of rescalings is one, from the first redshift.
@@ -850,30 +804,38 @@ def rescale(
     return _pysif.power_spectrum_from_numpy(
         ps.k, pk[0] if scalar else pk, z=float(za[0]) if scalar else za,
         units=ps.units, kind=ps.kind, species=ps.species, backend=ps.backend,
-        backend_version=ps.backend_version, params=params)
+        backend_version=ps.backend_version, cosmology=params)
 
 
-def to_h_units(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":
+def to_h_units(power_spectrum: "PowerSpectrum",
+               cosmology: dict[str, Any] | None = None) -> "PowerSpectrum":
     """The power spectrum with k in h/Mpc and P in (Mpc/h)^3.
 
     Args:
-        power_spectrum: PowerSpectrum with an h parameter.
+        power_spectrum: PowerSpectrum.
+        cosmology: Dict of parameters with h, for a spectrum that has none in
+            its params; ignored otherwise.
 
     Returns:
         PowerSpectrum: A converted copy, or power_spectrum if already in h
         units.
     """
-    return _pysif._power_spectrum_convert(power_spectrum, "h")
+    ps = _pysif._power_spectrum_with_cosmology(power_spectrum, cosmology)
+    return _pysif._power_spectrum_convert(ps, "h")
 
 
-def to_physical(power_spectrum: "PowerSpectrum") -> "PowerSpectrum":
+def to_physical(power_spectrum: "PowerSpectrum",
+                cosmology: dict[str, Any] | None = None) -> "PowerSpectrum":
     """The power spectrum with k in 1/Mpc and P in Mpc^3.
 
     Args:
-        power_spectrum: PowerSpectrum with an h parameter.
+        power_spectrum: PowerSpectrum.
+        cosmology: Dict of parameters with h, for a spectrum that has none in
+            its params; ignored otherwise.
 
     Returns:
         PowerSpectrum: A converted copy, or power_spectrum if already
         physical.
     """
-    return _pysif._power_spectrum_convert(power_spectrum, "physical")
+    ps = _pysif._power_spectrum_with_cosmology(power_spectrum, cosmology)
+    return _pysif._power_spectrum_convert(ps, "physical")

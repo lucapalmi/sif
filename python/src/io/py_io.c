@@ -658,9 +658,11 @@ static PyObject* read_power_spectrum_ascii_impl(
   const char* format = NULL;
   PyObject* units_obj = Py_None;
   PyObject* z_obj = Py_None;
-  static char* kwlist[] = {"filepath", "format", "units", "z", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|z$OO", kwlist,
-        py_sif_path_arg, &filepath, &format, &units_obj, &z_obj))
+  PyObject* cosmology = Py_None;
+  static char* kwlist[] = {
+    "filepath", "format", "units", "z", "cosmology", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&|z$OOO", kwlist,
+        py_sif_path_arg, &filepath, &format, &units_obj, &z_obj, &cosmology))
     return NULL;
 
   sif_pk_units_t units;
@@ -706,7 +708,12 @@ static PyObject* read_power_spectrum_ascii_impl(
 
   if (!ps)
     return py_sif_raise(sif_error_status(), filepath);
-  return py_sif_wrap_power_spectrum(ps);
+  PyObject* read = py_sif_wrap_power_spectrum(ps);
+  if (!read)
+    return NULL;
+  PyObject* out = py_sif_power_spectrum_with_cosmology(read, cosmology);
+  Py_DECREF(read);
+  return out;
 }
 
 PyObject* pysif_read_power_spectrum_ascii(

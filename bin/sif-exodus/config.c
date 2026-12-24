@@ -1133,8 +1133,8 @@ static void read_cosmology(reader_t* r, int t, exodus_config_t* c) {
 
     sif__cosmology_resolved_t all;
     char why[512];
-    if (ok &&
-        sif__cosmology_resolve(params, n, &all, why, sizeof why) != SIF_OK)
+    if (ok && sif__cosmology_resolve(params, n, true, &all, why, sizeof why) !=
+                SIF_OK)
       report(r, path, "%s", why);
     else if (ok)
       c->params.survey.cosmology = all.background;

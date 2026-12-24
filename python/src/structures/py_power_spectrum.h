@@ -27,6 +27,16 @@ int py_sif_parse_pk_units(PyObject* obj, sif_pk_units_t* out);
 PyObject* pysif_power_spectrum_from_numpy(
   PyObject* module, PyObject* args, PyObject* kwds);
 
+/**
+ * @brief The spectrum with a cosmology= argument, None or a dict: itself if it
+ * has a cosmology, else a copy with the given one. NULL with the exception set.
+ */
+PyObject* py_sif_power_spectrum_with_cosmology(
+  PyObject* ps_obj, PyObject* cosmology);
+
+/** @brief _power_spectrum_with_cosmology(ps, cosmology). */
+PyObject* pysif_power_spectrum_with_cosmology(PyObject* module, PyObject* args);
+
 /** @brief _power_spectrum_convert(ps, units): ps in other units, a copy. */
 PyObject* pysif_power_spectrum_convert(PyObject* module, PyObject* args);
 

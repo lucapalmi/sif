@@ -15,15 +15,15 @@ from conftest import requires_hdf5
 
 K = np.logspace(-3, 1, 60)
 PK = 2e4 * K / (1 + (K / 0.02) ** 2) ** 1.4
-PARAMS = {"h": 0.6736, "frac_omega_b": 0.0493, "n_eff": 3.0, "n_massive": 1,
-          "y_he": "bbn"}
+COSMOLOGY = {"h": 0.6736, "Omega_b": 0.0493, "omega_cdm": 0.12, "N_eff": 3,
+             "A_s": 2.1e-9, "T_cmb": 2.7255, "Y_He": "bbn"}
 
 
 def make(z=0.0, units="h"):
     pk = PK if np.ndim(z) == 0 else np.vstack([PK / (1 + zi) for zi in z])
     return pysif.power_spectrum_from_numpy(
         K, pk, z=z, units=units, kind="matter_linear", species="cb",
-        backend="camb", backend_version="1.5.8", params=PARAMS)
+        backend="camb", backend_version="1.5.8", cosmology=COSMOLOGY)
 
 
 def same(a, b):
@@ -40,7 +40,7 @@ def test_one_redshift_reads_as_one():
     assert k.shape == pk.shape == (60,)
     assert ps.z == 0.0 and isinstance(ps.z, float)
     assert ps.n_z == 1 and ps.units == "h" and ps.kind == "matter_linear"
-    assert list(ps.params) == list(PARAMS)
+    assert list(ps.params.items()) == list(COSMOLOGY.items())
     assert not pk.flags.writeable
     # Straight into the model functions.
     assert pysif.model.sigma(*ps, 8.0) > 0
@@ -93,8 +93,12 @@ def test_foreign_table(tmp_path):
 
 
 @pytest.mark.parametrize("kwargs, match", [
-    ({"params": {"Omega_b": 0.05}}, r"frac_omega_\*"),
-    ({"params": {"h": [0.7]}}, "expected int, float or str"),
+    ({"cosmology": {"omega_b": 0.02}}, "without h"),
+    ({"cosmology": {"h": [0.7]}}, "cosmology: h: "),
+    ({"cosmology": {"h": True}}, "expected a number"),
+    ({"cosmology": {"n_massive": 1}}, "n_massive: unknown parameter"),
+    ({"cosmology": 0.3}, "expected a dict"),
+    ({"params": {"h": 0.7}}, "params"),
     ({"units": "Mpc"}, "'h' or 'physical'"),
     ({"z": [0.0, 1.0]}, r"expected shape \(2, 60\)"),
 ])
@@ -107,3 +111,54 @@ def test_refusals(kwargs, match):
 def test_not_built_directly():
     with pytest.raises(TypeError, match="power_spectrum_from_numpy"):
         pysif.PowerSpectrum()
+
+
+def test_params_are_a_cosmology():
+    """What a spectrum says of its cosmology goes wherever one is asked for."""
+    params = make().params
+    omega_m = 0.0493 + 0.12 / 0.6736**2
+    assert pysif.model.comoving_distance(1.0, params) == \
+        pysif.model.comoving_distance(1.0, {"Omega_m": omega_m})
+    again = pysif.power_spectrum_from_numpy(K, PK, z=0, units="h", cosmology=params)
+    assert again.params == params
+    params["h"] = 1.0  # a copy
+    assert make().params["h"] == 0.6736
+
+
+def test_a_cosmology_can_be_partial():
+    ps = pysif.power_spectrum_from_numpy(K, PK, z=0, units="h",
+                                         cosmology={"h": 0.7, "Omega_m": None})
+    assert ps.params == {"h": 0.7}
+    assert np.allclose(pysif.wpow.to_physical(ps).k, K * 0.7)
+
+
+def test_ascii_cosmology(tmp_path, caplog):
+    path = tmp_path / "camb.dat"
+    np.savetxt(path, np.column_stack([K, PK]))
+    ps = io.read_power_spectrum_ascii(path, "k pk", units="h", z=0, cosmology=COSMOLOGY)
+    assert ps.params == COSMOLOGY
+    # a file with its own keeps it, and says so when the two differ
+    path = tmp_path / "sif.txt"
+    io.write_power_spectrum_ascii(path, ps)
+    assert io.read_power_spectrum_ascii(path, cosmology=COSMOLOGY).params == COSMOLOGY
+    assert not caplog.records
+    other = io.read_power_spectrum_ascii(path, cosmology={"h": 0.7})
+    assert other.params == COSMOLOGY
+    assert "h: 0.7, but the power spectrum has 0.6736" in caplog.text
+    with pytest.raises(ValueError, match="did you mean"):
+        io.read_power_spectrum_ascii(path, cosmology={"Omega_M": 0.3})
+
+
+def test_other_names_in_a_file(tmp_path):
+    """Parameters a program wrote are kept, and no cosmology."""
+    path = tmp_path / "pk.txt"
+    ps = pysif.power_spectrum_from_numpy(K, PK, z=0, units="h",
+                                         cosmology={"alpha_s": 0.0})
+    io.write_power_spectrum_ascii(path, ps)
+    text = path.read_text()
+    assert "alpha_s" in text
+    path.write_text(text.replace("alpha_s", "my_note"))
+    ps = io.read_power_spectrum_ascii(path)
+    assert ps.params == {"my_note": 0.0}
+    assert pysif.wpow.to_physical(ps, cosmology={"h": 0.5}).params == {
+        "my_note": 0.0, "h": 0.5}

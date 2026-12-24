@@ -27,11 +27,11 @@
  *
  * @param delta_linear Linear density contrast, negative
  * @param cosmo Cosmology, of Omega_m > 0 and w0 + wa < 0; read only under
- * SIF_SPHERICAL_LCDM, and may be NULL otherwise
+ * SIF_SPHERICAL_EXACT, and may be NULL otherwise
  * @param z Redshift of the voids, above -1; read only under
- * SIF_SPHERICAL_LCDM
+ * SIF_SPHERICAL_EXACT
  * @param opt SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or
- * SIF_SPHERICAL_LCDM
+ * SIF_SPHERICAL_EXACT
  *
  * @return Non-linear contrast in (-1, 0), or 0 on invalid input.
  */
@@ -45,7 +45,7 @@ sif_real sif_spherical_map_nonlinear(sif_real delta_linear,
  * @param cosmo As sif_spherical_map_nonlinear
  * @param z As sif_spherical_map_nonlinear
  * @param opt SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or
- * SIF_SPHERICAL_LCDM
+ * SIF_SPHERICAL_EXACT
  *
  * @return Linear contrast, negative, or 0 on invalid input.
  */
@@ -80,7 +80,7 @@ typedef struct {
  * @param opt SIF_VSF_MULT_ANALYTIC (default), SIF_VSF_MULT_MONTECARLO or
  * SIF_VSF_MULT_EMULATOR, combined with SIF_VSF_BIN_LN (default) or
  * SIF_VSF_BIN_LINEAR and SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or
- * SIF_SPHERICAL_LCDM
+ * SIF_SPHERICAL_EXACT
  *
  * @return Size function with n_bins = n_radii, released with
  * sif_size_function_free, or NULL on invalid input.
@@ -169,7 +169,7 @@ SIF_NODISCARD sif_size_function_t* sif_size_function_vdn_walk(
  * @param mc Monte Carlo settings; read only under SIF_VSF_MULT_MONTECARLO
  * @param opt SIF_VSF_MULT_EMULATOR (default) or SIF_VSF_MULT_MONTECARLO,
  * combined with SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR and
- * SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or SIF_SPHERICAL_LCDM
+ * SIF_SPHERICAL_B94 (default), SIF_SPHERICAL_EDS or SIF_SPHERICAL_EXACT
  *
  * @return Size function with n_bins = n_radii, released with
  * sif_size_function_free, or NULL on invalid input.

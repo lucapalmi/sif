@@ -193,21 +193,20 @@ def test_fits_key(tmp_path):
 
 # --- parameters and settings ---
 
-def spectrum(params):
+def test_power_spectrum_cosmology():
     k = np.geomspace(0.01, 1, 8)
-    return pysif.power_spectrum_from_numpy(k, k, z=0, units="h", params=params)
 
-
-def test_power_spectrum_params():
-    params = {f"p{i}": v for i, (v, _) in enumerate(VALUES)
-              if np.asarray(v).dtype != bool}
-    got = spectrum(params).params
-    for i, (value, want) in enumerate(VALUES):
-        if f"p{i}" in params:
-            assert same(got[f"p{i}"], want), value
+    def spectrum(name, value):
+        return pysif.power_spectrum_from_numpy(k, k, z=0, units="h",
+                                               cosmology={name: value})
+    for value, want in VALUES:
+        if np.asarray(value).dtype == bool:
+            continue
+        name = "Y_He" if isinstance(want, str) else "n_s"
+        assert same(spectrum(name, value).params[name], want), value
     for value, error in REFUSED + [(np.bool_(True), TypeError)]:
-        with pytest.raises(error, match="omega"):
-            spectrum({"omega": value})
+        with pytest.raises(error, match="n_s"):
+            spectrum("n_s", value)
 
 
 def test_settings():

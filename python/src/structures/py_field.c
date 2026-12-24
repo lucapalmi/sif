@@ -243,7 +243,7 @@ static PyObject* sifField_convert_sky_coordinates(
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, true, &cosmo) < 0)
     return NULL;
 
   /* The one refusal checked here rather than left to the C side, whose

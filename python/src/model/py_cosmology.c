@@ -23,7 +23,8 @@
 /* More parameters than there are names for, so every name gets its say. */
 #define MAX_PARAMS 64
 
-static int resolve(PyObject* dict, sif__cosmology_resolved_t* out) {
+static int resolve(
+  PyObject* dict, bool need_matter, sif__cosmology_resolved_t* out) {
   if (!dict || !PyDict_Check(dict)) {
     PyErr_Format(PyExc_TypeError,
       "cosmology: %.100s (expected a dict of parameters, such as "
@@ -72,18 +73,58 @@ static int resolve(PyObject* dict, sif__cosmology_resolved_t* out) {
   }
 
   char why[512];
-  if (sif__cosmology_resolve(params, n, out, why, sizeof why) != SIF_OK) {
+  if (sif__cosmology_resolve(params, n, need_matter, out, why, sizeof why) !=
+      SIF_OK) {
     PyErr_Format(PyExc_ValueError, "cosmology: %s", why);
     return -1;
   }
   return 0;
 }
 
-int py_sif_cosmology_from(PyObject* dict, sif_cosmology_t* out) {
+int py_sif_cosmology_from(
+  PyObject* dict, bool need_matter, sif_cosmology_t* out) {
   sif__cosmology_resolved_t all;
-  if (resolve(dict, &all) < 0)
+  if (resolve(dict, need_matter, &all) < 0)
     return -1;
   *out = all.background;
+  return 0;
+}
+
+static bool differ(double a, double b) {
+  return fabs(a - b) > 1e-6 * fabs(b) + 1e-9;
+}
+
+int py_sif_cosmology_compare(PyObject* given, PyObject* own) {
+  static const char* const names[] = {
+    "Omega_m", "Omega_b", "Omega_cdm", "Omega_k", "h", "w0", "wa"};
+  sif__cosmology_resolved_t g, o;
+  if (resolve(given, false, &g) < 0)
+    return -1;
+  if (resolve(own, false, &o) < 0) { /* from a file: nothing to hold it to */
+    PyErr_Clear();
+    return 0;
+  }
+  for (int i = 0; i < 7; i++) {
+    double a, b;
+    if (i <= SIF__DENSITY_K) {
+      if (!g.known[i] || !o.known[i])
+        continue;
+      a = g.fraction[i];
+      b = o.fraction[i];
+    } else {
+      const sif_cosmology_t *x = &g.background, *y = &o.background;
+      a = i == 4 ? x->h : (i == 5 ? x->w0 : x->wa);
+      b = i == 4 ? y->h : (i == 5 ? y->w0 : y->wa);
+      if (i == 4 && !(a > 0.0 && b > 0.0))
+        continue;
+    }
+    if (differ(a, b)) {
+      SIF_LOG_WARNING("model.cosmology",
+        "cosmology: %s: %g, but the power spectrum has %g, which is used",
+        names[i], a, b);
+      break;
+    }
+  }
   return 0;
 }
 
@@ -92,7 +133,7 @@ PyObject* py_sif_cosmology_resolve(PyObject* self, PyObject* dict) {
   static const char* const names[SIF__N_DENSITIES] = {
     "m", "b", "cdm", "k", "r"};
   sif__cosmology_resolved_t all;
-  if (resolve(dict, &all) < 0)
+  if (resolve(dict, true, &all) < 0)
     return NULL;
 
   const sif_cosmology_t* c = &all.background;
@@ -130,6 +171,15 @@ PyObject* py_sif_cosmology_range_error(double z) {
   return NULL;
 }
 
+/* A number in, a number out. */
+static PyObject* number_or_array(PyArrayObject* a) {
+  if (PyArray_NDIM(a) != 0)
+    return (PyObject*)a;
+  const double v = *(const double*)PyArray_DATA(a);
+  Py_DECREF(a);
+  return PyFloat_FromDouble(v);
+}
+
 PyObject* py_sif_comoving_distance(
   PyObject* self, PyObject* args, PyObject* kwds) {
 
@@ -142,7 +192,7 @@ PyObject* py_sif_comoving_distance(
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, true, &cosmo) < 0)
     return NULL;
 
   PyArrayObject* z = py_sif_as_array(z_obj, NPY_DOUBLE, "z");
@@ -180,11 +230,122 @@ PyObject* py_sif_comoving_distance(
 
   Py_DECREF(z);
 
-  /* A number in, a number out. */
-  if (PyArray_NDIM(d) == 0) {
-    const double v = dv[0];
-    Py_DECREF(d);
-    return PyFloat_FromDouble(v);
+  return number_or_array(d);
+}
+
+typedef enum { EXPANSION, HUBBLE, OMEGA_M, GROWTH, GROWTH_RATE } function_t;
+
+/* Every function of (z, cosmology): z a number or an array of any shape. */
+static PyObject* function_of_z(PyObject* z_obj, PyObject* cosmology,
+  function_t which, bool normalised, const char* name) {
+
+  sif__cosmology_resolved_t all;
+  if (resolve(cosmology, true, &all) < 0)
+    return NULL;
+  const sif_cosmology_t* c = &all.background;
+  if (which == HUBBLE && !(c->h > 0.0)) {
+    PyErr_SetString(PyExc_ValueError, "cosmology: missing h");
+    return NULL;
   }
-  return (PyObject*)d;
+  if ((which == GROWTH || which == GROWTH_RATE) && all.m_nu > 0.0) {
+    char message[96];
+    snprintf(message, sizeof message,
+      "cosmology: m_nu: %g (expected 0, growth scale-dependent)", all.m_nu);
+    PyErr_SetString(PyExc_ValueError, message);
+    return NULL;
+  }
+
+  PyArrayObject* z = py_sif_as_array(z_obj, NPY_DOUBLE, "z");
+  if (!z)
+    return NULL;
+  if (PyArray_SIZE(z) > (npy_intp)UINT32_MAX) {
+    Py_DECREF(z);
+    PyErr_SetString(PyExc_ValueError, "z: too many values");
+    return NULL;
+  }
+  PyArrayObject* out = (PyArrayObject*)PyArray_SimpleNew(
+    PyArray_NDIM(z), PyArray_SHAPE(z), NPY_DOUBLE);
+  if (!out) {
+    Py_DECREF(z);
+    return NULL;
+  }
+
+  const uint32_t n = (uint32_t)PyArray_SIZE(z);
+  const double* zv = (const double*)PyArray_DATA(z);
+  double* v = (double*)PyArray_DATA(out);
+  int status = SIF_ERR_INVALID;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS
+  switch (which) {
+  case EXPANSION:
+    status = sif_cosmology_expansion_rate(c, zv, n, v);
+    break;
+  case HUBBLE:
+    status = sif_cosmology_hubble_rate(c, zv, n, v);
+    break;
+  case OMEGA_M:
+    status = sif_cosmology_Omega_m(c, zv, n, v);
+    break;
+  case GROWTH:
+    status = sif_cosmology_growth_factor(c, zv, n, normalised, v);
+    break;
+  case GROWTH_RATE:
+    status = sif_cosmology_growth_rate(c, zv, n, v);
+    break;
+  }
+  PY_SIF_END_ALLOW_THREADS
+  Py_DECREF(z);
+  if (status != SIF_OK) {
+    Py_DECREF(out);
+    return py_sif_raise(status, name);
+  }
+  return number_or_array(out);
+}
+
+static PyObject* z_and_cosmology(
+  PyObject* args, PyObject* kwds, function_t which, const char* name) {
+  PyObject *z, *cosmology;
+  static char* kwlist[] = {"z", "cosmology", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO", kwlist, &z, &cosmology))
+    return NULL;
+  return function_of_z(z, cosmology, which, false, name);
+}
+
+PyObject* py_sif_expansion_rate(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  return z_and_cosmology(args, kwds, EXPANSION, "expansion_rate");
+}
+
+PyObject* py_sif_hubble_rate(PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  return z_and_cosmology(args, kwds, HUBBLE, "hubble_rate");
+}
+
+PyObject* py_sif_Omega_m(PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  return z_and_cosmology(args, kwds, OMEGA_M, "Omega_m");
+}
+
+PyObject* py_sif_growth_rate(PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  return z_and_cosmology(args, kwds, GROWTH_RATE, "growth_rate");
+}
+
+PyObject* py_sif_growth_factor(PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject *z, *cosmology, *flag;
+  static char* kwlist[] = {"z", "cosmology", "normalised", NULL};
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "OOO", kwlist, &z, &cosmology, &flag))
+    return NULL;
+  if (!PyBool_Check(flag) && !PyArray_IsScalar(flag, Bool)) {
+    PyErr_Format(
+      PyExc_TypeError, "normalised: %R (expected True or False)", flag);
+    return NULL;
+  }
+  const int normalised = PyObject_IsTrue(flag);
+  if (normalised < 0)
+    return NULL;
+  return function_of_z(z, cosmology, GROWTH, normalised, "growth_factor");
 }

@@ -122,8 +122,7 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: float,
                               species: str | None = None,
                               backend: str | None = None,
                               backend_version: str | None = None,
-                              params: dict[str, int | float | str | np.generic]
-                              | None = None
+                              cosmology: dict[str, Any] | None = None
                               ) -> PowerSpectrum:
     """New PowerSpectrum from NumPy arrays.
 
@@ -137,9 +136,8 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: float,
         species: Which matter it is of: 'cb' or 'm'.
         backend: The code that computed it.
         backend_version: Its version.
-        params: Parameters it was computed with: name to int, float or
-            str; densities as frac_omega_* (Omega) or phys_omega_*
-            (Omega h^2).
+        cosmology: Dict of the parameters it was computed with, any of
+            those a cosmology can have.
 
     Returns:
         PowerSpectrum: The power spectrum.
@@ -151,8 +149,7 @@ def power_spectrum_from_numpy(k: ArrayLike, pk: ArrayLike, *, z: ArrayLike,
                               species: str | None = None,
                               backend: str | None = None,
                               backend_version: str | None = None,
-                              params: dict[str, int | float | str | np.generic]
-                              | None = None
+                              cosmology: dict[str, Any] | None = None
                               ) -> PowerSpectrum: ...
 
 def set_setting(key: str, value: str | int | float | bool | np.generic | None,
@@ -635,7 +632,9 @@ class PowerSpectrum(tuple[_RealArray, _RealArray]):
         """str or None: Its version."""
     @property
     def params(self) -> dict[str, int | float | str]:
-        """dict: The parameters it was computed with, a copy."""
+        """dict: The cosmology it was computed with, a copy; what a cosmology
+        argument takes.
+        """
 
 @final
 class SizeFunction:

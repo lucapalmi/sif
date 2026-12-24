@@ -47,6 +47,11 @@ static const char* const TEXTS[] = {"nu_hierarchy"};
 /* Y_He is a number or "bbn". */
 static const char* const EITHER[] = {"Y_He"};
 
+/* What a power spectrum's parameters say of how it was computed: accepted, so
+ * that they can be passed on as a cosmology, and never suggested. */
+static const char* const RECORDS[] = {
+  "de_model", "rescaled_from_z", "rescaled_method"};
+
 /* Dark energy, by the names it goes by. */
 static const char* const DARK_ENERGY[] = {
   "Omega_de", "Omega_lambda", "Omega_L", "Omega_l", "Omega_v"};
@@ -93,6 +98,12 @@ static const char* name_at(size_t i, char* buf, size_t cap) {
     return TEXTS[i];
   i -= N_OF(TEXTS);
   return i < N_OF(EITHER) ? EITHER[i] : NULL;
+}
+
+bool sif__cosmology_is_param(const char* name) {
+  bool physical;
+  return density_of(name, &physical) >= 0 || in(name, NUMBERS, N_OF(NUMBERS)) ||
+         in(name, TEXTS, N_OF(TEXTS)) || in(name, EITHER, N_OF(EITHER));
 }
 
 /* Why a name is not a parameter: the closest ones, or all of them. */
@@ -144,7 +155,7 @@ static bool agree(double a, double b) {
 }
 
 int sif__cosmology_resolve(const sif__cosmology_param_t* params, uint32_t n,
-  sif__cosmology_resolved_t* out, char* why, size_t cap) {
+  bool need_matter, sif__cosmology_resolved_t* out, char* why, size_t cap) {
 
   double f[SIF__N_DENSITIES] = {0}, p[SIF__N_DENSITIES] = {0};
   bool has_f[SIF__N_DENSITIES] = {0}, has_p[SIF__N_DENSITIES] = {0};
@@ -158,7 +169,9 @@ int sif__cosmology_resolve(const sif__cosmology_param_t* params, uint32_t n,
     const bool text = in(name, TEXTS, N_OF(TEXTS));
     const bool either = in(name, EITHER, N_OF(EITHER));
 
-    if (d < 0 && !text && !either && !in(name, NUMBERS, N_OF(NUMBERS)))
+    if (in(name, RECORDS, N_OF(RECORDS)))
+      continue;
+    if (!sif__cosmology_is_param(name))
       return refuse_unknown(name, why, cap);
     if (params[i].is_text ? !(text || either) : text)
       return refuse(
@@ -208,11 +221,12 @@ int sif__cosmology_resolve(const sif__cosmology_param_t* params, uint32_t n,
   }
 
   const int M = SIF__DENSITY_M, B = SIF__DENSITY_B, C = SIF__DENSITY_CDM;
-  if (!has_f[M] && !(has_f[B] && has_f[C]))
+  const bool matter = has_f[M] || (has_f[B] && has_f[C]);
+  if (need_matter && !matter)
     return refuse(why, cap,
       "missing the matter density: Omega_m, or Omega_b and Omega_cdm (or "
       "omega_*, with h)");
-  if (has_f[B] || has_f[C]) {
+  if (matter && (has_f[B] || has_f[C])) {
     if (m_nu > 0.0 && !(h > 0.0))
       return refuse(why, cap, "missing h, which m_nu needs");
     const double nu = m_nu > 0.0 ? m_nu / NEUTRINO_MASS_EV / h2 : 0.0;
@@ -252,6 +266,7 @@ int sif__cosmology_resolve(const sif__cosmology_param_t* params, uint32_t n,
     .w0 = w0,
     .wa = wa,
     .h = h};
+  out->m_nu = m_nu;
   for (int d = 0; d < SIF__N_DENSITIES; d++) {
     out->known[d] = has_f[d];
     out->fraction[d] = f[d];

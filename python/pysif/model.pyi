@@ -30,7 +30,7 @@ from .measure import DeltaMoments
 
 _Window = Literal["top_hat", "gaussian"]
 _G = Literal["fitted", "exact"]
-_Linearisation = Literal["b94", "eds", "lcdm"]
+_Linearisation = Literal["b94", "eds", "exact"]
 _Units = Literal["ln_r", "r"]
 _Multiplicity = Literal["analytic", "montecarlo", "emulator"]
 _Counts = NDArray[np.uint64]
@@ -56,6 +56,82 @@ def comoving_distance(z: float, cosmology: dict[str, Any]) -> float:
     """
 @overload
 def comoving_distance(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
+
+@overload
+def expansion_rate(z: float, cosmology: dict[str, Any]) -> float:
+    """Expansion rate, E(z) = H(z) / H0.
+
+    Args:
+        z: Redshift, or an array of them; above -1.
+        cosmology: Dict of parameters, as for comoving_distance().
+
+    Returns:
+        float or ndarray: E, shaped like z.
+    """
+@overload
+def expansion_rate(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
+
+@overload
+def hubble_rate(z: float, cosmology: dict[str, Any]) -> float:
+    """Hubble rate H(z), in km/s/Mpc.
+
+    Args:
+        z: Redshift, or an array of them; above -1.
+        cosmology: Dict of parameters, as for comoving_distance(), with h.
+
+    Returns:
+        float or ndarray: H, shaped like z.
+    """
+@overload
+def hubble_rate(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
+
+@overload
+def Omega_m(z: float, cosmology: dict[str, Any]) -> float:
+    """Matter density at a redshift, in units of the critical one there.
+
+    Args:
+        z: Redshift, or an array of them; above -1.
+        cosmology: Dict of parameters, as for comoving_distance().
+
+    Returns:
+        float or ndarray: Omega_m, shaped like z.
+    """
+@overload
+def Omega_m(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
+
+@overload
+def growth_factor(z: float, cosmology: dict[str, Any],
+                  normalised: bool) -> float:
+    """Linear growth factor D(z) of matter.
+
+    Args:
+        z: Redshift, or an array of them; above -1.
+        cosmology: Dict of parameters, as for comoving_distance(), with
+            m_nu = 0.
+        normalised: True for D(0) = 1, False for D = 1 / (1 + z) in matter
+            domination.
+
+    Returns:
+        float or ndarray: D, shaped like z.
+    """
+@overload
+def growth_factor(z: ArrayLike, cosmology: dict[str, Any],
+                  normalised: bool) -> NDArray[np.float64]: ...
+
+@overload
+def growth_rate(z: float, cosmology: dict[str, Any]) -> float:
+    """Linear growth rate of matter, f(z) = dln D / dln a.
+
+    Args:
+        z: Redshift, or an array of them; above -1.
+        cosmology: Dict of parameters, as for comoving_distance(), with
+            m_nu = 0.
+
+    Returns:
+        float or ndarray: f, shaped like z.
+    """
+@overload
+def growth_rate(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
 
 def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
                      order: int, window: _Window = "top_hat") -> DeltaMoments:
@@ -200,10 +276,10 @@ def spherical_map_nonlinear(delta_linear: float,
         delta_linear: Linear density contrast, negative; a number or an
             array.
         linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
-            or 'lcdm'.
+            or 'exact'.
         cosmology: Dict of parameters, as for comoving_distance(); read by
-            'lcdm' only, which requires it.
-        z: Redshift of the voids; read by 'lcdm' only, which requires it.
+            'exact' only, which requires it.
+        z: Redshift of the voids; read by 'exact' only, which requires it.
 
     Returns:
         float or ndarray: Non-linear contrast, in (-1, 0), shaped like
@@ -227,10 +303,10 @@ def spherical_map_linear(delta_nonlinear: float,
         delta_nonlinear: Non-linear density contrast, in (-1, 0); a number or
             an array.
         linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
-            or 'lcdm'.
+            or 'exact'.
         cosmology: Dict of parameters, as for comoving_distance(); read by
-            'lcdm' only, which requires it.
-        z: Redshift of the voids; read by 'lcdm' only, which requires it.
+            'exact' only, which requires it.
+        z: Redshift of the voids; read by 'exact' only, which requires it.
 
     Returns:
         float or ndarray: Linear contrast, negative, shaped like
@@ -275,10 +351,10 @@ def size_function_svdw(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
-            or 'lcdm'.
+            or 'exact'.
         cosmology: Dict of parameters, as for comoving_distance(); read by
-            'lcdm' only, which requires it.
-        z: Redshift of the voids; read by 'lcdm' only, which requires it.
+            'exact' only, which requires it.
+        z: Redshift of the voids; read by 'exact' only, which requires it.
         multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.
@@ -550,10 +626,10 @@ def size_function_vdn(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         delta_c: Collapse barrier, positive.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
-            or 'lcdm'.
+            or 'exact'.
         cosmology: Dict of parameters, as for comoving_distance(); read by
-            'lcdm' only, which requires it.
-        z: Redshift of the voids; read by 'lcdm' only, which requires it.
+            'exact' only, which requires it.
+        z: Redshift of the voids; read by 'exact' only, which requires it.
         multiplicity: 'analytic' (default), 'montecarlo' or 'emulator'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.
@@ -581,12 +657,12 @@ def size_function_evm(k: ArrayLike | None = None, pk: ArrayLike | None = None,
         pk: Linear power spectrum at k, at the epoch of the voids.
         radii: Eulerian void radii, positive, ascending.
         delta_nl: Non-linear void threshold, in (-1, 0).
-        cosmology: Dict of parameters, with h; 'lcdm' needs its Omega_m
+        cosmology: Dict of parameters, with h; 'exact' needs its Omega_m
             too.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
         linearisation: Spherical-evolution mapping: 'b94' (default), 'eds'
-            or 'lcdm'.
-        z: Redshift of the voids; read by 'lcdm' only, which requires it.
+            or 'exact'.
+        z: Redshift of the voids; read by 'exact' only, which requires it.
         multiplicity: 'emulator' (default) or 'montecarlo'.
         n_paths: Number of Monte Carlo walks; required by 'montecarlo',
             ignored otherwise.

@@ -39,10 +39,11 @@ sif_size_function_t* vsf = sif_size_function_vdn(k, pk, n_k, radii,
 The functions require the power spectrum (k, pk) in h units, an array of radii,
 and the **non-linear** void threshold `delta_nl`. The threshold is converted to
 linear with the method specified by the `linearisation` parameter ([Bernardeau94](https://arxiv.org/abs/astro-ph/9403020) 
-by default; `'lcdm'` follows the background of a given `cosmology` up to the
-redshift `z` of the voids, and requires both), and the spherical collapse barrier can be specified with `delta_c`
-(by default, the standard 1.686). Finally, the function outputs the void size
-function in `dn/dlnR` units by default, or in `dn/dR` units with `units='r'`.
+by default; `'exact'` follows the background of a given `cosmology` up to the
+redshift `z` of the voids), and the spherical collapse barrier can be specified
+with `delta_c` (by default, the standard 1.686). Finally, the function outputs
+the void size function in `dn/dlnR` units by default, or in `dn/dR` units with
+`units='r'`.
 
 ## EVM
 
@@ -70,7 +71,7 @@ sif_size_function_t* vsf = sif_size_function_evm(k, pk, n_k, radii,
 :::::
 
 This model accepts the same parameters as [Svdw and Vdn](#svdw-and-vdn), but it
-also requires a [cosmology](#cosmology) with `h` to compute internally the value of $\sigma_{12}$ (i.e. 
+also requires a `cosmology` with `h` to compute internally the value of $\sigma_{12}$ (i.e. 
 $\sigma$ at 12 Mpc). 
 
 The domain of the mapping is $0.39 < \sigma_{12} < 1.0$  and, at z = 0, 

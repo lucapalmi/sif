@@ -177,7 +177,7 @@ static void test_delta_mapping(void) {
 
   const double barriers[5] = {-2.7, -1.8, -1.24, -0.8, -0.5};
   const sif_option methods[3] = {
-    SIF_SPHERICAL_B94, SIF_SPHERICAL_EDS, SIF_SPHERICAL_LCDM};
+    SIF_SPHERICAL_B94, SIF_SPHERICAL_EDS, SIF_SPHERICAL_EXACT};
   /* Only the last reads it. */
   const sif_cosmology_t* cosmo = SIF_COSMOLOGY_FLAT_LCDM(0.31858);
   const char* names[3] = {"B94", "EdS", "LCDM"};
@@ -289,7 +289,7 @@ static void test_lcdm_mapping(void) {
     for (int i = 0; i < 4; i++) {
       const double got =
         (double)sif_spherical_map_linear((sif_real)nonlinear[i],
-          SIF_COSMOLOGY_FLAT_LCDM(om[o]), 0.0, SIF_SPHERICAL_LCDM);
+          SIF_COSMOLOGY_FLAT_LCDM(om[o]), 0.0, SIF_SPHERICAL_EXACT);
       const double rel = fabs(got / linear[o][i] - 1.0);
       if (rel > worst)
         worst = rel;
@@ -303,7 +303,7 @@ static void test_lcdm_mapping(void) {
   double worst_eds = 0.0;
   for (int i = 0; i < 4; i++) {
     const double a = (double)sif_spherical_map_linear((sif_real)nonlinear[i],
-      SIF_COSMOLOGY_FLAT_LCDM(1.0), 0.0, SIF_SPHERICAL_LCDM);
+      SIF_COSMOLOGY_FLAT_LCDM(1.0), 0.0, SIF_SPHERICAL_EXACT);
     const double b = (double)sif_spherical_map_linear(
       (sif_real)nonlinear[i], NULL, 0.0, SIF_SPHERICAL_EDS);
     const double rel = fabs(a / b - 1.0);
@@ -326,26 +326,26 @@ static void test_lcdm_mapping(void) {
     {1.0, {0.3, 0.05, 0.0, -0.9, 0.3, 0.0}, -2.78526737}};
   for (size_t i = 0; i < sizeof other / sizeof other[0]; i++) {
     const double got = (double)sif_spherical_map_linear(
-      -0.8f, &other[i].c, other[i].z, SIF_SPHERICAL_LCDM);
+      -0.8f, &other[i].c, other[i].z, SIF_SPHERICAL_EXACT);
     CHECK(fabs(got / other[i].linear - 1.0) < 5e-7,
       "background %zu: delta_L %.8f, expected %.8f", i, got, other[i].linear);
   }
 
   /* What it cannot follow is refused; B94 and EdS never read it. */
   const sif_cosmology_t early = {0.3, 0.0, 0.0, -0.5, 0.6, 0.0};
-  CHECK(sif_spherical_map_linear(-0.5f, NULL, 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+  CHECK(sif_spherical_map_linear(-0.5f, NULL, 0.0, SIF_SPHERICAL_EXACT) == 0.0f,
     "no cosmology was accepted");
-  CHECK(sif_spherical_map_linear(
-          -0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.0), 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+  CHECK(sif_spherical_map_linear(-0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.0), 0.0,
+          SIF_SPHERICAL_EXACT) == 0.0f,
     "Omega_m = 0 was accepted");
-  CHECK(sif_spherical_map_nonlinear(
-          -1.0f, SIF_COSMOLOGY_FLAT_LCDM(1.5), 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+  CHECK(sif_spherical_map_nonlinear(-1.0f, SIF_COSMOLOGY_FLAT_LCDM(1.5), 0.0,
+          SIF_SPHERICAL_EXACT) == 0.0f,
     "Omega_m = 1.5 was accepted");
   CHECK(
-    sif_spherical_map_linear(-0.5f, &early, 0.0, SIF_SPHERICAL_LCDM) == 0.0f,
+    sif_spherical_map_linear(-0.5f, &early, 0.0, SIF_SPHERICAL_EXACT) == 0.0f,
     "an early dark energy was accepted");
   CHECK(sif_spherical_map_linear(-0.5f, SIF_COSMOLOGY_FLAT_LCDM(0.3), -1.0,
-          SIF_SPHERICAL_LCDM) == 0.0f,
+          SIF_SPHERICAL_EXACT) == 0.0f,
     "z = -1 was accepted");
   CHECK(sif_spherical_map_linear(-0.5f, NULL, 0.0, SIF_SPHERICAL_EDS) ==
           sif_spherical_map_linear(

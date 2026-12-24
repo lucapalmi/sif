@@ -301,7 +301,8 @@ static PyMethodDef io_methods[] = {
 
   {"read_power_spectrum_ascii", (PyCFunction)pysif_read_power_spectrum_ascii,
     METH_VARARGS | METH_KEYWORDS,
-    "read_power_spectrum_ascii(filepath, format=None, *, units=None, z=None)\n"
+    "read_power_spectrum_ascii(filepath, format=None, *, units=None, z=None, "
+    "cosmology=None)\n"
     "--\n\n"
     "Reads a power spectrum from a text file.\n\n"
     "Args:\n"
@@ -311,7 +312,9 @@ static PyMethodDef io_methods[] = {
     "        wrote, from its header.\n"
     "    units: 'h' or 'physical'; required with format.\n"
     "    z: Redshift of each pk column, a number or an array; required\n"
-    "        with format.\n\n"
+    "        with format.\n"
+    "    cosmology: Dict of the parameters it was computed with; ignored if\n"
+    "        the file has them.\n\n"
     "Returns:\n"
     "    PowerSpectrum: The power spectrum."},
 

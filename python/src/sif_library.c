@@ -287,7 +287,7 @@ static PyMethodDef sif_module_methods[] = {
   {"power_spectrum_from_numpy", (PyCFunction)pysif_power_spectrum_from_numpy,
     METH_VARARGS | METH_KEYWORDS,
     "power_spectrum_from_numpy(k, pk, *, z, units, kind=None, species=None, "
-    "backend=None, backend_version=None, params=None)\n"
+    "backend=None, backend_version=None, cosmology=None)\n"
     "--\n\n"
     "New PowerSpectrum from NumPy arrays.\n\n"
     "Args:\n"
@@ -300,9 +300,8 @@ static PyMethodDef sif_module_methods[] = {
     "    species: Which matter it is of: 'cb' or 'm'.\n"
     "    backend: The code that computed it.\n"
     "    backend_version: Its version.\n"
-    "    params: Parameters it was computed with: name to int, float or\n"
-    "        str; densities as frac_omega_* (Omega) or phys_omega_*\n"
-    "        (Omega h^2).\n\n"
+    "    cosmology: Dict of the parameters it was computed with, any of\n"
+    "        those a cosmology can have.\n\n"
     "Returns:\n"
     "    PowerSpectrum: The power spectrum."},
   {"set_setting", (PyCFunction)py_sif_setting_set, METH_VARARGS | METH_KEYWORDS,
@@ -322,6 +321,12 @@ static PyMethodDef sif_module_methods[] = {
     "--\n\n"
     "The power spectrum in other units. Private: pysif.wpow.to_h_units()\n"
     "and to_physical() are the API."},
+  {"_power_spectrum_with_cosmology",
+    (PyCFunction)pysif_power_spectrum_with_cosmology, METH_VARARGS,
+    "_power_spectrum_with_cosmology(power_spectrum, cosmology)\n"
+    "--\n\n"
+    "The power spectrum, given the cosmology if it has none. Private: for\n"
+    "pysif.wpow."},
   {"_cosmology_resolve", (PyCFunction)py_sif_cosmology_resolve, METH_O,
     "_cosmology_resolve(cosmology)\n"
     "--\n\n"

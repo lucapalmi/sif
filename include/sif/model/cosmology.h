@@ -78,6 +78,75 @@ SIF_NODISCARD int sif_cosmology_comoving_distance(
   const sif_cosmology_t* cosmo, double z, double* distance);
 
 /**
+ * @brief Expansion rates E(z) = H(z) / H0.
+ *
+ * @param cosmo Cosmology
+ * @param z Redshifts, > -1
+ * @param n Number of redshifts
+ * @param[out] e E at each redshift
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if E(z)^2
+ * is not positive at one of them.
+ */
+SIF_NODISCARD int sif_cosmology_expansion_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* e);
+
+/**
+ * @brief Hubble rates H(z), in km/s/Mpc.
+ *
+ * @param cosmo Cosmology, with h
+ * @param z Redshifts, > -1
+ * @param n Number of redshifts
+ * @param[out] rate H at each redshift
+ *
+ * @return As sif_cosmology_expansion_rate().
+ */
+SIF_NODISCARD int sif_cosmology_hubble_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* rate);
+
+/**
+ * @brief Matter densities Omega_m(z), in units of the critical density at z.
+ *
+ * @param cosmo Cosmology
+ * @param z Redshifts, > -1
+ * @param n Number of redshifts
+ * @param[out] omega_m Omega_m at each redshift
+ *
+ * @return As sif_cosmology_expansion_rate().
+ */
+SIF_NODISCARD int sif_cosmology_Omega_m(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* omega_m);
+
+/**
+ * @brief Linear growth factors D(z) of matter.
+ *
+ * @param cosmo Cosmology, with Omega_m > 0 and w0 + wa < 0
+ * @param z Redshifts, > -1
+ * @param n Number of redshifts
+ * @param normalised true: D(0) = 1; false: D = 1 / (1 + z) in matter
+ * domination
+ * @param[out] d D at each redshift
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_RANGE if E(z)^2
+ * is not positive before the last epoch, SIF_ERR_ALLOC.
+ */
+SIF_NODISCARD int sif_cosmology_growth_factor(const sif_cosmology_t* cosmo,
+  const double* z, uint32_t n, bool normalised, double* d);
+
+/**
+ * @brief Linear growth rates f(z) = dln D / dln a of matter.
+ *
+ * @param cosmo Cosmology, with Omega_m > 0 and w0 + wa < 0
+ * @param z Redshifts, > -1
+ * @param n Number of redshifts
+ * @param[out] f f at each redshift
+ *
+ * @return As sif_cosmology_growth_factor().
+ */
+SIF_NODISCARD int sif_cosmology_growth_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* f);
+
+/**
  * @defgroup cosmology_params Named cosmological parameters
  * @brief Back pysif and sif-exodus. Not part of the API.
  * @{
@@ -108,12 +177,25 @@ typedef struct {
   double fraction[SIF__N_DENSITIES];
   double physical[SIF__N_DENSITIES];
   bool known[SIF__N_DENSITIES];
+  /** Sum of the neutrino masses, in eV. */
+  double m_nu;
 } sif__cosmology_resolved_t;
 
-/** @brief The cosmology of @p n named parameters; SIF_OK, or SIF_ERR_INVALID
- * with the reason in @p why. Logs nothing. */
+/**
+ * @brief The cosmology of @p n named parameters. Logs nothing.
+ *
+ * @param need_matter Refuse a cosmology without a matter density; otherwise
+ * Omega_m is then 0, and not known
+ * @param why Set to the reason of a failure
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID.
+ */
 SIF_NODISCARD int sif__cosmology_resolve(const sif__cosmology_param_t* params,
-  uint32_t n, sif__cosmology_resolved_t* out, char* why, size_t why_size);
+  uint32_t n, bool need_matter, sif__cosmology_resolved_t* out, char* why,
+  size_t why_size);
+
+/** @brief Whether @p name is a cosmological parameter. */
+bool sif__cosmology_is_param(const char* name);
 
 /** @} */
 

@@ -456,7 +456,7 @@ static PyObject* sifCatalogue_to_sky(
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, true, &cosmo) < 0)
     return NULL;
 
   sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
@@ -489,7 +489,7 @@ static PyObject* sifCatalogue_to_cartesian(
     return NULL;
 
   sif_cosmology_t cosmo;
-  if (py_sif_cosmology_from(cosmology, &cosmo) < 0)
+  if (py_sif_cosmology_from(cosmology, true, &cosmo) < 0)
     return NULL;
 
   sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;

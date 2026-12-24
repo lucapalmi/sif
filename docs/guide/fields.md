@@ -574,21 +574,3 @@ Automatic in survey mode.
 ::::
 
 :::::
-
-(cosmology)=
-### Cosmology
-
-In Python a cosmology is a dictionary, and in `sif-exodus` a table with the same
-names. It is passed whole to every function that needs one, which reads the
-parameters it uses and ignores the others: the same dictionary converts the
-coordinates, computes a [power spectrum](./power_spectra.md) and predicts a
-[size function](./models.md). Unknown names are refused.
-
-- `Omega_m`, `Omega_b`, `Omega_cdm`, `Omega_k`, `Omega_r` are fractions of the
-  critical density today; `omega_m`, `omega_b`, ... are the physical densities
-  $\omega_i = \Omega_i h^2$, and need `h`. If a density is given in both forms they
-  must agree within 0.1%, and the physical one is used.
-- `Omega_m` is the total matter, massive neutrinos (`m_nu`) included. Any two of
-  `m`, `b` and `cdm` give the third.
-- Dark energy closes the sum of the densities, so it is not a parameter. By
-  default `Omega_k` and `Omega_r` are 0, `w0` is -1 and `wa` is 0.

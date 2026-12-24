@@ -374,7 +374,7 @@ PyObject* py_sif_delta_sigma_slope_pk(
   return py_sif_owned_array(values, n_radii);
 }
 
-/* linearisation=, cosmology= and z=: 'lcdm' requires both of the others, which
+/* linearisation=, cosmology= and z=: 'exact' requires both of the others, which
  * the rest never read, so no cosmology is ever assumed. */
 static int py_sif_spherical(const char* linearisation, PyObject* cosmology,
   PyObject* z_obj, spherical_t* out) {
@@ -383,16 +383,18 @@ static int py_sif_spherical(const char* linearisation, PyObject* cosmology,
     out->opt = SIF_SPHERICAL_B94;
   } else if (strcmp(linearisation, "eds") == 0) {
     out->opt = SIF_SPHERICAL_EDS;
-  } else if (strcmp(linearisation, "lcdm") == 0) {
-    out->opt = SIF_SPHERICAL_LCDM;
+  } else if (strcmp(linearisation, "exact") == 0) {
+    out->opt = SIF_SPHERICAL_EXACT;
   } else {
     PyErr_Format(PyExc_ValueError,
-      "linearisation: '%s' (expected 'b94', 'eds' or 'lcdm')", linearisation);
+      "linearisation: '%s' (expected 'b94', 'eds' or 'exact')", linearisation);
     return -1;
   }
 
   if (cosmology != Py_None) {
-    if (py_sif_cosmology_from(cosmology, &out->cosmo) < 0)
+    /* Only the exact mapping needs more than h. */
+    if (py_sif_cosmology_from(
+          cosmology, out->opt == SIF_SPHERICAL_EXACT, &out->cosmo) < 0)
       return -1;
     out->has_cosmo = true;
   }
@@ -409,9 +411,9 @@ static int py_sif_spherical(const char* linearisation, PyObject* cosmology,
     }
   }
 
-  if (out->opt == SIF_SPHERICAL_LCDM &&
+  if (out->opt == SIF_SPHERICAL_EXACT &&
       (cosmology == Py_None || z_obj == Py_None)) {
-    PyErr_Format(PyExc_ValueError, "%s: required by linearisation='lcdm'",
+    PyErr_Format(PyExc_ValueError, "%s: required by linearisation='exact'",
       cosmology != Py_None
         ? "z"
         : (z_obj != Py_None ? "cosmology" : "cosmology and z"));

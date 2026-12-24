@@ -11,6 +11,7 @@
  */
 
 #include "py_power_spectrum.h"
+#include "model/py_model.h"
 #include "py_convert.h"
 
 #include <numpy/arrayobject.h>
@@ -108,6 +109,39 @@ static PyObject* get_backend_version(PyObject* self, void* closure) {
   return string_or_none(PS(self)->backend_version);
 }
 
+/*
+ * A parameter's two names: the cosmology's, which Python sees, and the stored
+ * one. The store ignores case, so it cannot tell Omega_b from omega_b: they
+ * are frac_omega_b and phys_omega_b there, and in the files.
+ */
+static const char* const RENAMED[][2] = {
+  {"A_s", "a_s"}, {"T_cmb", "t_cmb"}, {"N_eff", "n_eff"}, {"Y_He", "y_he"}};
+#define N_RENAMED (sizeof RENAMED / sizeof RENAMED[0])
+
+static const char* stored_name(const char* name, char* buf, size_t cap) {
+  const bool fraction = strncmp(name, "Omega_", 6) == 0;
+  if (fraction || strncmp(name, "omega_", 6) == 0) {
+    snprintf(buf, cap, "%s_omega_%s", fraction ? "frac" : "phys", name + 6);
+    return buf;
+  }
+  for (size_t i = 0; i < N_RENAMED; i++)
+    if (strcmp(name, RENAMED[i][0]) == 0)
+      return RENAMED[i][1];
+  return name;
+}
+
+static const char* cosmology_name(const char* stored, char* buf, size_t cap) {
+  const bool fraction = strncmp(stored, "frac_omega_", 11) == 0;
+  if (fraction || strncmp(stored, "phys_omega_", 11) == 0) {
+    snprintf(buf, cap, "%s_%s", fraction ? "Omega" : "omega", stored + 11);
+    return buf;
+  }
+  for (size_t i = 0; i < N_RENAMED; i++)
+    if (strcmp(stored, RENAMED[i][1]) == 0)
+      return RENAMED[i][0];
+  return stored;
+}
+
 /* The parameters, as a new dict in the order they were set. */
 static PyObject* get_params(PyObject* self, void* closure) {
   (void)closure;
@@ -131,7 +165,9 @@ static PyObject* get_params(PyObject* self, void* closure) {
     default:
       value = Py_NewRef(Py_None);
     }
-    if (!value || PyDict_SetItemString(dict, name, value) < 0) {
+    char buf[128];
+    if (!value || PyDict_SetItemString(
+                    dict, cosmology_name(name, buf, sizeof buf), value) < 0) {
       Py_XDECREF(value);
       Py_CLEAR(dict);
       break;
@@ -219,12 +255,14 @@ static PyGetSetDef sifPowerSpectrum_getset[] = {
     "str or None: What the spectrum is, e.g. 'matter_linear'.", NULL},
   {"species", get_species, NULL,
     "str or None: Which matter it is of: 'cb' or 'm'.", NULL},
-  {"backend", get_backend, NULL,
-    "str or None: The code that computed it.", NULL},
-  {"backend_version", get_backend_version, NULL,
-    "str or None: Its version.", NULL},
+  {"backend", get_backend, NULL, "str or None: The code that computed it.",
+    NULL},
+  {"backend_version", get_backend_version, NULL, "str or None: Its version.",
+    NULL},
   {"params", get_params, NULL,
-    "dict: The parameters it was computed with, a copy.", NULL},
+    "dict: The cosmology it was computed with, a copy; what a cosmology\n"
+    "argument takes.",
+    NULL},
   {NULL}};
 
 PyTypeObject sifPowerSpectrumType = {
@@ -289,46 +327,34 @@ static int optional_string(PyObject* obj, const char* name, const char** out) {
   return *out ? 0 : -1;
 }
 
-/* The parameters of a dict into the spectrum: int, float or str values. */
-static int set_params(sif_power_spectrum_t* ps, PyObject* params) {
-  if (params == Py_None)
+/* The parameters of a cosmology into the spectrum, checked first; None is
+ * none. */
+static int set_cosmology(sif_power_spectrum_t* ps, PyObject* cosmology) {
+  if (cosmology == Py_None)
     return 0;
-  if (!PyDict_Check(params)) {
-    PyErr_SetString(PyExc_TypeError, "params must be a dict or None");
+  sif_cosmology_t checked;
+  if (py_sif_cosmology_from(cosmology, false, &checked) < 0)
     return -1;
-  }
+
   PyObject *key, *value;
   Py_ssize_t pos = 0;
-  while (PyDict_Next(params, &pos, &key, &value)) {
-    if (!PyUnicode_Check(key)) {
-      PyErr_SetString(PyExc_TypeError, "params: names must be str");
+  while (PyDict_Next(cosmology, &pos, &key, &value)) {
+    const char* given = py_sif_text(key, "cosmology: key");
+    if (!given)
       return -1;
-    }
-    const char* name = py_sif_text(key, "params");
-    if (!name)
-      return -1;
-    char what[128];
-    snprintf(what, sizeof what, "params['%.64s']", name);
+    char what[128], buf[128];
+    snprintf(what, sizeof what, "cosmology: %.64s", given);
+    const char* name = stored_name(given, buf, sizeof buf);
     py_sif_value_t v;
-    if (py_sif_value_from(value, what, &v) < 0) {
-      /* A bool is refused here, so the message must not offer it. */
-      if (PyErr_ExceptionMatches(PyExc_TypeError)) {
-        PyErr_Clear();
-        PyErr_Format(PyExc_TypeError, "%s: %s (expected int, float or str)",
-          what, Py_TYPE(value)->tp_name);
-      }
+    if (py_sif_value_from(value, what, &v) < 0)
       return -1;
-    }
 
     int status = SIF_OK;
     sif_error_clear();
     switch (v.kind) {
-    case PY_SIF_VALUE_NONE:
-    case PY_SIF_VALUE_BOOL:
-      PyErr_Format(PyExc_TypeError, "%s: %s (expected int, float or str)", what,
-        Py_TYPE(value)->tp_name);
-      py_sif_value_clear(&v);
-      return -1;
+    case PY_SIF_VALUE_NONE: /* as not given */
+    case PY_SIF_VALUE_BOOL: /* refused above */
+      break;
     case PY_SIF_VALUE_INT:
       status = sif_power_spectrum_param_int_set(ps, name, v.i);
       break;
@@ -341,11 +367,71 @@ static int set_params(sif_power_spectrum_t* ps, PyObject* params) {
     }
     py_sif_value_clear(&v);
     if (status != SIF_OK) {
-      py_sif_raise(status, "params");
+      py_sif_raise(status, "cosmology");
       return -1;
     }
   }
   return 0;
+}
+
+/* Whether the spectrum says anything of its cosmology. */
+static bool has_cosmology(const sif_power_spectrum_t* ps) {
+  char buf[128];
+  for (uint32_t m = 0; m < sif_power_spectrum_param_count(ps); m++)
+    if (sif__cosmology_is_param(cosmology_name(
+          sif_power_spectrum_param_name(ps, m), buf, sizeof buf)))
+      return true;
+  return false;
+}
+
+/* Only what is a cosmological parameter: a file can hold others. */
+static PyObject* own_cosmology(PyObject* ps_obj) {
+  PyObject* all = get_params(ps_obj, NULL);
+  PyObject* own = all ? PyDict_New() : NULL;
+  PyObject *key, *value;
+  Py_ssize_t pos = 0;
+  while (own && PyDict_Next(all, &pos, &key, &value)) {
+    const char* name = PyUnicode_AsUTF8(key);
+    if (!name ||
+        (sif__cosmology_is_param(name) && PyDict_SetItem(own, key, value) < 0))
+      Py_CLEAR(own);
+  }
+  Py_XDECREF(all);
+  return own;
+}
+
+PyObject* py_sif_power_spectrum_with_cosmology(
+  PyObject* ps_obj, PyObject* cosmology) {
+  if (cosmology == Py_None)
+    return Py_NewRef(ps_obj);
+
+  const sif_power_spectrum_t* src = PS(ps_obj);
+  if (has_cosmology(src)) {
+    PyObject* own = own_cosmology(ps_obj);
+    const int status = own ? py_sif_cosmology_compare(cosmology, own) : -1;
+    Py_XDECREF(own);
+    return status < 0 ? NULL : Py_NewRef(ps_obj);
+  }
+
+  sif_error_clear();
+  sif_power_spectrum_t* ps = sif_power_spectrum_copy(src);
+  if (!ps)
+    return py_sif_raise(sif_error_status(), "power spectrum");
+  if (set_cosmology(ps, cosmology) < 0) {
+    sif_power_spectrum_free(ps);
+    return NULL;
+  }
+  return py_sif_wrap_power_spectrum(ps);
+}
+
+PyObject* pysif_power_spectrum_with_cosmology(
+  PyObject* module, PyObject* args) {
+  (void)module;
+  PyObject *ps_obj, *cosmology;
+  if (!PyArg_ParseTuple(
+        args, "O!O", &sifPowerSpectrumType, &ps_obj, &cosmology))
+    return NULL;
+  return py_sif_power_spectrum_with_cosmology(ps_obj, cosmology);
 }
 
 PyObject* pysif_power_spectrum_from_numpy(
@@ -353,12 +439,12 @@ PyObject* pysif_power_spectrum_from_numpy(
   (void)module;
   PyObject *k_obj, *pk_obj, *z_obj = NULL, *units_obj = NULL;
   PyObject *kind = Py_None, *species = Py_None, *backend = Py_None,
-           *version = Py_None, *params = Py_None;
+           *version = Py_None, *cosmology = Py_None;
   static char* kwlist[] = {"k", "pk", "z", "units", "kind", "species",
-    "backend", "backend_version", "params", NULL};
+    "backend", "backend_version", "cosmology", NULL};
   if (!PyArg_ParseTupleAndKeywords(args, kwds, "OO|$OOOOOOO", kwlist, &k_obj,
         &pk_obj, &z_obj, &units_obj, &kind, &species, &backend, &version,
-        &params))
+        &cosmology))
     return NULL;
 
   if (!z_obj || !units_obj) {
@@ -434,7 +520,7 @@ PyObject* pysif_power_spectrum_from_numpy(
     py_sif_raise(status, "power_spectrum_from_numpy");
     goto done;
   }
-  if (set_params(ps, params) < 0)
+  if (set_cosmology(ps, cosmology) < 0)
     goto done;
 
   result = py_sif_wrap_power_spectrum(ps);

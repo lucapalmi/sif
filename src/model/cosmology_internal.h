@@ -16,6 +16,7 @@
 
 #include "sif/model/cosmology.h"
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /* The dark-energy density today, which closes the sum; exactly 0 within
@@ -30,6 +31,19 @@ int sif__cosmology_check(const sif_cosmology_t* cosmo);
  * SIF_ERR_INVALID, or SIF_ERR_RANGE where E(z)^2 is not positive. */
 int sif__cosmology_at(
   const sif_cosmology_t* cosmo, double z, sif_cosmology_t* out);
+
+/* What the evolution of a perturbation needs of a background: the densities
+ * today, dark energy included. */
+typedef struct {
+  double m, k, r, de, w0, wa;
+} sif__background_t;
+
+sif__background_t sif__background(const sif_cosmology_t* cosmo);
+
+/* Omega_m(a) and q(a) = 2 + dln H / dln a at x = ln a; false where E^2 is not
+ * positive. Needs Omega_m > 0. */
+bool sif__background_at(
+  const sif__background_t* b, double x, double* omega_m, double* q);
 
 typedef struct {
   /** Node spacing in z; node i is at i * dz. */

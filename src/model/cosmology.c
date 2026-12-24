@@ -99,6 +99,242 @@ int sif__cosmology_at(
   return SIF_OK;
 }
 
+/* --- functions of redshift --- */
+
+/* H0 / h, in km/s/Mpc. */
+#define H100 100.0
+
+static int check_z(double z) {
+  if (z > -1.0 && isfinite(z))
+    return SIF_OK;
+  SIF_LOG_ERROR(TAG, "z: %g (expected finite > -1)", z);
+  return SIF_ERR_INVALID;
+}
+
+/* The arguments every function of redshift takes. */
+static int check_args(
+  const sif_cosmology_t* c, const double* z, uint32_t n, const double* out) {
+  if (n > 0 && (!z || !out)) {
+    SIF_LOG_ERROR(TAG, "%s: NULL", z ? "output" : "z");
+    return SIF_ERR_INVALID;
+  }
+  return sif__cosmology_check(c);
+}
+
+static int report_e2(double v, double z) {
+  SIF_LOG_ERROR(TAG, "E(z)^2: %g at z = %g (expected finite > 0)", v, z);
+  return SIF_ERR_RANGE;
+}
+
+int sif_cosmology_expansion_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* e) {
+
+  int status = check_args(cosmo, z, n, e);
+  for (uint32_t i = 0; i < n && status == SIF_OK; i++) {
+    status = check_z(z[i]);
+    if (status != SIF_OK)
+      break;
+    const double v = e2(cosmo, z[i]);
+    if (!(v > 0.0) || !isfinite(v))
+      return report_e2(v, z[i]);
+    e[i] = sqrt(v);
+  }
+  return status;
+}
+
+int sif_cosmology_hubble_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* rate) {
+
+  const int status = sif_cosmology_expansion_rate(cosmo, z, n, rate);
+  if (status != SIF_OK)
+    return status;
+  if (!(cosmo->h > 0.0)) {
+    SIF_LOG_ERROR(TAG, "cosmology: h: %g (expected > 0)", cosmo->h);
+    return SIF_ERR_INVALID;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    rate[i] *= H100 * cosmo->h;
+  return SIF_OK;
+}
+
+int sif_cosmology_Omega_m(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* omega_m) {
+
+  const int status = sif_cosmology_expansion_rate(cosmo, z, n, omega_m);
+  for (uint32_t i = 0; i < n && status == SIF_OK; i++) {
+    const double a1 = 1.0 + z[i], e = omega_m[i];
+    omega_m[i] = cosmo->Omega_m * a1 * a1 * a1 / (e * e);
+  }
+  return status;
+}
+
+/* --- growth --- */
+
+sif__background_t sif__background(const sif_cosmology_t* c) {
+  return (sif__background_t){.m = c->Omega_m,
+    .k = c->Omega_k,
+    .r = c->Omega_r,
+    .de = sif__cosmology_omega_de(c),
+    .w0 = c->w0,
+    .wa = c->wa};
+}
+
+bool sif__background_at(
+  const sif__background_t* b, double x, double* om, double* q) {
+  /* Each density over the critical one today, times a^3. */
+  const double a = exp(x);
+  const double w = b->w0 + b->wa * (1.0 - a);
+  const double k = b->k * a, r = b->r / a;
+  const double de =
+    b->de * exp(-3.0 * ((b->w0 + b->wa) * x + b->wa * (1.0 - a)));
+  const double total = b->m + k + de + r;
+  *om = b->m / total;
+  *q =
+    2.0 - 0.5 * (3.0 * b->m + 2.0 * k + 3.0 * (1.0 + w) * de + 4.0 * r) / total;
+  return total > 0.0 && isfinite(total);
+}
+
+/*
+ * The growing mode, D'' + q D' = (3/2) Omega_m(a) D with ' = d/dln a, solved
+ * for g = D / a, which is constant in matter domination:
+ *
+ *     g'' + (2 + q) g' + (1 + q - (3/2) Omega_m(a)) g = 0
+ *
+ * It starts from D = a + (2/3) a_eq, exact for matter and radiation, so early
+ * that nothing else counts; earlier still, that is the answer.
+ *
+ * RK4 on a fixed grid in ln a, with one step off it to each epoch asked for:
+ * D at one redshift does not depend on the others.
+ */
+#define GROWTH_A_START 1e-10
+/* Relative error on D of ~1e-10 at most, measured against closed forms and an
+ * adaptive DOP853 at 1e-13. */
+#define GROWTH_STEP 5e-3
+
+typedef struct {
+  double x; /* ln a */
+  uint32_t i;
+} epoch_t;
+
+static int by_epoch(const void* a, const void* b) {
+  const double x = ((const epoch_t*)a)->x, y = ((const epoch_t*)b)->x;
+  return (x > y) - (x < y);
+}
+
+/* One step of g and g'; false where there is no expansion. */
+static bool growth_step(
+  const sif__background_t* b, double x, double h, double y[2]) {
+  static const double at[4] = {0.0, 0.5, 0.5, 1.0};
+  double k[4][2] = {{0.0}}, om = 0.0, q = 0.0;
+  for (int s = 0; s < 4; s++) {
+    const double g = y[0] + (s ? at[s] * h * k[s - 1][0] : 0.0);
+    const double dg = y[1] + (s ? at[s] * h * k[s - 1][1] : 0.0);
+    /* The two middle stages share their epoch. */
+    if (s != 2 && !sif__background_at(b, x + at[s] * h, &om, &q))
+      return false;
+    k[s][0] = dg;
+    k[s][1] = -(2.0 + q) * dg - (1.0 + q - 1.5 * om) * g;
+  }
+  for (int j = 0; j < 2; j++)
+    y[j] += h / 6.0 * (k[0][j] + 2.0 * k[1][j] + 2.0 * k[2][j] + k[3][j]);
+  return true;
+}
+
+/* D(z) in d and dln D / dln a in f, where not NULL. */
+static int growth(const sif_cosmology_t* cosmo, const double* z, uint32_t n,
+  bool normalised, double* d, double* f) {
+
+  int status = check_args(cosmo, z, n, d ? d : f);
+  if (status != SIF_OK)
+    return status;
+  if (!(cosmo->Omega_m > 0.0)) {
+    SIF_LOG_ERROR(TAG, "Omega_m: %g (expected > 0)", cosmo->Omega_m);
+    return SIF_ERR_INVALID;
+  }
+  const sif__background_t b = sif__background(cosmo);
+  if (b.de > 0.0 && !(b.w0 + b.wa < 0.0)) {
+    SIF_LOG_ERROR(TAG, "w0 + wa: %g (expected < 0)", b.w0 + b.wa);
+    return SIF_ERR_INVALID;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    if ((status = check_z(z[i])) != SIF_OK)
+      return status;
+
+  /* Today is one more epoch, the last. */
+  const size_t n_epochs = (size_t)n + 1;
+  epoch_t* epochs = malloc(n_epochs * sizeof *epochs);
+  if (!epochs) {
+    SIF_LOG_ERROR(TAG, "failed to allocate %zu epochs", n_epochs);
+    return SIF_ERR_ALLOC;
+  }
+  for (uint32_t i = 0; i < n; i++)
+    epochs[i] = (epoch_t){-log1p(z[i]), i};
+  epochs[n] = (epoch_t){0.0, n};
+  qsort(epochs, n_epochs, sizeof *epochs, by_epoch);
+
+  const double x0 = log(GROWTH_A_START);
+  const double early = 2.0 / 3.0 * b.r / b.m; /* (2/3) a_eq */
+  double y[2] = {1.0 + early / GROWTH_A_START, -early / GROWTH_A_START};
+  double today = 1.0;
+  uint64_t node = 0;
+
+  for (size_t e = 0; e < n_epochs; e++) {
+    const double x = epochs[e].x;
+    const uint32_t i = epochs[e].i;
+    double at[2];
+    if (x <= x0) {
+      at[0] = 1.0 + early * exp(-x);
+      at[1] = 1.0 - at[0];
+    } else {
+      const uint64_t last = (uint64_t)((x - x0) / GROWTH_STEP);
+      bool ok = true;
+      for (; node < last && ok; node++)
+        ok = growth_step(&b, x0 + (double)node * GROWTH_STEP, GROWTH_STEP, y);
+      const double from = x0 + (double)last * GROWTH_STEP;
+      at[0] = y[0];
+      at[1] = y[1];
+      if (!ok || !growth_step(&b, from, x - from, at)) {
+        free(epochs);
+        SIF_LOG_ERROR(TAG,
+          "E(z)^2: not finite and positive on the way to z = %g", expm1(-x));
+        return SIF_ERR_RANGE;
+      }
+    }
+    if (i == n) {
+      today = at[0];
+      continue;
+    }
+    if (d)
+      d[i] = at[0] * exp(x);
+    if (f)
+      f[i] = 1.0 + at[1] / at[0];
+  }
+  free(epochs);
+
+  if (d && normalised)
+    for (uint32_t i = 0; i < n; i++)
+      d[i] /= today;
+  return SIF_OK;
+}
+
+int sif_cosmology_growth_factor(const sif_cosmology_t* cosmo, const double* z,
+  uint32_t n, bool normalised, double* d) {
+  if (n > 0 && !d)
+    return check_args(cosmo, z, n, d);
+  return growth(cosmo, z, n, normalised, d, NULL);
+}
+
+int sif_cosmology_growth_rate(
+  const sif_cosmology_t* cosmo, const double* z, uint32_t n, double* f) {
+  return growth(cosmo, z, n, false, NULL, f);
+}
+
+#undef GROWTH_A_START
+#undef GROWTH_STEP
+#undef H100
+
+/* --- distances --- */
+
 /* (c / H0) * integral of dz / E over [a, b], with *bad set if E^2 was not
  * positive at a point it looked at. */
 static double integrate(

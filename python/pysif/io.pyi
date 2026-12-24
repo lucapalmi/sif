@@ -411,7 +411,8 @@ def write_power_spectrum_ascii(filepath: _Path,
 
 def read_power_spectrum_ascii(filepath: _Path, format: str | None = None, *,
                               units: Literal["h", "physical"] | None = None,
-                              z: float | ArrayLike | None = None
+                              z: float | ArrayLike | None = None,
+                              cosmology: dict[str, Any] | None = None
                               ) -> PowerSpectrum:
     """Reads a power spectrum from a text file.
 
@@ -423,6 +424,8 @@ def read_power_spectrum_ascii(filepath: _Path, format: str | None = None, *,
         units: 'h' or 'physical'; required with format.
         z: Redshift of each pk column, a number or an array; required
             with format.
+        cosmology: Dict of the parameters it was computed with; ignored if
+            the file has them.
 
     Returns:
         PowerSpectrum: The power spectrum.

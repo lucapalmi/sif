@@ -13,7 +13,9 @@ Current version: v0.6 release 1
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
 - `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
 - `pysif.wpow.rescale()`
-- `linearisation='lcdm'` in curved and w0wa cosmologies
+- `model.expansion_rate()`, `hubble_rate()`, `Omega_m()`, `growth_factor()`,
+  `growth_rate()`; `sif_cosmology_*()` in C
+- `linearisation='exact'`: `'lcdm'`, extended to curved and w0wa cosmologies
 - `sif_clean()` / `pysif.clean()`
 - `sif_catalogue_select()` / `pysif.Catalogue.select()`
 - Settings `log_level` and `threads` (`SIF_THREADS`)
@@ -48,6 +50,9 @@ Current version: v0.6 release 1
   `convert_sky_coordinates()`, `to_sky()`, `to_cartesian()` (breaking)
 - Densities are `Omega_*` or, as Omega h^2, `omega_*`, in pysif and `sif-exodus` (breaking)
 - `Omega_k` in place of `omega_de` (breaking)
+- `PowerSpectrum.params` is a cosmology, with the same names (`Omega_b`, `A_s`, ...)
+- `power_spectrum_from_numpy()` and `read_power_spectrum_ascii()` take `cosmology=`
+- `wpow.rescale()`, `to_h_units()` and `to_physical()` take `cosmology=`
 - `sif_cosmology_t`: `Omega_m`, `Omega_k`, `Omega_r`, `w0`, `wa`, `h` (breaking)
 - Spherical maps and size functions take a cosmology and a redshift in place of
   `omega_m` and `h` (breaking)
