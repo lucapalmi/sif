@@ -84,7 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="../python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
@@ -724,18 +724,18 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <span id="id1"></span><h3>Sky coordinates<a class="headerlink" href="#sky-coordinates" title="Link to this heading">#</a></h3>
 <p>Fields read with <code class="docutils literal notranslate"><span class="pre">ra</span></code>, <code class="docutils literal notranslate"><span class="pre">dec</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> are marked as sky, and grids, chain meshes
 and <code class="docutils literal notranslate"><span class="pre">translate</span></code> refuse them until they are converted to comoving Cartesian
-positions: w0waCDM, observer at the origin, Mpc/h. Python assumes a
-flat cosmology unless <code class="docutils literal notranslate"><span class="pre">omega_de</span></code> is given; C takes every parameter. An
-out-of-range coordinate leaves the field unchanged.</p>
+positions: w0waCDM, observer at the origin, Mpc/h. the
+cosmology is flat unless <code class="docutils literal notranslate"><span class="pre">Omega_k</span></code> is given. An out-of-range coordinate leaves
+the field unchanged.</p>
 <p>A survey has two fields, the galaxies (<code class="docutils literal notranslate"><span class="pre">data</span></code>) and the randoms, converted with
 the same cosmology.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-19" name="sd-tab-set-8" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-19">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">omega_m</span><span class="o">=</span><span class="mf">0.31</span><span class="p">,</span> <span class="n">w0</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">wa</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
-</span><span data-line="2"><span class="n">data</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
-</span><span data-line="3"><span class="n">randoms</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="o">**</span><span class="n">cosmology</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Omega_m</span><span class="o">=</span><span class="mf">0.31</span><span class="p">,</span> <span class="n">w0</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">wa</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">data</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">randoms</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
@@ -745,7 +745,7 @@ C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/model/cosmology.h"</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="n">sif_cosmology_t</span><span class="w"> </span><span class="n">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
-</span><span data-line="4"><span class="w">  </span><span class="p">.</span><span class="n">omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">omega_de</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.69</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">omega_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">wa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">};</span>
+</span><span data-line="4"><span class="w">  </span><span class="p">.</span><span class="n">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">Omega_k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">Omega_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">wa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">};</span>
 </span><span data-line="5"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
 </span><span data-line="6"><span class="w">    </span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
 </span><span data-line="7"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
@@ -757,7 +757,7 @@ C</label><div class="sd-tab-content docutils">
 sif-exodus</label><div class="sd-tab-content docutils">
 <div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
 </span><span data-line="2"><span class="w">  </span><span class="nv">coordinates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sky"</span><span class="p">,</span><span class="w">             </span><span class="c1">-- default; "cartesian" for x, y, z</span>
-</span><span data-line="3"><span class="w">  </span><span class="nv">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="w"> </span><span class="p">},</span><span class="w">  </span><span class="c1">-- flat unless omega_de is given</span>
+</span><span data-line="3"><span class="w">  </span><span class="nv">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="w"> </span><span class="p">},</span><span class="w">  </span><span class="c1">-- flat unless Omega_k is given</span>
 </span><span data-line="4"><span class="w">  </span><span class="nv">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">--[[ ... ]]</span><span class="w"> </span><span class="p">},</span>
 </span><span data-line="5"><span class="w">  </span><span class="nv">random</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">--[[ ... ]]</span><span class="w"> </span><span class="p">},</span>
 </span><span data-line="6"><span class="p">}</span>
@@ -853,7 +853,7 @@ sif-exodus</label><div class="sd-tab-content docutils">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2bd037f0"></script>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

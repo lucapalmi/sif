@@ -84,7 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
@@ -169,7 +169,7 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
+<li><a class="reference internal" href="#v0-7-0-24-12-2026">v0.7.0 &#8211; 24/12/2026</a><ul>
 <li><a class="reference internal" href="#added">Added</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 <li><a class="reference internal" href="#removed">Removed</a></li>
@@ -266,9 +266,9 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
-<p>Current version: v0.6 release 1</p>
-<section id="unreleased">
-<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
+<p>Current version: v0.7 release 0</p>
+<section id="v0-7-0-24-12-2026">
+<h2>v0.7.0 – 24/12/2026<a class="headerlink" href="#v0-7-0-24-12-2026" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
@@ -277,8 +277,11 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">pysif.grid_from_numpy()</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.Grid.to_numpy()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pysif.Grid</span></code>: <code class="docutils literal notranslate"><span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">content</span></code>, <code class="docutils literal notranslate"><span class="pre">n_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">total_cells</span></code>, <code class="docutils literal notranslate"><span class="pre">box_length</span></code>, <code class="docutils literal notranslate"><span class="pre">cell_length</span></code></p></li>
 <li><p>Power spectrum I/O: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_power_spectrum_hdf5()</span></code> and <code class="docutils literal notranslate"><span class="pre">_ascii()</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>: CAMB and CosmoBolognaLib power spectra</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">pysif.wpow.rescale()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code>: CAMB and CosmoBolognaLib power spectra</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">pysif.power.rescale()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">model.expansion_rate()</span></code>, <code class="docutils literal notranslate"><span class="pre">hubble_rate()</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_m()</span></code>, <code class="docutils literal notranslate"><span class="pre">growth_factor()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">growth_rate()</span></code>; <code class="docutils literal notranslate"><span class="pre">sif_cosmology_*()</span></code> in C</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">linearisation='exact'</span></code>: <code class="docutils literal notranslate"><span class="pre">'lcdm'</span></code>, extended to curved and w0wa cosmologies</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_clean()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.clean()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_catalogue_select()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.Catalogue.select()</span></code></p></li>
 <li><p>Settings <code class="docutils literal notranslate"><span class="pre">log_level</span></code> and <code class="docutils literal notranslate"><span class="pre">threads</span></code> (<code class="docutils literal notranslate"><span class="pre">SIF_THREADS</span></code>)</p></li>
@@ -311,6 +314,18 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code>: <code class="docutils literal notranslate"><span class="pre">tune_fft</span> <span class="pre">=</span> <span class="pre">false</span></code> is <code class="docutils literal notranslate"><span class="pre">settings.fft_tuning_max_gib</span> <span class="pre">=</span> <span class="pre">0</span></code> (breaking)</p></li>
 <li><p>Writers replace a file only once the new one is complete</p></li>
 <li><p>pysif refuses integers out of range, complex and date arrays (breaking)</p></li>
+<li><p>Cosmologies are one dict, <code class="docutils literal notranslate"><span class="pre">cosmology=</span></code>, in pysif: <code class="docutils literal notranslate"><span class="pre">comoving_distance()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">convert_sky_coordinates()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_sky()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_cartesian()</span></code> (breaking)</p></li>
+<li><p>Densities are <code class="docutils literal notranslate"><span class="pre">Omega_*</span></code> or, as Omega h^2, <code class="docutils literal notranslate"><span class="pre">omega_*</span></code>, in pysif and <code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Omega_k</span></code> in place of <code class="docutils literal notranslate"><span class="pre">omega_de</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PowerSpectrum.params</span></code> is a cosmology, with the same names (<code class="docutils literal notranslate"><span class="pre">Omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">A_s</span></code>, …)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">power_spectrum_from_numpy()</span></code> and <code class="docutils literal notranslate"><span class="pre">read_power_spectrum_ascii()</span></code> take <code class="docutils literal notranslate"><span class="pre">cosmology=</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">power.rescale()</span></code>, <code class="docutils literal notranslate"><span class="pre">to_h_units()</span></code> and <code class="docutils literal notranslate"><span class="pre">to_physical()</span></code> take <code class="docutils literal notranslate"><span class="pre">cosmology=</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_cosmology_t</span></code>: <code class="docutils literal notranslate"><span class="pre">Omega_m</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_k</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_r</span></code>, <code class="docutils literal notranslate"><span class="pre">w0</span></code>, <code class="docutils literal notranslate"><span class="pre">wa</span></code>, <code class="docutils literal notranslate"><span class="pre">h</span></code> (breaking)</p></li>
+<li><p>Spherical maps and size functions take a cosmology and a redshift in place of
+<code class="docutils literal notranslate"><span class="pre">omega_m</span></code> and <code class="docutils literal notranslate"><span class="pre">h</span></code> (breaking)</p></li>
+<li><p>pysif <code class="docutils literal notranslate"><span class="pre">method</span></code> is <code class="docutils literal notranslate"><span class="pre">linearisation</span></code> in spherical maps and size functions (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> catalogues: <code class="docutils literal notranslate"><span class="pre">frac_omega_m</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_omega_k</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_omega_r</span></code> (breaking)</p></li>
 </ul>
 </section>
 <section id="removed">
@@ -714,7 +729,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=2bd037f0"></script>
+      <script src="_static/documentation_options.js?v=fe7df9b0"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

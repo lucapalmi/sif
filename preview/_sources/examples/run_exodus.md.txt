@@ -482,12 +482,12 @@ randoms = pysif.io.read_fits(
 )
 
 # to comoving Mpc/h, with the observer at the origin
-# omega_de: None (default): a flat model
-# omega_r: radiation (default 0)
+# Omega_k: curvature (default 0)
+# Omega_r: radiation (default 0)
 # w0, wa: dark energy equation of state (default -1, 0)
-cosmology = dict(omega_m=0.31, omega_de=None, omega_r=0.0, w0=-1.0, wa=0.0)
-data.convert_sky_coordinates(**cosmology)
-randoms.convert_sky_coordinates(**cosmology)
+cosmology = dict(Omega_m=0.31, Omega_k=0.0, Omega_r=0.0, w0=-1.0, wa=0.0)
+data.convert_sky_coordinates(cosmology)
+randoms.convert_sky_coordinates(cosmology)
 
 # the footprint's volume, measured from the randoms
 # observer: None (default) is the origin. after the translation below,
@@ -613,11 +613,11 @@ v_eff = pysif.measure.survey_effective_volume(
 # ---- output ----
 
 # optionally, the void centres back to ra, dec and redshift
-catalogue.to_sky(**cosmology)
+catalogue.to_sky(cosmology)
 
 # named values (int, float or str) that every format keeps
 catalogue.set_metadata("threshold", threshold)
-catalogue.set_metadata("omega_m", cosmology["omega_m"])
+catalogue.set_metadata("frac_omega_m", cosmology["Omega_m"])
 
 # writers: write_catalogue_ascii | write_catalogue_hdf5 | write_catalogue_fits
 pysif.io.write_catalogue_fits("path/to/voids.fits", catalogue)
@@ -684,10 +684,10 @@ int main(void) {
   if (!data || !randoms)
     goto done;
 
-  // to comoving Mpc/h, with the observer at the origin. the curvature is
-  // 1 - omega_m - omega_de - omega_r; w0, wa: dark energy equation of state
+  // to comoving Mpc/h, with the observer at the origin. dark energy
+  // is 1 - Omega_m - Omega_k - Omega_r; w0, wa: its equation of state
   const sif_cosmology_t cosmology = {
-    .omega_m = 0.31, .omega_de = 0.69, .omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
+    .Omega_m = 0.31, .Omega_k = 0.0, .Omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
   if (sif_field_convert_sky_coordinates(data, &cosmology) != SIF_OK ||
       sif_field_convert_sky_coordinates(randoms, &cosmology) != SIF_OK)
     goto done;
@@ -818,7 +818,7 @@ int main(void) {
   status = sif_catalogue_meta_real_set(catalogue, "threshold", threshold);
   if (status == SIF_OK)
     status =
-      sif_catalogue_meta_real_set(catalogue, "omega_m", cosmology.omega_m);
+      sif_catalogue_meta_real_set(catalogue, "frac_omega_m", cosmology.Omega_m);
   if (status == SIF_OK)
     status = sif_catalogue_write_fits("path/to/voids.fits", catalogue);
 
@@ -852,8 +852,8 @@ local cut = "Z > 0.43 && Z < 0.7"
 input = {
   -- coordinates: "sky" (default): ra, dec, z | "cartesian": x, y, z
   coordinates = "sky",
-  -- sky only. omega_de left out: a flat model
-  cosmology = { omega_m = 0.31, omega_r = 0, w0 = -1, wa = 0 },
+  -- sky only. Omega_k left out: a flat model
+  cosmology = { Omega_m = 0.31, Omega_r = 0, w0 = -1, wa = 0 },
   -- cartesian only: the observer, if not at the origin
   -- observer = { 0, 0, 0 },
   -- in (Mpc/h)^3; measured from the randoms if left out

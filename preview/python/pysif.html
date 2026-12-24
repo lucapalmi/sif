@@ -84,7 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
@@ -351,7 +351,7 @@ data-aria-dark="Switch to auto color mode">
 <p id="module-pysif">sif: cosmic void finding and analysis.</p>
 <p>Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow.</p>
+Boltzmann codes in pysif.power.</p>
 <p>pysif.real is the NumPy scalar type matching the library’s precision.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pysif.Bitmask">
@@ -570,18 +570,13 @@ scalar of one; None removes the key.</p></li>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Catalogue.to_cartesian">
-<span class="sig-name descname"><span class="pre">to_cartesian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_cartesian" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_cartesian</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cosmology</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_cartesian" title="Link to this definition">#</a></dt>
 <dd><p>Convert void centres on the sky to comoving Cartesian ones, in
 place.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>omega_m</strong> – Matter density today.</p></li>
-<li><p><strong>omega_de</strong> – Dark-energy density today; None for a flat model.</p></li>
-<li><p><strong>omega_r</strong> – Radiation density today.</p></li>
-<li><p><strong>w0</strong> – Dark-energy equation of state today.</p></li>
-<li><p><strong>wa</strong> – Evolution of the equation of state, w(a) = w0 + wa (1 - a).</p></li>
-</ul>
+<dd class="field-odd"><p><strong>cosmology</strong> – Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -603,17 +598,12 @@ z, r on the sky), and footprint, footprint_shell when present.</p>
 
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Catalogue.to_sky">
-<span class="sig-name descname"><span class="pre">to_sky</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_sky" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">to_sky</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cosmology</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.to_sky" title="Link to this definition">#</a></dt>
 <dd><p>Convert the void centres to sky coordinates, in place.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>omega_m</strong> – Matter density today.</p></li>
-<li><p><strong>omega_de</strong> – Dark-energy density today; None for a flat model.</p></li>
-<li><p><strong>omega_r</strong> – Radiation density today.</p></li>
-<li><p><strong>w0</strong> – Dark-energy equation of state today.</p></li>
-<li><p><strong>wa</strong> – Evolution of the equation of state, w(a) = w0 + wa (1 - a).</p></li>
-</ul>
+<dd class="field-odd"><p><strong>cosmology</strong> – Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -842,17 +832,12 @@ field empty.</p></li>
 </dl>
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Field.convert_sky_coordinates">
-<span class="sig-name descname"><span class="pre">convert_sky_coordinates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">omega_m</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_de</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">omega_r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">w0</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">-1.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wa</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.convert_sky_coordinates" title="Link to this definition">#</a></dt>
+<span class="sig-name descname"><span class="pre">convert_sky_coordinates</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cosmology</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Field.convert_sky_coordinates" title="Link to this definition">#</a></dt>
 <dd><p>Convert sky coordinates to comoving Cartesian positions, in place.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>omega_m</strong> – Matter density today.</p></li>
-<li><p><strong>omega_de</strong> – Dark-energy density today; None for a flat model.</p></li>
-<li><p><strong>omega_r</strong> – Radiation density today.</p></li>
-<li><p><strong>w0</strong> – Dark-energy equation of state today.</p></li>
-<li><p><strong>wa</strong> – Evolution of the equation of state, w(a) = w0 + wa (1 - a).</p></li>
-</ul>
+<dd class="field-odd"><p><strong>cosmology</strong> – Dict of parameters: Omega_m (or Omega_b and Omega_cdm),
+and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1222,7 +1207,8 @@ is False and tuple methods are missing.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.PowerSpectrum.params">
 <span class="sig-name descname"><span class="pre">params</span></span><a class="headerlink" href="#pysif.PowerSpectrum.params" title="Link to this definition">#</a></dt>
-<dd><p>The parameters it was computed with, a copy.</p>
+<dd><p>The cosmology it was computed with, a copy; what a cosmology
+argument takes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
@@ -1458,7 +1444,7 @@ is False and tuple methods are missing.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>targets</strong> – ‘pk_cache’ (pysif.wpow’s power spectra) and/or
+<li><p><strong>targets</strong> – ‘pk_cache’ (pysif.power’s power spectra) and/or
 ‘scratch’ (save_memory leftovers).</p></li>
 <li><p><strong>max_age_days</strong> – Age in days; None for the cache_max_age_days
 setting, 0 for every file.</p></li>
@@ -1548,7 +1534,7 @@ be loaded.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.power_spectrum_from_numpy">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">power_spectrum_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">params</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.power_spectrum_from_numpy" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">power_spectrum_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">k</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">pk</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">kind</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">species</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">backend_version</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cosmology</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.power_spectrum_from_numpy" title="Link to this definition">#</a></dt>
 <dd><p>New PowerSpectrum from NumPy arrays.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1562,9 +1548,8 @@ Mpc^3).</p></li>
 <li><p><strong>species</strong> – Which matter it is of: ‘cb’ or ‘m’.</p></li>
 <li><p><strong>backend</strong> – The code that computed it.</p></li>
 <li><p><strong>backend_version</strong> – Its version.</p></li>
-<li><p><strong>params</strong> – Parameters it was computed with: name to int, float or
-str; densities as frac_omega_* (Omega) or phys_omega_*
-(Omega h^2).</p></li>
+<li><p><strong>cosmology</strong> – Dict of the parameters it was computed with, any of
+those a cosmology can have.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -1651,7 +1636,7 @@ stays up.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2bd037f0"></script>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

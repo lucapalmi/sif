@@ -84,7 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="../python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
@@ -242,17 +242,19 @@ C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/model/size_function.h"</span>
 </span><span data-line="2">
 </span><span data-line="3"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_vdn</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">pk</span><span class="p">,</span><span class="w"> </span><span class="n">n_k</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="4"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">1.686f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
+</span><span data-line="4"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">1.686f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 </div>
 <p>The functions require the power spectrum (k, pk) in h units, an array of radii,
 and the <strong>non-linear</strong> void threshold <code class="docutils literal notranslate"><span class="pre">delta_nl</span></code>. The threshold is converted to
-linear with the method specified the <code class="docutils literal notranslate"><span class="pre">method</span></code> parameter (<a class="reference external" href="https://arxiv.org/abs/astro-ph/9403020">Bernardeau94</a>
-by default), and the spherical collapse barrier can be specified with <code class="docutils literal notranslate"><span class="pre">delta_c</span></code>
-(by default, the standard 1.686). Finally, the function outputs the void size
-function in <code class="docutils literal notranslate"><span class="pre">dn/dlnR</span></code> units by default, or in <code class="docutils literal notranslate"><span class="pre">dn/dR</span></code> units with <code class="docutils literal notranslate"><span class="pre">units='r'</span></code>.</p>
+linear with the method specified by the <code class="docutils literal notranslate"><span class="pre">linearisation</span></code> parameter (<a class="reference external" href="https://arxiv.org/abs/astro-ph/9403020">Bernardeau94</a>
+by default; <code class="docutils literal notranslate"><span class="pre">'exact'</span></code> follows the background of a given <code class="docutils literal notranslate"><span class="pre">cosmology</span></code> up to the
+redshift <code class="docutils literal notranslate"><span class="pre">z</span></code> of the voids), and the spherical collapse barrier can be specified
+with <code class="docutils literal notranslate"><span class="pre">delta_c</span></code> (by default, the standard 1.686). Finally, the function outputs
+the void size function in <code class="docutils literal notranslate"><span class="pre">dn/dlnR</span></code> units by default, or in <code class="docutils literal notranslate"><span class="pre">dn/dR</span></code> units with
+<code class="docutils literal notranslate"><span class="pre">units='r'</span></code>.</p>
 </section>
 <section id="evm">
 <h2>EVM<a class="headerlink" href="#evm" title="Link to this heading">#</a></h2>
@@ -262,21 +264,24 @@ with an effective mapping to non-linear space, also calibrated on simulations.</
 <input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-2">
 Python</label><div class="sd-tab-content docutils">
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">size_function_evm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">pk</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">delta_nl</span><span class="o">=-</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mf">0.67</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">h</span><span class="o">=</span><span class="mf">0.67</span><span class="p">,</span> <span class="n">Omega_m</span><span class="o">=</span><span class="mf">0.31</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">size_function_evm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">pk</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">delta_nl</span><span class="o">=-</span><span class="mf">0.7</span><span class="p">,</span>
+</span><span data-line="3">                                    <span class="n">cosmology</span><span class="o">=</span><span class="n">cosmology</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-3">
 C</label><div class="sd-tab-content docutils">
-<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_evm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">pk</span><span class="p">,</span><span class="w"> </span><span class="n">n_k</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="2"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.67f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">sif_cosmology_t</span><span class="w"> </span><span class="n">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.67</span><span class="p">};</span>
+</span><span data-line="2"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_evm</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">pk</span><span class="p">,</span><span class="w"> </span><span class="n">n_k</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
 </div>
 <p>This model accepts the same parameters as <a class="reference internal" href="#svdw-and-vdn">Svdw and Vdn</a>, but it
-also requires <code class="docutils literal notranslate"><span class="pre">h</span></code> to compute interally the value of <span class="math notranslate nohighlight">\(\sigma_{12}\)</span> (i.e.
+also requires a <code class="docutils literal notranslate"><span class="pre">cosmology</span></code> with <code class="docutils literal notranslate"><span class="pre">h</span></code> to compute internally the value of <span class="math notranslate nohighlight">\(\sigma_{12}\)</span> (i.e.
 <span class="math notranslate nohighlight">\(\sigma\)</span> at 12 Mpc).</p>
 <p>The domain of the mapping is <span class="math notranslate nohighlight">\(0.39 &lt; \sigma_{12} &lt; 1.0\)</span>  and, at z = 0,
 <span class="math notranslate nohighlight">\(-0.84 &lt; \delta_{\rm NL} &lt; -0.19\)</span>; outside of it, the library warns.</p>
@@ -333,7 +338,7 @@ Python</label><div class="sd-tab-content docutils">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">sif_vsf_montecarlo_t</span><span class="w"> </span><span class="n">mc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">n_paths</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000000</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">seed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">};</span>
 </span><span data-line="2"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_vdn</span><span class="p">(</span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">pk</span><span class="p">,</span><span class="w"> </span><span class="n">n_k</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="3"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">1.686f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mc</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_MULT_MONTECARLO</span><span class="p">);</span>
+</span><span data-line="3"><span class="w">  </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">1.686f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mc</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_MULT_MONTECARLO</span><span class="p">);</span>
 </span></pre></div>
 </div>
 </div>
@@ -373,7 +378,7 @@ Python</label><div class="sd-tab-content docutils">
 </span><span data-line="3"><span class="k">for</span> <span class="n">theta</span> <span class="ow">in</span> <span class="n">chain</span><span class="p">:</span>
 </span><span data-line="4">    <span class="n">pk</span> <span class="o">=</span> <span class="n">linear_pk</span><span class="p">(</span><span class="n">theta</span><span class="p">,</span> <span class="n">kernel</span><span class="o">.</span><span class="n">k</span><span class="p">)</span>    <span class="c1"># P(k) on the kernel's nodes, from any source</span>
 </span><span data-line="5">    <span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">size_function_evm</span><span class="p">(</span><span class="n">pk</span><span class="o">=</span><span class="n">pk</span><span class="p">,</span> <span class="n">kernel</span><span class="o">=</span><span class="n">kernel</span><span class="p">,</span> <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">,</span>
-</span><span data-line="6">                <span class="n">delta_nl</span><span class="o">=-</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">h</span><span class="o">=</span><span class="mf">0.67</span><span class="p">)</span>
+</span><span data-line="6">                <span class="n">delta_nl</span><span class="o">=-</span><span class="mf">0.7</span><span class="p">,</span> <span class="n">cosmology</span><span class="o">=</span><span class="n">cosmology</span><span class="p">)</span>
 </span><span data-line="7">
 </span></pre></div>
 </div>
@@ -387,7 +392,7 @@ C</label><div class="sd-tab-content docutils">
 </span><span data-line="4"><span class="cm">/* per step */</span>
 </span><span data-line="5"><span class="n">sif_walk_t</span><span class="o">*</span><span class="w"> </span><span class="n">walk</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_walk_pk</span><span class="p">(</span><span class="n">kernel</span><span class="p">,</span><span class="w"> </span><span class="n">pk</span><span class="p">);</span><span class="w">  </span><span class="cm">/* pk at kernel-&gt;k */</span>
 </span><span data-line="6"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_evm_walk</span><span class="p">(</span><span class="n">walk</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span>
-</span><span data-line="7"><span class="w">  </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.67f</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
+</span><span data-line="7"><span class="w">  </span><span class="mf">-0.7f</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
 </span><span data-line="8"><span class="n">sif_walk_free</span><span class="p">(</span><span class="n">walk</span><span class="p">);</span>
 </span></pre></div>
 </div>
@@ -438,7 +443,7 @@ in C, <code class="docutils literal notranslate"><span class="pre">sif_size_func
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2bd037f0"></script>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

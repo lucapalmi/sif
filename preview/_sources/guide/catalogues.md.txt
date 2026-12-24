@@ -321,7 +321,7 @@ first.
 
 ::::{tab-item} Python
 ```python
-catalogue.to_sky(**cosmology)
+catalogue.to_sky(cosmology)
 ```
 ::::
 

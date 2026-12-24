@@ -84,7 +84,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
-<li class="toctree-l2"><a class="reference internal" href="../python/wpow.html"><code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
 </ul>
 </li>
@@ -216,9 +216,9 @@ data-aria-dark="Switch to auto color mode">
 cannot compute it by itself. The library offers a data structure to handle
 power spectra (k, pk and metadata), with useful I/O and integration into the
 library’s ecosystem.</p>
-<p><strong>pysif</strong> also has an exclusive module (<code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code>) that
+<p><strong>pysif</strong> also has an exclusive module (<code class="docutils literal notranslate"><span class="pre">pysif.power</span></code>) that
 wraps some packages that compute the power spectrum into a single, uniform API
-and adds some useful features. The goal of <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> is not to replace the
+and adds some useful features. The goal of <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> is not to replace the
 original APIs, but rather to provide a simple way to compute the power spectrum
 in the most common scenarios; therefore, some ‘exotic’ features are deliberately
 not available.</p>
@@ -228,7 +228,7 @@ not available.</p>
 (<code class="docutils literal notranslate"><span class="pre">pysif.PowerSpectrum</span></code>) structure, which contains the arrays for k and pk and
 a metadata table with the cosmological parameters, its units and more. This object
 can be constructed from two arrays, by loading the power spectrum from a file,
-or via the <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> module.</p>
+or via the <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> module.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-0">
@@ -287,15 +287,16 @@ so that</p>
 </section>
 <section id="computing-spectra-with-pysif">
 <h2>Computing spectra with <strong>pysif</strong><a class="headerlink" href="#computing-spectra-with-pysif" title="Link to this heading">#</a></h2>
-<p>The <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> module wraps other Python packages into a simple and standard
+<p>The <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> module wraps other Python packages into a simple and standard
 API, directly integrated into the <strong>pysif</strong> ecosystem. The backends (i.e.
 the packages that actually compute the results) are not dependencies of <strong>pysif</strong>
 and must be installed separately. The backend is chosen with the <code class="docutils literal notranslate"><span class="pre">backend</span></code>
 parameter, and using a backend that is not installed triggers an <code class="docutils literal notranslate"><span class="pre">ImportError</span></code>.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">model</span></code> parameter specifies the assumed cosmological model, which sets
-some parameters to specific values, and all the parameters required by a model
-must be specified. The two exceptions are <code class="docutils literal notranslate"><span class="pre">nu_hierarchy</span></code> and <code class="docutils literal notranslate"><span class="pre">species</span></code>, which
-are not required when <code class="docutils literal notranslate"><span class="pre">m_nu=0</span></code> (the only default parameter).</p>
+<p>The parameters of the model are given in a dictionary, <code class="docutils literal notranslate"><span class="pre">cosmology</span></code>. The <code class="docutils literal notranslate"><span class="pre">model</span></code> parameter specifies the assumed cosmological model,
+which sets some of them to specific values, and all the parameters required by a
+model must be in the dictionary. The two exceptions are <code class="docutils literal notranslate"><span class="pre">nu_hierarchy</span></code> and
+<code class="docutils literal notranslate"><span class="pre">species</span></code>, which are not required when <code class="docutils literal notranslate"><span class="pre">m_nu=0</span></code> (the only default parameter). A
+parameter fixed by the model can be given with the same value only.</p>
 <div class="table-wrapper colwidths-auto docutils container">
 <table class="docutils align-default">
 <thead>
@@ -319,49 +320,61 @@ are not required when <code class="docutils literal notranslate"><span class="pr
 <td><p>required</p></td>
 <td><p>required</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">backend</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">units</span></code></p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">h</span></code></p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">backend</span></code></p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 <td><p>required</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">Omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_cdm</span></code> or <code class="docutils literal notranslate"><span class="pre">omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">omega_cdm</span></code></p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">n_s</span></code></p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">A_s</span></code> or <code class="docutils literal notranslate"><span class="pre">sigma8</span></code> / <code class="docutils literal notranslate"><span class="pre">sigma12</span></code></p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-<td><p>required</p></td>
-</tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">m_nu</span></code> [eV]</p></td>
-<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
-<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
-<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
-<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
-</tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">nu_hierarchy</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">species</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">species</span></code></p></td>
+<tr class="row-odd"><td><p><strong><code class="docutils literal notranslate"><span class="pre">cosmology</span></code></strong></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+<td><p></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">h</span></code></p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">Omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_cdm</span></code> or <code class="docutils literal notranslate"><span class="pre">omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">omega_cdm</span></code></p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">n_s</span></code></p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">A_s</span></code> or <code class="docutils literal notranslate"><span class="pre">sigma8</span></code> / <code class="docutils literal notranslate"><span class="pre">sigma12</span></code></p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+<td><p>required</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">m_nu</span></code> [eV]</p></td>
+<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td><p>default <code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">nu_hierarchy</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
 <td><p>if <code class="docutils literal notranslate"><span class="pre">m_nu</span> <span class="pre">&gt;</span> <span class="pre">0</span></code></p></td>
@@ -418,22 +431,29 @@ are not required when <code class="docutils literal notranslate"><span class="pr
 </tbody>
 </table>
 </div>
-<p>The units of the output (k, pk) couple are defined by the units of the input
-densities: <span class="math notranslate nohighlight">\(\Omega_i\)</span> will output a spectrum in h units, <span class="math notranslate nohighlight">\(\omega_i\)</span> will output
-a spectrum in physical units. They cannot be mixed in the function call, and
-are indicated by <code class="docutils literal notranslate"><span class="pre">Omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_cdm</span></code>, <code class="docutils literal notranslate"><span class="pre">Omega_k</span></code> and <code class="docutils literal notranslate"><span class="pre">omega_b</span></code>, <code class="docutils literal notranslate"><span class="pre">omega_cdm</span></code>,
-<code class="docutils literal notranslate"><span class="pre">omega_k</span></code>, respectively. The normalisation of the power spectrum can either be
-specified with <span class="math notranslate nohighlight">\(A_s\)</span>, or <span class="math notranslate nohighlight">\(\sigma_{8}\)</span> (h units) or <span class="math notranslate nohighlight">\(\sigma_{12}\)</span> (physical units).</p>
+<p>The units of the output (k, pk) couple, and of the input <code class="docutils literal notranslate"><span class="pre">k</span></code>, are set by
+<code class="docutils literal notranslate"><span class="pre">units</span></code>: <code class="docutils literal notranslate"><span class="pre">'h'</span></code> (h/Mpc) or <code class="docutils literal notranslate"><span class="pre">'physical'</span></code> (1/Mpc). They do not depend on how the
+densities are given. The normalisation of the power spectrum can either be
+specified with <span class="math notranslate nohighlight">\(A_s\)</span>, or <span class="math notranslate nohighlight">\(\sigma_{8}\)</span> (8 Mpc/h) or <span class="math notranslate nohighlight">\(\sigma_{12}\)</span> (12 Mpc); <span class="math notranslate nohighlight">\(A_s\)</span>
+is used over the others.</p>
 <p>After the computation, the units of a power spectrum are carried inside the
 object and can be easily converted using the helper functions</p>
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># from physical to h units</span>
-</span><span data-line="2"><span class="n">ps_h_units</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">wpow</span><span class="o">.</span><span class="n">to_h_units</span><span class="p">(</span><span class="n">ps_phys_units</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">ps_h_units</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">power</span><span class="o">.</span><span class="n">to_h_units</span><span class="p">(</span><span class="n">ps_phys_units</span><span class="p">)</span>
 </span><span data-line="3">
 </span><span data-line="4"><span class="c1"># from h units to physical</span>
-</span><span data-line="5"><span class="n">ps_phys_units</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">wpow</span><span class="o">.</span><span class="n">to_physical</span><span class="p">(</span><span class="n">ps_h_units</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">ps_phys_units</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">power</span><span class="o">.</span><span class="n">to_physical</span><span class="p">(</span><span class="n">ps_h_units</span><span class="p">)</span>
 </span></pre></div>
 </div>
-<p>This is a comparison between the raw <code class="docutils literal notranslate"><span class="pre">camb</span></code> API and the <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> wrapper
+<p>The cosmology is carried as well, in <code class="docutils literal notranslate"><span class="pre">params</span></code>:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">model</span><span class="o">.</span><span class="n">size_function_evm</span><span class="p">(</span><span class="o">*</span><span class="n">ps_h_units</span><span class="p">,</span> <span class="n">radii</span><span class="p">,</span> <span class="n">delta_nl</span><span class="o">=-</span><span class="mf">0.7</span><span class="p">,</span>
+</span><span data-line="2">                                    <span class="n">cosmology</span><span class="o">=</span><span class="n">ps_h_units</span><span class="o">.</span><span class="n">params</span><span class="p">)</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1"># a power spectrum computed elsewhere</span>
+</span><span data-line="5"><span class="n">ps</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">power_spectrum_from_numpy</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">pk</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s1">'h'</span><span class="p">,</span> <span class="n">cosmology</span><span class="o">=</span><span class="n">cosmology</span><span class="p">)</span>
+</span></pre></div>
+</div>
+<p>This is a comparison between the raw <code class="docutils literal notranslate"><span class="pre">camb</span></code> API and the <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> wrapper
 on the same task of computing a power spectrum in physical units</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
@@ -470,21 +490,23 @@ CAMB</label><div class="sd-tab-content docutils">
 </div>
 <input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-3">
-<code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code></label><div class="sd-tab-content docutils">
+<code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="3">
 </span><span data-line="4"><span class="n">k</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">600</span><span class="p">)</span>
 </span><span data-line="5">
-</span><span data-line="6"><span class="n">ps</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">wpow</span><span class="o">.</span><span class="n">matter_linear</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">logspace</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">600</span><span class="p">),</span> <span class="mf">0.00</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s1">'lcdm'</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'camb'</span><span class="p">,</span>
-</span><span data-line="7">    <span class="n">h</span><span class="o">=</span><span class="mf">0.67</span><span class="p">,</span> <span class="n">omega_b</span><span class="o">=</span><span class="mf">0.02244</span><span class="p">,</span> <span class="n">omega_cdm</span><span class="o">=</span><span class="mf">0.1206</span><span class="p">,</span> <span class="n">n_s</span><span class="o">=</span><span class="mf">0.96</span><span class="p">,</span> <span class="n">A_s</span><span class="o">=</span><span class="mf">2.127e-9</span><span class="p">)</span>
+</span><span data-line="6"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">h</span><span class="o">=</span><span class="mf">0.67</span><span class="p">,</span> <span class="n">omega_b</span><span class="o">=</span><span class="mf">0.02244</span><span class="p">,</span> <span class="n">omega_cdm</span><span class="o">=</span><span class="mf">0.1206</span><span class="p">,</span> <span class="n">n_s</span><span class="o">=</span><span class="mf">0.96</span><span class="p">,</span>
+</span><span data-line="7">                 <span class="n">A_s</span><span class="o">=</span><span class="mf">2.127e-9</span><span class="p">)</span>
+</span><span data-line="8"><span class="n">ps</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">power</span><span class="o">.</span><span class="n">matter_linear</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="n">cosmology</span><span class="p">,</span> <span class="n">model</span><span class="o">=</span><span class="s1">'lcdm'</span><span class="p">,</span>
+</span><span data-line="9">                              <span class="n">units</span><span class="o">=</span><span class="s1">'physical'</span><span class="p">,</span> <span class="n">backend</span><span class="o">=</span><span class="s1">'camb'</span><span class="p">)</span>
 </span></pre></div>
 </div>
 </div>
 </div>
 <section id="extra-functionalities">
 <h3>Extra functionalities<a class="headerlink" href="#extra-functionalities" title="Link to this heading">#</a></h3>
-<p>The <code class="docutils literal notranslate"><span class="pre">pysif.wpow</span></code> module adds a couple of useful functionalities on top of the
+<p>The <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> module adds a couple of useful functionalities on top of the
 original programs.</p>
 <ul>
 <li><p>Power spectra without massive neutrinos can be directly computed for
@@ -505,7 +527,7 @@ factor computed at the requested redshift, obtained by solving the equation</p>
     \]</div>
 </div>
 <p>The same rescaling can be applied to any other redshift <span class="math notranslate nohighlight">\(z &gt; -1\)</span> with</p>
-<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ps_ic</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">wpow</span><span class="o">.</span><span class="n">rescale</span><span class="p">(</span><span class="n">ps_z0</span><span class="p">,</span> <span class="mf">99.0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'no-radiation'</span><span class="p">)</span>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">ps_ic</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">power</span><span class="o">.</span><span class="n">rescale</span><span class="p">(</span><span class="n">ps_z0</span><span class="p">,</span> <span class="mf">99.0</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s1">'no-radiation'</span><span class="p">)</span>
 </span></pre></div>
 </div>
 <p>which uses the same growth factor computation. <code class="docutils literal notranslate"><span class="pre">method</span></code> is a required
@@ -514,8 +536,9 @@ parameter and sets the content of <span class="math notranslate nohighlight">\(E
 <li><p><code class="docutils literal notranslate"><span class="pre">'no-radiation'</span></code>: matter, curvature, dark energy</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">'radiation'</span></code>: matter, curvature, radiation, massless neutrinos, dark energy</p></li>
 </ul>
-<p>The cosmology is read from the <code class="docutils literal notranslate"><span class="pre">params</span></code> of the power spectrum object; the
-new object also records the rescaling through <code class="docutils literal notranslate"><span class="pre">rescaled_from_z</span></code> and
+<p>The cosmology is the one in the <code class="docutils literal notranslate"><span class="pre">params</span></code> of the power spectrum object, or
+the one given with <code class="docutils literal notranslate"><span class="pre">cosmology</span></code> if the object has none; the new object also
+records the rescaling through <code class="docutils literal notranslate"><span class="pre">rescaled_from_z</span></code> and
 <code class="docutils literal notranslate"><span class="pre">rescaled_method</span></code>. Massive neutrinos are not supported</p>
 <div class="warning admonition">
 <p class="admonition-title">Rescaling vs computing at the redshift</p>
@@ -615,7 +638,7 @@ the <a class="reference internal" href="settings.html"><span class="std std-doc"
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=2bd037f0"></script>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

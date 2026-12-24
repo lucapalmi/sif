@@ -488,9 +488,9 @@ mesh = { n_cells = "auto" }
 
 Fields read with `ra`, `dec`, `z` are marked as sky, and grids, chain meshes
 and `translate` refuse them until they are converted to comoving Cartesian
-positions: w0waCDM, observer at the origin, Mpc/h. Python assumes a
-flat cosmology unless `omega_de` is given; C takes every parameter. An
-out-of-range coordinate leaves the field unchanged.
+positions: w0waCDM, observer at the origin, Mpc/h. the
+cosmology is flat unless `Omega_k` is given. An out-of-range coordinate leaves
+the field unchanged.
 
 A survey has two fields, the galaxies (`data`) and the randoms, converted with
 the same cosmology.
@@ -499,9 +499,9 @@ the same cosmology.
 
 ::::{tab-item} Python
 ```python
-cosmology = dict(omega_m=0.31, w0=-1.0, wa=0.0)
-data.convert_sky_coordinates(**cosmology)
-randoms.convert_sky_coordinates(**cosmology)
+cosmology = dict(Omega_m=0.31, w0=-1.0, wa=0.0)
+data.convert_sky_coordinates(cosmology)
+randoms.convert_sky_coordinates(cosmology)
 ```
 ::::
 
@@ -510,7 +510,7 @@ randoms.convert_sky_coordinates(**cosmology)
 #include "sif/model/cosmology.h"
 
 const sif_cosmology_t cosmology = {
-  .omega_m = 0.31, .omega_de = 0.69, .omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
+  .Omega_m = 0.31, .Omega_k = 0.0, .Omega_r = 0.0, .w0 = -1.0, .wa = 0.0};
 if (sif_field_convert_sky_coordinates(data, &cosmology) != SIF_OK ||
     sif_field_convert_sky_coordinates(randoms, &cosmology) != SIF_OK)
   goto done;
@@ -521,7 +521,7 @@ if (sif_field_convert_sky_coordinates(data, &cosmology) != SIF_OK ||
 ```lua
 input = {
   coordinates = "sky",             -- default; "cartesian" for x, y, z
-  cosmology = { omega_m = 0.31 },  -- flat unless omega_de is given
+  cosmology = { Omega_m = 0.31 },  -- flat unless Omega_k is given
   data = { --[[ ... ]] },
   random = { --[[ ... ]] },
 }
