@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Fields, Grids, and Meshes - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Catalogues" href="catalogues.html" /><link rel="prev" title="User guide" href="index.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=1a3167f4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Fields, Grids, and Meshes"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">User guide</a><ul class="current">
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Fields, Grids, and Meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="inspecting.html">Inspecting files</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#fields">Fields</a><ul>
+<li><a class="reference internal" href="#reading-and-writing">Reading and writing</a></li>
+<li><a class="reference internal" href="#fields-from-arrays">Fields from arrays</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#grids">Grids</a><ul>
+<li><a class="reference internal" href="#grids-from-a-field">Grids from a field</a></li>
+<li><a class="reference internal" href="#grids-from-arrays">Grids from arrays</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#meshes">Meshes</a><ul>
+<li><a class="reference internal" href="#meshes-from-a-field">Meshes from a field</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#surveys">Surveys</a><ul>
+<li><a class="reference internal" href="#sky-coordinates">Sky coordinates</a></li>
+<li><a class="reference internal" href="#shifting">Shifting</a></li>
+</ul>
+</li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">User guide</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Fields, Grids, and Meshes</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section class="tex2jax_ignore mathjax_ignore" id="fields-grids-and-meshes">
+<h1>Fields, Grids, and Meshes<a class="headerlink" href="#fields-grids-and-meshes" title="Link to this heading">#</a></h1>
+<p>Handling tracers</p>
+<p>Fields, grids, and meshes are the three data structures used by <strong>sif</strong> to
+interact with tracers. Fields store their positions and, optionally, their
+velocities; grids condense the information of a field into an array of cells,
+usually containing the tracer density or density contrast; meshes are
+used to store the tracer positions in a way that is optimised for spatial
+queries.</p>
+<section id="fields">
+<h2>Fields<a class="headerlink" href="#fields" title="Link to this heading">#</a></h2>
+<p>Fields are represented by a structure (<code class="docutils literal notranslate"><span class="pre">sif_field_t</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.Field</span></code>) that
+contains the following data:</p>
+<ul class="simple">
+<li><p>Particle positions, in Cartesian or sky coordinates</p></li>
+<li><p>Particle velocities, optional</p></li>
+<li><p>Particle weights, optional</p></li>
+</ul>
+<p>The arrays can be accessed directly from the structure. In Python, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>,
+<code class="docutils literal notranslate"><span class="pre">z</span></code>, <code class="docutils literal notranslate"><span class="pre">vx</span></code>, <code class="docutils literal notranslate"><span class="pre">vy</span></code>, <code class="docutils literal notranslate"><span class="pre">vz</span></code> and <code class="docutils literal notranslate"><span class="pre">weights</span></code> are read-only views (<code class="docutils literal notranslate"><span class="pre">None</span></code> if absent); on
+the sky, <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> hold RA, Dec and redshift. <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> returns a copy of
+the whole field as a <code class="docutils literal notranslate"><span class="pre">(N,</span> <span class="pre">k)</span></code> array. In C, they are members of <code class="docutils literal notranslate"><span class="pre">sif_field_t</span></code>
+(<code class="docutils literal notranslate"><span class="pre">NULL</span></code> if absent).</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-0">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">print</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">n_particles</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>  <span class="c1"># 'cartesian' or 'sky'</span>
+</span><span data-line="2"><span class="nb">print</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">field</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">field</span><span class="o">.</span><span class="n">z</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">if</span> <span class="n">field</span><span class="o">.</span><span class="n">has_weights</span><span class="p">:</span>
+</span><span data-line="5">    <span class="nb">print</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">weights</span><span class="o">.</span><span class="n">mean</span><span class="p">())</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">table</span> <span class="o">=</span> <span class="n">field</span><span class="o">.</span><span class="n">to_numpy</span><span class="p">()</span>  <span class="c1"># columns x, y, z, [vx, vy, vz], [w]</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-1">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/field.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;inttypes.h&gt;</span><span class="w"> </span><span class="cm">/* PRIu64 */</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">sky</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">units</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_COORDINATES_SKY</span><span class="p">;</span>
+</span><span data-line="5"><span class="n">printf</span><span class="p">(</span><span class="s">"%"</span><span class="w"> </span><span class="n">PRIu64</span><span class="w"> </span><span class="s">" particles, %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">,</span>
+</span><span data-line="6"><span class="w">  </span><span class="n">sky</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"sky"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"cartesian"</span><span class="p">);</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="9"><span class="w">  </span><span class="n">printf</span><span class="p">(</span><span class="s">"%g %g %g"</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">z</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span data-line="10"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">field</span><span class="o">-&gt;</span><span class="n">weights</span><span class="p">)</span><span class="w"> </span><span class="cm">/* NULL if absent */</span>
+</span><span data-line="11"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">" %g"</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">weights</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span data-line="12"><span class="w">  </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span data-line="13"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="note admonition">
+<p class="admonition-title">Views block changes</p>
+<p>While a view of a field is stored in a variable, anything that moves or frees
+its arrays (<code class="docutils literal notranslate"><span class="pre">ChainMesh(...,</span> <span class="pre">consume_field=True)</span></code>, <code class="docutils literal notranslate"><span class="pre">Field.sort_morton()</span></code>) raises
+a <code class="docutils literal notranslate"><span class="pre">BufferError</span></code>. Copy the view (<code class="docutils literal notranslate"><span class="pre">np.array(field.x)</span></code>) or <code class="docutils literal notranslate"><span class="pre">del</span></code> it first. Views
+used on the spot, like <code class="docutils literal notranslate"><span class="pre">field.x.max()</span></code>, are not a problem. The same holds for
+<a class="reference internal" href="#grids">grids</a>, whose cells the finders free and restore while they run.</p>
+</div>
+<section id="reading-and-writing">
+<h3>Reading and writing<a class="headerlink" href="#reading-and-writing" title="Link to this heading">#</a></h3>
+<p>Fields can be read from the following formats:</p>
+<ul class="simple">
+<li><p><strong>.xfield</strong>, sif’s own format: the fastest to read, and the only one fields
+are written to. It can be read back by builds of the same precision.</p></li>
+<li><p><strong>ASCII</strong> tables, described by a format string that names the columns in
+order: <code class="docutils literal notranslate"><span class="pre">x</span> <span class="pre">y</span> <span class="pre">z</span></code> or <code class="docutils literal notranslate"><span class="pre">ra</span> <span class="pre">dec</span> <span class="pre">z</span></code>, <code class="docutils literal notranslate"><span class="pre">vx</span> <span class="pre">vy</span> <span class="pre">vz</span></code>, <code class="docutils literal notranslate"><span class="pre">w</span></code>, and <code class="docutils literal notranslate"><span class="pre">*</span></code> for a column to skip.</p></li>
+<li><p><strong>Binary</strong> tables, described in the same way; <code class="docutils literal notranslate"><span class="pre">*8</span></code> skips 8 bytes.</p></li>
+<li><p><strong>GADGET</strong> snapshots (formats 1, 2 and HDF5), one particle type at a time,
+from all of their files. Positions and box length are converted to Mpc/h.</p></li>
+<li><p><strong>HDF5</strong> datasets of any layout, given by name, from one or more files.</p></li>
+<li><p><strong>FITS</strong> tables, with columns given by name or as expressions; <code class="docutils literal notranslate"><span class="pre">where</span></code>
+filters the rows.</p></li>
+</ul>
+<p>Only .xfield files and GADGET snapshots store the box length.
+HDF5 and FITS require the optional modules (see
+<a class="reference internal" href="../installation.html"><span class="std std-doc">Installation</span></a>).</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># .xfield</span>
+</span><span data-line="2"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_field</span><span class="p">(</span><span class="s2">"tracers.xfield"</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">y</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">z</span><span class="p">,</span>
+</span><span data-line="3">                     <span class="n">weights</span><span class="o">=</span><span class="n">field</span><span class="o">.</span><span class="n">weights</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_field</span><span class="p">(</span><span class="s2">"tracers.xfield"</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">box_length</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_field_header</span><span class="p">(</span><span class="s2">"tracers.xfield"</span><span class="p">)[</span><span class="s2">"box_length"</span><span class="p">]</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="c1"># ASCII: comma-separated, one header line, ID first</span>
+</span><span data-line="8"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_field_ascii</span><span class="p">(</span><span class="s2">"halos.csv"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"* x y z w"</span><span class="p">,</span>
+</span><span data-line="9">                                  <span class="n">delimiter</span><span class="o">=</span><span class="s2">","</span><span class="p">,</span> <span class="n">skip_lines</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="c1"># binary: a 16-byte header, then rows of a 64-bit ID and x, y, z, w</span>
+</span><span data-line="12"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_field_binary</span><span class="p">(</span><span class="s2">"halos.bin"</span><span class="p">,</span> <span class="nb">format</span><span class="o">=</span><span class="s2">"*8 x y z w"</span><span class="p">,</span>
+</span><span data-line="13">                                   <span class="n">layout</span><span class="o">=</span><span class="s2">"rows"</span><span class="p">,</span> <span class="n">precision</span><span class="o">=</span><span class="s2">"float64"</span><span class="p">,</span>
+</span><span data-line="14">                                   <span class="n">header_bytes</span><span class="o">=</span><span class="mi">16</span><span class="p">)</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="c1"># GADGET: dark matter, positions in kpc/h in the file</span>
+</span><span data-line="17"><span class="n">field</span><span class="p">,</span> <span class="n">box_length</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_gadget</span><span class="p">(</span><span class="s2">"snapdir_010/snap_010"</span><span class="p">,</span> <span class="n">ptype</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="18">                                         <span class="n">length</span><span class="o">=</span><span class="s2">"kpc"</span><span class="p">)</span>
+</span><span data-line="19">
+</span><span data-line="20"><span class="c1"># HDF5: kpc/h to Mpc/h</span>
+</span><span data-line="21"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_hdf5</span><span class="p">([</span><span class="s2">"snap_099.0.hdf5"</span><span class="p">,</span> <span class="s2">"snap_099.1.hdf5"</span><span class="p">],</span>
+</span><span data-line="22">                           <span class="n">x</span><span class="o">=</span><span class="s2">"PartType1/Coordinates[0]"</span><span class="p">,</span>
+</span><span data-line="23">                           <span class="n">y</span><span class="o">=</span><span class="s2">"PartType1/Coordinates[1]"</span><span class="p">,</span>
+</span><span data-line="24">                           <span class="n">z</span><span class="o">=</span><span class="s2">"PartType1/Coordinates[2]"</span><span class="p">,</span> <span class="n">length_scale</span><span class="o">=</span><span class="mf">1e-3</span><span class="p">)</span>
+</span><span data-line="25">
+</span><span data-line="26"><span class="c1"># FITS: sky coordinates</span>
+</span><span data-line="27"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_fits</span><span class="p">(</span><span class="s2">"galaxies.fits"</span><span class="p">,</span> <span class="n">ra</span><span class="o">=</span><span class="s2">"RA"</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="s2">"DEC"</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="s2">"Z"</span><span class="p">,</span>
+</span><span data-line="28">                           <span class="n">w</span><span class="o">=</span><span class="s2">"WEIGHT_SYSTOT * WEIGHT_CP"</span><span class="p">,</span>
+</span><span data-line="29">                           <span class="n">where</span><span class="o">=</span><span class="s2">"Z &gt; 0.43 &amp;&amp; Z &lt; 0.7"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-3">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/field_io.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/gadget_io.h"</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/hdf5_io.h"</span>
+</span><span data-line="5">
+</span><span data-line="6"><span class="cm">/* .xfield */</span>
+</span><span data-line="7"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_write</span><span class="p">(</span><span class="s">"tracers.xfield"</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="9"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read</span><span class="p">(</span><span class="s">"tracers.xfield"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="cm">/* ASCII: comma-separated, one header line, ID first */</span>
+</span><span data-line="12"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_ascii</span><span class="p">(</span><span class="s">"halos.csv"</span><span class="p">,</span><span class="w"> </span><span class="s">"* x y z w"</span><span class="p">,</span><span class="w"> </span><span class="sc">','</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span data-line="13">
+</span><span data-line="14"><span class="cm">/* binary: a 16-byte header, then rows of a 64-bit ID and x, y, z, w */</span>
+</span><span data-line="15"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_binary</span><span class="p">(</span><span class="s">"halos.bin"</span><span class="p">,</span><span class="w"> </span><span class="s">"*8 x y z w"</span><span class="p">,</span>
+</span><span data-line="16"><span class="w">  </span><span class="n">SIF_BINARY_ROWS</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_BINARY_FLOAT64</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_BINARY_NATIVE</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span data-line="17">
+</span><span data-line="18"><span class="cm">/* GADGET: dark matter, positions in kpc/h in the file; every particle (1.0) */</span>
+</span><span data-line="19"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_gadget</span><span class="p">(</span><span class="s">"snapdir_010/snap_010"</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_GADGET_FORMAT_AUTO</span><span class="p">,</span>
+</span><span data-line="20"><span class="w">  </span><span class="n">SIF_GADGET_PTYPE_1</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_GADGET_VELOCITY_SKIP</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_GADGET_MASS_SKIP</span><span class="p">,</span>
+</span><span data-line="21"><span class="w">  </span><span class="n">SIF_GADGET_LENGTH_KPC</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="22">
+</span><span data-line="23"><span class="cm">/* HDF5: kpc/h to Mpc/h; unset columns are not read */</span>
+</span><span data-line="24"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">snapshot</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"snap_099.0.hdf5"</span><span class="p">,</span><span class="w"> </span><span class="s">"snap_099.1.hdf5"</span><span class="p">};</span>
+</span><span data-line="25"><span class="k">const</span><span class="w"> </span><span class="n">sif_field_columns_t</span><span class="w"> </span><span class="n">positions</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="26"><span class="w">  </span><span class="p">.</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"PartType1/Coordinates[0]"</span><span class="p">,</span>
+</span><span data-line="27"><span class="w">  </span><span class="p">.</span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"PartType1/Coordinates[1]"</span><span class="p">,</span>
+</span><span data-line="28"><span class="w">  </span><span class="p">.</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"PartType1/Coordinates[2]"</span><span class="p">,</span>
+</span><span data-line="29"><span class="p">};</span>
+</span><span data-line="30"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_hdf5</span><span class="p">(</span><span class="n">snapshot</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">positions</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-3</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="31">
+</span><span data-line="32"><span class="cm">/* FITS: sky coordinates, from the first table (NULL) */</span>
+</span><span data-line="33"><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">survey</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"galaxies.fits"</span><span class="p">};</span>
+</span><span data-line="34"><span class="k">const</span><span class="w"> </span><span class="n">sif_field_columns_t</span><span class="w"> </span><span class="n">sky</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="35"><span class="w">  </span><span class="p">.</span><span class="n">ra</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"RA"</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">dec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"DEC"</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Z"</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"WEIGHT_SYSTOT * WEIGHT_CP"</span><span class="p">};</span>
+</span><span data-line="36"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_fits</span><span class="p">(</span>
+</span><span data-line="37"><span class="w">  </span><span class="n">survey</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sky</span><span class="p">,</span><span class="w"> </span><span class="s">"Z &gt; 0.43 &amp;&amp; Z &lt; 0.7"</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span></pre></div>
+</div>
+<p>Readers return <code class="docutils literal notranslate"><span class="pre">NULL</span></code> on failure; the fields are released with
+<code class="docutils literal notranslate"><span class="pre">sif_field_free()</span></code>.</p>
+</div>
+<input id="sd-tab-item-4" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-4">
+sif-exodus</label><div class="sd-tab-content docutils">
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1">-- .xfield</span>
+</span><span data-line="2"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tracers.xfield"</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1">-- ASCII</span>
+</span><span data-line="5"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"halos.csv"</span><span class="p">,</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ascii"</span><span class="p">,</span><span class="w"> </span><span class="nv">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"* x y z w"</span><span class="p">,</span>
+</span><span data-line="6"><span class="w">          </span><span class="nv">delimiter</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">","</span><span class="p">,</span><span class="w"> </span><span class="nv">skip_header</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nv">box_length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="c1">-- binary</span>
+</span><span data-line="9"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"halos.bin"</span><span class="p">,</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"binary"</span><span class="p">,</span><span class="w"> </span><span class="nv">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"*8 x y z w"</span><span class="p">,</span>
+</span><span data-line="10"><span class="w">          </span><span class="nv">layout</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"rows"</span><span class="p">,</span><span class="w"> </span><span class="nv">precision</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"float64"</span><span class="p">,</span><span class="w"> </span><span class="nv">header_bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span>
+</span><span data-line="11"><span class="w">          </span><span class="nv">box_length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="12">
+</span><span data-line="13"><span class="c1">-- GADGET</span>
+</span><span data-line="14"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"snapdir_010/snap_010"</span><span class="p">,</span><span class="w"> </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"gadget"</span><span class="p">,</span><span class="w"> </span><span class="nv">ptype</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span data-line="15"><span class="w">          </span><span class="nv">length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"kpc"</span><span class="w"> </span><span class="p">}</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="c1">-- HDF5</span>
+</span><span data-line="18"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="19"><span class="w">  </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="s2">"snap_099.0.hdf5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"snap_099.1.hdf5"</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="20"><span class="w">  </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"hdf5"</span><span class="p">,</span>
+</span><span data-line="21"><span class="w">  </span><span class="nv">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"PartType1/Coordinates[0]"</span><span class="p">,</span><span class="w"> </span><span class="nv">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"PartType1/Coordinates[1]"</span><span class="p">,</span>
+</span><span data-line="22"><span class="w">              </span><span class="nv">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"PartType1/Coordinates[2]"</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="23"><span class="w">  </span><span class="nv">length_scale</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e-3</span><span class="p">,</span>
+</span><span data-line="24"><span class="w">  </span><span class="nv">box_length</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">205</span><span class="p">,</span>
+</span><span data-line="25"><span class="p">}</span>
+</span><span data-line="26">
+</span><span data-line="27"><span class="c1">-- FITS, for a survey: the same for input.random</span>
+</span><span data-line="28"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="29"><span class="w">  </span><span class="nv">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="30"><span class="w">    </span><span class="nv">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"galaxies.fits"</span><span class="p">,</span>
+</span><span data-line="31"><span class="w">    </span><span class="nv">format</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"fits"</span><span class="p">,</span>
+</span><span data-line="32"><span class="w">    </span><span class="nv">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">ra</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"RA"</span><span class="p">,</span><span class="w"> </span><span class="nv">dec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"DEC"</span><span class="p">,</span><span class="w"> </span><span class="nv">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Z"</span><span class="p">,</span>
+</span><span data-line="33"><span class="w">                </span><span class="nv">w</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"WEIGHT_SYSTOT * WEIGHT_CP"</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="34"><span class="w">    </span><span class="nv">where</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"Z &gt; 0.43 &amp;&amp; Z &lt; 0.7"</span><span class="p">,</span>
+</span><span data-line="35"><span class="w">  </span><span class="p">},</span>
+</span><span data-line="36"><span class="w">  </span><span class="nv">random</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">--[[ ... ]]</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="37"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>GADGET, HDF5 and FITS readers can also keep a random subsample of the particles,
+given a <code class="docutils literal notranslate"><span class="pre">fraction</span></code> in (0, 1] and a <code class="docutils literal notranslate"><span class="pre">seed</span></code>.</p>
+</section>
+<section id="fields-from-arrays">
+<h3>Fields from arrays<a class="headerlink" href="#fields-from-arrays" title="Link to this heading">#</a></h3>
+<p>A field can also be constructed from arrays. Fields always own their arrays, so
+the data are copied in them.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-5">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># arrays of dtype pysif.real are not converted</span>
+</span><span data-line="2"><span class="n">field</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">field_from_numpy</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">z</span><span class="p">,</span> <span class="n">weights</span><span class="o">=</span><span class="n">mass</span><span class="p">)</span>  <span class="c1"># vx, vy, vz optional</span>
+</span><span data-line="3"><span class="n">survey</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">field_from_numpy</span><span class="p">(</span><span class="n">ra</span><span class="o">=</span><span class="n">ra</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="n">dec</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="n">redshift</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-6" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-6">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/field.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">field</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_alloc</span><span class="p">(</span><span class="n">n</span><span class="p">);</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">field</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="cm">/* copy arrays in ... */</span>
+</span><span data-line="8"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_assign_positions</span><span class="p">(</span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="9"><span class="w">    </span><span class="n">sif_field_assign_weights</span><span class="p">(</span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">w</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="10"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="cm">/* ... or write into the field */</span>
+</span><span data-line="13"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_reserve_positions</span><span class="p">(</span><span class="n">field</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="14"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="15"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="16"><span class="w">  </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xyz</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">];</span>
+</span><span data-line="17"><span class="w">  </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xyz</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span>
+</span><span data-line="18"><span class="w">  </span><span class="n">field</span><span class="o">-&gt;</span><span class="n">z</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">xyz</span><span class="p">[</span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span>
+</span><span data-line="19"><span class="p">}</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="n">field</span><span class="o">-&gt;</span><span class="n">units</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_COORDINATES_SKY</span><span class="p">;</span><span class="w"> </span><span class="cm">/* sky coordinates */</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>sif-exodus can only read files: write the field to file first.</p>
+</section>
+</section>
+<section id="grids">
+<h2>Grids<a class="headerlink" href="#grids" title="Link to this heading">#</a></h2>
+<p>Grids are represented by a structure (<code class="docutils literal notranslate"><span class="pre">sif_grid_t</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.Grid</span></code>) that contains
+the following data:</p>
+<ul class="simple">
+<li><p>The cell values</p></li>
+<li><p>What they are (<code class="docutils literal notranslate"><span class="pre">content</span></code>): a density or a density contrast</p></li>
+<li><p>The number of cells per side, the box length and the cell length</p></li>
+<li><p>The mass-assignment scheme, and whether the grid is interlaced</p></li>
+</ul>
+<p>In Python, <code class="docutils literal notranslate"><span class="pre">values</span></code> is a read-only view of the cells, with shape
+<code class="docutils literal notranslate"><span class="pre">(n_cells,</span> <span class="pre">n_cells,</span> <span class="pre">n_cells)</span></code> and indexed <code class="docutils literal notranslate"><span class="pre">[ix,</span> <span class="pre">iy,</span> <span class="pre">iz]</span></code>; <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> returns a
+copy. In C, <code class="docutils literal notranslate"><span class="pre">values</span></code> is a one-dimensional array, with <span class="math notranslate nohighlight">\(z\)</span> running fastest.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-7">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nb">print</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">n_cells</span><span class="p">,</span> <span class="n">grid</span><span class="o">.</span><span class="n">box_length</span><span class="p">,</span> <span class="n">grid</span><span class="o">.</span><span class="n">cell_length</span><span class="p">)</span>
+</span><span data-line="2"><span class="nb">print</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">content</span><span class="p">)</span>                      <span class="c1"># 'density', 'density-contrast' or None</span>
+</span><span data-line="3"><span class="nb">print</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">assignment</span><span class="p">,</span> <span class="n">grid</span><span class="o">.</span><span class="n">interlaced</span><span class="p">)</span>  <span class="c1"># e.g. 'cic', False</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="nb">print</span><span class="p">(</span><span class="n">grid</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">],</span> <span class="n">grid</span><span class="o">.</span><span class="n">values</span><span class="o">.</span><span class="n">std</span><span class="p">())</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-8" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-8">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/grid.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">printf</span><span class="p">(</span><span class="s">"%u %g %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">n_cells</span><span class="p">,</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">cell_length</span><span class="p">);</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">contrast</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">content</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_GRID_DENSITY_CONTRAST</span><span class="p">;</span>
+</span><span data-line="6"><span class="k">const</span><span class="w"> </span><span class="kt">bool</span><span class="w"> </span><span class="n">cic</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">assignment</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">SIF_ASSIGNMENT_CIC</span><span class="p">;</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="cm">/* the cell (ix, iy, iz) */</span>
+</span><span data-line="9"><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">n_cells</span><span class="p">;</span>
+</span><span data-line="10"><span class="n">printf</span><span class="p">(</span><span class="s">"%g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">values</span><span class="p">[(</span><span class="n">ix</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">iy</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">iz</span><span class="p">]);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<section id="grids-from-a-field">
+<h3>Grids from a field<a class="headerlink" href="#grids-from-a-field" title="Link to this heading">#</a></h3>
+<p>The particles of a field are assigned to a grid by spreading each of them over
+1 to 4 cells per axis:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Scheme</p></th>
+<th class="head"><p>Cells per axis</p></th>
+<th class="head"><p></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>NGP</p></td>
+<td><p>1</p></td>
+<td><p>nearest grid point</p></td>
+</tr>
+<tr class="row-odd"><td><p>CIC</p></td>
+<td><p>2</p></td>
+<td><p>cloud-in-cell, the default</p></td>
+</tr>
+<tr class="row-even"><td><p>TSC</p></td>
+<td><p>3</p></td>
+<td><p>triangular-shaped cloud</p></td>
+</tr>
+<tr class="row-odd"><td><p>PCS</p></td>
+<td><p>4</p></td>
+<td><p>piecewise cubic spline</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Higher orders alias less, at the cost of touching more cells. <strong>Interlacing</strong>
+deposits a second time, shifted by half a cell, and averages the two, which
+cancels the leading aliases.</p>
+<p>The result of an assignment is a density. The finders need the density contrast
+on periodic boxes, and the density itself on surveys.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-9">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">grid</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">Grid</span><span class="p">(</span><span class="n">n_cells</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">grid</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="s2">"tsc"</span><span class="p">,</span> <span class="n">interlace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">grid</span><span class="o">.</span><span class="n">to_density_contrast</span><span class="p">()</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-10" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-10">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/grid.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">sif_grid_t</span><span class="o">*</span><span class="w"> </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_grid_alloc</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">grid</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="5"><span class="w">    </span><span class="n">sif_grid_assign</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_ASSIGNMENT_TSC</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_GRID_INTERLACE</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span>
+</span><span data-line="6"><span class="w">      </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="7"><span class="w">    </span><span class="n">sif_grid_to_density_contrast</span><span class="p">(</span><span class="n">grid</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-11">
+sif-exodus</label><div class="sd-tab-content docutils">
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">n_cells</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="nv">assignment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"tsc"</span><span class="p">,</span><span class="w"> </span><span class="nv">interlace</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="w"> </span><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="note admonition">
+<p class="admonition-title">Domain of the assignment</p>
+<p>Positions must be inside the box, in <code class="docutils literal notranslate"><span class="pre">[0,</span> <span class="pre">box_length)</span></code>, and a particle out
+of this interval blocks the assignment.</p>
+</div>
+</section>
+<section id="grids-from-arrays">
+<h3>Grids from arrays<a class="headerlink" href="#grids-from-arrays" title="Link to this heading">#</a></h3>
+<p>A grid can also be built from values computed elsewhere. <code class="docutils literal notranslate"><span class="pre">content</span></code> says what they
+are, and <code class="docutils literal notranslate"><span class="pre">assignment</span></code> the scheme they were assigned with, if any.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-5" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-12">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># delta has shape (n, n, n), indexed [ix, iy, iz]</span>
+</span><span data-line="2"><span class="n">grid</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">grid_from_numpy</span><span class="p">(</span><span class="n">delta</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">content</span><span class="o">=</span><span class="s2">"density-contrast"</span><span class="p">,</span>
+</span><span data-line="3">                             <span class="n">assignment</span><span class="o">=</span><span class="s2">"cic"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-13" name="sd-tab-set-5" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-13">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/grid.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">sif_grid_t</span><span class="o">*</span><span class="w"> </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_grid_alloc</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">grid</span><span class="p">)</span>
+</span><span data-line="5"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="6"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">total_cells</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">  </span><span class="n">grid</span><span class="o">-&gt;</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">delta</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="cm">/* z fastest */</span>
+</span><span data-line="8">
+</span><span data-line="9"><span class="n">grid</span><span class="o">-&gt;</span><span class="n">content</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_GRID_DENSITY_CONTRAST</span><span class="p">;</span>
+</span><span data-line="10"><span class="n">grid</span><span class="o">-&gt;</span><span class="n">assignment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">SIF_ASSIGNMENT_CIC</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<div class="warning admonition">
+<p class="admonition-title">Values that do not come from particles</p>
+<p>Exodus corrects the grid for its assignment scheme, and a grid without one is
+treated as CIC. If the values were not assigned from particles, pass
+<code class="docutils literal notranslate"><span class="pre">deconvolution=&quot;none&quot;</span></code> to the finder.</p>
+</div>
+</section>
+</section>
+<section id="meshes">
+<h2>Meshes<a class="headerlink" href="#meshes" title="Link to this heading">#</a></h2>
+<p>Chain meshes are represented by a structure (<code class="docutils literal notranslate"><span class="pre">sif_chain_mesh_t</span></code>,
+<code class="docutils literal notranslate"><span class="pre">pysif.ChainMesh</span></code>) that contains the following data:</p>
+<ul class="simple">
+<li><p>The particle positions, velocities and weights, sorted by cell</p></li>
+<li><p>The index at which each cell starts (<code class="docutils literal notranslate"><span class="pre">cell_offsets</span></code>)</p></li>
+<li><p>The index of each particle in the original field (<code class="docutils literal notranslate"><span class="pre">original_indices</span></code>),
+optional</p></li>
+<li><p>The number of cells per side, the box length and the cell length</p></li>
+</ul>
+<p>Cells are ordered with <span class="math notranslate nohighlight">\(z\)</span> running fastest, and the particles of
+each cell are contiguous. In Python, the arrays are read-only views.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-14" name="sd-tab-set-6" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-14">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># the particles in the cell (ix, iy, iz)</span>
+</span><span data-line="2"><span class="n">c</span> <span class="o">=</span> <span class="p">(</span><span class="n">ix</span> <span class="o">*</span> <span class="n">mesh</span><span class="o">.</span><span class="n">n_cells</span> <span class="o">+</span> <span class="n">iy</span><span class="p">)</span> <span class="o">*</span> <span class="n">mesh</span><span class="o">.</span><span class="n">n_cells</span> <span class="o">+</span> <span class="n">iz</span>
+</span><span data-line="3"><span class="n">start</span><span class="p">,</span> <span class="n">end</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">cell_offsets</span><span class="p">[</span><span class="n">c</span><span class="p">],</span> <span class="n">mesh</span><span class="o">.</span><span class="n">cell_offsets</span><span class="p">[</span><span class="n">c</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span>
+</span><span data-line="4"><span class="nb">print</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">x</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">],</span> <span class="n">mesh</span><span class="o">.</span><span class="n">y</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">],</span> <span class="n">mesh</span><span class="o">.</span><span class="n">z</span><span class="p">[</span><span class="n">start</span><span class="p">:</span><span class="n">end</span><span class="p">])</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-15" name="sd-tab-set-6" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-15">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/chain_mesh.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="cm">/* the particles in the cell (ix, iy, iz) */</span>
+</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">n_cells</span><span class="p">;</span>
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">ix</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">iy</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">iz</span><span class="p">;</span>
+</span><span data-line="6"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">cell_offsets</span><span class="p">[</span><span class="n">c</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">cell_offsets</span><span class="p">[</span><span class="n">c</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">  </span><span class="n">printf</span><span class="p">(</span><span class="s">"%g %g %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="n">mesh</span><span class="o">-&gt;</span><span class="n">z</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<section id="meshes-from-a-field">
+<h3>Meshes from a field<a class="headerlink" href="#meshes-from-a-field" title="Link to this heading">#</a></h3>
+<p>A mesh is built from a field, whose particles are sorted across the cells.
+<code class="docutils literal notranslate"><span class="pre">suggest_mesh_cells()</span></code> returns a good number for the finders, and
+<code class="docutils literal notranslate"><span class="pre">profiles_suggest_mesh_cells()</span></code> for the void profiles.</p>
+<p>To save memory, a mesh can drop the original indices, which the finders and the
+profiles don’t use, and consume the field, taking over its memory. The field is
+left empty, so the grid must be assigned first.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-16" name="sd-tab-set-7" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-16">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">n_cells</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">.</span><span class="n">n_particles</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="2">                                           <span class="n">radii</span><span class="o">.</span><span class="n">max</span><span class="p">())</span>
+</span><span data-line="3"><span class="n">mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">ChainMesh</span><span class="p">(</span><span class="n">n_cells</span><span class="o">=</span><span class="n">n_cells</span><span class="p">,</span> <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">,</span> <span class="n">field</span><span class="o">=</span><span class="n">field</span><span class="p">,</span>
+</span><span data-line="4">                       <span class="n">drop_indices</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">consume_field</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-17" name="sd-tab-set-7" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-17">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/finder/exodus_finder.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/chain_mesh.h"</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_cells</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="5"><span class="w">  </span><span class="n">sif_finder_suggest_mesh_cells</span><span class="p">(</span><span class="n">field</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">r_max</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="cm">/* or sif_chain_mesh_alloc(), to keep the field */</span>
+</span><span data-line="8"><span class="n">sif_chain_mesh_t</span><span class="o">*</span><span class="w"> </span><span class="n">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_chain_mesh_alloc_consume</span><span class="p">(</span>
+</span><span data-line="9"><span class="w">  </span><span class="n">n_cells</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_MESH_DROP_INDICES</span><span class="p">);</span>
+</span><span data-line="10"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">mesh</span><span class="p">)</span>
+</span><span data-line="11"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-18" name="sd-tab-set-7" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-18">
+sif-exodus</label><div class="sd-tab-content docutils">
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">n_cells</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"auto"</span><span class="w"> </span><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="surveys">
+<h2>Surveys<a class="headerlink" href="#surveys" title="Link to this heading">#</a></h2>
+<section id="sky-coordinates">
+<span id="id1"></span><h3>Sky coordinates<a class="headerlink" href="#sky-coordinates" title="Link to this heading">#</a></h3>
+<p>Fields read with <code class="docutils literal notranslate"><span class="pre">ra</span></code>, <code class="docutils literal notranslate"><span class="pre">dec</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> are marked as sky, and grids, chain meshes
+and <code class="docutils literal notranslate"><span class="pre">translate</span></code> refuse them until they are converted to comoving Cartesian
+positions: w0waCDM, observer at the origin, Mpc/h. the
+cosmology is flat unless <code class="docutils literal notranslate"><span class="pre">Omega_k</span></code> is given. An out-of-range coordinate leaves
+the field unchanged.</p>
+<p>A survey has two fields, the galaxies (<code class="docutils literal notranslate"><span class="pre">data</span></code>) and the randoms, converted with
+the same cosmology.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-19" name="sd-tab-set-8" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-19">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Omega_m</span><span class="o">=</span><span class="mf">0.31</span><span class="p">,</span> <span class="n">w0</span><span class="o">=-</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">wa</span><span class="o">=</span><span class="mf">0.0</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">data</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">randoms</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-20" name="sd-tab-set-8" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-20">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/model/cosmology.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="n">sif_cosmology_t</span><span class="w"> </span><span class="n">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="4"><span class="w">  </span><span class="p">.</span><span class="n">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">Omega_k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">Omega_r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">wa</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">};</span>
+</span><span data-line="5"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="6"><span class="w">    </span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="7"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-21" name="sd-tab-set-8" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-21">
+sif-exodus</label><div class="sd-tab-content docutils">
+<div class="highlight-lua notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="nv">input</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="2"><span class="w">  </span><span class="nv">coordinates</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"sky"</span><span class="p">,</span><span class="w">             </span><span class="c1">-- default; "cartesian" for x, y, z</span>
+</span><span data-line="3"><span class="w">  </span><span class="nv">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nv">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="w"> </span><span class="p">},</span><span class="w">  </span><span class="c1">-- flat unless Omega_k is given</span>
+</span><span data-line="4"><span class="w">  </span><span class="nv">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">--[[ ... ]]</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="5"><span class="w">  </span><span class="nv">random</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="cm">--[[ ... ]]</span><span class="w"> </span><span class="p">},</span>
+</span><span data-line="6"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>Surveys already in comoving Cartesian coordinates, observer at the origin, are
+read with <code class="docutils literal notranslate"><span class="pre">x</span></code>, <code class="docutils literal notranslate"><span class="pre">y</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> as they are.</p>
+</section>
+<section id="shifting">
+<span id="preparing-a-survey"></span><h3>Shifting<a class="headerlink" href="#shifting" title="Link to this heading">#</a></h3>
+<p>Exodus on a survey needs a padded box, and the <code class="docutils literal notranslate"><span class="pre">survey_box</span></code> function computes
+its length and offset from the data, the randoms and the radii, for any grid
+with cells no larger than the smallest radius. Shift the data and randoms by
+the offset, and pass the same offset to <code class="docutils literal notranslate"><span class="pre">exodus_survey</span></code>.
+It is suggested to give the data as well as the randoms, so that the padding is
+checked around both.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-22" name="sd-tab-set-9" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-22">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">offset</span><span class="p">,</span> <span class="n">box_length</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">survey_box</span><span class="p">(</span><span class="n">data</span><span class="o">=</span><span class="n">data</span><span class="p">,</span> <span class="n">randoms</span><span class="o">=</span><span class="n">randoms</span><span class="p">,</span>
+</span><span data-line="2">                                              <span class="n">radii</span><span class="o">=</span><span class="n">radii</span><span class="p">)</span>
+</span><span data-line="3"><span class="n">data</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+</span><span data-line="4"><span class="n">randoms</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+</span><span data-line="5"><span class="c1"># ... grids, chain meshes, then exodus_survey(..., offset, ...)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-23" name="sd-tab-set-9" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-23">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/finder/exodus_finder.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="n">sif_real</span><span class="w"> </span><span class="n">offset</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="n">box</span><span class="p">;</span>
+</span><span data-line="4"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_finder_exodus_survey_box</span><span class="p">(</span>
+</span><span data-line="5"><span class="w">      </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">box</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="6"><span class="w">    </span><span class="n">sif_field_translate</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="7"><span class="w">    </span><span class="n">sif_field_translate</span><span class="p">(</span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="8"><span class="w">  </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="9"><span class="cm">/* ... grids, chain meshes, then sif_finder_exodus_survey(..., offset, ...) */</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-24" name="sd-tab-set-9" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-24">
+sif-exodus</label><div class="sd-tab-content docutils">
+<p>Automatic in survey mode.</p>
+</div>
+</div>
+</section>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="index.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">User guide</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="catalogues.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Catalogues</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../_static/footnotes.js?v=c00ff615"></script></body>
+</html>
