@@ -129,7 +129,7 @@ def test_a_cosmology_can_be_partial():
     ps = pysif.power_spectrum_from_numpy(K, PK, z=0, units="h",
                                          cosmology={"h": 0.7, "Omega_m": None})
     assert ps.params == {"h": 0.7}
-    assert np.allclose(pysif.wpow.to_physical(ps).k, K * 0.7)
+    assert np.allclose(pysif.power.to_physical(ps).k, K * 0.7)
 
 
 def test_ascii_cosmology(tmp_path, caplog):
@@ -160,5 +160,5 @@ def test_other_names_in_a_file(tmp_path):
     path.write_text(text.replace("alpha_s", "my_note"))
     ps = io.read_power_spectrum_ascii(path)
     assert ps.params == {"my_note": 0.0}
-    assert pysif.wpow.to_physical(ps, cosmology={"h": 0.5}).params == {
+    assert pysif.power.to_physical(ps, cosmology={"h": 0.5}).params == {
         "my_note": 0.0, "h": 0.5}

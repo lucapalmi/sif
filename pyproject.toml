@@ -32,7 +32,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Physics",
 ]
 
-# The backends of pysif.wpow, each imported only when used.
+# The backends of pysif.power, each imported only when used.
 [project.optional-dependencies]
 camb = ["camb>=1.5"]
 

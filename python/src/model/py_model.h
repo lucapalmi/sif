@@ -24,8 +24,8 @@ int py_sif_cosmology_from(
  * used: a warning if they differ. 0, or -1 with the exception set. */
 int py_sif_cosmology_compare(PyObject* given, PyObject* own);
 
-/* pysif._cosmology_resolve(dict): what wpow needs of one, every density given
- * or derived in both forms (the physical ones with h only), w0 and wa. */
+/* pysif._cosmology_resolve(dict): what pysif.power needs of one, every density
+ * given or derived in both forms (the physical ones with h only), w0 and wa. */
 PyObject* py_sif_cosmology_resolve(PyObject* self, PyObject* dict);
 
 /* The ValueError for a cosmology with no expansion history out to z; always

@@ -7,7 +7,7 @@
 
 Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow.
+Boltzmann codes in pysif.power.
 
 pysif.real is the NumPy scalar type matching the library's precision.
 """
@@ -20,7 +20,7 @@ pysif.real is the NumPy scalar type matching the library's precision.
 from ._pysif import *  # noqa: F401,F403
 from . import _pysif
 from . import _log
-from . import wpow
+from . import power
 
 # What sif logs goes to the logging module from here on, under pysif.<tag>.
 _pysif._log_install(_log.emit, _log.c_level)

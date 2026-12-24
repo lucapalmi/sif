@@ -319,25 +319,25 @@ static PyMethodDef sif_module_methods[] = {
     METH_VARARGS,
     "_power_spectrum_convert(power_spectrum, units)\n"
     "--\n\n"
-    "The power spectrum in other units. Private: pysif.wpow.to_h_units()\n"
+    "The power spectrum in other units. Private: pysif.power.to_h_units()\n"
     "and to_physical() are the API."},
   {"_power_spectrum_with_cosmology",
     (PyCFunction)pysif_power_spectrum_with_cosmology, METH_VARARGS,
     "_power_spectrum_with_cosmology(power_spectrum, cosmology)\n"
     "--\n\n"
     "The power spectrum, given the cosmology if it has none. Private: for\n"
-    "pysif.wpow."},
+    "pysif.power."},
   {"_cosmology_resolve", (PyCFunction)py_sif_cosmology_resolve, METH_O,
     "_cosmology_resolve(cosmology)\n"
     "--\n\n"
     "The densities, w0 and wa of a dict of parameters. Private: for\n"
-    "pysif.wpow."},
+    "pysif.power."},
   {"clean", (PyCFunction)py_sif_clean, METH_VARARGS | METH_KEYWORDS,
     "clean(targets=('pk_cache', 'scratch'), max_age_days=None)\n"
     "--\n\n"
     "Removes sif's files not modified for max_age_days.\n\n"
     "Args:\n"
-    "    targets: 'pk_cache' (pysif.wpow's power spectra) and/or\n"
+    "    targets: 'pk_cache' (pysif.power's power spectra) and/or\n"
     "        'scratch' (save_memory leftovers).\n"
     "    max_age_days: Age in days; None for the cache_max_age_days\n"
     "        setting, 0 for every file.\n\n"

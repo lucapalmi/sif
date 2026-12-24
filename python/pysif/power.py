@@ -43,7 +43,7 @@ if TYPE_CHECKING:
 
 __all__ = ["matter_linear", "rescale", "to_h_units", "to_physical"]
 
-_log = logging.getLogger("pysif.wpow")
+_log = logging.getLogger("pysif.power")
 
 # Bumped whenever the translation to a backend changes the numbers it
 # returns, so a fix is never hidden behind entries cached before it.
@@ -275,7 +275,7 @@ class _Camb:
         try:
             import camb
         except ImportError:
-            raise ImportError("wpow: camb not installed. Install it with "
+            raise ImportError("power: camb not installed. Install it with "
                               "pip install camb") from None
         return camb
 
@@ -404,7 +404,7 @@ class _CblEmulator:
         try:
             import CosmoBolognaLib
         except ImportError:
-            raise ImportError("wpow: CosmoBolognaLib not installed. Install it "
+            raise ImportError("power: CosmoBolognaLib not installed. Install it "
                               "from its repository") from None
         return CosmoBolognaLib
 

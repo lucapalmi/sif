@@ -310,10 +310,10 @@ def test_collapse_barrier_takes_any_scalar():
         np.testing.assert_array_equal(run(c), want)
 
 
-def test_wpow_numbers():
-    from pysif import wpow
+def test_power_numbers():
+    from pysif import power
     for value in (np.float32(0.5), np.int64(1), np.array(0.5), np.float16(0.5)):
-        assert wpow._number("f", "h", value) == float(value)
+        assert power._number("f", "h", value) == float(value)
     for value in (True, np.bool_(True), np.complex64(1), np.array([1.0]), "1"):
         with pytest.raises(TypeError, match="h"):
-            wpow._number("f", "h", value)
+            power._number("f", "h", value)

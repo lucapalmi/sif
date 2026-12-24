@@ -3,7 +3,7 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""pysif.wpow with backend='cbl_emulator': the spectra against a direct
+"""pysif.power with backend='cbl_emulator': the spectra against a direct
 CosmoBolognaLib call and CAMB, the normalisations, and every refusal (a
 CosmoBolognaLib error aborts the process, so each one must be caught first)."""
 
@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 import pysif
-from pysif import wpow
+from pysif import power
 
 cbl = pytest.importorskip("CosmoBolognaLib")
 
@@ -28,7 +28,7 @@ def linear(k, z, **kw):
     """matter_linear(), with the cosmology's parameters among the arguments."""
     args = {n: kw.pop(n) for n in ("model", "units", "backend", "species", "cache")
             if n in kw}
-    return wpow.matter_linear(k, z, kw, **args)
+    return power.matter_linear(k, z, kw, **args)
 
 
 @pytest.fixture(autouse=True)
@@ -42,7 +42,7 @@ def direct(z, ok=0.0, w0=-1.0, wa=0.0):
     """The same spectrum from CosmoBolognaLib itself, in Mpc^3."""
     c = cbl.cosmology.kw0waCDM("Planck18")
     for name, v in (("Omega_baryon", OB / H**2), ("Omega_CDM", OC / H**2), ("h", H),
-                    ("Omega_radiation", wpow._omega_r(2.7255, 3.044) / H**2),
+                    ("Omega_radiation", power._omega_r(2.7255, 3.044) / H**2),
                     ("Omega_k", ok), ("n_spec", 0.9649), ("scalar_amp", 2.1e-9),
                     ("w0", w0), ("wa", wa)):
         c.set_parameter(name, v)
@@ -157,4 +157,4 @@ def test_expansion_must_stay_positive():
 def test_sigma_in_either_units(sigma):
     h = linear(K, 0.0, **{sigma: 0.8}, **LCDM)
     phys = linear(K * H, 0.0, **{sigma: 0.8}, **{**LCDM, "units": "physical"})
-    assert np.allclose(wpow.to_h_units(phys).pk, h.pk, rtol=1e-6)
+    assert np.allclose(power.to_h_units(phys).pk, h.pk, rtol=1e-6)

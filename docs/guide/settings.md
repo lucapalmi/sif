@@ -162,8 +162,8 @@ followed by the key in capitals.
 | `fft_tuning_max_gib` | `SIF_FFT_TUNING_MAX_GIB` | `16` | Largest spectrum, in GiB, whose transforms are tuned; `0` never tunes |
 | `cic_tile_particles` | `SIF_CIC_TILE_PARTICLES` | `67108864` | Particles per tile of the CIC deposit's sort; at least `1` |
 | `scratch_directory` | `SIF_SCRATCH_DIRECTORY` | `$SIF_HOME/scratch` | Where `save_memory` runs keep the grid |
-| `pk_cache_directory` | `SIF_PK_CACHE_DIRECTORY` | `$SIF_HOME/pk_cache` | Where `pysif.wpow` caches power spectra |
-| `pk_cache_enabled` | `SIF_PK_CACHE_ENABLED` | `1` | Whether `pysif.wpow` uses that cache |
+| `pk_cache_directory` | `SIF_PK_CACHE_DIRECTORY` | `$SIF_HOME/pk_cache` | Where `pysif.power` caches power spectra |
+| `pk_cache_enabled` | `SIF_PK_CACHE_ENABLED` | `1` | Whether `pysif.power` uses that cache |
 | `cache_max_age_days` | `SIF_CACHE_MAX_AGE_DAYS` | `30` | Days an unused cached spectrum is kept; at least `1` |
 | `log_level` | `SIF_LOG_LEVEL` | `info` | `trace`, `debug`, `info`, `warning`, `error` or `none`; not used by **pysif** (see [Special settings](#special-settings)) |
 | `threads` | `SIF_THREADS` | OpenMP's default | Threads the library runs on; per process only, never saved (see [Special settings](#special-settings)) |

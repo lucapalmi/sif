@@ -96,9 +96,9 @@ static const setting_def_t registry[] = {
     "Where save_memory runs keep the grid they move out of memory: as large "
     "as the grid, read once per smoothing, so a fast filesystem with room."},
   {"pk_cache_directory", SETTING_PATH, "$SIF_HOME/pk_cache", 0.0,
-    "Where pysif.wpow keeps the power spectra it computes."},
+    "Where pysif.power keeps the power spectra it computes."},
   {"pk_cache_enabled", SETTING_FLAG, "1", 0.0,
-    "Cache pysif.wpow power spectra on disk."},
+    "Cache pysif.power power spectra on disk."},
   {"cache_max_age_days", SETTING_NUMBER, "30", 1.0,
     "Days a cached power spectrum is kept unused; the default age of "
     "sif_clean()."},

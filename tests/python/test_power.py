@@ -3,7 +3,7 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""pysif.wpow: the spectra against CAMB's own, the normalisations, the units,
+"""pysif.power: the spectra against CAMB's own, the normalisations, the units,
 the forms of the densities, the cache, and every refusal."""
 
 import logging
@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 
 import pysif
-from pysif import wpow
+from pysif import power
 
 camb = pytest.importorskip("camb")
 
@@ -30,7 +30,7 @@ def linear(k, z, **kw):
     """matter_linear(), with the cosmology's parameters among the arguments."""
     args = {n: kw.pop(n) for n in ("model", "units", "backend", "species", "cache")
             if n in kw}
-    return wpow.matter_linear(k, z, kw, **args)
+    return power.matter_linear(k, z, kw, **args)
 
 
 @pytest.fixture(autouse=True)
@@ -73,7 +73,7 @@ def test_metadata():
 def test_params_compute_it_again(extra):
     kw = {**PHYS, **extra}
     ps = linear(K, 0.5, A_s=2.1e-9, **kw)
-    again = wpow.matter_linear(K, 0.5, ps.params, model=kw["model"], units="physical",
+    again = power.matter_linear(K, 0.5, ps.params, model=kw["model"], units="physical",
                                backend="camb", species=ps.species)
     assert np.array_equal(again.pk, ps.pk) and again.params == ps.params
     omega_m = pysif._pysif._cosmology_resolve(ps.params)["Omega_m"]
@@ -104,10 +104,10 @@ def test_units():
     h_units = linear(K, 0.5, A_s=2.1e-9, **LCDM)
     phys = linear(K * H, 0.5, A_s=2.1e-9, **PHYS)
     assert phys.units == "physical" and "omega_b" in phys.params
-    back = wpow.to_h_units(phys)
+    back = power.to_h_units(phys)
     assert np.allclose(back.k, h_units.k, rtol=1e-6)
     assert np.allclose(back.pk, h_units.pk, rtol=1e-5)
-    assert wpow.to_physical(phys) is phys
+    assert power.to_physical(phys) is phys
 
 
 def test_units_whatever_the_densities():
@@ -130,7 +130,7 @@ def test_sigma_in_the_other_units(sigma, R):
     h = linear(k, 0.0, **{sigma: 0.8}, **LCDM)
     phys = linear(k * H, 0.0, **{sigma: 0.8}, **{**LCDM, "units": "physical"})
     assert pysif.model.sigma(h.k, h.pk, R) == pytest.approx(0.8, rel=1e-3)
-    assert np.allclose(wpow.to_h_units(phys).pk, h.pk, rtol=1e-5)
+    assert np.allclose(power.to_h_units(phys).pk, h.pk, rtol=1e-5)
 
 
 def test_the_models_values_can_be_given():
@@ -143,7 +143,7 @@ def test_the_models_values_can_be_given():
 def test_the_cosmology_is_left_alone():
     cosmology = dict(h=H, Omega_b=0.0493, Omega_cdm=0.2645, n_s=0.9649, A_s=2.1e-9)
     before = dict(cosmology)
-    wpow.matter_linear(K, 0.0, cosmology, model="lcdm", units="h", backend="camb")
+    power.matter_linear(K, 0.0, cosmology, model="lcdm", units="h", backend="camb")
     assert cosmology == before
 
 
@@ -185,7 +185,7 @@ def test_w0wa():
 
 
 def test_a_s_over_sigma8(caplog):
-    with caplog.at_level(logging.INFO, logger="pysif.wpow"):
+    with caplog.at_level(logging.INFO, logger="pysif.power"):
         ps = linear(K, 0.0, A_s=2.1e-9, sigma8=0.5, **LCDM)
     assert "using A_s" in caplog.text
     assert all(rec.levelno == logging.INFO for rec in caplog.records)
@@ -270,7 +270,7 @@ def test_refusals(kw, error, match):
 
 def test_cosmology_must_be_a_dict():
     with pytest.raises(TypeError, match="expected a dict"):
-        wpow.matter_linear(K, 0.0, [0.3], model="lcdm", units="h", backend="camb")
+        power.matter_linear(K, 0.0, [0.3], model="lcdm", units="h", backend="camb")
 
 
 @pytest.mark.parametrize("name", ["z", "cosmology", "model", "units", "backend"])
@@ -279,7 +279,7 @@ def test_required_arguments(name):
                 model="lcdm", units="h", backend="camb")
     del args[name]
     with pytest.raises(TypeError, match=name):
-        wpow.matter_linear(K, **args)
+        power.matter_linear(K, **args)
 
 
 @pytest.mark.parametrize("k, z, match", [
@@ -320,7 +320,7 @@ def test_growth_against_camb(w0, wa, de, omk):
              "k": r.get_Omega("K"), "de": r.get_Omega("de")}
     kh, zc, pk = r.get_linear_matter_power_spectrum()
     ik = np.searchsorted(kh, 0.1)
-    d = wpow._growth(1 / (1 + np.array([1.0, 2.0])), f0, omega, w0, wa)
+    d = power._growth(1 / (1 + np.array([1.0, 2.0])), f0, omega, w0, wa)
     for zi, di in zip([1.0, 2.0], d):
         camb_ratio = pk[list(zc).index(zi), ik] / pk[list(zc).index(0.0), ik]
         assert di**2 == pytest.approx(camb_ratio, rel=2e-4)
@@ -344,12 +344,12 @@ def lcdm_growth(z, omega_m):
 def test_rescale_without_radiation():
     ps = linear(K, 0.0, sigma8=0.8, **LCDM)
     z = [99.0, 0.0, 9.0, -0.5]
-    out = wpow.rescale(ps, z, method="no-radiation")
+    out = power.rescale(ps, z, method="no-radiation")
     for zi, row in zip(z, out.pk):
         want = (lcdm_growth(zi, 0.3138) / lcdm_growth(0.0, 0.3138))**2
         assert np.allclose(row / ps.pk, want, rtol=1e-6)
     assert out.z.tolist() == z and np.array_equal(out.pk[1], ps.pk)
-    one = wpow.rescale(ps, 99.0, method="no-radiation")
+    one = power.rescale(ps, 99.0, method="no-radiation")
     assert one.z == 99.0 and np.allclose(one.pk, out.pk[0], rtol=1e-6)
 
 
@@ -359,34 +359,34 @@ def test_rescale_with_radiation_against_camb(extra):
     k = np.logspace(-1, 1, 50)  # well inside the horizon
     ps = linear(k, [0.0, 9.0, 99.0], A_s=2.1e-9, **{**LCDM, **extra})
     today = linear(k, 0.0, A_s=2.1e-9, **{**LCDM, **extra})
-    out = wpow.rescale(today, [9.0, 99.0], method="radiation")
+    out = power.rescale(today, [9.0, 99.0], method="radiation")
     assert np.allclose(out.pk[0], ps.pk[1], rtol=5e-4)
     assert np.allclose(out.pk[1], ps.pk[2], rtol=1e-3)
-    none = wpow.rescale(today, 99.0, method="no-radiation")
+    none = power.rescale(today, 99.0, method="no-radiation")
     assert np.allclose(none.pk / ps.pk[2], 0.962, atol=2e-3)
 
 
 def test_rescale_metadata_and_chain():
     ps = linear(K, 0.0, A_s=2.1e-9, **LCDM)
-    mid = wpow.rescale(ps, 9.0, method="no-radiation")
+    mid = power.rescale(ps, 9.0, method="no-radiation")
     assert mid.params == {**ps.params, "rescaled_from_z": 0.0,
                           "rescaled_method": "no-radiation"}
     assert (mid.units, mid.kind, mid.species, mid.backend, mid.backend_version) == (
         ps.units, ps.kind, ps.species, ps.backend, ps.backend_version)
-    end = wpow.rescale(mid, 99.0, method="no-radiation")
+    end = power.rescale(mid, 99.0, method="no-radiation")
     assert end.params["rescaled_from_z"] == 0.0
-    assert np.allclose(end.pk, wpow.rescale(ps, 99.0, method="no-radiation").pk, rtol=1e-6)
+    assert np.allclose(end.pk, power.rescale(ps, 99.0, method="no-radiation").pk, rtol=1e-6)
     with pytest.raises(ValueError, match="after a rescaling with 'no-radiation'"):
-        wpow.rescale(mid, 99.0, method="radiation")
+        power.rescale(mid, 99.0, method="radiation")
 
 
 @pytest.mark.parametrize("method", ["no-radiation", "radiation"])
 def test_rescale_units(method):
-    h = wpow.rescale(linear(K, 0.0, A_s=2.1e-9, **LCDM), 49.0, method=method)
-    phys = wpow.rescale(linear(K * H, 0.0, A_s=2.1e-9, **PHYS), 49.0,
+    h = power.rescale(linear(K, 0.0, A_s=2.1e-9, **LCDM), 49.0, method=method)
+    phys = power.rescale(linear(K * H, 0.0, A_s=2.1e-9, **PHYS), 49.0,
                         method=method)
     assert phys.units == "physical"
-    assert np.allclose(wpow.to_h_units(phys).pk, h.pk, rtol=1e-5)
+    assert np.allclose(power.to_h_units(phys).pk, h.pk, rtol=1e-5)
 
 
 RESCALE = {"Omega_b": 0.05, "Omega_cdm": 0.25}
@@ -401,7 +401,7 @@ def from_arrays(z=0.0, kind=None, **params):
 def test_rescale_spectrum_from_arrays():
     want = (lcdm_growth(50.0, 0.3) / lcdm_growth(2.0, 0.3))**2
     for z in (2.0, [2.0]):
-        out = wpow.rescale(from_arrays(z=z), 50.0, method="no-radiation")
+        out = power.rescale(from_arrays(z=z), 50.0, method="no-radiation")
         assert np.allclose(out.pk, want, rtol=1e-6)
 
 
@@ -417,26 +417,26 @@ def test_rescale_spectrum_from_arrays():
 ])
 def test_rescale_refusals(ps, kw, error, match):
     with pytest.raises(error, match=match):
-        wpow.rescale(from_arrays(**ps), **{"z": 9.0, "method": "no-radiation", **kw})
+        power.rescale(from_arrays(**ps), **{"z": 9.0, "method": "no-radiation", **kw})
 
 
 def test_rescale_method_is_required():
     with pytest.raises(TypeError, match="method"):
-        wpow.rescale(from_arrays(), 9.0)
+        power.rescale(from_arrays(), 9.0)
 
 
 def test_rescale_needs_the_cosmology():
     bare = pysif.power_spectrum_from_numpy(K, np.ones(K.size), z=0.0, units="h")
     with pytest.raises(ValueError, match="no cosmology. Give it as cosmology="):
-        wpow.rescale(bare, 9.0, method="no-radiation")
+        power.rescale(bare, 9.0, method="no-radiation")
     with pytest.raises(TypeError, match="expected PowerSpectrum"):
-        wpow.rescale((K, K), 9.0, method="no-radiation")
+        power.rescale((K, K), 9.0, method="no-radiation")
 
 
 def test_rescale_is_the_growth_factor():
     ps = linear(K, 1.0, A_s=2.1e-9, model="kw0wacdm", Omega_k=0.02, w0=-0.9, wa=0.1,
                 **{n: v for n, v in LCDM.items() if n != "model"})
-    out = wpow.rescale(ps, [0.0, 9.0], method="no-radiation")
+    out = power.rescale(ps, [0.0, 9.0], method="no-radiation")
     d = pysif.model.growth_factor([1.0, 0.0, 9.0], ps.params, normalised=True)
     np.testing.assert_allclose(out.pk, np.outer((d[1:] / d[0])**2, ps.pk), rtol=1e-6)
 
@@ -444,29 +444,29 @@ def test_rescale_is_the_growth_factor():
 def test_rescale_and_convert_with_a_cosmology(caplog):
     bare = pysif.power_spectrum_from_numpy(K, np.ones(K.size), z=0.0, units="h")
     given = dict(h=0.7, omega_m=0.3 * 0.49)
-    out = wpow.rescale(bare, 50.0, method="no-radiation", cosmology=given)
+    out = power.rescale(bare, 50.0, method="no-radiation", cosmology=given)
     want = (lcdm_growth(50.0, 0.3) / lcdm_growth(0.0, 0.3))**2
     assert np.allclose(out.pk, want, rtol=1e-6)
     # carried along, so asked for once
     assert out.params == {**given, "rescaled_from_z": 0.0,
                           "rescaled_method": "no-radiation"}
-    assert np.allclose(wpow.to_physical(out).k, K * 0.7)
-    phys = wpow.to_physical(bare, given)
-    assert phys.params == given and np.allclose(wpow.to_h_units(phys).pk, bare.pk)
+    assert np.allclose(power.to_physical(out).k, K * 0.7)
+    phys = power.to_physical(bare, given)
+    assert phys.params == given and np.allclose(power.to_h_units(phys).pk, bare.pk)
     assert bare.params == {} and not caplog.records
 
     # A spectrum's own cosmology is used whatever is given.
     own = from_arrays()
-    a = wpow.rescale(own, 9.0, method="no-radiation")
-    b = wpow.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_m=0.3))
+    a = power.rescale(own, 9.0, method="no-radiation")
+    b = power.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_m=0.3))
     assert not caplog.records
-    c = wpow.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_m=0.4))
+    c = power.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_m=0.4))
     assert "Omega_m: 0.4, but the power spectrum has 0.3" in caplog.text
     assert np.array_equal(a.pk, b.pk) and np.array_equal(a.pk, c.pk)
     with pytest.raises(ValueError, match="h"):
-        wpow.to_physical(own, dict(h=0.7))
+        power.to_physical(own, dict(h=0.7))
     with pytest.raises(ValueError, match="did you mean"):
-        wpow.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_M=0.4))
+        power.rescale(own, 9.0, method="no-radiation", cosmology=dict(Omega_M=0.4))
 
 
 def test_missing_backend(monkeypatch):

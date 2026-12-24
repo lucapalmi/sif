@@ -11,8 +11,8 @@ Current version: v0.6 release 1
 - `pysif.grid_from_numpy()`, `pysif.Grid.to_numpy()`
 - `pysif.Grid`: `values`, `content`, `n_cells`, `total_cells`, `box_length`, `cell_length`
 - Power spectrum I/O: `write_`/`read_power_spectrum_hdf5()` and `_ascii()`
-- `pysif.wpow`: CAMB and CosmoBolognaLib power spectra
-- `pysif.wpow.rescale()`
+- `pysif.power`: CAMB and CosmoBolognaLib power spectra
+- `pysif.power.rescale()`
 - `model.expansion_rate()`, `hubble_rate()`, `Omega_m()`, `growth_factor()`,
   `growth_rate()`; `sif_cosmology_*()` in C
 - `linearisation='exact'`: `'lcdm'`, extended to curved and w0wa cosmologies
@@ -52,7 +52,7 @@ Current version: v0.6 release 1
 - `Omega_k` in place of `omega_de` (breaking)
 - `PowerSpectrum.params` is a cosmology, with the same names (`Omega_b`, `A_s`, ...)
 - `power_spectrum_from_numpy()` and `read_power_spectrum_ascii()` take `cosmology=`
-- `wpow.rescale()`, `to_h_units()` and `to_physical()` take `cosmology=`
+- `power.rescale()`, `to_h_units()` and `to_physical()` take `cosmology=`
 - `sif_cosmology_t`: `Omega_m`, `Omega_k`, `Omega_r`, `w0`, `wa`, `h` (breaking)
 - Spherical maps and size functions take a cosmology and a redshift in place of
   `omega_m` and `h` (breaking)

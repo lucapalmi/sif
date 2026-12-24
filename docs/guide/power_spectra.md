@@ -7,9 +7,9 @@ cannot compute it by itself. The library offers a data structure to handle
 power spectra (k, pk and metadata), with useful I/O and integration into the 
 library's ecosystem. 
 
-**pysif** also has an exclusive module (`pysif.wpow`) that
+**pysif** also has an exclusive module (`pysif.power`) that
 wraps some packages that compute the power spectrum into a single, uniform API
-and adds some useful features. The goal of `pysif.wpow` is not to replace the 
+and adds some useful features. The goal of `pysif.power` is not to replace the 
 original APIs, but rather to provide a simple way to compute the power spectrum 
 in the most common scenarios; therefore, some 'exotic' features are deliberately
 not available.
@@ -20,7 +20,7 @@ A power spectrum can be represented with the `sif_power_spectrum_t`
 (`pysif.PowerSpectrum`) structure, which contains the arrays for k and pk and
 a metadata table with the cosmological parameters, its units and more. This object
 can be constructed from two arrays, by loading the power spectrum from a file,
-or via the `pysif.wpow` module.
+or via the `pysif.power` module.
 
 ::::{tab-set}
 
@@ -81,7 +81,7 @@ are both valid and correctly parsed by LSPs.
 
 ## Computing spectra with **pysif**
 
-The `pysif.wpow` module wraps other Python packages into a simple and standard
+The `pysif.power` module wraps other Python packages into a simple and standard
 API, directly integrated into the **pysif** ecosystem. The backends (i.e. 
 the packages that actually compute the results) are not dependencies of **pysif**
 and must be installed separately. The backend is chosen with the `backend` 
@@ -126,10 +126,10 @@ After the computation, the units of a power spectrum are carried inside the
 object and can be easily converted using the helper functions
 ```python
 # from physical to h units
-ps_h_units = pysif.wpow.to_h_units(ps_phys_units)
+ps_h_units = pysif.power.to_h_units(ps_phys_units)
 
 # from h units to physical
-ps_phys_units = pysif.wpow.to_physical(ps_h_units)
+ps_phys_units = pysif.power.to_physical(ps_h_units)
 ```
 
 The cosmology is carried as well, in `params`:
@@ -141,7 +141,7 @@ vsf = pysif.model.size_function_evm(*ps_h_units, radii, delta_nl=-0.7,
 ps = pysif.power_spectrum_from_numpy(k, pk, z=0.0, units='h', cosmology=cosmology)
 ```
 
-This is a comparison between the raw `camb` API and the `pysif.wpow` wrapper
+This is a comparison between the raw `camb` API and the `pysif.power` wrapper
 on the same task of computing a power spectrum in physical units
 
 ::::{tab-set} 
@@ -177,7 +177,7 @@ pk = pk_interp.P(z, k)
 ```
 :::
 
-:::{tab-item} `pysif.wpow`
+:::{tab-item} `pysif.power`
 ```python
 import pysif
 import numpy as np
@@ -186,7 +186,7 @@ k = np.logspace(-3, 2, 600)
 
 cosmology = dict(h=0.67, omega_b=0.02244, omega_cdm=0.1206, n_s=0.96,
                  A_s=2.127e-9)
-ps = pysif.wpow.matter_linear(k, 0.0, cosmology, model='lcdm',
+ps = pysif.power.matter_linear(k, 0.0, cosmology, model='lcdm',
                               units='physical', backend='camb')
 ```
 :::
@@ -195,7 +195,7 @@ ps = pysif.wpow.matter_linear(k, 0.0, cosmology, model='lcdm',
 
 ### Extra functionalities
 
-The `pysif.wpow` module adds a couple of useful functionalities on top of the
+The `pysif.power` module adds a couple of useful functionalities on top of the
 original programs.
 
 - Power spectra without massive neutrinos can be directly computed for 
@@ -215,7 +215,7 @@ original programs.
     The same rescaling can be applied to any other redshift $z > -1$ with
 
     ```python
-    ps_ic = pysif.wpow.rescale(ps_z0, 99.0, method='no-radiation')
+    ps_ic = pysif.power.rescale(ps_z0, 99.0, method='no-radiation')
     ```
 
     which uses the same growth factor computation. `method` is a required

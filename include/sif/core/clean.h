@@ -19,7 +19,7 @@
 
 /** @brief What sif_clean() removes; combine them with a bitwise or. */
 typedef enum {
-  /** Power spectra cached by pysif.wpow, in `pk_cache_directory`. */
+  /** Power spectra cached by pysif.power, in `pk_cache_directory`. */
   SIF_CLEAN_PK_CACHE = 1u << 0,
   /** Scratch files of save_memory runs, in `scratch_directory`. */
   SIF_CLEAN_SCRATCH = 1u << 1,

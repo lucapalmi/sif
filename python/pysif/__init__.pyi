@@ -13,7 +13,7 @@
 
 Data structures live in the package root; operations are in the
 submodules io, finders, measure and model, and power spectra from
-Boltzmann codes in wpow.
+Boltzmann codes in pysif.power.
 
 pysif.real is the NumPy scalar type matching the library's precision.
 """
@@ -28,7 +28,7 @@ from . import finders as finders
 from . import io as io
 from . import measure as measure
 from . import model as model
-from . import wpow as wpow
+from . import power as power
 
 # The precision pysif is built with: float32, unless built from source with
 # SIF_USE_DOUBLE, which makes it float64.
@@ -175,7 +175,7 @@ def clean(targets: str | Sequence[Literal["pk_cache", "scratch"]]
     """Removes sif's files not modified for max_age_days.
 
     Args:
-        targets: 'pk_cache' (pysif.wpow's power spectra) and/or
+        targets: 'pk_cache' (pysif.power's power spectra) and/or
             'scratch' (save_memory leftovers).
         max_age_days: Age in days; None for the cache_max_age_days
             setting, 0 for every file.
