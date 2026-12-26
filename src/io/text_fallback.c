@@ -175,9 +175,10 @@ static int dump_size_function(const sif__fallback_t* from, const char* dump,
       vsf->domain->nu_origin, vsf->domain->first_step_mass,
       vsf->domain->expected_error);
 
-  fprintf(f, "#%s r_low r_high r_centre value%s%s",
+  fprintf(f, "#%s r_low r_high r_centre value%s%s%s",
     n_bins ? " size_function" : "", vsf->counts ? " count" : "",
-    vsf->poisson_error ? " poisson_error" : "");
+    vsf->poisson_error ? " poisson_error" : "",
+    vsf->effective_volume ? " effective_volume" : "");
   if (vsf->covariance)
     fprintf(
       f, " covariance[%u] region_counts[%u]", vsf->n_bins, vsf->n_regions);
@@ -197,6 +198,8 @@ static int dump_size_function(const sif__fallback_t* from, const char* dump,
         fprintf(f, " %" PRIu64, vsf->counts[i]);
       if (vsf->poisson_error)
         fprintf(f, " " SIF_PRI_REAL, vsf->poisson_error[i]);
+      if (vsf->effective_volume)
+        fprintf(f, " " SIF_PRI_REAL, vsf->effective_volume[i]);
       for (size_t j = 0; vsf->covariance && j < b; j++)
         fprintf(f, " %.17g", vsf->covariance[i * b + j]);
       for (size_t r = 0; vsf->covariance && r < vsf->n_regions; r++)

@@ -656,12 +656,14 @@ class SizeFunction:
         """
     @property
     def join(self) -> Literal["independent", "inverted_phases"] | None:
-        """Relation of the boxes measured as one volume: 'independent' or
-        'inverted_phases'; None if not joined.
+        """Relation of the boxes or footprints measured as one volume:
+        'independent' or 'inverted_phases'; None if not joined.
         """
     @property
     def n_boxes(self) -> int | None:
-        """Number of boxes measured; None if not from boxes or unknown."""
+        """Number of boxes or survey footprints measured; None for a model or if
+        unknown.
+        """
     @property
     def volume(self) -> float | None:
         """Total volume of the boxes; None if not from boxes or unknown."""
@@ -681,11 +683,18 @@ class SizeFunction:
     def poisson_error(self) -> _RealArray | None:
         """Poisson error of values; None for a model."""
     @property
+    def effective_volume(self) -> _RealArray | None:
+        """Survey volume a void of each bin could be centred in, averaged over the
+        bin; None if not from a survey.
+        """
+    @property
     def method(self) -> Literal["jackknife"] | None:
         """How the covariance was estimated: 'jackknife'; None without one."""
     @property
     def regions_per_side(self) -> int | None:
-        """Regions along each side of a box; None without a covariance."""
+        """Regions along each side of a box; None for a survey or without a
+        covariance.
+        """
     @property
     def n_regions(self) -> int | None:
         """Regions the covariance was estimated from; None without one."""

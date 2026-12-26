@@ -111,32 +111,109 @@ def size_function_covariance(
         join: _Join) -> SizeFunctionSet:
     """x"""
 
-def size_function_survey(catalogue: Catalogue, random_mesh: ChainMesh,
-                         grid: Grid, n_bins: int, min_footprint: float,
-                         subcell: int = 2,
-                         bins: Literal["ln", "linear"] = "ln",
-                         r_min: float = 0.0,
-                         r_max: float = 0.0) -> SizeFunction:
-    """Void size function of a survey catalogue: voids with at least
-    min_footprint inside the footprint, each weighted by the effective
-    volume at its radius.
+@overload
+def size_function_survey_poisson(
+        catalogues: Catalogue,
+        random_mesh: ChainMesh, grid: Grid,
+        offset: _Vec3 | None, r_edges: ArrayLike,
+        min_footprint: float, *, units: _Units,
+        join: None = None,
+        n_centres: int = 100000) -> SizeFunction:
+    """Void size function of a survey, or of several footprints measured as
+    one, with Poisson errors: voids with at least min_footprint of their
+    sphere observed, each weighted by the inverse of the effective volume
+    at its radius.
 
     Args:
-        catalogue: Catalogue from the survey finder, with footprints.
+        catalogues: Catalogue from the survey finder, or with join a list of
+            them, one per footprint. random_mesh, grid and offset are then
+            lists too.
         random_mesh: ChainMesh of the randoms, as given to the survey finder.
-        grid: The Grid the survey finder ran on; only its geometry is read.
-        n_bins: Number of radius bins.
+        grid: Either of the finder's Grids; only its geometry is read.
+        offset: Offset from survey_box(), 3 values; None for none.
+        r_edges: Bin edges, increasing. A void at the last one is inside.
         min_footprint: Smallest footprint a void is kept with, 0 to 1.
-        subcell: Void centres tried per cell along each axis for the
-            effective volume, 1 to 8; the cost grows as its cube.
-        bins: 'ln' (default) for bins uniform in ln R, 'linear' for
-            uniform in R.
-        r_min: Smallest radius; 0 or less for the kept voids' smallest.
-        r_max: Largest radius; 0 or less for the kept voids' largest.
+        units: 'ln_r' for dn/dlnR, 'r' for dn/dR.
+        join: 'independent' to measure several footprints as one.
+        n_centres: Void centres tried in each footprint for the effective
+            volume.
 
     Returns:
         SizeFunction: The size function.
     """
+@overload
+def size_function_survey_poisson(
+        catalogues: Sequence[Catalogue],
+        random_mesh: Sequence[ChainMesh], grid: Sequence[Grid],
+        offset: Sequence[_Vec3 | None], r_edges: ArrayLike,
+        min_footprint: float, *, units: _Units,
+        join: Literal["independent"],
+        n_centres: int = 100000) -> SizeFunction:
+    """x"""
+
+@overload
+def size_function_survey_covariance(
+        catalogues: Catalogue,
+        random_mesh: ChainMesh, grid: Grid,
+        offset: _Vec3 | None, r_edges: ArrayLike,
+        min_footprint: float, n_regions: int, *, units: _Units,
+        join: None = None,
+        observer: _Vec3 | None = None, n_centres: int = 300000) -> SizeFunction:
+    """size_function_survey_poisson() with the covariance of the bins, and
+    between size functions of the same footprints, from a delete-one
+    jackknife over patches of sky of equal observed volume.
+
+    Args:
+        catalogues: Catalogue for one size function, or a list for several,
+            such as different thresholds. With join, a list with one per
+            footprint stands in place of each Catalogue, and random_mesh,
+            grid and offset are lists too.
+        random_mesh: ChainMesh of the randoms, as given to the survey finder.
+        grid: Either of the finder's Grids; only its geometry is read.
+        offset: Offset from survey_box(), 3 values; None for none.
+        r_edges: Bin edges, increasing: one array for every size function,
+            or a list with one for each.
+        min_footprint: Smallest footprint a void is kept with, 0 to 1.
+        n_regions: Number of patches in all, shared among the footprints by
+            volume.
+        units: 'ln_r' for dn/dlnR, 'r' for dn/dR.
+        join: 'independent' to measure several footprints as one.
+        observer: Observer position, in the catalogues' frame; None for the
+            origin.
+        n_centres: Void centres tried in each footprint for the effective
+            volume, at least 100 per patch. Their noise is in the covariance:
+            use several times the number of voids.
+
+    Returns:
+        SizeFunction or SizeFunctionSet: A set for several size functions.
+    """
+@overload
+def size_function_survey_covariance(
+        catalogues: Sequence[Catalogue],
+        random_mesh: ChainMesh, grid: Grid,
+        offset: _Vec3 | None, r_edges: ArrayLike | Sequence[ArrayLike],
+        min_footprint: float, n_regions: int, *, units: _Units,
+        join: None = None,
+        observer: _Vec3 | None = None, n_centres: int = 300000) -> SizeFunctionSet:
+    """x"""
+@overload
+def size_function_survey_covariance(
+        catalogues: Sequence[Catalogue],
+        random_mesh: Sequence[ChainMesh], grid: Sequence[Grid],
+        offset: Sequence[_Vec3 | None], r_edges: ArrayLike,
+        min_footprint: float, n_regions: int, *, units: _Units,
+        join: Literal["independent"],
+        observer: _Vec3 | None = None, n_centres: int = 300000) -> SizeFunction:
+    """x"""
+@overload
+def size_function_survey_covariance(
+        catalogues: Sequence[Sequence[Catalogue]],
+        random_mesh: Sequence[ChainMesh], grid: Sequence[Grid],
+        offset: Sequence[_Vec3 | None], r_edges: ArrayLike | Sequence[ArrayLike],
+        min_footprint: float, n_regions: int, *, units: _Units,
+        join: Literal["independent"],
+        observer: _Vec3 | None = None, n_centres: int = 300000) -> SizeFunctionSet:
+    """x"""
 
 def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:
     """Comoving volume of a survey footprint from its randoms.
@@ -152,7 +229,8 @@ def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:
 def survey_effective_volume(random_mesh: ChainMesh, grid: Grid,
                             radii: ArrayLike,
                             min_footprint: float,
-                            subcell: int = 2) -> _RealArray:
+                            n_centres: int = 100000, *,
+                            on_nodes: bool = False) -> _RealArray:
     """Effective volume of a survey for voids of each radius: the observed
     cells whose sphere has at least min_footprint of its volume inside the
     footprint.
@@ -160,10 +238,12 @@ def survey_effective_volume(random_mesh: ChainMesh, grid: Grid,
     Args:
         random_mesh: ChainMesh of the randoms, as given to the survey finder.
         grid: The Grid the survey finder ran on; only its geometry is read.
-        radii: Void radii, positive, below the survey box's padding.
+        radii: Void radii, positive.
         min_footprint: Smallest footprint a void is kept with, 0 to 1.
-        subcell: Void centres tried per cell along each axis, 1 to 8; the
-            cost grows as its cube.
+        n_centres: Void centres tried: the relative error is
+            sqrt((1 - p) / (p n_centres)) for a share p of them kept.
+        on_nodes: Whether voids sit on the grid nodes, as those the finder
+            did not refine, or anywhere.
 
     Returns:
         ndarray: One volume per radius, in the cube of the position units.

@@ -78,6 +78,16 @@ int sif__size_function_reserve_covariance(
   return SIF_OK;
 }
 
+int sif__size_function_reserve_effective_volume(sif_size_function_t* vsf) {
+  if (!vsf->effective_volume)
+    vsf->effective_volume = calloc(vsf->n_bins, sizeof(sif_real));
+  if (!vsf->effective_volume) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the effective volumes");
+    return SIF_ERR_ALLOC;
+  }
+  return SIF_OK;
+}
+
 int sif__size_function_domain_set(
   sif_size_function_t* vsf, const sif_emu_domain_t* domain) {
   if (!vsf->domain)
@@ -99,6 +109,7 @@ void sif_size_function_free(sif_size_function_t* vsf) {
   free(vsf->values);
   free(vsf->counts);
   free(vsf->poisson_error);
+  free(vsf->effective_volume);
   free(vsf->region_counts);
   free(vsf->covariance);
   free(vsf->domain);
@@ -192,7 +203,8 @@ static bool same_origin(
   return a->units == b->units && a->source == b->source && a->join == b->join &&
          a->n_boxes == b->n_boxes && a->volume == b->volume &&
          a->method == b->method && a->regions_per_side == b->regions_per_side &&
-         a->n_regions == b->n_regions;
+         a->n_regions == b->n_regions &&
+         !a->effective_volume == !b->effective_volume;
 }
 
 sif_size_function_set_t* sif__size_function_set_split(
@@ -216,7 +228,10 @@ sif_size_function_set_t* sif__size_function_set_split(
     sif_size_function_t* vsf = sif__size_function_alloc(n_bins[v], true);
     set->size_functions[v] = vsf;
     if (!vsf ||
-        sif__size_function_reserve_covariance(vsf, joined->n_regions) != SIF_OK)
+        sif__size_function_reserve_covariance(vsf, joined->n_regions) !=
+          SIF_OK ||
+        (joined->effective_volume &&
+          sif__size_function_reserve_effective_volume(vsf) != SIF_OK))
       goto fail;
 
     copy_origin(vsf, joined);
@@ -225,6 +240,9 @@ sif_size_function_set_t* sif__size_function_set_split(
     memcpy(vsf->values, joined->values + o, b * sizeof(sif_real));
     memcpy(vsf->counts, joined->counts + o, b * sizeof(uint64_t));
     memcpy(vsf->poisson_error, joined->poisson_error + o, b * sizeof(sif_real));
+    if (vsf->effective_volume)
+      memcpy(vsf->effective_volume, joined->effective_volume + o,
+        b * sizeof(sif_real));
     for (size_t r = 0; r < joined->n_regions; r++)
       memcpy(vsf->region_counts + r * b, joined->region_counts + r * total + o,
         b * sizeof(uint64_t));
@@ -266,6 +284,11 @@ sif_size_function_t* sif__size_function_set_joined(
   const size_t total = set->offsets[set->n_vsfs];
   sif_size_function_t* joined = sif__size_function_joined_alloc(
     (uint32_t)total, set->n_vsfs, first->n_regions);
+  if (joined && first->effective_volume &&
+      sif__size_function_reserve_effective_volume(joined) != SIF_OK) {
+    sif_size_function_free(joined);
+    return NULL;
+  }
   uint32_t* bins = joined ? malloc(set->n_vsfs * sizeof(uint32_t)) : NULL;
   if (!bins) {
     if (joined)
@@ -285,6 +308,9 @@ sif_size_function_t* sif__size_function_set_joined(
     memcpy(joined->values + o, vsf->values, b * sizeof(sif_real));
     memcpy(joined->counts + o, vsf->counts, b * sizeof(uint64_t));
     memcpy(joined->poisson_error + o, vsf->poisson_error, b * sizeof(sif_real));
+    if (joined->effective_volume)
+      memcpy(joined->effective_volume + o, vsf->effective_volume,
+        b * sizeof(sif_real));
     for (size_t r = 0; r < joined->n_regions; r++)
       memcpy(joined->region_counts + r * total + o, vsf->region_counts + r * b,
         b * sizeof(uint64_t));

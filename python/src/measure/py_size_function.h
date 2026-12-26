@@ -18,7 +18,10 @@ PyObject* py_sif_size_function_poisson(
 PyObject* py_sif_size_function_covariance(
   PyObject* self, PyObject* args, PyObject* kwds);
 
-PyObject* py_sif_size_function_survey(
+PyObject* py_sif_size_function_survey_poisson(
+  PyObject* self, PyObject* args, PyObject* kwds);
+
+PyObject* py_sif_size_function_survey_covariance(
   PyObject* self, PyObject* args, PyObject* kwds);
 
 #endif /* SIF_PY_MEASURE_PY_SIZE_FUNCTION_H */

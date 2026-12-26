@@ -804,6 +804,32 @@ static void stage_survey(products_t* p, uint64_t* n_found) {
              : NULL;
   CHECK(cat != NULL, "survey finder failed");
   put_catalogue(p, "survey exodus", cat);
+
+  sif_real v_eff[4] = {0};
+  CHECK(mr && sif_survey_effective_volume(
+                mr, gd, sr, n_sr, 0.8f, false, 20000, v_eff) == SIF_OK,
+    "effective volume failed");
+  PUT_REALS(p, v_eff, n_sr, "effective volume");
+
+  /* Twice, and over the footprint twice: every loop over either runs. */
+  const sif_real edges[3] = {6.0f, 9.0f, 14.0f};
+  const sif_real* all_edges[2] = {edges, edges};
+  const uint32_t n_bins[2] = {2, 1};
+  const sif_catalogue_t* cats[4] = {cat, cat, cat, cat};
+  const sif_survey_footprint_t twice[2] = {{mr, gd, {0}}, {mr, gd, {0}}};
+  sif_size_function_set_t* vsfs = sif_size_function_set_survey_covariance(cats,
+    2, twice, 2, all_edges, n_bins, 0.5f, 12, NULL, 20000, SIF_VSF_UNITS_LN_R,
+    SIF_VSF_JOIN_INDEPENDENT);
+  CHECK(vsfs != NULL, "survey size functions failed");
+  if (vsfs) {
+    const sif_size_function_t* vsf = vsfs->size_functions[0];
+    sif_real error[2] = {0};
+    CHECK(sif_size_function_covariance_error(vsf, error) == SIF_OK, "no error");
+    PUT_REALS(p, vsf->values, 2, "survey size function");
+    PUT_REALS(p, vsf->effective_volume, 2, "survey size function volume");
+    PUT_REALS(p, error, 2, "survey size function error");
+  }
+  sif_size_function_set_free(vsfs);
   n_found[2] = cat ? cat->n_voids : 0;
 
   sif_catalogue_free(cat);

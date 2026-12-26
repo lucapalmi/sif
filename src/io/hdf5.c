@@ -1289,6 +1289,9 @@ static int vsf_group_write(hid_t g, const sif_size_function_t* vsf,
   if (vsf->poisson_error)
     ok = ok && dataset_write(g, "poisson_error", 1, dims_b, file_real, mem_real,
                  vsf->poisson_error) == SIF_OK;
+  if (vsf->effective_volume)
+    ok = ok && dataset_write(g, "effective_volume", 1, dims_b, file_real,
+                 mem_real, vsf->effective_volume) == SIF_OK;
 
   if (vsf->covariance)
     ok =
@@ -1451,6 +1454,12 @@ static sif_size_function_t* vsf_group_read(hid_t g, const char* path,
                         H5T_NATIVE_UINT64, vsf->counts) != SIF_OK ||
                        dataset_read(g, path, group, "poisson_error", 1, dims_b,
                          mem_real, vsf->poisson_error) != SIF_OK))
+    goto fail;
+
+  if (link_exists(g, "effective_volume") &&
+      (sif__size_function_reserve_effective_volume(vsf) != SIF_OK ||
+        dataset_read(g, path, group, "effective_volume", 1, dims_b, mem_real,
+          vsf->effective_volume) != SIF_OK))
     goto fail;
 
   if (has_covariance &&

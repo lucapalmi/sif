@@ -36,6 +36,8 @@ static inline bool same_vsf(
          same_array(a->values, b->values, n * sizeof(sif_real)) &&
          same_array(a->counts, b->counts, n * sizeof(uint64_t)) &&
          same_array(a->poisson_error, b->poisson_error, n * sizeof(sif_real)) &&
+         same_array(
+           a->effective_volume, b->effective_volume, n * sizeof(sif_real)) &&
          same_array(a->region_counts, b->region_counts,
            a->n_regions * n * sizeof(uint64_t)) &&
          same_array(a->covariance, b->covariance, n * n * sizeof(double)) &&
@@ -84,6 +86,9 @@ static inline sif_size_function_set_t* case_set(void) {
     for (int k = 0; k < TOTAL; k++)
       j->covariance[i * TOTAL + k] = 1e-13 / (3.0 + i + k + 2.0 * abs(i - k));
   }
+  if (sif__size_function_reserve_effective_volume(j) == SIF_OK)
+    for (int i = 0; i < TOTAL; i++)
+      j->effective_volume[i] = (sif_real)(3.21e9 / (i + 1));
   sif_size_function_set_t* set = sif__size_function_set_split(j, bins, 3);
   sif_size_function_free(j);
   return set;

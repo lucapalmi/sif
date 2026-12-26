@@ -119,27 +119,105 @@ SIF_NODISCARD sif_size_function_set_t* sif_size_function_set_covariance(
   uint32_t regions_per_side, sif_vsf_units_t units, sif_vsf_join_t join);
 
 /**
- * @brief Void size function of a survey catalogue: voids with at least
- * min_footprint inside the footprint, each weighted by the effective volume
- * at its radius (sif_survey_effective_volume).
+ * @brief A survey footprint, as it was given to the survey finder.
+ */
+typedef struct {
+  /** Chain mesh of the randoms. */
+  const sif_chain_mesh_t* random_mesh;
+  /** Either of the finder's grids; only its geometry is read. */
+  const sif_grid_t* grid;
+  /** Offset from sif_finder_exodus_survey_box; 0 for none. */
+  sif_real offset[3];
+} sif_survey_footprint_t;
+
+/**
+ * @brief Void size function of a survey, or of several footprints measured as
+ * one, with Poisson errors: voids with at least min_footprint of their sphere
+ * observed, each weighted by the inverse of the effective volume at its radius
+ * (sif_survey_effective_volume).
  *
- * @param cat Catalogue from the survey finder, with footprints
- * @param random_mesh Chain mesh of the randoms, as given to the survey finder
- * @param grid The grid the survey finder ran on; only its geometry is read
+ * @param cats Catalogue of each footprint, n_surveys, from the survey finder
+ * and in Cartesian coordinates
+ * @param surveys The footprints, n_surveys
+ * @param n_surveys Number of footprints, at least 1
+ * @param r_edges Bin edges, as for sif_size_function_poisson()
  * @param n_bins Number of radius bins, at least 1
  * @param min_footprint Smallest footprint a void is kept with, 0 to 1
- * @param subcell Void centres tried per cell along each axis for the
- * effective volume, 1 to 8; the cost grows as its cube
- * @param opt SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR
- * @param r_min_in Smallest radius; 0 or less for the kept voids' smallest
- * @param r_max_in Largest radius; 0 or less for the kept voids' largest
+ * @param n_centres Void centres tried in each footprint for the effective
+ * volume
+ * @param units SIF_VSF_UNITS_LN_R or SIF_VSF_UNITS_R
+ * @param join SIF_VSF_JOIN_NONE for one footprint, SIF_VSF_JOIN_INDEPENDENT for
+ * two or more
  *
  * @return Size function, released with sif_size_function_free, or NULL on
  * invalid input or failure.
  */
-SIF_NODISCARD sif_size_function_t* sif_size_function_survey(
-  const sif_catalogue_t* cat, const sif_chain_mesh_t* random_mesh,
-  const sif_grid_t* grid, uint32_t n_bins, sif_real min_footprint,
-  uint32_t subcell, sif_option opt, sif_real r_min_in, sif_real r_max_in);
+SIF_NODISCARD sif_size_function_t* sif_size_function_survey_poisson(
+  const sif_catalogue_t* const* cats, const sif_survey_footprint_t* surveys,
+  uint32_t n_surveys, const sif_real* r_edges, uint32_t n_bins,
+  sif_real min_footprint, uint32_t n_centres, sif_vsf_units_t units,
+  sif_vsf_join_t join);
+
+/**
+ * @brief sif_size_function_survey_poisson() with the covariance of the bins
+ * too, from a delete-one jackknife over patches of sky of equal observed
+ * volume, each as deep as the survey.
+ *
+ * @param cats Catalogue of each footprint, n_surveys
+ * @param surveys The footprints, n_surveys
+ * @param n_surveys Number of footprints, at least 1
+ * @param r_edges Bin edges, as for sif_size_function_poisson()
+ * @param n_bins Number of radius bins, at least 1
+ * @param min_footprint Smallest footprint a void is kept with, 0 to 1
+ * @param n_regions Number of patches in all, at least 2; shared among the
+ * footprints by volume
+ * @param observer Observer position, in the frame of the catalogues; NULL for
+ * the origin
+ * @param n_centres Void centres tried in each footprint, at least 100 per
+ * patch. Their noise is in the covariance: use several times the number of
+ * voids
+ * @param units SIF_VSF_UNITS_LN_R or SIF_VSF_UNITS_R
+ * @param join As for sif_size_function_survey_poisson()
+ *
+ * @return Size function, released with sif_size_function_free, or NULL on
+ * invalid input or failure.
+ */
+SIF_NODISCARD sif_size_function_t* sif_size_function_survey_covariance(
+  const sif_catalogue_t* const* cats, const sif_survey_footprint_t* surveys,
+  uint32_t n_surveys, const sif_real* r_edges, uint32_t n_bins,
+  sif_real min_footprint, uint32_t n_regions, const sif_real observer[3],
+  uint32_t n_centres, sif_vsf_units_t units, sif_vsf_join_t join);
+
+/**
+ * @brief sif_size_function_survey_covariance() for several size functions of
+ * the same footprints, such as different thresholds, with the covariance
+ * between them.
+ *
+ * @param cats Catalogues, n_vsfs x n_surveys: every footprint of the first size
+ * function, then of the second
+ * @param n_vsfs Number of size functions, at least 1
+ * @param surveys The footprints, n_surveys
+ * @param n_surveys Number of footprints, at least 1
+ * @param r_edges Bin edges of each size function, n_vsfs arrays
+ * @param n_bins Number of radius bins of each size function, n_vsfs
+ * @param min_footprint Smallest footprint a void is kept with, 0 to 1
+ * @param n_regions Number of patches in all, at least 2
+ * @param observer Observer position, in the frame of the catalogues; NULL for
+ * the origin
+ * @param n_centres Void centres tried in each footprint, at least 100 per
+ * patch. Their noise is in the covariance: use several times the number of
+ * voids
+ * @param units SIF_VSF_UNITS_LN_R or SIF_VSF_UNITS_R
+ * @param join As for sif_size_function_survey_poisson()
+ *
+ * @return Set, released with sif_size_function_set_free, or NULL on invalid
+ * input or failure.
+ */
+SIF_NODISCARD sif_size_function_set_t* sif_size_function_set_survey_covariance(
+  const sif_catalogue_t* const* cats, uint32_t n_vsfs,
+  const sif_survey_footprint_t* surveys, uint32_t n_surveys,
+  const sif_real* const* r_edges, const uint32_t* n_bins,
+  sif_real min_footprint, uint32_t n_regions, const sif_real observer[3],
+  uint32_t n_centres, sif_vsf_units_t units, sif_vsf_join_t join);
 
 #endif /* SIF_MEASURE_SIZE_FUNCTION_H */

@@ -142,6 +142,13 @@ static PyObject* sifSizeFunction_get_poisson_error(
   return view(self, 1, dims, NPY_REAL_T, vsf->poisson_error);
 }
 
+static PyObject* sifSizeFunction_get_effective_volume(
+  PyObject* self, void* closure) {
+  VSF_OR_NONE(vsf, self);
+  npy_intp dims[1] = {vsf->n_bins};
+  return view(self, 1, dims, NPY_REAL_T, vsf->effective_volume);
+}
+
 static PyObject* sifSizeFunction_get_method(PyObject* self, void* closure) {
   VSF_OR_NONE(vsf, self);
   return name_or_none(METHODS[vsf->method]);
@@ -211,11 +218,13 @@ static PyGetSetDef sifSizeFunction_getset[] = {
     "say.",
     NULL},
   {"join", sifSizeFunction_get_join, NULL,
-    "Relation of the boxes measured as one volume: 'independent' or\n"
-    "'inverted_phases'; None if not joined.",
+    "Relation of the boxes or footprints measured as one volume:\n"
+    "'independent' or 'inverted_phases'; None if not joined.",
     NULL},
   {"n_boxes", sifSizeFunction_get_n_boxes, NULL,
-    "Number of boxes measured; None if not from boxes or unknown.", NULL},
+    "Number of boxes or survey footprints measured; None for a model or if\n"
+    "unknown.",
+    NULL},
   {"volume", sifSizeFunction_get_volume, NULL,
     "Total volume of the boxes; None if not from boxes or unknown.", NULL},
   {"r_edges", sifSizeFunction_get_r_edges, NULL, "Bin edges, n_bins + 1.",
@@ -227,10 +236,16 @@ static PyGetSetDef sifSizeFunction_getset[] = {
     "Number of voids per bin; None for a model.", NULL},
   {"poisson_error", sifSizeFunction_get_poisson_error, NULL,
     "Poisson error of values; None for a model.", NULL},
+  {"effective_volume", sifSizeFunction_get_effective_volume, NULL,
+    "Survey volume a void of each bin could be centred in, averaged over the\n"
+    "bin; None if not from a survey.",
+    NULL},
   {"method", sifSizeFunction_get_method, NULL,
     "How the covariance was estimated: 'jackknife'; None without one.", NULL},
   {"regions_per_side", sifSizeFunction_get_regions_per_side, NULL,
-    "Regions along each side of a box; None without a covariance.", NULL},
+    "Regions along each side of a box; None for a survey or without a\n"
+    "covariance.",
+    NULL},
   {"n_regions", sifSizeFunction_get_n_regions, NULL,
     "Regions the covariance was estimated from; None without one.", NULL},
   {"region_counts", sifSizeFunction_get_region_counts, NULL,

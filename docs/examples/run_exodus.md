@@ -595,18 +595,24 @@ catalogue = pysif.finders.exodus_survey_raw(
 
 # voids with at least min_footprint of their sphere observed, each weighted by
 # the volume such a void could be centred in, V_eff(R)
-# grid: the one exodus ran on; only its size is read, so a consumed grid works
-# subcell: void centres tried per cell along each axis (default 2): the
-#          footprint's edge to 1/(2 subcell) of a cell, at subcell^3 the cost
-# bins: "ln" (default) | "linear"
-# r_min, r_max: 0 (default): the kept voids' range
-vsf = pysif.measure.size_function_survey(
-    catalogue, random_mesh, data_grid, n_bins=12, min_footprint=0.9,
-    subcell=2, bins="ln", r_min=0.0, r_max=0.0,
+# r_edges: from pysif.measure.size_function_bins(), or any array
+# grid: one that exodus ran on; only its geometry is read, so a consumed grid
+#       works
+# units: "ln_r" (dn/dlnR) | "r" (dn/dR)
+r_edges = pysif.measure.size_function_bins(15, 60, 12)
+vsf = pysif.measure.size_function_survey_poisson(
+    catalogue, random_mesh, data_grid, offset, r_edges, min_footprint=0.9,
+    units="ln_r",
+)
+# with the covariance of the bins, from a jackknife over 100 patches of sky; a
+# list of catalogues (thresholds) gives the covariance between them too
+vsf = pysif.measure.size_function_survey_covariance(
+    catalogue, random_mesh, data_grid, offset, r_edges, min_footprint=0.9,
+    n_regions=100, units="ln_r",
 )
 # V_eff itself, at any radii
 v_eff = pysif.measure.survey_effective_volume(
-    random_mesh, data_grid, radii, min_footprint=0.9, subcell=2
+    random_mesh, data_grid, radii, min_footprint=0.9, n_centres=100000
 )
 
 
@@ -654,6 +660,7 @@ int main(void) {
   sif_chain_mesh_t* random_mesh = NULL;
   sif_catalogue_t* catalogue = NULL;
   sif_size_function_t* vsf = NULL;
+  sif_real* r_edges = NULL;
   int status = -1;
 
   // log_level: "info" (default, a line per rung) | "trace" (everything)
@@ -797,14 +804,21 @@ int main(void) {
   // ---- size function ----
 
   // voids with at least min_footprint of their sphere observed, each weighted
-  // by the volume such a void could be centred in, V_eff(R). the grid is the
-  // one exodus ran on: only its size is read, so a consumed grid works.
-  // subcell: void centres tried per cell along each axis: the footprint's
-  // edge to 1/(2 subcell) of a cell, at subcell^3 the cost.
-  // options: SIF_VSF_BIN_LN | SIF_VSF_BIN_LINEAR; 0, 0: the kept voids' range.
+  // by the volume such a void could be centred in, V_eff(R). only the grid's
+  // geometry is read, so a consumed grid works.
+  // 100000: the void centres tried for V_eff.
+  // sif_size_function_survey_covariance() adds the covariance of the bins, and
   // sif_survey_effective_volume() gives V_eff itself, at any radii
-  vsf = sif_size_function_survey(catalogue, random_mesh, data_grid, 12, 0.9f,
-    2, SIF_VSF_BIN_LN, 0.0f, 0.0f);
+  uint32_t n_bins = 0;
+  r_edges =
+    sif_size_function_bins(15.0, 60.0, 12, 0.0, SIF_VSF_BIN_LN, &n_bins);
+  if (!r_edges)
+    goto done;
+  const sif_catalogue_t* catalogues[1] = {catalogue};
+  const sif_survey_footprint_t footprint = {
+    random_mesh, data_grid, {offset[0], offset[1], offset[2]}};
+  vsf = sif_size_function_survey_poisson(catalogues, &footprint, 1, r_edges,
+    n_bins, 0.9f, 100000, SIF_VSF_UNITS_LN_R, SIF_VSF_JOIN_NONE);
   if (!vsf)
     goto done;
 
@@ -824,6 +838,7 @@ int main(void) {
 
 done:
   sif_size_function_free(vsf);
+  sif_free_aligned(r_edges);
   sif_catalogue_free(catalogue);
   sif_chain_mesh_free(random_mesh);
   sif_chain_mesh_free(data_mesh);

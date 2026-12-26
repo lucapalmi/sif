@@ -330,6 +330,7 @@ set(SOURCES
   # measure
     src/measure/profiles.c
     src/measure/size_function.c
+    src/measure/size_function_survey.c
     src/measure/survey_volume.c
     src/measure/survey_effective_volume.c
     src/measure/delta_common.c

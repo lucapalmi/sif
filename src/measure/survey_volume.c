@@ -40,6 +40,8 @@
 
 #include "sif/measure/survey_volume.h"
 
+#include "measure/survey_internal.h"
+
 #include "sif/core/macros.h"
 #include "sif/structures/bitmask.h"
 #include "sif/utils/logger.h"
@@ -158,7 +160,7 @@ static double sky_coords(const sky_frame_t* f, const sif_field_t* p, uint64_t i,
 
 /* The eigenvalues and unit eigenvectors (vec[k] for val[k]) of the
  * symmetric matrix a, by cyclic Jacobi rotations. */
-static void sym3_eigen(const double a[3][3], double val[3], double vec[3][3]) {
+void sif__sym3_eigen(const double a[3][3], double val[3], double vec[3][3]) {
   double m[3][3], v[3][3] = {{1.0, 0.0, 0.0}, {0.0, 1.0, 0.0}, {0.0, 0.0, 1.0}};
   memcpy(m, a, sizeof(m));
 
@@ -235,9 +237,9 @@ static void sky_rotation(
             t += px[a][e] * mom[e][f] * px[f][b];
         proj[a][b] = t + 2.0 * n * x[a] * x[b];
       }
-    sym3_eigen(proj, val, vec);
+    sif__sym3_eigen(proj, val, vec);
   } else
-    sym3_eigen(mom, val, vec);
+    sif__sym3_eigen(mom, val, vec);
 
   int lo = 0, hi = 0;
   for (int k = 1; k < 3; k++) {

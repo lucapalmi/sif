@@ -67,14 +67,15 @@ PyObject* py_sif_survey_effective_volume(
   PyObject* grid_obj;
   PyObject* radii_obj;
   double min_footprint;
-  unsigned int subcell = 2;
+  uint32_t n_centres = 100000;
+  int on_nodes = 0;
 
-  static char* kwlist[] = {
-    "random_mesh", "grid", "radii", "min_footprint", "subcell", NULL};
+  static char* kwlist[] = {"random_mesh", "grid", "radii", "min_footprint",
+    "n_centres", "on_nodes", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|O&", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|O&$p", kwlist,
         &sifChainMeshType, &mesh_obj, &sifGridType, &grid_obj, &radii_obj,
-        &min_footprint, py_sif_u32_arg, &subcell))
+        &min_footprint, py_sif_u32_arg, &n_centres, &on_nodes))
     return NULL;
 
   const sif_chain_mesh_t* mesh = ((sifChainMeshObject*)mesh_obj)->mesh;
@@ -100,7 +101,7 @@ PyObject* py_sif_survey_effective_volume(
   sif_error_clear();
   PY_SIF_BEGIN_ALLOW_THREADS status = sif_survey_effective_volume(mesh, grid,
     (const sif_real*)PyArray_DATA(radii_arr), (uint32_t)n,
-    (sif_real)min_footprint, (uint32_t)subcell,
+    (sif_real)min_footprint, on_nodes != 0, n_centres,
     (sif_real*)PyArray_DATA((PyArrayObject*)out));
   PY_SIF_END_ALLOW_THREADS
 

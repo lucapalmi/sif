@@ -123,7 +123,8 @@ static int hold_catalogue(PyObject* held, PyObject* obj, const char* name) {
  * One Catalogue is one box. In a list, each is a size function of its own, or
  * with join a box of the same one; with join a list of lists is both.
  */
-static int box_catalogues_from(PyObject* obj, bool joined, box_catalogues* in) {
+static int box_catalogues_from(
+  PyObject* obj, bool joined, const char* boxes_name, box_catalogues* in) {
   memset(in, 0, sizeof *in);
   in->n_vsfs = in->n_boxes = 1;
   PyObject* items = NULL;
@@ -133,8 +134,8 @@ static int box_catalogues_from(PyObject* obj, bool joined, box_catalogues* in) {
 
   if (PyObject_TypeCheck(obj, &sifCatalogueType)) {
     if (joined) {
-      PyErr_SetString(PyExc_ValueError,
-        "join: given for one Catalogue (expected a list of boxes)");
+      PyErr_Format(PyExc_ValueError,
+        "join: given for one Catalogue (expected a list of %s)", boxes_name);
       goto fail;
     }
     if (hold_catalogue(in->held, obj, "catalogues") != 0)
@@ -147,9 +148,9 @@ static int box_catalogues_from(PyObject* obj, bool joined, box_catalogues* in) {
     PyObject* head = PyTuple_GET_ITEM(items, 0);
     const bool nested = PyList_Check(head) || PyTuple_Check(head);
     if (nested && !joined) {
-      PyErr_SetString(PyExc_ValueError,
-        "join: not given for lists of boxes (expected 'independent' or "
-        "'inverted_phases')");
+      PyErr_Format(PyExc_ValueError,
+        "join: not given for lists of %s (expected how they are related)",
+        boxes_name);
       goto fail;
     }
     if (n > (Py_ssize_t)UINT32_MAX) {
@@ -171,7 +172,7 @@ static int box_catalogues_from(PyObject* obj, bool joined, box_catalogues* in) {
           goto fail;
         continue;
       }
-      PyObject* boxes = tuple_of(item, name, "a list of boxes");
+      PyObject* boxes = tuple_of(item, name, "a list of Catalogues");
       if (!boxes)
         goto fail;
       const Py_ssize_t m = PyTuple_GET_SIZE(boxes);
@@ -180,7 +181,8 @@ static int box_catalogues_from(PyObject* obj, bool joined, box_catalogues* in) {
         in->n_boxes = (uint32_t)m;
       } else if (m != (Py_ssize_t)in->n_boxes) {
         PyErr_Format(PyExc_ValueError,
-          "%s: %zd boxes (expected %u, as in the first)", name, m, in->n_boxes);
+          "%s: %zd %s (expected %u, as in the first)", name, m, boxes_name,
+          in->n_boxes);
         status = -1;
       }
       for (Py_ssize_t j = 0; status == 0 && j < m; j++) {
@@ -299,6 +301,10 @@ fail:
   return -1;
 }
 
+#define SEVERAL                                                                \
+  "catalogues: several size functions (expected one Catalogue, or a list of "  \
+  "them with join)"
+
 static int parse_units(const char* name, sif_vsf_units_t* out) {
   if (strcmp(name, "ln_r") == 0) {
     *out = SIF_VSF_UNITS_LN_R;
@@ -357,12 +363,11 @@ PyObject* py_sif_size_function_poisson(
     return NULL;
 
   box_catalogues boxes;
-  if (box_catalogues_from(cats_obj, join != SIF_VSF_JOIN_NONE, &boxes) != 0)
+  if (box_catalogues_from(
+        cats_obj, join != SIF_VSF_JOIN_NONE, "boxes", &boxes) != 0)
     return NULL;
   if (boxes.is_set) {
-    PyErr_SetString(PyExc_ValueError,
-      "catalogues: several size functions (expected one Catalogue, or the "
-      "boxes of one with join)");
+    PyErr_SetString(PyExc_ValueError, SEVERAL);
     box_catalogues_clear(&boxes);
     return NULL;
   }
@@ -409,7 +414,8 @@ PyObject* py_sif_size_function_covariance(
     return NULL;
 
   box_catalogues boxes;
-  if (box_catalogues_from(cats_obj, join != SIF_VSF_JOIN_NONE, &boxes) != 0)
+  if (box_catalogues_from(
+        cats_obj, join != SIF_VSF_JOIN_NONE, "boxes", &boxes) != 0)
     return NULL;
   box_edges edges;
   if (box_edges_from(edges_obj, boxes.n_vsfs, &edges) != 0) {
@@ -439,54 +445,214 @@ PyObject* py_sif_size_function_covariance(
 
 /* --- surveys --- */
 
-PyObject* py_sif_size_function_survey(
+/* The random_mesh=, grid= and offset= of a call: one of each, or with join a
+ * list of each with one per footprint. */
+typedef struct {
+  PyObject* held; /* list of the objects, which keeps them alive */
+  sif_survey_footprint_t* footprints;
+} survey_input;
+
+static void survey_input_clear(survey_input* in) {
+  Py_CLEAR(in->held);
+  PyMem_Free(in->footprints);
+  in->footprints = NULL;
+}
+
+static int vector_from(PyObject* obj, const char* name, sif_real out[3]) {
+  PyArrayObject* arr = NULL;
+  if (py_sif_column(obj, name, 3, "axis", &arr) != 0)
+    return -1;
+  for (int k = 0; k < 3; k++)
+    out[k] = arr ? ((const sif_real*)PyArray_DATA(arr))[k] : 0;
+  Py_XDECREF(arr);
+  return 0;
+}
+
+static int footprint_from(PyObject* mesh, PyObject* grid, PyObject* offset,
+  const char* index, survey_input* in, sif_survey_footprint_t* out) {
+  char name[48];
+  if (!PyObject_TypeCheck(mesh, &sifChainMeshType)) {
+    PyErr_Format(PyExc_TypeError, "random_mesh%s: %s (expected a ChainMesh)",
+      index, Py_TYPE(mesh)->tp_name);
+    return -1;
+  }
+  if (!PyObject_TypeCheck(grid, &sifGridType)) {
+    PyErr_Format(PyExc_TypeError, "grid%s: %s (expected a Grid)", index,
+      Py_TYPE(grid)->tp_name);
+    return -1;
+  }
+  out->random_mesh = ((sifChainMeshObject*)mesh)->mesh;
+  out->grid = ((sifGridObject*)grid)->grid;
+  if (!out->random_mesh || !out->grid) {
+    PyErr_Format(PyExc_RuntimeError, "%s%s: not initialised",
+      out->random_mesh ? "grid" : "random_mesh", index);
+    return -1;
+  }
+  snprintf(name, sizeof name, "offset%s", index);
+  if (vector_from(offset, name, out->offset) != 0 ||
+      PyList_Append(in->held, mesh) != 0 || PyList_Append(in->held, grid) != 0)
+    return -1;
+  return 0;
+}
+
+static int survey_input_from(
+  PyObject* const obj[3], bool joined, uint32_t n_surveys, survey_input* in) {
+  static const char* const NAMES[3] = {"random_mesh", "grid", "offset"};
+  in->held = PyList_New(0);
+  in->footprints = PyMem_Calloc(n_surveys, sizeof *in->footprints);
+  PyObject* lists[3] = {NULL, NULL, NULL};
+  int status = -1;
+  if (!in->held || !in->footprints) {
+    if (!PyErr_Occurred())
+      PyErr_NoMemory();
+    goto done;
+  }
+  if (!joined) {
+    status = footprint_from(obj[0], obj[1], obj[2], "", in, in->footprints);
+    goto done;
+  }
+
+  for (int k = 0; k < 3; k++) {
+    lists[k] = k == 2 && PyArray_Check(obj[k])
+                 ? PySequence_Tuple(obj[k])
+                 : tuple_of(obj[k], NAMES[k], "a list with one per footprint");
+    if (!lists[k])
+      goto done;
+    if (PyTuple_GET_SIZE(lists[k]) != (Py_ssize_t)n_surveys) {
+      PyErr_Format(PyExc_ValueError, "%s: %zd (expected %u, one per footprint)",
+        NAMES[k], PyTuple_GET_SIZE(lists[k]), n_surveys);
+      goto done;
+    }
+  }
+  for (uint32_t s = 0; s < n_surveys; s++) {
+    char index[16];
+    snprintf(index, sizeof index, "[%u]", s);
+    if (footprint_from(PyTuple_GET_ITEM(lists[0], s),
+          PyTuple_GET_ITEM(lists[1], s), PyTuple_GET_ITEM(lists[2], s), index,
+          in, &in->footprints[s]) != 0)
+      goto done;
+  }
+  status = 0;
+
+done:
+  for (int k = 0; k < 3; k++)
+    Py_XDECREF(lists[k]);
+  if (status != 0)
+    survey_input_clear(in);
+  return status;
+}
+
+PyObject* py_sif_size_function_survey_poisson(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* cat_obj;
-  PyObject* mesh_obj;
-  PyObject* grid_obj;
-  uint32_t n_bins;
+  (void)self;
+  PyObject* cats_obj;
+  PyObject* survey_obj[3];
+  PyObject* edges_obj;
   double min_footprint;
-  unsigned int subcell = 2;
-  const char* bin_str = "ln";
-  double r_min = 0.0;
-  double r_max = 0.0;
-
-  static char* kwlist[] = {"catalogue", "random_mesh", "grid", "n_bins",
-    "min_footprint", "subcell", "bins", "r_min", "r_max", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O&d|O&sdd", kwlist,
-        &sifCatalogueType, &cat_obj, &sifChainMeshType, &mesh_obj, &sifGridType,
-        &grid_obj, py_sif_u32_arg, &n_bins, &min_footprint, py_sif_u32_arg,
-        &subcell, &bin_str, &r_min, &r_max)) {
+  uint32_t n_centres = 100000;
+  const char* units_str = NULL;
+  const char* join_str = NULL;
+  static char* kwlist[] = {"catalogues", "random_mesh", "grid", "offset",
+    "r_edges", "min_footprint", "units", "join", "n_centres", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOOOOd|$szO&", kwlist,
+        &cats_obj, &survey_obj[0], &survey_obj[1], &survey_obj[2], &edges_obj,
+        &min_footprint, &units_str, &join_str, py_sif_u32_arg, &n_centres))
     return NULL;
-  }
 
-  sif_option options = SIF_VSF_BIN_LN;
-  if (strcmp(bin_str, "linear") == 0) {
-    options = SIF_VSF_BIN_LINEAR;
-  } else if (strcmp(bin_str, "ln") != 0) {
-    PyErr_Format(
-      PyExc_ValueError, "bins: '%s' (expected 'ln' or 'linear')", bin_str);
+  sif_vsf_units_t units;
+  sif_vsf_join_t join;
+  if (require_units(units_str, "size_function_survey_poisson") != 0 ||
+      parse_units(units_str, &units) != 0 || parse_join(join_str, &join) != 0)
     return NULL;
-  }
 
-  const sif_catalogue_t* cat = ((sifCatalogueObject*)cat_obj)->catalogue;
-  const sif_chain_mesh_t* mesh = ((sifChainMeshObject*)mesh_obj)->mesh;
-  const sif_grid_t* grid = ((sifGridObject*)grid_obj)->grid;
-  if (!cat || !mesh || !grid) {
-    PyErr_SetString(PyExc_RuntimeError,
-      "catalogue, random_mesh or grid: not initialised");
-    return NULL;
-  }
-
+  const bool joined = join != SIF_VSF_JOIN_NONE;
   sif_size_function_t* vsf = NULL;
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf = sif_size_function_survey(cat, mesh, grid,
-    n_bins, (sif_real)min_footprint, (uint32_t)subcell, options, (sif_real)r_min,
-    (sif_real)r_max);
-  PY_SIF_END_ALLOW_THREADS
+  box_catalogues cats = {0};
+  survey_input surveys = {0};
+  box_edges edges = {0};
+  if (box_catalogues_from(cats_obj, joined, "footprints", &cats) != 0)
+    return NULL;
+  if (cats.is_set) {
+    PyErr_SetString(PyExc_ValueError, SEVERAL);
+    goto done;
+  }
+  if (survey_input_from(survey_obj, joined, cats.n_boxes, &surveys) != 0 ||
+      box_edges_from(edges_obj, 1, &edges) != 0)
+    goto done;
 
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS vsf = sif_size_function_survey_poisson(cats.cats,
+    surveys.footprints, cats.n_boxes, edges.edges[0], edges.n_bins[0],
+    (sif_real)min_footprint, n_centres, units, join);
+  PY_SIF_END_ALLOW_THREADS
   if (!vsf)
-    return py_sif_raise(sif_error_status(), "size_function_survey");
-  return py_sif_wrap_size_function(vsf);
+    py_sif_raise(sif_error_status(), "size_function_survey_poisson");
+
+done:
+  box_edges_clear(&edges);
+  survey_input_clear(&surveys);
+  box_catalogues_clear(&cats);
+  return vsf ? py_sif_wrap_size_function(vsf) : NULL;
+}
+
+PyObject* py_sif_size_function_survey_covariance(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* cats_obj;
+  PyObject* survey_obj[3];
+  PyObject* edges_obj;
+  PyObject* observer_obj = Py_None;
+  double min_footprint;
+  uint32_t n_regions;
+  uint32_t n_centres = 300000;
+  const char* units_str = NULL;
+  const char* join_str = NULL;
+  static char* kwlist[] = {"catalogues", "random_mesh", "grid", "offset",
+    "r_edges", "min_footprint", "n_regions", "units", "join", "observer",
+    "n_centres", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOOOOdO&|$szOO&", kwlist,
+        &cats_obj, &survey_obj[0], &survey_obj[1], &survey_obj[2], &edges_obj,
+        &min_footprint, py_sif_u32_arg, &n_regions, &units_str, &join_str,
+        &observer_obj, py_sif_u32_arg, &n_centres))
+    return NULL;
+
+  sif_vsf_units_t units;
+  sif_vsf_join_t join;
+  sif_real observer[3];
+  if (require_units(units_str, "size_function_survey_covariance") != 0 ||
+      parse_units(units_str, &units) != 0 || parse_join(join_str, &join) != 0 ||
+      vector_from(observer_obj, "observer", observer) != 0)
+    return NULL;
+
+  const bool joined = join != SIF_VSF_JOIN_NONE;
+  sif_size_function_t* vsf = NULL;
+  sif_size_function_set_t* set = NULL;
+  box_catalogues cats = {0};
+  survey_input surveys = {0};
+  box_edges edges = {0};
+  if (box_catalogues_from(cats_obj, joined, "footprints", &cats) != 0)
+    return NULL;
+  if (survey_input_from(survey_obj, joined, cats.n_boxes, &surveys) != 0 ||
+      box_edges_from(edges_obj, cats.n_vsfs, &edges) != 0)
+    goto done;
+
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS if (cats.is_set) set =
+    sif_size_function_set_survey_covariance(cats.cats, cats.n_vsfs,
+      surveys.footprints, cats.n_boxes, edges.edges, edges.n_bins,
+      (sif_real)min_footprint, n_regions, observer, n_centres, units, join);
+  else vsf = sif_size_function_survey_covariance(cats.cats, surveys.footprints,
+    cats.n_boxes, edges.edges[0], edges.n_bins[0], (sif_real)min_footprint,
+    n_regions, observer, n_centres, units, join);
+  PY_SIF_END_ALLOW_THREADS
+  if (!vsf && !set)
+    py_sif_raise(sif_error_status(), "size_function_survey_covariance");
+
+done:
+  box_edges_clear(&edges);
+  survey_input_clear(&surveys);
+  box_catalogues_clear(&cats);
+  if (set)
+    return py_sif_wrap_size_function_set(set);
+  return vsf ? py_sif_wrap_size_function(vsf) : NULL;
 }

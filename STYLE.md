@@ -77,7 +77,7 @@ names *the input it works from* or *which variant this is* — never the
 operation:
 
 ```c
-sif_size_function_survey        /* built from a survey          */
+sif_size_function_survey_poisson /* built from a survey         */
 sif_delta_moments_pk          /* built from a power spectrum */
 sif_chain_mesh_find_nearest_pbc   /* periodic variant        */
 sif_bitmask_set_atomic            /* atomic variant          */

@@ -11,6 +11,11 @@ Current version: v0.7 release 0
   `regions_per_side`, `n_regions`, `region_counts`, `covariance`,
   `covariance_error`
 - Size function set I/O: `write_`/`read_size_function_set_hdf5()` and `_fits()`
+- `sif_size_function_survey_poisson()`, `sif_size_function_survey_covariance()`,
+  `sif_size_function_set_survey_covariance()` /
+  `measure.size_function_survey_poisson()`, `size_function_survey_covariance()`
+- `SizeFunction.effective_volume`
+- `on_nodes` of `survey_effective_volume()`
 - The emulator's domain report in size function files
 - `sif_size_function_bins()` / `measure.size_function_bins()`
 - `sif_size_function_poisson()` / `measure.size_function_poisson()`
@@ -22,11 +27,14 @@ Current version: v0.7 release 0
 - `SizeFunction.vsf` is now `values`, `err` is `poisson_error` (breaking)
 - Models have no `counts` or `poisson_error`, instead of zeros (breaking)
 - `SizeFunction` arrays are read-only
+- `sif_survey_effective_volume()` / `measure.survey_effective_volume()`:
+  `n_centres` instead of `subcell` (breaking)
 - New layout of size function files; those of v0.7 are still read (breaking)
 
 ### Removed
 
 - `SizeFunction.options`, `r_min` and `r_max` (breaking)
+- `sif_size_function_survey()` / `measure.size_function_survey()` (breaking)
 - `sif_size_function_catalogue()` / `measure.size_function_catalogue()`
   (breaking)
 - `sif_size_function_combine()` / `measure.size_function_combine()` (breaking)

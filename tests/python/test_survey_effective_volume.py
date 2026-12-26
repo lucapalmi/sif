@@ -3,9 +3,8 @@
 #
 # This file is part of sif. See COPYING for the full license text.
 
-"""pysif.measure.survey_effective_volume() and size_function_survey(): the
-effective volume of footprints whose answer is known, and a size function
-that recovers the density of voids cut by the footprint."""
+"""pysif.measure.survey_effective_volume(), on footprints whose answer is
+known."""
 
 import numpy as np
 import pysif
@@ -24,17 +23,6 @@ def reach(r):
     h = max(r / 8, CELL / 2)
     a = (np.arange(int(2 * r / h) + 1) + 0.5) * h
     return a[a**2 + h**2 / 2 <= r**2].max()
-
-
-def node(x):
-    return np.floor(x / CELL + 0.5)
-
-
-def whole_in_cube(c, r):
-    """Footprint 1 in the cube, as the finder reads it: every lattice point
-    on one of the cube's nodes, 16-47."""
-    m = np.asarray([reach(x) for x in np.atleast_1d(r)])[:, None]
-    return np.all((node(c - m) >= 16) & (node(c + m) <= 47), axis=1)
 
 
 def mesh_of(points):
@@ -58,24 +46,43 @@ def test_cube_any_footprint_is_the_cube(cube, grid):
     np.testing.assert_allclose(v, SIDE**3, rtol=1e-6)
 
 
-@pytest.mark.parametrize("subcell", [1, 2, 3])
-def test_cube_whole_spheres(cube, grid, subcell):
+def test_cube_whole_spheres(cube, grid):
+    """The centres whose lattice stays on the cube's nodes fill a smaller cube,
+    whose volume the centres tried find to their binomial error."""
     radii = np.array([2.0, 5.0, 10.0, 20.0, 30.0])
+    n = 400_000
     v = pysif.measure.survey_effective_volume(cube, grid, radii, 1.0,
-                                              subcell=subcell)
-    # the centres V_eff tries, subcell per cell along each axis, that the
-    # finder would read as whole inside
-    o = (np.arange(subcell) + 0.5) / subcell - 0.5
-    x = ((np.arange(N_GRID)[:, None] + o) * CELL).ravel()
-    # (a lattice point can land exactly on a node boundary: either way is right)
-    for vi, r in zip(v, radii):
-        k = [np.count_nonzero((node(x - reach(r) - e) >= 16) &
-                              (node(x + reach(r) + e) <= 47))
-             for e in (1e-6, -1e-6)]
-        assert (k[0] * CELL / subcell) ** 3 * (1 - 1e-6) <= vi
-        assert vi <= (k[1] * CELL / subcell) ** 3 * (1 + 1e-6)
-    # and, to the lattice, a sphere clear of every face
-    np.testing.assert_allclose(v, (SIDE - 2 * radii) ** 3, rtol=0.35)
+                                              n_centres=n)
+    expected = np.array([(SIDE - 2 * reach(r)) ** 3 for r in radii])
+    share = expected / SIDE**3
+    error = np.sqrt((1 - share) / (share * n))
+    assert np.all(np.abs(v / expected - 1) < 4 * error)
+
+
+def test_on_nodes(cube, grid):
+    """Every node once, so the volume is exact: the nodes a whole number of
+    cells inside each face."""
+    r = 5.0
+    # half a cell to the edge of the node, and the lattice reaches past it
+    lost = np.ceil(reach(r) / CELL - 0.5)
+    v = pysif.measure.survey_effective_volume(cube, grid, [r], 1.0,
+                                              on_nodes=True)
+    assert v[0] == pytest.approx(((32 - 2 * lost) * CELL) ** 3, rel=1e-6)
+
+
+def test_cut_is_the_finders(cube, grid):
+    """A sphere just below min_footprint is out, however few points it has: at
+    1.28 cells it is 56 of them, and past a face of the cube 44 are left."""
+    v = [pysif.measure.survey_effective_volume(cube, grid, [1.28 * CELL],
+                                               points / 56)[0]
+         for points in (43.5, 44.4, 45)]
+    assert v[0] > v[1] == v[2]
+
+
+def test_larger_than_the_survey(cube, grid):
+    # what a sphere holds past the box is not observed
+    v = pysif.measure.survey_effective_volume(cube, grid, [150.0], 0.5)
+    assert v[0] == 0
 
 
 def test_falls_with_radius_and_footprint(cube, grid):
@@ -101,51 +108,14 @@ def test_shell_matches_survey_volume():
     assert v[0] == pytest.approx(expected, rel=0.03)
 
 
-def test_size_function_recovers_the_density(cube, grid):
-    # voids uniform in the cube and in ln R; those whole inside are kept
-    rng = np.random.default_rng(11)
-    n = 40_000
-    r = np.exp(rng.uniform(np.log(5.0), np.log(20.0), n))
-    c = LO + SIDE * rng.random((n, 3))
-    inside = whole_in_cube(c, r)
-    fp = np.where(inside, 1.0, 0.5)
-    cat = pysif.catalogue_from_numpy(*c.T, r, footprint=fp, footprint_shell=fp)
-
-    vsf = pysif.measure.size_function_survey(cat, cube, grid, 5, 1.0,
-                                             r_min=5.0, r_max=20.0)
-    truth = n / SIDE**3 / np.log(4.0)
-    assert vsf.counts.sum() == inside.sum()
-    np.testing.assert_allclose(vsf.values, truth, rtol=0.08)
-    assert np.all(vsf.poisson_error > 0)
-
-    # the same weights by hand: V_eff on 4 steps a bin, log-log in between
-    ladder = np.geomspace(5.0, 20.0, 21)
-    lv = pysif.measure.survey_effective_volume(cube, grid, ladder, 1.0)
-    v = np.exp(np.interp(np.log(r[inside]), np.log(ladder), np.log(lv)))
-    edges = np.geomspace(5.0, 20.0, 6)
-    by_hand = np.histogram(r[inside], edges, weights=1 / v)[0] / np.log(4.0 ** 0.2)
-    np.testing.assert_allclose(vsf.values, by_hand, rtol=5e-3)
-
-
 def test_refusals(cube, grid):
     with pytest.raises(ValueError, match="min_footprint"):
         pysif.measure.survey_effective_volume(cube, grid, [5.0], 1.5)
-    with pytest.raises(ValueError, match="periodic image"):
-        pysif.measure.survey_effective_volume(cube, grid, [150.0], 0.5)
     with pytest.raises(ValueError, match="box"):
         pysif.measure.survey_effective_volume(
             cube, pysif.Grid(n_cells=N_GRID, box_length=300.0), [5.0], 0.5)
-    for subcell in (0, 9):
-        with pytest.raises(ValueError, match="subcell"):
-            pysif.measure.survey_effective_volume(cube, grid, [5.0], 0.5,
-                                                  subcell=subcell)
+    with pytest.raises(ValueError, match="n_centres"):
+        pysif.measure.survey_effective_volume(cube, grid, [5.0], 0.5,
+                                              n_centres=0)
     with pytest.raises(TypeError):
         pysif.measure.survey_effective_volume(cube, grid, [5.0])
-
-    plain = pysif.catalogue_from_numpy([100.0], [100.0], [100.0], [10.0])
-    with pytest.raises(ValueError, match="no footprints"):
-        pysif.measure.size_function_survey(plain, cube, grid, 4, 0.5)
-    fp = pysif.catalogue_from_numpy([100.0], [100.0], [100.0], [10.0],
-                                    footprint=[0.3], footprint_shell=[0.3])
-    with pytest.raises(ValueError, match="no void with footprint"):
-        pysif.measure.size_function_survey(fp, cube, grid, 4, 0.5)

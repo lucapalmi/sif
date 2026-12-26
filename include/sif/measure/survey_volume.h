@@ -12,6 +12,8 @@
 #ifndef SIF_MEASURE_SURVEY_VOLUME_H
 #define SIF_MEASURE_SURVEY_VOLUME_H
 
+#include <stdbool.h>
+
 #include "sif/core/macros.h"
 #include "sif/structures/chain_mesh.h"
 #include "sif/structures/field.h"
@@ -37,11 +39,13 @@ SIF_NODISCARD int sif_survey_volume(
  *
  * @param random_mesh Chain mesh of the randoms, as given to the survey finder
  * @param grid The grid the survey finder ran on; only its geometry is read
- * @param radii Void radii, positive, below the survey box's padding
+ * @param radii Void radii, positive
  * @param n_radii Number of radii
  * @param min_footprint Smallest footprint a void is kept with, 0 to 1
- * @param subcell Void centres tried per cell along each axis, 1 to 8; the
- * cost grows as its cube
+ * @param on_nodes Whether voids sit on the grid nodes, as those the finder did
+ * not refine, or anywhere
+ * @param n_centres Void centres tried: the relative error is
+ * sqrt((1 - p) / (p n_centres)) for a share p of them kept
  * @param[out] volumes n_radii volumes, in the cube of the position units
  *
  * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
@@ -50,6 +54,6 @@ SIF_NODISCARD int sif_survey_volume(
 SIF_NODISCARD int sif_survey_effective_volume(
   const sif_chain_mesh_t* random_mesh, const sif_grid_t* grid,
   const sif_real* radii, uint32_t n_radii, sif_real min_footprint,
-  uint32_t subcell, sif_real* volumes);
+  bool on_nodes, uint32_t n_centres, sif_real* volumes);
 
 #endif /* SIF_MEASURE_SURVEY_VOLUME_H */

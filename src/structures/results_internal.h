@@ -46,6 +46,10 @@ SIF_NODISCARD sif_size_function_t* sif__size_function_alloc(
 SIF_NODISCARD int sif__size_function_reserve_covariance(
   sif_size_function_t* vsf, uint32_t n_regions);
 
+/** @brief Adds the effective volumes, zeroed. */
+SIF_NODISCARD int sif__size_function_reserve_effective_volume(
+  sif_size_function_t* vsf);
+
 /** @brief Records the emulator's domain report, copied. */
 SIF_NODISCARD int sif__size_function_domain_set(
   sif_size_function_t* vsf, const sif_emu_domain_t* domain);

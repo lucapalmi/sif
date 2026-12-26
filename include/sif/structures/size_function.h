@@ -50,9 +50,10 @@ typedef enum {
   SIF_VSF_SOURCE_MODEL = 3,   /**< A model. */
 } sif_vsf_source_t;
 
-/** @brief How boxes measured as one volume are related. */
+/** @brief How boxes, or survey footprints, measured as one volume are
+ * related. */
 typedef enum {
-  SIF_VSF_JOIN_NONE = 0,            /**< A single box. */
+  SIF_VSF_JOIN_NONE = 0,            /**< A single one. */
   SIF_VSF_JOIN_INDEPENDENT = 1,     /**< Independent realisations. */
   SIF_VSF_JOIN_INVERTED_PHASES = 2, /**< A pair with inverted phases. */
 } sif_vsf_join_t;
@@ -72,7 +73,8 @@ typedef struct {
   sif_vsf_source_t source;
 
   sif_vsf_join_t join;
-  /** Boxes measured, 1 if not joined; 0 if not from boxes or unknown. */
+  /** Boxes or survey footprints measured, 1 if not joined; 0 for a model or if
+   * unknown. */
   uint32_t n_boxes;
   /** Total volume of the boxes; 0 if not from boxes or unknown. */
   double volume;
@@ -87,11 +89,14 @@ typedef struct {
   uint64_t* counts;
   /** Poisson error of #values; NULL for a model. */
   sif_real* poisson_error;
+  /** Survey volume a void of each bin could be centred in, averaged over the
+   * bin; NULL if not from a survey. */
+  sif_real* effective_volume;
 
   /** SIF_VSF_METHOD_NONE without a covariance; the fields up to #covariance
    * are then 0 or NULL. */
   sif_vsf_method_t method;
-  /** Regions along each side of a box. */
+  /** Regions along each side of a box; 0 for a survey. */
   uint32_t regions_per_side;
   /** Regions the covariance was estimated from. */
   uint32_t n_regions;

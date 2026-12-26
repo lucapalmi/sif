@@ -2199,8 +2199,8 @@ static int vsf_table_write(fitsfile* f, const char* extname,
   snprintf(cov_form, sizeof cov_form, "%uD", b);
   snprintf(reg_form, sizeof reg_form, "%zuK", n_regions);
 
-  char* ttype[9];
-  char* tform[9];
+  char* ttype[10];
+  char* tform[10];
   int n_cols = 0;
 #define COLUMN(name, form)                                                     \
   (ttype[n_cols] = (name), tform[n_cols] = (char*)(form), ++n_cols)
@@ -2211,6 +2211,8 @@ static int vsf_table_write(fitsfile* f, const char* extname,
   const int c_count = vsf->counts ? COLUMN("COUNT", "1K") : 0;
   const int c_error =
     vsf->poisson_error ? COLUMN("POISSON_ERROR", REAL_FORM) : 0;
+  const int c_volume =
+    vsf->effective_volume ? COLUMN("EFFECTIVE_VOLUME", REAL_FORM) : 0;
   const int c_cov = vsf->covariance ? COLUMN("COVARIANCE", cov_form) : 0;
   const int c_reg = vsf->covariance ? COLUMN("REGION_COUNTS", reg_form) : 0;
   const int c_index = n_bins ? COLUMN("SIZE_FUNCTION", "1J") : 0;
@@ -2281,6 +2283,9 @@ static int vsf_table_write(fitsfile* f, const char* extname,
       fits_write_col(f, TLONGLONG, c_count, 1, 1, b, vsf->counts, &st);
     if (c_error)
       fits_write_col(f, REAL_TYPE, c_error, 1, 1, b, vsf->poisson_error, &st);
+    if (c_volume)
+      fits_write_col(
+        f, REAL_TYPE, c_volume, 1, 1, b, vsf->effective_volume, &st);
     if (c_cov)
       fits_write_col(
         f, TDOUBLE, c_cov, 1, 1, (LONGLONG)b * b, vsf->covariance, &st);
@@ -2403,6 +2408,9 @@ static sif_size_function_t* vsf_table_read(fitsfile* f, const char* path,
   if (vsf->counts)
     ok = ok && READ("COUNT", TLONGLONG, 1, vsf->counts) &&
          READ(v07 ? "ERR" : "POISSON_ERROR", REAL_TYPE, 1, vsf->poisson_error);
+  if (has_column(f, "EFFECTIVE_VOLUME"))
+    ok = ok && sif__size_function_reserve_effective_volume(vsf) == SIF_OK &&
+         READ("EFFECTIVE_VOLUME", REAL_TYPE, 1, vsf->effective_volume);
 
   if (v07) {
     LONGLONG options = 0;
