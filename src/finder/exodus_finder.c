@@ -163,6 +163,7 @@
 
 #include "exodus_checkpoint.h"
 #include "exodus_internal.h"
+#include "measure/radii_errors_internal.h"
 #include "utils.h"
 SIF_DEFINE_QUICKSORT(sort_radii_desc, sif_real, a > b)
 
@@ -2801,6 +2802,23 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   }
 
   sif_catalogue_trim(ctx.cat);
+
+  /* Prior voids found at another threshold are left without an error. */
+  if (!survey && !(extras && extras->skip_radii_errors)) {
+    const double t_errors = wall_s();
+    uint64_t n_other;
+    status = sif__radii_errors_fill(ctx.cat, mesh, threshold, &n_other);
+    if (status != SIF_OK) {
+      checkpoint_finish(&ck, status);
+      sif__error_status_set(status);
+      ctx_release(&ctx, grid);
+      return NULL;
+    }
+    SIF_LOG_DEBUG(TAG,
+      "radii errors: %" PRIu64 " voids in %.2f s, %" PRIu64
+      " do not enclose the threshold",
+      ctx.cat->n_voids, wall_s() - t_errors, n_other);
+  }
 
   if (survey &&
       sif__exodus_survey_footprint(ctx.cat, ctx.occupied, grid) != SIF_OK) {

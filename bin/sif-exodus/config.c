@@ -83,7 +83,7 @@ static const char* const SURVEY_MESH_KEYS[] = {
   "n_cells_data", "n_cells_random", NULL};
 static const char* const FINDER_KEYS[] = {"radii", "radii_units", "threshold",
   "variant", "exodus_params", "overlap_fraction", "checkpoint", "save_memory",
-  NULL};
+  "radii_errors", NULL};
 static const char* const EXODUS_PARAMS_KEYS[] = {"overlap_fraction",
   "overlap_radius", "ordering", "seeds", "refine_centres", "overlap_rule",
   "deconvolution", "search_factor", "extend_reach", NULL};
@@ -1680,8 +1680,8 @@ static void read_output(reader_t* r, int root, exodus_config_t* c) {
 }
 
 /*
- * finder.checkpoint and finder.save_memory, read after the output, whose path
- * the checkpoint's default comes from; and the command line's overrides of
+ * finder.checkpoint, save_memory and radii_errors, read after the output, whose
+ * path the checkpoint's default comes from; and the command line's overrides of
  * them.
  */
 static void read_finder_files(
@@ -1696,6 +1696,12 @@ static void read_finder_files(
   if (type == LUA_TTABLE) {
     if (get_bool(r, t, "finder", "save_memory", &b))
       c->params.save_memory = b;
+    if (get_bool(r, t, "finder", "radii_errors", &b)) {
+      if (b && c->params.mode == EXODUS_MODE_SURVEY)
+        report(r, "finder.radii_errors",
+          "only measured in a box (expected false, or not given)");
+      c->params.skip_radii_errors = !b;
+    }
 
     const int ck = field(L, t, "checkpoint");
     if (ck == LUA_TSTRING) {
@@ -2247,6 +2253,9 @@ static void write_resolved(FILE* out, const exodus_config_t* c,
   else
     fputs("false", out);
   fprintf(out, ",\n  save_memory = %s,\n", p->save_memory ? "true" : "false");
+  if (p->mode == EXODUS_MODE_BOX)
+    fprintf(
+      out, "  radii_errors = %s,\n", p->skip_radii_errors ? "false" : "true");
   fputs("}\n\n", out);
 
   if (p->prior.path) {

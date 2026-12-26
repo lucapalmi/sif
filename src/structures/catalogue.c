@@ -105,18 +105,27 @@ static sif_real* catalogue_footprint_alloc(
  */
 static int catalogue_resize(sif_catalogue_t* catalogue, uint64_t new_capacity) {
   sif_real *new_cx, *new_cy, *new_cz, *new_radii;
-  sif_real *new_fp = NULL, *new_fp_shell = NULL;
+  sif_real *new_fp = NULL, *new_fp_shell = NULL, *new_errors = NULL;
 
   sif_real* new_block =
     catalogue_block_alloc(new_capacity, &new_cx, &new_cy, &new_cz, &new_radii);
 
-  /* The footprint arena moves with the main one or neither moves, so a
-   * failure on either leaves the catalogue exactly as it was. */
+  /* The optional columns move with the main arena or nothing moves, so a
+   * failure on any leaves the catalogue exactly as it was. */
   sif_real* new_fp_block = NULL;
   if (new_block && catalogue->_footprint_block) {
     new_fp_block =
       catalogue_footprint_alloc(new_capacity, &new_fp, &new_fp_shell);
     if (!new_fp_block) {
+      sif_free_aligned(new_block);
+      new_block = NULL;
+    }
+  }
+  if (new_block && catalogue->radii_errors) {
+    new_errors =
+      sif_malloc_aligned(catalogue_stride(new_capacity) * sizeof(sif_real));
+    if (!new_errors) {
+      sif_free_aligned(new_fp_block);
       sif_free_aligned(new_block);
       new_block = NULL;
     }
@@ -146,6 +155,8 @@ static int catalogue_resize(sif_catalogue_t* catalogue, uint64_t new_capacity) {
       memcpy(new_fp, catalogue->footprint, n * sizeof(sif_real));
       memcpy(new_fp_shell, catalogue->footprint_shell, n * sizeof(sif_real));
     }
+    if (new_errors)
+      memcpy(new_errors, catalogue->radii_errors, n * sizeof(sif_real));
   }
 
   sif_free_aligned(catalogue->_block);
@@ -154,6 +165,10 @@ static int catalogue_resize(sif_catalogue_t* catalogue, uint64_t new_capacity) {
     catalogue->_footprint_block = new_fp_block;
     catalogue->footprint = new_fp;
     catalogue->footprint_shell = new_fp_shell;
+  }
+  if (new_errors) {
+    sif_free_aligned(catalogue->radii_errors);
+    catalogue->radii_errors = new_errors;
   }
 
   catalogue->_block = new_block;
@@ -186,6 +201,7 @@ sif_catalogue_t* sif_catalogue_alloc(uint64_t initial_capacity) {
   cat->capacity = initial_capacity;
   cat->_meta = sif__meta_empty();
   cat->units = SIF_COORDINATES_CARTESIAN;
+  cat->radii_errors = NULL;
   cat->_footprint_block = NULL;
   cat->footprint = NULL;
   cat->footprint_shell = NULL;
@@ -212,6 +228,7 @@ void sif_catalogue_free(sif_catalogue_t* catalogue) {
    * released individually. */
   sif_free_aligned(catalogue->_block);
   sif_free_aligned(catalogue->_footprint_block);
+  sif_free_aligned(catalogue->radii_errors);
   sif__meta_clear(&catalogue->_meta);
   free(catalogue);
 }
@@ -243,6 +260,8 @@ int sif_catalogue_append(
     catalogue->footprint[n] = SIF_CATALOGUE_FOOTPRINT_UNKNOWN;
     catalogue->footprint_shell[n] = SIF_CATALOGUE_FOOTPRINT_UNKNOWN;
   }
+  if (catalogue->radii_errors)
+    catalogue->radii_errors[n] = SIF_CATALOGUE_RADII_ERROR_UNKNOWN;
   catalogue->n_voids++;
 
   return SIF_OK;
@@ -299,6 +318,30 @@ int sif_catalogue_reserve_footprint(sif_catalogue_t* catalogue) {
   return SIF_OK;
 }
 
+int sif_catalogue_reserve_radii_errors(sif_catalogue_t* catalogue) {
+  if (!catalogue) {
+    SIF_LOG_ERROR(TAG, "catalogue: NULL");
+    return SIF_ERR_INVALID;
+  }
+  if (catalogue->radii_errors)
+    return SIF_OK;
+
+  const uint64_t bytes =
+    catalogue_stride(catalogue->capacity) * sizeof(sif_real);
+  sif_real* errors = sif_malloc_aligned(bytes);
+  if (!errors) {
+    SIF_LOG_ERROR(TAG,
+      "catalogue: cannot allocate the radii_errors of %" PRIu64
+      " voids (%.2f GiB)",
+      catalogue->capacity, SIF__GIB(bytes));
+    return SIF_ERR_ALLOC;
+  }
+  for (uint64_t i = 0; i < catalogue->n_voids; i++)
+    errors[i] = SIF_CATALOGUE_RADII_ERROR_UNKNOWN;
+  catalogue->radii_errors = errors;
+  return SIF_OK;
+}
+
 sif_catalogue_t* sif_catalogue_select(const sif_catalogue_t* catalogue,
   const uint64_t* indices, uint64_t n_indices) {
   if (!catalogue || (!indices && n_indices > 0)) {
@@ -319,7 +362,10 @@ sif_catalogue_t* sif_catalogue_select(const sif_catalogue_t* catalogue,
   if (!out)
     return NULL;
   out->units = catalogue->units;
-  if ((catalogue->footprint && sif_catalogue_reserve_footprint(out) != SIF_OK) ||
+  if ((catalogue->footprint &&
+        sif_catalogue_reserve_footprint(out) != SIF_OK) ||
+      (catalogue->radii_errors &&
+        sif_catalogue_reserve_radii_errors(out) != SIF_OK) ||
       sif__catalogue_meta_copy(out, catalogue) != SIF_OK) {
     sif_catalogue_free(out);
     return NULL;
@@ -335,6 +381,8 @@ sif_catalogue_t* sif_catalogue_select(const sif_catalogue_t* catalogue,
       out->footprint[i] = catalogue->footprint[j];
       out->footprint_shell[i] = catalogue->footprint_shell[j];
     }
+    if (out->radii_errors)
+      out->radii_errors[i] = catalogue->radii_errors[j];
   }
   out->n_voids = n_indices;
   return out;

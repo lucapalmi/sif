@@ -180,6 +180,30 @@ static void test_catalogue(void) {
       "a void appended afterwards should read as unknown");
     sif_catalogue_free(fp);
   }
+  /* The errors of the radii, the same way. */
+  sif_catalogue_t* er = sif_catalogue_alloc(2);
+  if (er) {
+    CHECK(er->radii_errors == NULL, "a new catalogue should have no errors");
+    sif_catalogue_append(er, 1, 1, 1, 1);
+    CHECK(sif_catalogue_reserve_radii_errors(er) == SIF_OK &&
+            sif_catalogue_reserve_radii_errors(er) == SIF_OK &&
+            er->radii_errors[0] == SIF_CATALOGUE_RADII_ERROR_UNKNOWN,
+      "reserving the errors failed");
+    int lost = 0;
+    for (uint64_t i = 1; i < 100; i++) {
+      sif_catalogue_append(er, 0, 0, 0, 1);
+      lost += er->radii_errors[i] != SIF_CATALOGUE_RADII_ERROR_UNKNOWN;
+      er->radii_errors[i] = (sif_real)i;
+    }
+    CHECK(sif_catalogue_trim(er) == SIF_OK, "trim with errors failed");
+    for (uint64_t i = 1; i < 100; i++)
+      lost += er->radii_errors[i] != (sif_real)i;
+    CHECK(lost == 0, "%d errors lost their void", lost);
+    sif_catalogue_free(er);
+  }
+  CHECK(sif_catalogue_reserve_radii_errors(NULL) == SIF_ERR_INVALID,
+    "reserve_radii_errors(NULL) should report SIF_ERR_INVALID");
+
   CHECK(sif_catalogue_reserve_footprint(NULL) == SIF_ERR_INVALID,
     "reserve_footprint(NULL) should report SIF_ERR_INVALID");
 

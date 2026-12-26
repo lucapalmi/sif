@@ -113,6 +113,7 @@ mesh = pysif.ChainMesh(
 # consume_grid: True leaves the grid smoothed and saves an FFT
 # save_memory: True keeps the grid on disk (directory: the
 #   "scratch_directory" setting)
+# radii_errors: False leaves out catalogue.radii_errors
 # checkpoint: path, resumed if it exists | None: a new name | False: none
 # prior: None | a Catalogue to add to
 threshold = -0.7
@@ -130,6 +131,7 @@ catalogue = pysif.finders.exodus_raw(
     deconvolution="full",
     consume_grid=True,
     save_memory=False,
+    radii_errors=True,
     checkpoint="path/to/voids.ckpt",
     keep_checkpoint=False,
     prior=None,
@@ -275,11 +277,13 @@ int main(void) {
   // keep_checkpoint: 1 keeps it after the run completes
   // save_memory: 1 keeps the grid on disk: half the memory, slower. the
   //   directory: sif_setting_set("scratch_directory", "path")
+  // skip_radii_errors: 1 leaves out catalogue->radii_errors
   const sif_finder_exodus_extras_t extras = {
     .checkpoint = "path/to/voids.ckpt",
     .prior = NULL,
     .keep_checkpoint = 0,
     .save_memory = 0,
+    .skip_radii_errors = 0,
   };
 
   // threshold: density contrast of a void, in (-1, 0)
@@ -397,6 +401,8 @@ finder = {
   -- save_memory: false (default) | true: grid on disk, half the memory,
   --        slower
   save_memory = false,
+  -- radii_errors: true (default) | false: no r_error column
+  radii_errors = true,
 }
 
 -- voids to add to. format: "hdf5" | "ascii" | "fits"; an ASCII catalogue

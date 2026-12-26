@@ -217,6 +217,24 @@ static void test_catalogue_roundtrip(void) {
   cat->footprint[1] = (sif_real)0.0;
   cat->footprint_shell[1] = SIF_CATALOGUE_FOOTPRINT_UNKNOWN;
 
+  /* And with the errors of the radii after them. */
+  sif_catalogue_t* with = sif_catalogue_select(cat, (uint64_t[]){0, 1}, 2);
+  CHECK(with && sif_catalogue_reserve_radii_errors(with) == SIF_OK,
+    "reserve errors failed");
+  if (with && with->radii_errors) {
+    with->radii_errors[0] = (sif_real)0.987654321;
+    CHECK(sif_catalogue_write_ascii(CAT_PATH, with) == SIF_OK,
+      "write with errors failed");
+    back = sif_catalogue_read_ascii(CAT_PATH, NULL);
+    CHECK(back && back->radii_errors && back->footprint &&
+            back->radii_errors[0] == with->radii_errors[0] &&
+            back->radii_errors[1] == SIF_CATALOGUE_RADII_ERROR_UNKNOWN &&
+            back->footprint[0] == with->footprint[0],
+      "the radii errors did not round-trip");
+    sif_catalogue_free(back);
+  }
+  sif_catalogue_free(with);
+
   CHECK(sif_catalogue_write_ascii(CAT_PATH, cat) == SIF_OK,
     "write with footprint failed");
   back = sif_catalogue_read_ascii(CAT_PATH, NULL);

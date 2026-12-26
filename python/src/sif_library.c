@@ -254,7 +254,8 @@ static PyMethodDef sif_module_methods[] = {
   {"catalogue_from_numpy", (PyCFunction)pysif_catalogue_from_numpy,
     METH_VARARGS | METH_KEYWORDS,
     "catalogue_from_numpy(cx=None, cy=None, cz=None, r=None, *, ra=None, "
-    "dec=None, z=None, footprint=None, footprint_shell=None)\n"
+    "dec=None, z=None, footprint=None, footprint_shell=None, "
+    "r_error=None)\n"
     "--\n\n"
     "New Catalogue from NumPy arrays.\n\n"
     "Args:\n"
@@ -266,7 +267,8 @@ static PyMethodDef sif_module_methods[] = {
     "    dec: Declinations in degrees, in place of cy.\n"
     "    z: Redshifts, in place of cz.\n"
     "    footprint: Footprint fractions; both footprint columns or neither.\n"
-    "    footprint_shell: Footprint fractions of the shells.\n\n"
+    "    footprint_shell: Footprint fractions of the shells.\n"
+    "    r_error: Errors of the radii.\n\n"
     "Returns:\n"
     "    Catalogue: The catalogue."},
   {"grid_from_numpy", (PyCFunction)pysif_grid_from_numpy,

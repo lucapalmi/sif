@@ -312,6 +312,9 @@ typedef struct {
    * smoothing, the same catalogue. See sif_finder_exodus_extras_t. */
   bool save_memory;
 
+  /* Leave out the errors of the radii; a survey never has them. */
+  bool skip_radii_errors;
+
   /* --- output --------------------------------------------------------- */
   /* Written beside the path and moved into place when complete, replacing
    * whatever was there. */

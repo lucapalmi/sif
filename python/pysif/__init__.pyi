@@ -77,7 +77,8 @@ def catalogue_from_numpy(cx: ArrayLike | None = None,
                          dec: ArrayLike | None = None,
                          z: ArrayLike | None = None,
                          footprint: ArrayLike | None = None,
-                         footprint_shell: ArrayLike | None = None
+                         footprint_shell: ArrayLike | None = None,
+                         r_error: ArrayLike | None = None
                          ) -> Catalogue:
     """New Catalogue from NumPy arrays.
 
@@ -91,6 +92,7 @@ def catalogue_from_numpy(cx: ArrayLike | None = None,
         z: Redshifts, in place of cz.
         footprint: Footprint fractions; both footprint columns or neither.
         footprint_shell: Footprint fractions of the shells.
+        r_error: Errors of the radii.
 
     Returns:
         Catalogue: The catalogue.
@@ -288,6 +290,11 @@ class Catalogue:
         footprint (-1 if not measured), a read-only view.
         """
     @property
+    def radii_errors(self) -> _RealArray | None:
+        """ndarray or None: Errors of the radii from the shot noise of the
+        tracers (-1 if not measured), a read-only view.
+        """
+    @property
     def footprint_shell(self) -> _RealArray | None:
         """ndarray or None: The same fraction for the shell between one and
         two radii.
@@ -318,7 +325,8 @@ class Catalogue:
 
         Returns:
             ndarray: One record per void, with fields cx, cy, cz, r (ra, dec,
-            z, r on the sky), and footprint, footprint_shell when present.
+            z, r on the sky), and footprint, footprint_shell and
+            r_error when present.
         """
     def translate(self, offset: _Vec3) -> None:
         """Shift every void centre by offset, in place.

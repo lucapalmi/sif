@@ -848,6 +848,10 @@ int sif_catalogue_write_hdf5(const char* filepath, const sif_catalogue_t* catalo
         dataset_write(group, "footprint_shell", 1, dims_1, real_file_type(),
           real_mem_type(), catalogue->footprint_shell) != SIF_OK))
     goto fail;
+  if (catalogue->radii_errors &&
+      dataset_write(group, "radii_errors", 1, dims_1, real_file_type(),
+        real_mem_type(), catalogue->radii_errors) != SIF_OK)
+    goto fail;
 
   warn_rows(file, filepath, G_DENSITY, n, G_CATALOGUE);
   warn_rows(file, filepath, G_VELOCITY, n, G_CATALOGUE);
@@ -973,6 +977,15 @@ sif_catalogue_t* sif_catalogue_read_hdf5(const char* filepath) {
           real_mem_type(), cat->footprint) != SIF_OK ||
         dataset_read(group, filepath, G_CATALOGUE, "footprint_shell", 1, dims_1,
           real_mem_type(), cat->footprint_shell) != SIF_OK)
+      goto fail;
+  }
+  if (link_exists(group, "radii_errors")) {
+    if (sif_catalogue_reserve_radii_errors(cat) != SIF_OK) {
+      SIF_LOG_ERROR(TAG, "%s: radii_errors: out of memory", filepath);
+      goto fail;
+    }
+    if (dataset_read(group, filepath, G_CATALOGUE, "radii_errors", 1, dims_1,
+          real_mem_type(), cat->radii_errors) != SIF_OK)
       goto fail;
   }
 

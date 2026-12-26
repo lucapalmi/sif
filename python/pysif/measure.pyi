@@ -215,6 +215,19 @@ def size_function_survey_covariance(
         observer: _Vec3 | None = None, n_centres: int = 300000) -> SizeFunctionSet:
     """x"""
 
+def radii_errors(catalogue: Catalogue, mesh: ChainMesh,
+                 threshold: float) -> None:
+    """Fills Catalogue.radii_errors for voids found in a periodic box: half
+    the range of radii around each void's at which the tracers inside are
+    within their Poisson noise of the threshold.
+
+    Args:
+        catalogue: Catalogue with the radii that enclose the threshold, as
+            from exodus().
+        mesh: ChainMesh of the tracers.
+        threshold: Density contrast threshold of the voids, in (-1, 0).
+    """
+
 def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:
     """Comoving volume of a survey footprint from its randoms.
 

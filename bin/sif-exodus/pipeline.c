@@ -629,7 +629,8 @@ int pipeline_box(const exodus_params_t* p) {
   const sif_finder_exodus_extras_t extras = {.checkpoint = p->checkpoint,
     .prior = prior,
     .keep_checkpoint = 1,
-    .save_memory = p->save_memory};
+    .save_memory = p->save_memory,
+    .skip_radii_errors = p->skip_radii_errors};
   cat = sif_finder_exodus_raw(grid, mesh, radii, p->finder.n_radii,
     (sif_real)p->finder.threshold, (sif_real)p->finder.overlap_fraction,
     SIF_FINDER_CONSUME_GRID | centres_option(p) | overlap_order_option(p) |

@@ -9,7 +9,8 @@
 static PyMethodDef finders_methods[] = {
   {"exodus", (PyCFunction)py_sif_finder_exodus, METH_VARARGS | METH_KEYWORDS,
     "exodus(grid, mesh, radii, threshold, variant='excursion-set', *, "
-    "checkpoint=None, prior=None, keep_checkpoint=False, save_memory=False)\n"
+    "checkpoint=None, prior=None, keep_checkpoint=False, save_memory=False, "
+    "radii_errors=True)\n"
     "--\n\n"
     "Exodus void finder on a periodic box.\n\n"
     "Args:\n"
@@ -24,7 +25,8 @@ static PyMethodDef finders_methods[] = {
     "None for\n"
     "        none.\n"
     "    keep_checkpoint: Keep the checkpoint after a successful run.\n"
-    "    save_memory: Keep the grid in a scratch file, halving the memory.\n\n"
+    "    save_memory: Keep the grid in a scratch file, halving the memory.\n"
+    "    radii_errors: Measure the errors of the radii.\n\n"
     "Returns:\n"
     "    Catalogue: The voids, prior voids first."},
 
@@ -34,7 +36,8 @@ static PyMethodDef finders_methods[] = {
     "overlap_radius='eulerian', ordering='legacy', seeds='cells', "
     "refine_centres='none', overlap_rule='refuse', "
     "deconvolution='full', consume_grid=False, checkpoint=None, prior=None, "
-    "keep_checkpoint=False, save_memory=False)\n"
+    "keep_checkpoint=False, save_memory=False, "
+    "radii_errors=True)\n"
     "--\n\n"
     "Exodus void finder on a periodic box, with every setting explicit.\n\n"
     "Args:\n"
@@ -64,7 +67,8 @@ static PyMethodDef finders_methods[] = {
     "None for\n"
     "        none.\n"
     "    keep_checkpoint: Keep the checkpoint after a successful run.\n"
-    "    save_memory: Keep the grid in a scratch file, halving the memory.\n\n"
+    "    save_memory: Keep the grid in a scratch file, halving the memory.\n"
+    "    radii_errors: Measure the errors of the radii.\n\n"
     "Returns:\n"
     "    Catalogue: The voids, prior voids first."},
 

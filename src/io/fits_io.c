@@ -1763,18 +1763,28 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
   }
 
   const bool sky = catalogue->units == SIF_COORDINATES_SKY;
-  const bool fp = catalogue->footprint != NULL;
   /* The names the ASCII header gives the columns, as FITS spells them. */
-  char* names_cart[] = {"CX", "CY", "CZ", "R", "FOOTPRINT", "FOOTPRINT_SHELL"};
-  char* names_sky[] = {"RA", "DEC", "Z", "R", "FOOTPRINT", "FOOTPRINT_SHELL"};
-  char* units_cart[] = {"", "", "", "", "", ""};
-  char* units_sky[] = {"deg", "deg", "", "Mpc/h", "", ""};
-  char* form[6];
-  for (int c = 0; c < 6; c++)
+  char* names[7] = {
+    sky ? "RA" : "CX", sky ? "DEC" : "CY", sky ? "Z" : "CZ", "R"};
+  char* units[7] = {
+    sky ? "deg" : "", sky ? "deg" : "", "", sky ? "Mpc/h" : "", "", "", ""};
+  const sif_real* cols[7] = {
+    catalogue->cx, catalogue->cy, catalogue->cz, catalogue->radii};
+  int n_cols = 4;
+  if (catalogue->footprint) {
+    names[n_cols] = "FOOTPRINT";
+    cols[n_cols++] = catalogue->footprint;
+    names[n_cols] = "FOOTPRINT_SHELL";
+    cols[n_cols++] = catalogue->footprint_shell;
+  }
+  if (catalogue->radii_errors) {
+    names[n_cols] = "R_ERROR";
+    units[n_cols] = units[3];
+    cols[n_cols++] = catalogue->radii_errors;
+  }
+  char* form[7];
+  for (int c = 0; c < 7; c++)
     form[c] = (char*)REAL_FORM;
-  const int n_cols = fp ? 6 : 4;
-  sif_real* const cols[6] = {catalogue->cx, catalogue->cy, catalogue->cz,
-    catalogue->radii, catalogue->footprint, catalogue->footprint_shell};
 
   fitsfile* f;
   sif__replace_t replace;
@@ -1786,16 +1796,15 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
              : SIF_ERR_IO;
 
   int st = hdu_remove(f, CAT_EXTNAME);
-  fits_create_tbl(f, BINARY_TBL, (LONGLONG)catalogue->n_voids, n_cols,
-    sky ? names_sky : names_cart, form, sky ? units_sky : units_cart,
-    CAT_EXTNAME, &st);
+  fits_create_tbl(f, BINARY_TBL, (LONGLONG)catalogue->n_voids, n_cols, names,
+    form, units, CAT_EXTNAME, &st);
   hdu_mark(f, &st);
   fits_update_key(f, TSTRING, "COORDS", sky ? "sky" : "cartesian",
     "what the centres are", &st);
   const int status = st ? SIF_OK : meta_write(f, filepath, catalogue);
   for (int c = 0; c < n_cols && status == SIF_OK && catalogue->n_voids > 0; c++)
-    fits_write_col(
-      f, REAL_TYPE, c + 1, 1, 1, (LONGLONG)catalogue->n_voids, cols[c], &st);
+    fits_write_col(f, REAL_TYPE, c + 1, 1, 1, (LONGLONG)catalogue->n_voids,
+      (void*)cols[c], &st);
 
   const int closed = product_close(f, st, status, filepath, &replace);
   if (closed != SIF_OK)
@@ -1843,7 +1852,7 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
   /* The centres' names say what they are: RA, DEC and Z on the sky, CX, CY
    * and CZ in a box -- or X, Y and Z, as other tools write them. R or
    * RADIUS for the radius. */
-  int cols[6] = {0};
+  int cols[7] = {0};
   bool sky = false;
   if (status == SIF_OK) {
     sky = column_of(f, "RA") > 0;
@@ -1859,6 +1868,7 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
     cols[3] = column_of(f, "R") ? column_of(f, "R") : column_of(f, "RADIUS");
     cols[4] = column_of(f, "FOOTPRINT");
     cols[5] = column_of(f, "FOOTPRINT_SHELL");
+    cols[6] = column_of(f, "R_ERROR");
     if (!cols[0] || !cols[1] || !cols[2] || !cols[3]) {
       static const char* const CART[4] = {"CX", "CY", "CZ", "R"};
       static const char* const SKY[4] = {"RA", "DEC", "Z", "R"};
@@ -1880,7 +1890,8 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
 
   if (status == SIF_OK) {
     cat = sif_catalogue_alloc((uint64_t)n);
-    if (!cat || (cols[4] && sif_catalogue_reserve_footprint(cat) != SIF_OK)) {
+    if (!cat || (cols[4] && sif_catalogue_reserve_footprint(cat) != SIF_OK) ||
+        (cols[6] && sif_catalogue_reserve_radii_errors(cat) != SIF_OK)) {
       SIF_LOG_ERROR(
         TAG, "%s: %lld voids: out of memory", filepath, (long long)n);
       status = SIF_ERR_ALLOC;
@@ -1888,9 +1899,9 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
   }
 
   if (status == SIF_OK && n > 0) {
-    sif_real* const out[6] = {cat->cx, cat->cy, cat->cz, cat->radii,
-      cat->footprint, cat->footprint_shell};
-    for (int c = 0; c < 6 && !fstatus; c++) {
+    sif_real* const out[7] = {cat->cx, cat->cy, cat->cz, cat->radii,
+      cat->footprint, cat->footprint_shell, cat->radii_errors};
+    for (int c = 0; c < 7 && !fstatus; c++) {
       if (!cols[c])
         continue;
       int anynul = 0;

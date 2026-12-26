@@ -87,6 +87,10 @@ static sif_catalogue_t* make_catalogue(uint64_t n, int footprint) {
       cat->footprint[i] = (sif_real)(1.0 / (double)(i + 1));
       cat->footprint_shell[i] = (sif_real)(0.5 / (double)(i + 1));
     }
+    /* Of the footprint's catalogues, so that one without has neither. */
+    sif_catalogue_reserve_radii_errors(cat);
+    for (uint64_t i = 0; i < n; i++)
+      cat->radii_errors[i] = (sif_real)(0.123456789 * (double)(i + 1));
   }
   return cat;
 }
@@ -134,7 +138,8 @@ static sif_size_function_t* make_vsf(void) {
 static int same_catalogue(const sif_catalogue_t* a, const sif_catalogue_t* b) {
   if (!a || !b || a->n_voids != b->n_voids)
     return 0;
-  if ((a->footprint == NULL) != (b->footprint == NULL))
+  if ((a->footprint == NULL) != (b->footprint == NULL) ||
+      (a->radii_errors == NULL) != (b->radii_errors == NULL))
     return 0;
   for (uint64_t i = 0; i < a->n_voids; i++) {
     if (a->cx[i] != b->cx[i] || a->cy[i] != b->cy[i] || a->cz[i] != b->cz[i] ||
@@ -142,6 +147,8 @@ static int same_catalogue(const sif_catalogue_t* a, const sif_catalogue_t* b) {
       return 0;
     if (a->footprint && (a->footprint[i] != b->footprint[i] ||
                           a->footprint_shell[i] != b->footprint_shell[i]))
+      return 0;
+    if (a->radii_errors && a->radii_errors[i] != b->radii_errors[i])
       return 0;
   }
   return 1;

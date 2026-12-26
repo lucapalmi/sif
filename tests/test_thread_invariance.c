@@ -327,6 +327,8 @@ static void put_catalogue(
     PUT_REALS(p, cat->footprint, n, "%s: footprint", what);
   if (cat->footprint_shell)
     PUT_REALS(p, cat->footprint_shell, n, "%s: footprint shell", what);
+  if (cat->radii_errors)
+    PUT_REALS(p, cat->radii_errors, n, "%s: radii errors", what);
 }
 
 /* --- the stages --- */

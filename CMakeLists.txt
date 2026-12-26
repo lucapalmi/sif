@@ -329,6 +329,7 @@ set(SOURCES
 
   # measure
     src/measure/profiles.c
+    src/measure/radii_errors.c
     src/measure/size_function.c
     src/measure/size_function_survey.c
     src/measure/survey_volume.c

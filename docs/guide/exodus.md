@@ -128,6 +128,28 @@ When choosing the radii ladder and the grid, you should follow these guidelines
 - **Grid:** the size function depends slightly on the cell size $\Delta x$;
   `"excursion-set"` is stable for $R > 10\,\Delta x$.
 
+## Errors of the radii
+
+The radius of a void is measured on tracers, so it has the shot noise of the
+tracers inside. On boxes, exodus measures it for every void it returns, in
+`radii_errors` (`r_error` in ASCII and FITS files): half the range of radii at
+which the tracers inside are within $\sqrt{\mu}$ of the number $\mu(R)$ that the
+threshold asks for. To first order this is
+
+$$
+\frac{\sigma_R}{R} = \frac{1}{\sqrt{N}}
+\left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
+$$
+
+- An error of $R/2$ or more is that of a void that the noise could shrink to
+  nothing.
+- The centre is taken as exact. Noise also moves it, and between catalogues of
+  different tracers of the same field the radii scatter 5-40% more than this.
+
+`radii_errors=False` leaves them out (`skip_radii_errors` in C), and
+`pysif.measure.radii_errors()` or `sif_radii_errors()` adds them to a catalogue
+that has none, from the tracers and the threshold it was found with.
+
 ## Memory
 
 Each smoothing keeps two grid-sized buffers to save one FFT per rung. The 

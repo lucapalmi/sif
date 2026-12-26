@@ -586,12 +586,14 @@ static void test_summary(void) {
 
 static bool same_catalogue(const sif_catalogue_t* a, const sif_catalogue_t* b) {
   if (!a || !b || a->n_voids != b->n_voids || a->units != b->units ||
-      !a->footprint != !b->footprint)
+      !a->footprint != !b->footprint || !a->radii_errors != !b->radii_errors)
     return false;
   const size_t bytes = a->n_voids * sizeof(sif_real);
   return memcmp(a->cx, b->cx, bytes) == 0 && memcmp(a->cy, b->cy, bytes) == 0 &&
          memcmp(a->cz, b->cz, bytes) == 0 &&
          memcmp(a->radii, b->radii, bytes) == 0 &&
+         (!a->radii_errors ||
+           memcmp(a->radii_errors, b->radii_errors, bytes) == 0) &&
          (!a->footprint ||
            (memcmp(a->footprint, b->footprint, bytes) == 0 &&
              memcmp(a->footprint_shell, b->footprint_shell, bytes) == 0));
@@ -615,6 +617,15 @@ static void test_catalogues(void) {
   CHECK(summary_of(CAT_PATH, text, sizeof text) && strstr(text, "[1] CATALOGUE") &&
           strstr(text, "      R") && strstr(text, "      CX "),
     "the Cartesian table is not laid out as documented:\n%s", text);
+
+  /* With the errors of the radii alone, and then with the footprint too. */
+  CHECK(sif_catalogue_reserve_radii_errors(cat) == SIF_OK, "errors failed");
+  for (uint64_t i = 0; i < cat->n_voids; i++)
+    cat->radii_errors[i] = (sif_real)(0.1 + 0.001 * (double)i);
+  CHECK(sif_catalogue_write_fits(CAT_PATH, cat) == SIF_OK, "write failed");
+  back = sif_catalogue_read_fits(CAT_PATH);
+  CHECK(same_catalogue(cat, back), "the radii errors did not round-trip");
+  sif_catalogue_free(back);
 
   /* On the sky, with a footprint: RA and DEC columns, and the flag back. */
   CHECK(sif_catalogue_reserve_footprint(cat) == SIF_OK, "footprint failed");

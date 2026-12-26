@@ -7,6 +7,7 @@
 #define Py_MODULE_HEAD_UNIFIED
 #include "measure/py_delta.h"
 #include "measure/py_profiles.h"
+#include "measure/py_radii_errors.h"
 #include "measure/py_size_function.h"
 #include "measure/py_survey_volume.h"
 #include "structures/py_delta_distribution.h"
@@ -132,6 +133,19 @@ static PyMethodDef measure_methods[] = {
     "        use several times the number of voids.\n\n"
     "Returns:\n"
     "    SizeFunction or SizeFunctionSet: A set for several size functions."},
+
+  {"radii_errors", (PyCFunction)py_sif_radii_errors,
+    METH_VARARGS | METH_KEYWORDS,
+    "radii_errors(catalogue, mesh, threshold)\n"
+    "--\n\n"
+    "Fills Catalogue.radii_errors for voids found in a periodic box: half\n"
+    "the range of radii around each void's at which the tracers inside are\n"
+    "within their Poisson noise of the threshold.\n\n"
+    "Args:\n"
+    "    catalogue: Catalogue with the radii that enclose the threshold, as\n"
+    "        from exodus().\n"
+    "    mesh: ChainMesh of the tracers.\n"
+    "    threshold: Density contrast threshold of the voids, in (-1, 0)."},
 
   {"survey_volume", (PyCFunction)py_sif_survey_volume,
     METH_VARARGS | METH_KEYWORDS,

@@ -37,6 +37,10 @@ typedef struct {
 
   /** Non-zero to keep the grid in a scratch file, halving the memory. */
   int save_memory;
+
+  /** Non-zero for a catalogue without radii_errors, see sif_radii_errors();
+   * a survey's never has them. */
+  int skip_radii_errors;
 } sif_finder_exodus_extras_t;
 
 /**

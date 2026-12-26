@@ -89,7 +89,7 @@ static PyObject* sifCatalogue_get_centre(PyObject* self_obj, void* closure) {
 }
 
 /*
- * A footprint column, a read-only view like radii, or None for a catalogue
+ * An optional column, a read-only view like radii, or None for a catalogue
  * that has none. Safe as a view: nothing reachable from Python grows a
  * catalogue, so the buffer cannot move under it.
  */
@@ -100,6 +100,12 @@ static PyObject* catalogue_optional_column(PyObject* self_obj, sif_real* col) {
 
   npy_intp dims[1] = {self->catalogue->n_voids};
   return py_sif_wrap_borrowed(self_obj, 1, dims, col);
+}
+
+static PyObject* sifCatalogue_get_radii_errors(
+  PyObject* self_obj, void* closure) {
+  return catalogue_optional_column(
+    self_obj, ((sifCatalogueObject*)self_obj)->catalogue->radii_errors);
 }
 
 static PyObject* sifCatalogue_get_footprint(PyObject* self_obj, void* closure) {
@@ -160,15 +166,13 @@ static PyObject* sifCatalogue_get_metadata(PyObject* self_obj, void* closure) {
 
 static PyGetSetDef sifCatalogue_getset[] = {
   {"metadata", sifCatalogue_get_metadata, NULL,
-    "dict: Named values describing the catalogue, a copy.",
-    NULL},
+    "dict: Named values describing the catalogue, a copy.", NULL},
   {"units", sifCatalogue_get_units, NULL,
     "str: 'cartesian', or 'sky' (right ascension and declination in\n"
     "degrees, and redshift).",
     NULL},
   {"centres", sifCatalogue_get_centres, NULL,
-    "ndarray: (N, 3) void centres, a copy; cx, cy and cz are views.",
-    NULL},
+    "ndarray: (N, 3) void centres, a copy; cx, cy and cz are views.", NULL},
   {"cx", sifCatalogue_get_centre, NULL,
     "ndarray: x of the centres (right ascension on the sky), a read-only\n"
     "view.",
@@ -180,7 +184,10 @@ static PyGetSetDef sifCatalogue_getset[] = {
     "ndarray: z of the centres (redshift on the sky), a read-only view.",
     (void*)2},
   {"radii", sifCatalogue_get_radii, NULL,
-    "ndarray: Void radii, a read-only view.",
+    "ndarray: Void radii, a read-only view.", NULL},
+  {"radii_errors", sifCatalogue_get_radii_errors, NULL,
+    "ndarray or None: Errors of the radii from the shot noise of the\n"
+    "tracers (-1 if not measured), a read-only view.",
     NULL},
   {"n_voids", sifCatalogue_get_n_voids, NULL,
     "The number of voids in the catalogue", NULL},
@@ -201,11 +208,11 @@ PyObject* pysif_catalogue_from_numpy(
   (void)module;
   PyObject *cx = Py_None, *cy = Py_None, *cz = Py_None, *r = Py_None;
   PyObject *ra = Py_None, *dec = Py_None, *z = Py_None;
-  PyObject *fp = Py_None, *fps = Py_None;
+  PyObject *fp = Py_None, *fps = Py_None, *r_error = Py_None;
   static char* kwlist[] = {"cx", "cy", "cz", "r", "ra", "dec", "z", "footprint",
-    "footprint_shell", NULL};
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOO$OOOOO", kwlist, &cx, &cy,
-        &cz, &r, &ra, &dec, &z, &fp, &fps))
+    "footprint_shell", "r_error", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "|OOOO$OOOOOO", kwlist, &cx, &cy,
+        &cz, &r, &ra, &dec, &z, &fp, &fps, &r_error))
     return NULL;
 
   /* The names say what the centres are, as everywhere else. */
@@ -230,7 +237,7 @@ PyObject* pysif_catalogue_from_numpy(
     return NULL;
   }
 
-  enum { X, Y, Z, R, FP, FPS, N_COLS };
+  enum { X, Y, Z, R, FP, FPS, R_ERROR, N_COLS };
   static const char* const cart_names[] = {"cx", "cy", "cz"};
   static const char* const sky_names[] = {"ra", "dec", "z"};
   PyArrayObject* cols[N_COLS] = {NULL};
@@ -247,12 +254,14 @@ PyObject* pysif_catalogue_from_numpy(
         c[2], sky ? sky_names[2] : cart_names[2], n, "void", &cols[Z]) < 0 ||
       py_sif_column(r, "r", n, "void", &cols[R]) < 0 ||
       py_sif_column(fp, "footprint", n, "void", &cols[FP]) < 0 ||
-      py_sif_column(fps, "footprint_shell", n, "void", &cols[FPS]) < 0)
+      py_sif_column(fps, "footprint_shell", n, "void", &cols[FPS]) < 0 ||
+      py_sif_column(r_error, "r_error", n, "void", &cols[R_ERROR]) < 0)
     goto done;
 
   sif_error_clear();
   cat = sif_catalogue_alloc((uint64_t)n);
-  if (!cat || (cols[FP] && sif_catalogue_reserve_footprint(cat) != SIF_OK)) {
+  if (!cat || (cols[FP] && sif_catalogue_reserve_footprint(cat) != SIF_OK) ||
+      (cols[R_ERROR] && sif_catalogue_reserve_radii_errors(cat) != SIF_OK)) {
     py_sif_raise(SIF_ERR_ALLOC, "catalogue_from_numpy");
     goto done;
   }
@@ -266,6 +275,8 @@ PyObject* pysif_catalogue_from_numpy(
       memcpy(cat->footprint, PyArray_DATA(cols[FP]), bytes);
       memcpy(cat->footprint_shell, PyArray_DATA(cols[FPS]), bytes);
     }
+    if (cols[R_ERROR])
+      memcpy(cat->radii_errors, PyArray_DATA(cols[R_ERROR]), bytes);
   }
   cat->n_voids = (uint64_t)n;
   if (sky)
@@ -292,11 +303,20 @@ static PyObject* sifCatalogue_to_numpy(PyObject* self_obj, PyObject* unused) {
   (void)unused;
   const sif_catalogue_t* cat = ((sifCatalogueObject*)self_obj)->catalogue;
   const bool sky = cat->units == SIF_COORDINATES_SKY;
-  const char* names[6] = {sky ? "ra" : "cx", sky ? "dec" : "cy",
-    sky ? "z" : "cz", "r", "footprint", "footprint_shell"};
-  const sif_real* cols[6] = {cat->cx, cat->cy, cat->cz, cat->radii,
-    cat->footprint, cat->footprint_shell};
-  const int n_fields = cat->footprint ? 6 : 4;
+  const char* names[7] = {
+    sky ? "ra" : "cx", sky ? "dec" : "cy", sky ? "z" : "cz", "r"};
+  const sif_real* cols[7] = {cat->cx, cat->cy, cat->cz, cat->radii};
+  int n_fields = 4;
+  if (cat->footprint) {
+    names[n_fields] = "footprint";
+    cols[n_fields++] = cat->footprint;
+    names[n_fields] = "footprint_shell";
+    cols[n_fields++] = cat->footprint_shell;
+  }
+  if (cat->radii_errors) {
+    names[n_fields] = "r_error";
+    cols[n_fields++] = cat->radii_errors;
+  }
 
   /* The same names the file headers use, one field each, packed. */
   PyObject* spec = PyList_New(n_fields);
@@ -557,7 +577,8 @@ static PyMethodDef sifCatalogue_methods[] = {
     "The catalogue as one structured array, a copy.\n\n"
     "Returns:\n"
     "    ndarray: One record per void, with fields cx, cy, cz, r (ra, dec,\n"
-    "    z, r on the sky), and footprint, footprint_shell when present."},
+    "    z, r on the sky), and footprint, footprint_shell and\n"
+    "    r_error when present."},
   {"translate", (PyCFunction)sifCatalogue_translate,
     METH_VARARGS | METH_KEYWORDS,
     "translate($self, offset)\n"

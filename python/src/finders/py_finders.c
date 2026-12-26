@@ -435,14 +435,16 @@ PyObject* py_sif_finder_exodus(PyObject* self, PyObject* args, PyObject* kwds) {
   PyObject* prior = Py_None;
   int keep_checkpoint = 0;
   int save_memory = 0;
+  int radii_errors = 1;
 
   static char* kwlist[] = {"grid", "mesh", "radii", "threshold", "variant",
-    "checkpoint", "prior", "keep_checkpoint", "save_memory", NULL};
+    "checkpoint", "prior", "keep_checkpoint", "save_memory", "radii_errors",
+    NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|s$OOpp", kwlist,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|s$OOppp", kwlist,
         &sifGridType, &grid_obj, &sifChainMeshType, &mesh_obj, &radii_obj,
         &threshold, &variant_name, &checkpoint, &prior, &keep_checkpoint,
-        &save_memory))
+        &save_memory, &radii_errors))
     return NULL;
 
   sif_exodus_variant_t variant;
@@ -456,6 +458,7 @@ PyObject* py_sif_finder_exodus(PyObject* self, PyObject* args, PyObject* kwds) {
   exodus_extras_t x;
   if (exodus_extras(checkpoint, prior, keep_checkpoint, save_memory, 0, &x) < 0)
     return NULL;
+  x.extras.skip_radii_errors = !radii_errors;
   return run_exodus(
     grid_obj, mesh_obj, radii_obj, threshold, (double)overlap, options, &x);
 }
@@ -476,17 +479,18 @@ PyObject* py_sif_finder_exodus_raw(
   PyObject* prior = Py_None;
   int keep_checkpoint = 0;
   int save_memory = 0;
+  int radii_errors = 1;
 
   static char* kwlist[] = {"grid", "mesh", "radii", "threshold",
-    "overlap_fraction", "overlap_radius", "ordering", "seeds",
-    "refine_centres", "overlap_rule", "deconvolution", "consume_grid",
-    "checkpoint", "prior", "keep_checkpoint", "save_memory", NULL};
+    "overlap_fraction", "overlap_radius", "ordering", "seeds", "refine_centres",
+    "overlap_rule", "deconvolution", "consume_grid", "checkpoint", "prior",
+    "keep_checkpoint", "save_memory", "radii_errors", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzzzzpOOpp",
-        kwlist, &sifGridType, &grid_obj, &sifChainMeshType, &mesh_obj,
-        &radii_obj, &threshold, &overlap_fraction, &overlap_radius, &ordering,
-        &seeds, &refine_centres, &overlap_rule, &deconvolution,
-        &consume_grid, &checkpoint, &prior, &keep_checkpoint, &save_memory))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!Od|d$zzzzzzpOOppp", kwlist,
+        &sifGridType, &grid_obj, &sifChainMeshType, &mesh_obj, &radii_obj,
+        &threshold, &overlap_fraction, &overlap_radius, &ordering, &seeds,
+        &refine_centres, &overlap_rule, &deconvolution, &consume_grid,
+        &checkpoint, &prior, &keep_checkpoint, &save_memory, &radii_errors))
     return NULL;
 
   sif_option options = consume_grid ? SIF_FINDER_CONSUME_GRID : 0;
@@ -504,6 +508,7 @@ PyObject* py_sif_finder_exodus_raw(
   exodus_extras_t x;
   if (exodus_extras(checkpoint, prior, keep_checkpoint, save_memory, 1, &x) < 0)
     return NULL;
+  x.extras.skip_radii_errors = !radii_errors;
   return run_exodus(
     grid_obj, mesh_obj, radii_obj, threshold, overlap_fraction, options, &x);
 }

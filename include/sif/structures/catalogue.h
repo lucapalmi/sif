@@ -35,6 +35,10 @@ typedef struct {
   /** Radii. */
   sif_real* radii;
 
+  /** Errors of the radii from the shot noise of the tracers; NULL if absent,
+   * #SIF_CATALOGUE_RADII_ERROR_UNKNOWN if not measured. */
+  sif_real* radii_errors;
+
   /** Internal storage of the footprint columns. */
   sif_real* _footprint_block;
 
@@ -58,6 +62,9 @@ typedef struct {
 
 /** @brief Footprint value of a void not measured. */
 #define SIF_CATALOGUE_FOOTPRINT_UNKNOWN ((sif_real)(-1.0))
+
+/** @brief Radius error of a void not measured. */
+#define SIF_CATALOGUE_RADII_ERROR_UNKNOWN ((sif_real)(-1.0))
 
 /**
  * @brief Allocates an empty catalogue.
@@ -101,8 +108,8 @@ int sif_catalogue_trim(sif_catalogue_t* catalogue);
 /**
  * @brief Copies chosen voids into a new catalogue.
  *
- * The copy has the units, the footprint columns (if the catalogue has them)
- * and the metadata of the original, and its own memory.
+ * The copy has the units, the optional columns the catalogue has and the
+ * metadata of the original, and its own memory.
  *
  * @param catalogue Catalogue
  * @param indices Voids to copy, in the order wanted; may repeat
@@ -161,6 +168,17 @@ SIF_NODISCARD int sif_catalogue_to_cartesian(
  * allocation.
  */
 int sif_catalogue_reserve_footprint(sif_catalogue_t* catalogue);
+
+/**
+ * @brief Adds the radii_errors column, set to
+ * #SIF_CATALOGUE_RADII_ERROR_UNKNOWN; no-op if present.
+ *
+ * @param catalogue Catalogue
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
+ */
+int sif_catalogue_reserve_radii_errors(sif_catalogue_t* catalogue);
 
 /**
  * @defgroup catalogue_meta Metadata

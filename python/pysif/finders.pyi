@@ -27,7 +27,8 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
            variant: _Variant = "excursion-set", *,
            checkpoint: _Path | None = None, prior: Catalogue | None = None,
            keep_checkpoint: bool = False,
-           save_memory: bool = False) -> Catalogue:
+           save_memory: bool = False,
+               radii_errors: bool = True) -> Catalogue:
     """Exodus void finder on a periodic box.
 
     Args:
@@ -42,6 +43,7 @@ def exodus(grid: Grid, mesh: ChainMesh, radii: ArrayLike, threshold: float,
             none.
         keep_checkpoint: Keep the checkpoint after a successful run.
         save_memory: Keep the grid in a scratch file, halving the memory.
+        radii_errors: Measure the errors of the radii.
 
     Returns:
         Catalogue: The voids, prior voids first.
@@ -58,7 +60,8 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
                consume_grid: bool = False,
                checkpoint: _Path | Literal[False] | None = None,
                prior: Catalogue | None = None, keep_checkpoint: bool = False,
-               save_memory: bool = False) -> Catalogue:
+               save_memory: bool = False,
+               radii_errors: bool = True) -> Catalogue:
     """Exodus void finder on a periodic box, with every setting explicit.
 
     Args:
@@ -86,6 +89,7 @@ def exodus_raw(grid: Grid, mesh: ChainMesh, radii: ArrayLike,
             none.
         keep_checkpoint: Keep the checkpoint after a successful run.
         save_memory: Keep the grid in a scratch file, halving the memory.
+        radii_errors: Measure the errors of the radii.
 
     Returns:
         Catalogue: The voids, prior voids first.

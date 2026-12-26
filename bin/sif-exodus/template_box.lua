@@ -126,6 +126,9 @@ finder = {
   -- same catalogue. The file goes in the setting scratch_directory (below),
   -- so put that on a fast filesystem with room for the grid.
   save_memory = false,
+  -- Measure the error of each radius from the shot noise of the tracers: a
+  -- column of its own in the catalogue, at little cost.
+  radii_errors = true,
 }
 
 -- Voids to start from: the run adds its own and writes both, these first.

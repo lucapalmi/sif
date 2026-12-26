@@ -79,6 +79,8 @@ int sif_catalogue_write_ascii(
     file);
   if (catalogue->footprint)
     fputs(" footprint footprint_shell", file);
+  if (catalogue->radii_errors)
+    fputs(" r_error", file);
   fputc('\n', file);
 
   /* SIF_PRI_REAL round-trips: a catalogue written and read back gives the same
@@ -91,6 +93,8 @@ int sif_catalogue_write_ascii(
     if (catalogue->footprint)
       fprintf(file, " " SIF_PRI_REAL " " SIF_PRI_REAL, catalogue->footprint[i],
         catalogue->footprint_shell[i]);
+    if (catalogue->radii_errors)
+      fprintf(file, " " SIF_PRI_REAL, catalogue->radii_errors[i]);
     fputc('\n', file);
   }
 
@@ -202,7 +206,7 @@ static const char* row_token(const char* text, int col, int* len) {
 
 /* Where each quantity sits in a row, or -1. */
 typedef struct {
-  int x, y, z, r, fp, fp_shell;
+  int x, y, z, r, fp, fp_shell, r_error;
   bool sky;
 } layout_t;
 
@@ -231,8 +235,9 @@ static int parse_names(char* text, layout_t* out) {
   static const char* const R[] = {"r", "radius", NULL};
   static const char* const FP[] = {"footprint", NULL};
   static const char* const FPS[] = {"footprint_shell", NULL};
+  static const char* const R_ERROR[] = {"r_error", NULL};
 
-  layout_t l = {-1, -1, -1, -1, -1, -1, false};
+  layout_t l = {-1, -1, -1, -1, -1, -1, -1, false};
   bool cartesian = false;
   int col = 0;
   char* save = NULL;
@@ -258,6 +263,8 @@ static int parse_names(char* text, layout_t* out) {
       l.fp = col;
     } else if (name_is(tok, FPS)) {
       l.fp_shell = col;
+    } else if (name_is(tok, R_ERROR)) {
+      l.r_error = col;
     }
   }
 
@@ -278,7 +285,7 @@ static int parse_names(char* text, layout_t* out) {
  * mistake is refused, with where it is.
  */
 static int parse_format(const char* fmt, layout_t* out) {
-  layout_t l = {-1, -1, -1, -1, -1, -1, false};
+  layout_t l = {-1, -1, -1, -1, -1, -1, -1, false};
   bool cartesian = false;
   int col = 0;
   for (const char* p = fmt; *p;) {
@@ -439,7 +446,7 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
 
   /* A format places the columns, and any names in the file are then just a
    * comment. It is checked before the file is opened. */
-  layout_t layout = {0, 1, 2, 3, -1, -1, false};
+  layout_t layout = {0, 1, 2, 3, -1, -1, -1, false};
   if (fmt && parse_format(fmt, &layout) != SIF_OK) {
     sif__error_status_set(SIF_ERR_INVALID);
     return NULL;
@@ -550,11 +557,12 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
    */
   int n_columns = 0;
   int needed = 0;
-  const int placed[] = {
-    layout.x, layout.y, layout.z, layout.r, layout.fp, layout.fp_shell};
+  const int placed[] = {layout.x, layout.y, layout.z, layout.r, layout.fp,
+    layout.fp_shell, layout.r_error};
   const char* const placed_name[] = {layout.sky ? "ra" : "x",
-    layout.sky ? "dec" : "y", "z", "r", "footprint", "footprint_shell"};
-  for (int c = 0; c < 6; c++)
+    layout.sky ? "dec" : "y", "z", "r", "footprint", "footprint_shell",
+    "r_error"};
+  for (int c = 0; c < 7; c++)
     if (placed[c] + 1 > needed)
       needed = placed[c] + 1;
 
@@ -595,13 +603,19 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
       return fail(file, &line, catalogue);
     }
 
+    if (i == 0 && layout.r_error >= 0 &&
+        sif_catalogue_reserve_radii_errors(catalogue) != SIF_OK) {
+      SIF_LOG_ERROR(TAG, "%s: r_error: out of memory", filepath);
+      return fail(file, &line, catalogue);
+    }
+
     if (have_names ? got < needed : got != n_columns) {
       SIF_LOG_ERROR(TAG, "%s:%" PRIu64 ": %d columns, expected %s%d", filepath,
         lineno, got, have_names ? "at least " : "",
         have_names ? needed : n_columns);
       return fail(file, &line, catalogue);
     }
-    for (int c = 0; c < 6; c++)
+    for (int c = 0; c < 7; c++)
       if (placed[c] >= 0 && (bad >> placed[c] & 1)) {
         int len;
         const char* tok = row_token(text, placed[c], &len);
@@ -619,6 +633,8 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
       catalogue->footprint[i] = v[layout.fp];
       catalogue->footprint_shell[i] = v[layout.fp_shell];
     }
+    if (layout.r_error >= 0)
+      catalogue->radii_errors[i] = v[layout.r_error];
     kind = next_line(file, &line, &text, &lineno);
   }
 

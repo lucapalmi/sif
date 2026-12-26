@@ -689,6 +689,13 @@ fi
 grep -q "footprint_volume = 2500000" out.txt ||
   fail "a given footprint volume is missing from the resolved configuration"
 
+# The errors of the radii are a box's.
+sed 's/^finder = {/finder = { radii_errors = true,/' \
+  cartesian.lua >survey_errors.lua
+run --check survey_errors.lua
+expect_status 2 "radii_errors in a survey"
+expect_error "finder.radii_errors: only measured in a box" "radii_errors in a survey"
+
 # The observer: Cartesian only, three finite numbers, and kept.
 awk '/^mesh = /{ print "input.observer = { 1, 2, 3 }" } { print }' \
   cartesian.lua >observer.lua
@@ -859,6 +866,20 @@ cmp -s a.txt b.txt || fail "large then small radii differ from one run"
 grep -q '^#prior="holes_large.txt"$' holes_ext.txt &&
   grep -q '^#n_prior=' holes_ext.txt ||
   fail "an extended catalogue does not record its prior"
+
+# finder.radii_errors: measured unless turned off, for the same voids.
+grep -q '^#cx cy cz r r_error$' holes_full.txt || fail "no r_error column"
+sed 's/^  variant = variant or "excursion-set",$/&\
+  radii_errors = false,/' holes.lua >holes_bare.lua
+run -D out=holes_bare.txt holes_bare.lua
+expect_status 0 "radii_errors = false"
+grep -q '^#cx cy cz r$' holes_bare.txt || fail "radii_errors = false: a column more"
+voids holes_full.txt | cut -d ' ' -f 1-4 >with.txt
+voids holes_bare.txt >without.txt
+cmp -s with.txt without.txt || fail "radii_errors changed the voids"
+run --check holes_bare.lua
+grep -q '^  radii_errors = false,$' out.txt ||
+  fail "radii_errors is missing from the resolved configuration"
 
 # finder.save_memory: the same voids, and nothing left in the scratch
 # directory.
