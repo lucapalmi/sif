@@ -115,6 +115,33 @@ Here is a list of all the available options
 Centre refinement moves strict minima only.
 :::
 
+## Errors of the radii
+
+Exodus measures the error on the radius of each void it returns, contained in
+`radii_errors` (`r_error` in ASCII and FITS files). It is half the range of
+radii at which the number of tracers inside is compatible with the threshold,
+within its Poisson noise. To first order, this is
+
+$$
+\frac{\sigma_R}{R} = \frac{1}{\sqrt{N}}
+\left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
+$$
+
+where $N$ is the number of tracers contained in the void, and $\Delta(R)$ the
+mean density contrast inside $R$. The void centre is taken as exact, so the real
+scatter is somewhat larger.
+
+The errors are computed by default, and can be turned off with
+`radii_errors=False`, `skip_radii_errors = 1`, and `radii_errors = false` 
+in Python, C and **sif-exodus**, respectively.
+
+:::{admonition} Errors on existing catalogues
+:class: note
+Errors can be computed on existing catalogues from the chain mesh of the field
+with `pysif.measure.radii_errors()` (`sif_radii_errors()` in C). For surveys, use
+`radii_errors_survey()` (`sif_radii_errors_survey()` in C).
+:::
+
 ## Choosing the ladder and the grid
 
 When choosing the radii ladder and the grid, you should follow these guidelines
@@ -127,33 +154,6 @@ When choosing the radii ladder and the grid, you should follow these guidelines
   conservatively safe value. The catalogues become unstable above 10%.
 - **Grid:** the size function depends slightly on the cell size $\Delta x$;
   `"excursion-set"` is stable for $R > 10\,\Delta x$.
-
-## Errors of the radii
-
-The radius of a void is measured on tracers, so it has the shot noise of the
-tracers inside. Exodus measures it for every void it returns, in
-`radii_errors` (`r_error` in ASCII and FITS files): half the range of radii at
-which the tracers inside are within $\sqrt{\mu}$ of the number $\mu(R)$ that the
-threshold asks for. To first order this is
-
-$$
-\frac{\sigma_R}{R} = \frac{1}{\sqrt{N}}
-\left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
-$$
-
-- In a survey $\mu(R)$ comes from the randoms inside $R$, whose own noise is
-  added to that of the data: with ten times as many randoms as data, or more, it
-  is negligible.
-- An error of $R/2$ or more is that of a void that the noise could shrink to
-  nothing.
-- The centre is taken as exact. Noise also moves it, and between catalogues of
-  different tracers of the same field the radii scatter 5-40% more than this.
-
-`radii_errors=False` leaves them out (`skip_radii_errors` in C), and
-`pysif.measure.radii_errors()` or `sif_radii_errors()` adds them to a catalogue
-that has none, from the tracers and the threshold it was found with. For a
-survey these are `radii_errors_survey()` and `sif_radii_errors_survey()`, which
-take the meshes of the data and the randoms and the offset of `survey_box()`.
 
 ## Memory
 
