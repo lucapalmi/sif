@@ -309,25 +309,27 @@ PyObject* pysif_read_size_function_fits(
         args, kwds, "O&", kwlist, PyUnicode_FSConverter, &path_obj))
     return NULL;
   const char* path = PyBytes_AS_STRING(path_obj);
-  PyObject* result = NULL;
-  {
-    sif_error_clear();
-    sif_size_function_t* vsf = sif_size_function_read_fits(path);
-    if (!vsf) {
-      py_sif_raise(sif_error_status(), path);
-    } else {
-      sifSizeFunctionObject* obj =
-        (sifSizeFunctionObject*)sifSizeFunctionType.tp_alloc(
-          &sifSizeFunctionType, 0);
-      if (!obj) {
-        sif_size_function_free(vsf);
-        PyErr_NoMemory();
-      } else {
-        obj->vsf = vsf;
-        result = (PyObject*)obj;
-      }
-    }
-  }
+  sif_error_clear();
+  sif_size_function_t* read = sif_size_function_read_fits(path);
+  PyObject* result = read ? py_sif_wrap_size_function(read)
+                          : py_sif_raise(sif_error_status(), path);
+  Py_DECREF(path_obj);
+  return result;
+}
+
+PyObject* pysif_read_size_function_set_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* path_obj = NULL;
+  static char* kwlist[] = {"filepath", NULL};
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, PyUnicode_FSConverter, &path_obj))
+    return NULL;
+  const char* path = PyBytes_AS_STRING(path_obj);
+  sif_error_clear();
+  sif_size_function_set_t* read = sif_size_function_set_read_fits(path);
+  PyObject* result = read ? py_sif_wrap_size_function_set(read)
+                          : py_sif_raise(sif_error_status(), path);
   Py_DECREF(path_obj);
   return result;
 }
@@ -584,6 +586,24 @@ PyObject* pysif_write_size_function_fits(
   sif_error_clear();
   const int status =
     sif_size_function_write_fits(path, ((sifSizeFunctionObject*)vsf_obj)->vsf);
+  PyObject* result = write_status(status, path);
+  Py_DECREF(path_obj);
+  return result;
+}
+
+PyObject* pysif_write_size_function_set_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject* path_obj = NULL;
+  PyObject* set_obj;
+  static char* kwlist[] = {"filepath", "size_function_set", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist,
+        PyUnicode_FSConverter, &path_obj, &sifSizeFunctionSetType, &set_obj))
+    return NULL;
+  const char* path = PyBytes_AS_STRING(path_obj);
+  sif_error_clear();
+  const int status = sif_size_function_set_write_fits(
+    path, ((sifSizeFunctionSetObject*)set_obj)->set);
   PyObject* result = write_status(status, path);
   Py_DECREF(path_obj);
   return result;

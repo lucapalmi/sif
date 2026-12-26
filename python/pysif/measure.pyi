@@ -8,36 +8,108 @@
 """Measurements from catalogues and density fields."""
 
 from collections.abc import Sequence
-from typing import Literal, final
+from typing import Literal, final, overload
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from . import (Catalogue, ChainMesh, Field, Grid, SizeFunction, _RealArray,
-               _Vec3)
+from . import (Catalogue, ChainMesh, Field, Grid, SizeFunction,
+               SizeFunctionSet, _RealArray, _Vec3)
 
+_Units = Literal["ln_r", "r"]
+_Join = Literal["independent", "inverted_phases"]
 _Shuffle = Literal["none", "phases", "gaussian"]
 _Window = Literal["top_hat", "gaussian"]
 _Deconvolution = Literal["full", "aliasing", "none"]
 
-def size_function_catalogue(catalogue: Catalogue, box_length: float,
-                            n_bins: int, bins: Literal["ln", "linear"] = "ln",
-                            r_min: float = 0.0,
-                            r_max: float = 0.0) -> SizeFunction:
-    """Void size function of a catalogue.
+def size_function_bins(start: float, stop: float, n_bins: int | None = None,
+                       *, bin_size: float | None = None,
+                       scale: Literal["ln", "linear"] = "ln") -> _RealArray:
+    """Edges of radius bins covering [start, stop], from either the number of
+    bins or their size.
 
     Args:
-        catalogue: Catalogue.
-        box_length: Side length of the box.
-        n_bins: Number of radius bins.
-        bins: 'ln' (default) for bins uniform in ln R, 'linear' for
+        start: Smallest radius, the first edge.
+        stop: Largest radius. The last edge with n_bins; with bin_size, the
+            last edge is the first at or past it.
+        n_bins: Number of bins.
+        bin_size: Size of each bin, in ln R or in R after scale.
+        scale: 'ln' (default) for bins uniform in ln R, 'linear' for
             uniform in R.
-        r_min: Smallest radius; 0 or less for the catalogue's smallest.
-        r_max: Largest radius; 0 or less for the catalogue's largest.
+
+    Returns:
+        numpy.ndarray: The edges, one more than the bins.
+    """
+
+@overload
+def size_function_poisson(
+        catalogues: Catalogue, box_length: float,
+        r_edges: ArrayLike, *, units: _Units,
+        join: None = None) -> SizeFunction:
+    """Void size function of a periodic box, or of several measured as one
+    volume, with Poisson errors.
+
+    Args:
+        catalogues: Catalogue, or with join a list of them, one per box.
+        box_length: Side length of each box.
+        r_edges: Bin edges, increasing. A void at the last one is inside.
+        units: 'ln_r' for dn/dlnR, 'r' for dn/dR.
+        join: How the boxes are related: 'independent', or
+            'inverted_phases' for a pair with inverted phases.
 
     Returns:
         SizeFunction: The size function.
     """
+@overload
+def size_function_poisson(
+        catalogues: Sequence[Catalogue], box_length: float,
+        r_edges: ArrayLike, *, units: _Units,
+        join: _Join) -> SizeFunction:
+    """x"""
+
+@overload
+def size_function_covariance(
+        catalogues: Catalogue, box_length: float,
+        r_edges: ArrayLike, regions_per_side: int, *, units: _Units,
+        join: None = None) -> SizeFunction:
+    """size_function_poisson() with the covariance of the bins, and between
+    size functions of the same boxes, from a delete-one jackknife over
+    equal cubic regions.
+
+    Args:
+        catalogues: Catalogue for one size function, or a list for several,
+            such as different thresholds. With join, a list of boxes stands
+            in place of each Catalogue.
+        box_length: Side length of each box.
+        r_edges: Bin edges, increasing: one array for every size function,
+            or a list with one for each.
+        regions_per_side: Regions along each side of a box.
+        units: 'ln_r' for dn/dlnR, 'r' for dn/dR.
+        join: How the boxes are related: 'independent', or
+            'inverted_phases' for a pair with inverted phases, whose same
+            region counts as one.
+
+    Returns:
+        SizeFunction or SizeFunctionSet: A set for several size functions.
+    """
+@overload
+def size_function_covariance(
+        catalogues: Sequence[Catalogue], box_length: float,
+        r_edges: ArrayLike | Sequence[ArrayLike], regions_per_side: int, *, units: _Units,
+        join: None = None) -> SizeFunctionSet:
+    """x"""
+@overload
+def size_function_covariance(
+        catalogues: Sequence[Catalogue], box_length: float,
+        r_edges: ArrayLike, regions_per_side: int, *, units: _Units,
+        join: _Join) -> SizeFunction:
+    """x"""
+@overload
+def size_function_covariance(
+        catalogues: Sequence[Sequence[Catalogue]], box_length: float,
+        r_edges: ArrayLike | Sequence[ArrayLike], regions_per_side: int, *, units: _Units,
+        join: _Join) -> SizeFunctionSet:
+    """x"""
 
 def size_function_survey(catalogue: Catalogue, random_mesh: ChainMesh,
                          grid: Grid, n_bins: int, min_footprint: float,
@@ -64,25 +136,6 @@ def size_function_survey(catalogue: Catalogue, random_mesh: ChainMesh,
 
     Returns:
         SizeFunction: The size function.
-    """
-
-def size_function_combine(
-        vsfs: Sequence[SizeFunction], master_bins: int,
-        domains: Sequence[tuple[float, float]] | None = None,
-        method: Literal["mean", "median", "stitch"] = "mean",
-        bin: Literal["ln", "linear"] = "ln") -> SizeFunction:
-    """Merges several size functions onto one radius grid.
-
-    Args:
-        vsfs: SizeFunctions, all with the same binning convention.
-        master_bins: Number of radius bins of the result.
-        domains: Radius range (r_min, r_max) of each input; None for their full
-            ranges.
-        method: 'mean' (default), 'median' or 'stitch'.
-        bin: Binning convention of the inputs, 'ln' (default) or 'linear'.
-
-    Returns:
-        SizeFunction: The merged size function.
     """
 
 def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:

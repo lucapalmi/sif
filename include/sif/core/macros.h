@@ -204,17 +204,6 @@ typedef uint32_t sif_option;
 /** @} */
 
 /**
- * @defgroup opt_vsf_merge Void size function combination
- * @brief How several size functions are merged into one.
- * @{
- */
-#define SIF_VSF_MERGE_MEAN   (0u << 12)
-#define SIF_VSF_MERGE_MEDIAN (1u << 12)
-#define SIF_VSF_MERGE_STITCH (2u << 12)
-#define SIF__VSF_MERGE_MASK  (3u << 12)
-/** @} */
-
-/**
  * @defgroup opt_delta_shuffle Surrogate field
  * @brief None, randomised phases, or randomised phases and Rayleigh
  * amplitudes.

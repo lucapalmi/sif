@@ -111,6 +111,28 @@ SIF_NODISCARD sif_size_function_t* sif_size_function_read_hdf5(
   const char* filepath);
 
 /**
+ * @brief Writes a set of size functions to /size_function_set.
+ *
+ * @param filepath Output file, created if missing
+ * @param set Set
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
+ * error.
+ */
+int sif_size_function_set_write_hdf5(
+  const char* filepath, const sif_size_function_set_t* set);
+
+/**
+ * @brief Reads a set of size functions from /size_function_set.
+ *
+ * @param filepath Input file
+ *
+ * @return Set, released with sif_size_function_set_free, or NULL on failure.
+ */
+SIF_NODISCARD sif_size_function_set_t* sif_size_function_set_read_hdf5(
+  const char* filepath);
+
+/**
  * @brief Writes a power spectrum to /power_spectrum, its parameters to
  * /power_spectrum/parameters.
  *

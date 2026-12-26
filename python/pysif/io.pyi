@@ -14,7 +14,7 @@ from typing import Any, Literal, TypedDict
 import numpy as np
 from numpy.typing import ArrayLike
 
-from . import Catalogue, Field, PowerSpectrum, SizeFunction
+from . import Catalogue, Field, PowerSpectrum, SizeFunction, SizeFunctionSet
 from .measure import Profiles
 
 _Path = str | bytes | PathLike[str] | PathLike[bytes]
@@ -333,6 +333,28 @@ def read_size_function_fits(filepath: _Path) -> SizeFunction:
         SizeFunction: The size function.
     """
 
+def write_size_function_set_fits(filepath: _Path,
+                                 size_function_set: SizeFunctionSet) -> None:
+    """Writes a set of size functions to a FITS file.
+
+    Without FITS support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
+
+    Args:
+        filepath: Output file, created if missing.
+        size_function_set: SizeFunctionSet.
+    """
+
+def read_size_function_set_fits(filepath: _Path) -> SizeFunctionSet:
+    """Reads a set of size functions from a FITS file.
+
+    Args:
+        filepath: Input file.
+
+    Returns:
+        SizeFunctionSet: The set.
+    """
+
 def fits_key(path: _Path, key: str,
              hdu: int | str | None = None) -> _Value | bool | None:
     """Value of a FITS header keyword.
@@ -493,6 +515,28 @@ def read_size_function_hdf5(filepath: _Path) -> SizeFunction:
 
     Returns:
         SizeFunction: The size function.
+    """
+
+def write_size_function_set_hdf5(filepath: _Path,
+                                 size_function_set: SizeFunctionSet) -> None:
+    """Writes a set of size functions to /size_function_set of an HDF5 file.
+
+    Without HDF5 support, or if the file holds one sif did not write,
+    writes a text file next to filepath.
+
+    Args:
+        filepath: Output file, created if missing.
+        size_function_set: SizeFunctionSet.
+    """
+
+def read_size_function_set_hdf5(filepath: _Path) -> SizeFunctionSet:
+    """Reads a set of size functions from /size_function_set of an HDF5 file.
+
+    Args:
+        filepath: Input file.
+
+    Returns:
+        SizeFunctionSet: The set.
     """
 
 def write_power_spectrum_hdf5(filepath: _Path,

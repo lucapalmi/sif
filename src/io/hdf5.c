@@ -57,6 +57,7 @@
 #define G_DENSITY  "density_profiles"
 #define G_VELOCITY "velocity_profiles"
 #define G_VSF      "size_function"
+#define G_VSF_SET    "size_function_set"
 #define G_PK       "power_spectrum"
 
 int sif__hdf5_describe(char* buf, size_t len) {
@@ -500,7 +501,7 @@ static int check_group_owner(hid_t file, const char* path, const char* group) {
 
 /* The products a file sif did not create may hold. */
 static const char* const PRODUCTS[] = {
-  G_CATALOGUE, G_DENSITY, G_VELOCITY, G_VSF, G_PK};
+  G_CATALOGUE, G_DENSITY, G_VELOCITY, G_VSF, G_VSF_SET, G_PK};
 
 /*
  * The file a writer adds its groups to: created and marked if it does not
@@ -1241,6 +1242,252 @@ done:
 /* size function                                                             */
 /* ------------------------------------------------------------------------ */
 
+/*
+ * /size_function and /size_function_set have one layout. A set is its size
+ * functions end to end -- n_vsfs and a dataset n_bins say where each one
+ * starts -- with the covariance of all of them; r_edges has the edges of each
+ * in turn, one more than its bins. What a size function does not have (counts
+ * in a model, a covariance) is not in the file.
+ */
+
+/* A name, if there is one: the enums' "none" and "unknown" have none. */
+static int attr_write_name(hid_t g, const char* name, const char* value) {
+  return value ? attr_write_str(g, name, value) : SIF_OK;
+}
+
+static int vsf_group_write(hid_t g, const sif_size_function_t* vsf,
+  const uint32_t* n_bins, uint32_t n_vsfs) {
+
+  const hsize_t b = vsf->n_bins;
+  const hsize_t dims_v[1] = {n_vsfs}, dims_e[1] = {b + n_vsfs};
+  const hsize_t dims_b[1] = {b}, dims_c[2] = {b, b};
+  const hsize_t dims_r[2] = {vsf->n_regions, b};
+  const hid_t file_real = real_file_type(), mem_real = real_mem_type();
+
+  bool ok = n_bins ? attr_write_u32(g, "n_vsfs", n_vsfs) == SIF_OK &&
+                       dataset_write(g, "n_bins", 1, dims_v, H5T_STD_U32LE,
+                         H5T_NATIVE_UINT32, n_bins) == SIF_OK
+                   : attr_write_u32(g, "n_bins", vsf->n_bins) == SIF_OK;
+
+  ok =
+    ok &&
+    attr_write_name(g, "units", sif__vsf_units_name(vsf->units)) == SIF_OK &&
+    attr_write_name(g, "source", sif__vsf_source_name(vsf->source)) == SIF_OK &&
+    attr_write_name(g, "join", sif__vsf_join_name(vsf->join)) == SIF_OK &&
+    attr_write_u32(g, "n_boxes", vsf->n_boxes) == SIF_OK &&
+    attr_write_f64(g, "volume", vsf->volume) == SIF_OK &&
+    dataset_write(g, "r_edges", 1, dims_e, file_real, mem_real, vsf->r_edges) ==
+      SIF_OK &&
+    dataset_write(g, "r_centres", 1, dims_b, file_real, mem_real,
+      vsf->r_centres) == SIF_OK &&
+    dataset_write(g, "values", 1, dims_b, file_real, mem_real, vsf->values) ==
+      SIF_OK;
+
+  if (vsf->counts)
+    ok = ok && dataset_write(g, "counts", 1, dims_b, H5T_STD_U64LE,
+                 H5T_NATIVE_UINT64, vsf->counts) == SIF_OK;
+  if (vsf->poisson_error)
+    ok = ok && dataset_write(g, "poisson_error", 1, dims_b, file_real, mem_real,
+                 vsf->poisson_error) == SIF_OK;
+
+  if (vsf->covariance)
+    ok =
+      ok &&
+      attr_write_name(g, "method", sif__vsf_method_name(vsf->method)) ==
+        SIF_OK &&
+      attr_write_u32(g, "regions_per_side", vsf->regions_per_side) == SIF_OK &&
+      attr_write_u32(g, "n_regions", vsf->n_regions) == SIF_OK &&
+      dataset_write(g, "region_counts", 2, dims_r, H5T_STD_U64LE,
+        H5T_NATIVE_UINT64, vsf->region_counts) == SIF_OK &&
+      dataset_write(g, "covariance", 2, dims_c, H5T_IEEE_F64LE,
+        H5T_NATIVE_DOUBLE, vsf->covariance) == SIF_OK;
+
+  if (vsf->domain) {
+    const sif_emu_domain_t* d = vsf->domain;
+    ok =
+      ok &&
+      attr_write_u32(g, "emulator_in_domain", d->in_domain ? 1 : 0) == SIF_OK &&
+      attr_write_u32(g, "emulator_n_bins_outside", d->n_bins_outside) ==
+        SIF_OK &&
+      attr_write_f64(g, "emulator_nu_origin", (double)d->nu_origin) == SIF_OK &&
+      attr_write_f64(
+        g, "emulator_first_step_mass", (double)d->first_step_mass) == SIF_OK &&
+      attr_write_f64(g, "emulator_expected_error", (double)d->expected_error) ==
+        SIF_OK;
+  }
+  return ok ? SIF_OK : SIF_ERR_IO;
+}
+
+/* Writes @p vsf to the group; *refused as open_for_write() sets it. */
+static int vsf_write(const char* filepath, const char* group,
+  const sif_size_function_t* vsf, const uint32_t* n_bins, uint32_t n_vsfs,
+  bool* refused) {
+
+  sif__h5_quiet_t quiet;
+  sif__h5_quiet_begin(&quiet);
+
+  int status = SIF_ERR_IO;
+  sif__replace_t out;
+  hid_t file = open_for_write(filepath, group, NULL, refused, &out);
+  hid_t g = file >= 0 ? group_replace(file, group) : H5I_INVALID_HID;
+  if (g >= 0)
+    status = vsf_group_write(g, vsf, n_bins, n_vsfs);
+
+  if (status != SIF_OK && file >= 0)
+    SIF_LOG_ERROR(TAG, "%s: write /%s: %s", filepath, group, sif__h5_kept());
+
+  close_id(g);
+  if (file >= 0)
+    status = finish_write(file, &out, status);
+  sif__h5_quiet_end(&quiet);
+  return status;
+}
+
+/* An attribute naming one of an enum's values, @p absent if it is not there. */
+static int attr_read_enum(hid_t g, const char* path, const char* group,
+  const char* name, int (*parse)(const char*), int absent, int* out) {
+  char text[32] = {0};
+  *out = absent;
+  if (H5Aexists(g, name) <= 0)
+    return SIF_OK;
+  if (attr_read_str(g, name, text, sizeof(text)) != SIF_OK ||
+      (*out = parse(text)) < 0) {
+    SIF_LOG_ERROR(
+      TAG, "%s: %s: unknown value '%s'", path, obj_path(group, name), text);
+    return SIF_ERR_IO;
+  }
+  return SIF_OK;
+}
+
+/* What v0.7 and earlier wrote: `vsf`, `err` and the options, with zeros for
+ * what a model does not have. It does not say whether a measurement was made
+ * in a box or a survey, nor its volume. */
+static sif_size_function_t* vsf_group_read_v07(
+  hid_t g, const char* path, const char* group) {
+
+  uint32_t b = 0, options = 0;
+  if (attr_need(g, path, group, "n_bins", H5T_NATIVE_UINT32, &b) != SIF_OK ||
+      attr_need(g, path, group, "options", H5T_NATIVE_UINT32, &options) !=
+        SIF_OK)
+    return NULL;
+  sif_size_function_t* vsf = sif__size_function_alloc(b, true);
+  if (!vsf)
+    return NULL;
+
+  const hsize_t dims_e[1] = {(hsize_t)b + 1}, dims_b[1] = {b};
+  const hid_t mem_real = real_mem_type();
+  if (dataset_read(g, path, group, "r_edges", 1, dims_e, mem_real,
+        vsf->r_edges) != SIF_OK ||
+      dataset_read(g, path, group, "r_centres", 1, dims_b, mem_real,
+        vsf->r_centres) != SIF_OK ||
+      dataset_read(g, path, group, "counts", 1, dims_b, H5T_NATIVE_UINT64,
+        vsf->counts) != SIF_OK ||
+      dataset_read(g, path, group, "vsf", 1, dims_b, mem_real, vsf->values) !=
+        SIF_OK ||
+      dataset_read(g, path, group, "err", 1, dims_b, mem_real,
+        vsf->poisson_error) != SIF_OK) {
+    sif_size_function_free(vsf);
+    return NULL;
+  }
+  sif__size_function_from_v07(vsf, options);
+  return vsf;
+}
+
+/* The group's bins, end to end if it is a set. */
+static sif_size_function_t* vsf_group_read(hid_t g, const char* path,
+  const char* group, uint32_t n_total, uint32_t n_vsfs) {
+
+  uint32_t n_regions = 0;
+  const bool has_covariance = link_exists(g, "covariance");
+  if (has_covariance) {
+    if (attr_need(g, path, group, "n_regions", H5T_NATIVE_UINT32, &n_regions) !=
+        SIF_OK)
+      return NULL;
+    if (n_regions == 0) {
+      SIF_LOG_ERROR(TAG, "%s: %s: 0 (expected at least 1)", path,
+        obj_path(group, "n_regions"));
+      return NULL;
+    }
+  }
+
+  const bool measured = link_exists(g, "counts");
+  sif_size_function_t* vsf =
+    has_covariance ? sif__size_function_joined_alloc(n_total, n_vsfs, n_regions)
+                   : sif__size_function_alloc(n_total, measured);
+  if (!vsf)
+    return NULL;
+
+  const hsize_t b = n_total;
+  const hsize_t dims_e[1] = {b + n_vsfs}, dims_b[1] = {b}, dims_c[2] = {b, b};
+  const hsize_t dims_r[2] = {n_regions, b};
+  const hid_t mem_real = real_mem_type();
+  int units = 0, source = 0, join = 0, method = 0;
+
+  if (attr_read_enum(
+        g, path, group, "units", sif__vsf_units_parse, 0, &units) != SIF_OK ||
+      attr_read_enum(g, path, group, "source", sif__vsf_source_parse,
+        SIF_VSF_SOURCE_UNKNOWN, &source) != SIF_OK ||
+      attr_read_enum(g, path, group, "join", sif__vsf_join_parse,
+        SIF_VSF_JOIN_NONE, &join) != SIF_OK ||
+      attr_read_enum(g, path, group, "method", sif__vsf_method_parse,
+        SIF_VSF_METHOD_NONE, &method) != SIF_OK ||
+      attr_need(g, path, group, "n_boxes", H5T_NATIVE_UINT32, &vsf->n_boxes) !=
+        SIF_OK ||
+      attr_need(g, path, group, "volume", H5T_NATIVE_DOUBLE, &vsf->volume) !=
+        SIF_OK ||
+      dataset_read(g, path, group, "r_edges", 1, dims_e, mem_real,
+        vsf->r_edges) != SIF_OK ||
+      dataset_read(g, path, group, "r_centres", 1, dims_b, mem_real,
+        vsf->r_centres) != SIF_OK ||
+      dataset_read(
+        g, path, group, "values", 1, dims_b, mem_real, vsf->values) != SIF_OK)
+    goto fail;
+  vsf->units = (sif_vsf_units_t)units;
+  vsf->source = (sif_vsf_source_t)source;
+  vsf->join = (sif_vsf_join_t)join;
+  vsf->method = (sif_vsf_method_t)method;
+
+  if (vsf->counts && (dataset_read(g, path, group, "counts", 1, dims_b,
+                        H5T_NATIVE_UINT64, vsf->counts) != SIF_OK ||
+                       dataset_read(g, path, group, "poisson_error", 1, dims_b,
+                         mem_real, vsf->poisson_error) != SIF_OK))
+    goto fail;
+
+  if (has_covariance &&
+      (attr_need(g, path, group, "regions_per_side", H5T_NATIVE_UINT32,
+         &vsf->regions_per_side) != SIF_OK ||
+        dataset_read(g, path, group, "region_counts", 2, dims_r,
+          H5T_NATIVE_UINT64, vsf->region_counts) != SIF_OK ||
+        dataset_read(g, path, group, "covariance", 2, dims_c, H5T_NATIVE_DOUBLE,
+          vsf->covariance) != SIF_OK))
+    goto fail;
+
+  if (H5Aexists(g, "emulator_in_domain") > 0) {
+    uint32_t in_domain = 0, n_outside = 0;
+    double nu = 0.0, mass = 0.0, error = 0.0;
+    if (attr_need(g, path, group, "emulator_in_domain", H5T_NATIVE_UINT32,
+          &in_domain) != SIF_OK ||
+        attr_need(g, path, group, "emulator_n_bins_outside", H5T_NATIVE_UINT32,
+          &n_outside) != SIF_OK ||
+        attr_need(g, path, group, "emulator_nu_origin", H5T_NATIVE_DOUBLE,
+          &nu) != SIF_OK ||
+        attr_need(g, path, group, "emulator_first_step_mass", H5T_NATIVE_DOUBLE,
+          &mass) != SIF_OK ||
+        attr_need(g, path, group, "emulator_expected_error", H5T_NATIVE_DOUBLE,
+          &error) != SIF_OK)
+      goto fail;
+    const sif_emu_domain_t domain = {
+      (int)in_domain, n_outside, (sif_real)nu, (sif_real)mass, (sif_real)error};
+    if (sif__size_function_domain_set(vsf, &domain) != SIF_OK)
+      goto fail;
+  }
+  return vsf;
+
+fail:
+  sif_size_function_free(vsf);
+  return NULL;
+}
+
 int sif_size_function_write_hdf5(
   const char* filepath, const sif_size_function_t* vsf) {
 
@@ -1249,59 +1496,12 @@ int sif_size_function_write_hdf5(
     return SIF_ERR_INVALID;
   }
 
-  sif__h5_quiet_t quiet;
-  sif__h5_quiet_begin(&quiet);
-
-  int status = SIF_ERR_IO;
   bool refused = false;
-  sif__replace_t out;
-  hid_t file = open_for_write(filepath, G_VSF, NULL, &refused, &out);
-  hid_t g = file >= 0 ? group_replace(file, G_VSF) : H5I_INVALID_HID;
-
-  if (g >= 0) {
-    const uint32_t b = vsf->n_bins;
-    const hsize_t dims_e[1] = {(hsize_t)b + 1};
-    const hsize_t dims_b[1] = {b};
-
-    /* The binning is also inside `options`, but spelled out: it is the one
-     * thing a reader needs to know to interpret the values -- per unit ln R
-     * or per unit R -- and nothing else in the file says it. */
-    const char* binning =
-      ((vsf->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR) ? "linear"
-                                                                 : "ln";
-
-    const int ok =
-      attr_write_u32(g, "n_bins", b) == SIF_OK &&
-      attr_write_f64(g, "r_min", (double)vsf->r_min) == SIF_OK &&
-      attr_write_f64(g, "r_max", (double)vsf->r_max) == SIF_OK &&
-      attr_write_u32(g, "options", (uint32_t)vsf->options) == SIF_OK &&
-      attr_write_str(g, "binning", binning) == SIF_OK &&
-      dataset_write(g, "r_edges", 1, dims_e, real_file_type(), real_mem_type(),
-        vsf->r_edges) == SIF_OK &&
-      dataset_write(g, "r_centres", 1, dims_b, real_file_type(),
-        real_mem_type(), vsf->r_centres) == SIF_OK &&
-      dataset_write(g, "counts", 1, dims_b, H5T_STD_U64LE, H5T_NATIVE_UINT64,
-        vsf->counts) == SIF_OK &&
-      dataset_write(g, "vsf", 1, dims_b, real_file_type(), real_mem_type(),
-        vsf->vsf) == SIF_OK &&
-      dataset_write(g, "err", 1, dims_b, real_file_type(), real_mem_type(),
-        vsf->err) == SIF_OK;
-
-    if (ok)
-      status = SIF_OK;
-  }
-
-  if (status != SIF_OK && file >= 0)
-    SIF_LOG_ERROR(TAG, "%s: write /%s: %s", filepath, G_VSF, sif__h5_kept());
-
-  close_id(g);
-  if (file >= 0)
-    status = finish_write(file, &out, status);
-  sif__h5_quiet_end(&quiet);
-  if (status == SIF_OK)
-    SIF_LOG_INFO(TAG, "%s: size function saved", filepath);
+  const int status = vsf_write(filepath, G_VSF, vsf, NULL, 1, &refused);
   if (refused)
     return sif__text_fallback_size_function(&FALLBACK, filepath, vsf);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: size function saved", filepath);
   return status;
 }
 
@@ -1317,57 +1517,113 @@ sif_size_function_t* sif_size_function_read_hdf5(const char* filepath) {
   sif_size_function_t* vsf = NULL;
   hid_t file = open_for_read(filepath);
   hid_t g = file >= 0 ? group_open(file, G_VSF, filepath) : H5I_INVALID_HID;
+  uint32_t b = 0;
 
-  uint32_t b = 0, options = 0;
-  double r_min = 0.0, r_max = 0.0;
-
-  if (g < 0 ||
-      attr_need(g, filepath, G_VSF, "n_bins", H5T_NATIVE_UINT32, &b) !=
-        SIF_OK ||
-      attr_need(g, filepath, G_VSF, "r_min", H5T_NATIVE_DOUBLE, &r_min) !=
-        SIF_OK ||
-      attr_need(g, filepath, G_VSF, "r_max", H5T_NATIVE_DOUBLE, &r_max) !=
-        SIF_OK ||
-      attr_need(g, filepath, G_VSF, "options", H5T_NATIVE_UINT32, &options) !=
-        SIF_OK)
-    goto fail;
-
-  vsf = sif__size_function_alloc(b);
-  if (!vsf) {
-    SIF_LOG_ERROR(TAG, "%s: /%s: out of memory", filepath, G_VSF);
-    goto fail;
-  }
-
-  vsf->options = (sif_option)options;
-  vsf->r_min = (sif_real)r_min;
-  vsf->r_max = (sif_real)r_max;
-
-  const hsize_t dims_e[1] = {(hsize_t)b + 1};
-  const hsize_t dims_b[1] = {b};
-
-  if (dataset_read(g, filepath, G_VSF, "r_edges", 1, dims_e, real_mem_type(),
-        vsf->r_edges) != SIF_OK ||
-      dataset_read(g, filepath, G_VSF, "r_centres", 1, dims_b, real_mem_type(),
-        vsf->r_centres) != SIF_OK ||
-      dataset_read(g, filepath, G_VSF, "counts", 1, dims_b, H5T_NATIVE_UINT64,
-        vsf->counts) != SIF_OK ||
-      dataset_read(g, filepath, G_VSF, "vsf", 1, dims_b, real_mem_type(),
-        vsf->vsf) != SIF_OK ||
-      dataset_read(g, filepath, G_VSF, "err", 1, dims_b, real_mem_type(),
-        vsf->err) != SIF_OK)
-    goto fail;
+  if (g >= 0 && link_exists(g, "vsf"))
+    vsf = vsf_group_read_v07(g, filepath, G_VSF);
+  else if (g >= 0 && attr_need(g, filepath, G_VSF, "n_bins", H5T_NATIVE_UINT32,
+                       &b) == SIF_OK)
+    vsf = vsf_group_read(g, filepath, G_VSF, b, 1);
 
   close_id(g);
   close_id(file);
   sif__h5_quiet_end(&quiet);
   return vsf;
+}
 
-fail:
-  sif_size_function_free(vsf);
+int sif_size_function_set_write_hdf5(
+  const char* filepath, const sif_size_function_set_t* set) {
+
+  if (!filepath || !set) {
+    SIF_LOG_ERROR(TAG, "sif_size_function_set_write_hdf5: NULL argument");
+    return SIF_ERR_INVALID;
+  }
+  uint32_t* n_bins = NULL;
+  sif_size_function_t* joined =
+    sif__size_function_set_joined(TAG, set, &n_bins);
+  if (!joined)
+    return SIF_ERR_INVALID;
+
+  bool refused = false;
+  int status =
+    vsf_write(filepath, G_VSF_SET, joined, n_bins, set->n_vsfs, &refused);
+  sif_size_function_free(joined);
+  free(n_bins);
+  if (refused)
+    return sif__text_fallback_size_function_set(&FALLBACK, filepath, set);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(
+      TAG, "%s: set of %u size functions saved", filepath, set->n_vsfs);
+  return status;
+}
+
+/* The bins of each size function of a set; NULL, logged. */
+static uint32_t* vsf_set_bins_read(
+  hid_t g, const char* path, uint32_t* n_vsfs, uint32_t* n_total) {
+
+  if (attr_need(g, path, G_VSF_SET, "n_vsfs", H5T_NATIVE_UINT32, n_vsfs) !=
+      SIF_OK)
+    return NULL;
+  if (*n_vsfs == 0) {
+    SIF_LOG_ERROR(TAG, "%s: %s: 0 (expected at least 1)", path,
+      obj_path(G_VSF_SET, "n_vsfs"));
+    return NULL;
+  }
+  uint32_t* n_bins = calloc(*n_vsfs, sizeof(uint32_t));
+  if (!n_bins) {
+    SIF_LOG_ERROR(TAG, "%s: /%s: out of memory", path, G_VSF_SET);
+    return NULL;
+  }
+  const hsize_t dims[1] = {*n_vsfs};
+  if (dataset_read(g, path, G_VSF_SET, "n_bins", 1, dims, H5T_NATIVE_UINT32,
+        n_bins) != SIF_OK) {
+    free(n_bins);
+    return NULL;
+  }
+  uint64_t total = 0;
+  for (uint32_t v = 0; v < *n_vsfs; v++)
+    total += n_bins[v];
+  if (total == 0 || total > UINT32_MAX) {
+    SIF_LOG_ERROR(TAG, "%s: %s: %" PRIu64 " bins in all", path,
+      obj_path(G_VSF_SET, "n_bins"), total);
+    free(n_bins);
+    return NULL;
+  }
+  *n_total = (uint32_t)total;
+  return n_bins;
+}
+
+sif_size_function_set_t* sif_size_function_set_read_hdf5(const char* filepath) {
+  if (!filepath) {
+    SIF_LOG_ERROR(TAG, "sif_size_function_set_read_hdf5: NULL path");
+    return NULL;
+  }
+
+  sif__h5_quiet_t quiet;
+  sif__h5_quiet_begin(&quiet);
+
+  sif_size_function_set_t* set = NULL;
+  sif_size_function_t* joined = NULL;
+  hid_t file = open_for_read(filepath);
+  hid_t g = file >= 0 ? group_open(file, G_VSF_SET, filepath) : H5I_INVALID_HID;
+  uint32_t n_vsfs = 0, n_total = 0;
+  uint32_t* n_bins =
+    g >= 0 ? vsf_set_bins_read(g, filepath, &n_vsfs, &n_total) : NULL;
+
+  if (n_bins && !link_exists(g, "covariance"))
+    SIF_LOG_ERROR(
+      TAG, "%s: %s: missing", filepath, obj_path(G_VSF_SET, "covariance"));
+  else if (n_bins)
+    joined = vsf_group_read(g, filepath, G_VSF_SET, n_total, n_vsfs);
+  if (joined)
+    set = sif__size_function_set_split(joined, n_bins, n_vsfs);
+
+  sif_size_function_free(joined);
+  free(n_bins);
   close_id(g);
   close_id(file);
   sif__h5_quiet_end(&quiet);
-  return NULL;
+  return set;
 }
 
 /* ------------------------------------------------------------------------ */

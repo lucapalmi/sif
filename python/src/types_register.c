@@ -41,6 +41,7 @@ static const struct {
   {"Grid", &sifGridType},
   {"PowerSpectrum", &sifPowerSpectrumType},
   {"SizeFunction", &sifSizeFunctionType},
+  {"SizeFunctionSet", &sifSizeFunctionSetType},
   {"Tessellation", &sifTessellationType},
 };
 

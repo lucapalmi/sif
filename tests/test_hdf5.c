@@ -40,6 +40,7 @@
 #endif
 
 #include "test_util.h"
+#include "vsf_cases.h"
 
 static int failures = 0;
 
@@ -111,17 +112,19 @@ static sif_velocity_profiles_t* make_velocity(uint64_t n) {
 }
 
 static sif_size_function_t* make_vsf(void) {
-  sif_size_function_t* f = sif__size_function_alloc(N_BINS);
-  f->options = SIF_VSF_BIN_LINEAR;
-  f->r_min = (sif_real)5.0;
-  f->r_max = (sif_real)65.0;
+  sif_size_function_t* f = sif__size_function_alloc(N_BINS, true);
+  f->units = SIF_VSF_UNITS_R;
+  f->source = SIF_VSF_SOURCE_BOX;
+  f->join = SIF_VSF_JOIN_INVERTED_PHASES;
+  f->n_boxes = 2;
+  f->volume = 2.0 * 1234.5678901 * 1234.5678901 * 1234.5678901;
   for (uint32_t b = 0; b <= N_BINS; b++)
     f->r_edges[b] = (sif_real)(5.0 + 5.0 * b);
   for (uint32_t b = 0; b < N_BINS; b++) {
     f->r_centres[b] = (sif_real)(7.5 + 5.0 * b);
     f->counts[b] = (uint64_t)1 << (20 + b); /* past 32 bits by the end */
-    f->vsf[b] = (sif_real)(1.23456789e-5 / (double)(b + 1));
-    f->err[b] = (sif_real)(2.3456789e-7 / (double)(b + 1));
+    f->values[b] = (sif_real)(1.23456789e-5 / (double)(b + 1));
+    f->poisson_error[b] = (sif_real)(2.3456789e-7 / (double)(b + 1));
   }
   return f;
 }
@@ -335,14 +338,7 @@ static void test_round_trips(void) {
     "the velocity profiles did not round-trip");
 
   sif_size_function_t* vsf2 = sif_size_function_read_hdf5(PATH);
-  CHECK(vsf2 && vsf2->n_bins == N_BINS && vsf2->options == vsf->options &&
-          vsf2->r_min == vsf->r_min && vsf2->r_max == vsf->r_max &&
-          same_reals(vsf->r_edges, vsf2->r_edges, N_BINS + 1) &&
-          same_reals(vsf->r_centres, vsf2->r_centres, N_BINS) &&
-          memcmp(vsf->counts, vsf2->counts, N_BINS * sizeof(uint64_t)) == 0 &&
-          same_reals(vsf->vsf, vsf2->vsf, N_BINS) &&
-          same_reals(vsf->err, vsf2->err, N_BINS),
-    "the size function did not round-trip");
+  CHECK(same_vsf(vsf, vsf2), "the size function did not round-trip");
 
   int has_d = -1, has_v = -1;
   CHECK(sif_profiles_read_header_hdf5(PATH, &has_d, &has_v) == SIF_OK &&
@@ -416,6 +412,55 @@ static void test_round_trips(void) {
   sif_velocity_profiles_free(vel);
   sif_size_function_free(vsf);
   printf("  ok\n");
+}
+
+/* Both objects through a file of their own, what a model lacks included, and
+ * the files of v0.7. */
+static void test_size_functions(void) {
+  printf("size functions, sets and older files\n");
+  const char* path = "test_vsf_objects.h5";
+  remove(path);
+
+  sif_size_function_set_t* set = case_set();
+  sif_size_function_t* model = case_model(5);
+  CHECK(sif_size_function_write_hdf5(path, model) == SIF_OK &&
+          sif_size_function_set_write_hdf5(path, set) == SIF_OK,
+    "writing a model and a set failed");
+  sif_size_function_t* model2 = sif_size_function_read_hdf5(path);
+  sif_size_function_set_t* set2 = sif_size_function_set_read_hdf5(path);
+  CHECK(same_vsf(model, model2), "a model did not round-trip");
+  CHECK(same_set(set, set2), "a set did not round-trip");
+  sif_size_function_free(model2);
+  sif_size_function_set_free(set2);
+
+  /* One of a set, with its covariance, in place of the model. */
+  CHECK(sif_size_function_write_hdf5(path, set->size_functions[2]) == SIF_OK,
+    "writing a size function with its covariance failed");
+  sif_size_function_t* one = sif_size_function_read_hdf5(path);
+  CHECK(same_vsf(set->size_functions[2], one),
+    "a size function with its covariance did not round-trip");
+  sif_size_function_free(one);
+  remove(path);
+
+  /* A set needs its size functions measured together. */
+  set->size_functions[1]->volume = 1.0;
+  CHECK(sif_size_function_set_write_hdf5(path, set) == SIF_ERR_INVALID,
+    "size functions of different volumes were written as a set");
+  CHECK(!sif_size_function_set_read_hdf5(
+          SIF_TEST_DATA_DIR "/size_function/v0.7_model.h5"),
+    "a file without a set gave one");
+
+  sif_size_function_t* old = sif_size_function_read_hdf5(
+    SIF_TEST_DATA_DIR "/size_function/v0.7_measured.h5");
+  CHECK(is_v07_measured(old), "a measurement written by v0.7 reads wrong");
+  sif_size_function_free(old);
+  old = sif_size_function_read_hdf5(
+    SIF_TEST_DATA_DIR "/size_function/v0.7_model.h5");
+  CHECK(is_v07_model(old), "a model written by v0.7 reads wrong");
+  sif_size_function_free(old);
+
+  sif_size_function_free(model);
+  sif_size_function_set_free(set);
 }
 
 static void test_groups(void) {
@@ -861,6 +906,29 @@ static void test_fallback(void) {
   CHECK(!file_exists(PATH),
     "nothing should be written under the name meant for the HDF5 file");
 
+  /* A set's text: a row per bin, numbered by size function. */
+  sif_size_function_set_t* set = case_set();
+  CHECK(sif_size_function_set_write_hdf5(PATH, set) == SIF_OK,
+    "a set should fall back to text");
+  sif_size_function_set_free(set);
+  char text[256];
+  snprintf(text, sizeof text, "%s.size_function_set.txt", PATH);
+  FILE* f = fopen(text, "r");
+  CHECK(f != NULL, "no text file for the set");
+  if (f) {
+    char line[8192];
+    int rows = 0, last = 0;
+    while (fgets(line, sizeof line, f))
+      if (line[0] != '#') {
+        rows++;
+        last = atoi(line);
+      }
+    fclose(f);
+    CHECK(rows == 8 && last == 3, "the set's text has %d rows, last of %d",
+      rows, last);
+  }
+  remove(text);
+
   /* The catalogue dump is an ordinary sif ASCII catalogue. */
   char p[256];
   snprintf(p, sizeof(p), "%s.catalogue.txt", PATH);
@@ -928,6 +996,7 @@ int main(void) {
 
 #ifdef SIF_HAVE_HDF5
   test_round_trips();
+  test_size_functions();
   test_groups();
   test_foreign_files();
   test_reasons();

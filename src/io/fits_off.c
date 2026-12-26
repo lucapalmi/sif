@@ -149,7 +149,17 @@ int sif_size_function_write_fits(
   return sif__text_fallback_size_function(&FITS, filepath, vsf);
 }
 
+int sif_size_function_set_write_fits(
+  const char* filepath, const sif_size_function_set_t* set) {
+  return sif__text_fallback_size_function_set(&FITS, filepath, set);
+}
+
 sif_size_function_t* sif_size_function_read_fits(const char* filepath) {
+  refuse(filepath);
+  return NULL;
+}
+
+sif_size_function_set_t* sif_size_function_set_read_fits(const char* filepath) {
   refuse(filepath);
   return NULL;
 }

@@ -18,7 +18,7 @@ Boltzmann codes in pysif.power.
 pysif.real is the NumPy scalar type matching the library's precision.
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import Any, Literal, TypedDict, TypeVar, final, overload
 
 import numpy as np
@@ -638,39 +638,97 @@ class PowerSpectrum(tuple[_RealArray, _RealArray]):
 
 @final
 class SizeFunction:
-    """A void size function: number density of voids per radius bin."""
+    """A void size function: number density of voids per radius bin,
+    measured or modelled.
+    """
 
     def __init__(self) -> None: ...
     @property
     def n_bins(self) -> int:
-        """Number of radial bins"""
+        """Number of radius bins."""
     @property
-    def options(self) -> int:
-        """Options the size function was computed with."""
+    def units(self) -> Literal["ln_r", "r"]:
+        """'ln_r' for dn/dlnR, 'r' for dn/dR."""
     @property
-    def r_min(self) -> float:
-        """Minimum radius."""
+    def source(self) -> Literal["box", "survey", "model"] | None:
+        """'box', 'survey' or 'model'; None if the file it was read from does not
+        say.
+        """
     @property
-    def r_max(self) -> float:
-        """Maximum radius."""
+    def join(self) -> Literal["independent", "inverted_phases"] | None:
+        """Relation of the boxes measured as one volume: 'independent' or
+        'inverted_phases'; None if not joined.
+        """
+    @property
+    def n_boxes(self) -> int | None:
+        """Number of boxes measured; None if not from boxes or unknown."""
+    @property
+    def volume(self) -> float | None:
+        """Total volume of the boxes; None if not from boxes or unknown."""
     @property
     def r_edges(self) -> _RealArray:
-        """1D array of bin edges"""
+        """Bin edges, n_bins + 1."""
     @property
     def r_centres(self) -> _RealArray:
-        """1D array of bin centres"""
+        """Bin centres."""
     @property
-    def counts(self) -> NDArray[np.uint64]:
-        """1D array of counts"""
+    def values(self) -> _RealArray:
+        """Number density of voids per bin, per unit of units."""
     @property
-    def vsf(self) -> _RealArray:
-        """1D array of VSF values"""
+    def counts(self) -> NDArray[np.uint64] | None:
+        """Number of voids per bin; None for a model."""
     @property
-    def err(self) -> _RealArray:
-        """1D array of Poisson errors."""
+    def poisson_error(self) -> _RealArray | None:
+        """Poisson error of values; None for a model."""
+    @property
+    def method(self) -> Literal["jackknife"] | None:
+        """How the covariance was estimated: 'jackknife'; None without one."""
+    @property
+    def regions_per_side(self) -> int | None:
+        """Regions along each side of a box; None without a covariance."""
+    @property
+    def n_regions(self) -> int | None:
+        """Regions the covariance was estimated from; None without one."""
+    @property
+    def region_counts(self) -> NDArray[np.uint64] | None:
+        """Number of voids per region and bin, (n_regions, n_bins); None without a
+        covariance.
+        """
+    @property
+    def covariance(self) -> NDArray[np.float64] | None:
+        """Covariance of values, (n_bins, n_bins); None if not computed."""
+    @property
+    def covariance_error(self) -> _RealArray | None:
+        """Square root of the diagonal of covariance; None if not computed."""
     @property
     def domain(self) -> dict[str, bool | int | float] | None:
         """The emulator's domain report, or None if the emulator was not used."""
+
+@final
+class SizeFunctionSet:
+    """Size functions measured on the same boxes, with the covariance
+    between them. len(), indexing and iteration give each
+    SizeFunction.
+    """
+
+    def __init__(self) -> None: ...
+    def __len__(self) -> int: ...
+    def __getitem__(self, index: int, /) -> SizeFunction: ...
+    def __iter__(self) -> Iterator[SizeFunction]: ...
+    @property
+    def covariance(self) -> NDArray[np.float64]:
+        """Covariance of the bins of all the size functions, one after the other."""
+    def cross_covariance(self, row: int, column: int) -> NDArray[np.float64]:
+        """Covariance between the bins of two size functions of the set.
+
+        Args:
+            row: Index of the size function along the rows.
+            column: Index of the size function along the columns.
+
+        Returns:
+            ndarray: One row per bin of the first, one column per bin of the
+                second.
+        """
 
 @final
 class Tessellation:

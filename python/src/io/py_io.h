@@ -42,7 +42,11 @@ PyObject* pysif_read_profiles_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_write_size_function_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_write_size_function_set_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_read_size_function_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_read_size_function_set_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_write_power_spectrum_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds);
@@ -72,7 +76,11 @@ PyObject* pysif_read_profiles_fits(
   PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_write_size_function_fits(
   PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_write_size_function_set_fits(
+  PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_read_size_function_fits(
+  PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_read_size_function_set_fits(
   PyObject* self, PyObject* args, PyObject* kwds);
 
 /* Any file sif reads, described and checked (py_file_info.c) */

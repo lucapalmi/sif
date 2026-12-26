@@ -115,8 +115,8 @@ def test_size_function_recovers_the_density(cube, grid):
                                              r_min=5.0, r_max=20.0)
     truth = n / SIDE**3 / np.log(4.0)
     assert vsf.counts.sum() == inside.sum()
-    np.testing.assert_allclose(vsf.vsf, truth, rtol=0.08)
-    assert np.all(vsf.err > 0)
+    np.testing.assert_allclose(vsf.values, truth, rtol=0.08)
+    assert np.all(vsf.poisson_error > 0)
 
     # the same weights by hand: V_eff on 4 steps a bin, log-log in between
     ladder = np.geomspace(5.0, 20.0, 21)
@@ -124,7 +124,7 @@ def test_size_function_recovers_the_density(cube, grid):
     v = np.exp(np.interp(np.log(r[inside]), np.log(ladder), np.log(lv)))
     edges = np.geomspace(5.0, 20.0, 6)
     by_hand = np.histogram(r[inside], edges, weights=1 / v)[0] / np.log(4.0 ** 0.2)
-    np.testing.assert_allclose(vsf.vsf, by_hand, rtol=5e-3)
+    np.testing.assert_allclose(vsf.values, by_hand, rtol=5e-3)
 
 
 def test_refusals(cube, grid):

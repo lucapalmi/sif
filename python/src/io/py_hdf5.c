@@ -236,21 +236,60 @@ static PyObject* read_size_function_hdf5_impl(
   if (!vsf)
     return read_error(SIF_ERR_IO, filepath);
 
-  sifSizeFunctionObject* obj =
-    (sifSizeFunctionObject*)sifSizeFunctionType.tp_alloc(
-      &sifSizeFunctionType, 0);
-  if (!obj) {
-    sif_size_function_free(vsf);
-    return PyErr_NoMemory();
-  }
-  obj->vsf = vsf;
-  return (PyObject*)obj;
+  return py_sif_wrap_size_function(vsf);
 }
 
 PyObject* pysif_read_size_function_hdf5(
   PyObject* self, PyObject* args, PyObject* kwds) {
   return py_sif_call_with_path(
     read_size_function_hdf5_impl, self, args, kwds, "filepath");
+}
+
+/* --- size function set --- */
+
+static PyObject* write_size_function_set_hdf5_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  PyObject* set_obj;
+  static char* kwlist[] = {"filepath", "size_function_set", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
+        &filepath, &sifSizeFunctionSetType, &set_obj))
+    return NULL;
+
+  sif_error_clear();
+  return write_status(sif_size_function_set_write_hdf5(
+                        filepath, ((sifSizeFunctionSetObject*)set_obj)->set),
+    filepath);
+}
+
+PyObject* pysif_write_size_function_set_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    write_size_function_set_hdf5_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* read_size_function_set_hdf5_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* filepath;
+  static char* kwlist[] = {"filepath", NULL};
+
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath))
+    return NULL;
+
+  sif_error_clear();
+  sif_size_function_set_t* set = sif_size_function_set_read_hdf5(filepath);
+  if (!set)
+    return read_error(SIF_ERR_IO, filepath);
+
+  return py_sif_wrap_size_function_set(set);
+}
+
+PyObject* pysif_read_size_function_set_hdf5(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    read_size_function_set_hdf5_impl, self, args, kwds, "filepath");
 }
 
 /* --- power spectrum --- */

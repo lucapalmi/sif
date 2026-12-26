@@ -13,22 +13,63 @@
 #include "structures/py_delta_moments.h"
 
 static PyMethodDef measure_methods[] = {
-  {"size_function_catalogue", (PyCFunction)py_sif_size_function_catalogue,
+  {"size_function_bins", (PyCFunction)py_sif_size_function_bins,
     METH_VARARGS | METH_KEYWORDS,
-    "size_function_catalogue(catalogue, box_length, n_bins, bins='ln', "
-    "r_min=0.0, r_max=0.0)\n"
+    "size_function_bins(start, stop, n_bins=None, *, bin_size=None, "
+    "scale='ln')\n"
     "--\n\n"
-    "Void size function of a catalogue.\n\n"
+    "Edges of radius bins covering [start, stop], from either the number of\n"
+    "bins or their size.\n\n"
     "Args:\n"
-    "    catalogue: Catalogue.\n"
-    "    box_length: Side length of the box.\n"
-    "    n_bins: Number of radius bins.\n"
-    "    bins: 'ln' (default) for bins uniform in ln R, 'linear' for\n"
-    "        uniform in R.\n"
-    "    r_min: Smallest radius; 0 or less for the catalogue's smallest.\n"
-    "    r_max: Largest radius; 0 or less for the catalogue's largest.\n\n"
+    "    start: Smallest radius, the first edge.\n"
+    "    stop: Largest radius. The last edge with n_bins; with bin_size, the\n"
+    "        last edge is the first at or past it.\n"
+    "    n_bins: Number of bins.\n"
+    "    bin_size: Size of each bin, in ln R or in R after scale.\n"
+    "    scale: 'ln' (default) for bins uniform in ln R, 'linear' for\n"
+    "        uniform in R.\n\n"
+    "Returns:\n"
+    "    numpy.ndarray: The edges, one more than the bins."},
+
+  {"size_function_poisson", (PyCFunction)py_sif_size_function_poisson,
+    METH_VARARGS | METH_KEYWORDS,
+    "size_function_poisson(catalogues, box_length, r_edges, *, units, "
+    "join=None)\n"
+    "--\n\n"
+    "Void size function of a periodic box, or of several measured as one\n"
+    "volume, with Poisson errors.\n\n"
+    "Args:\n"
+    "    catalogues: Catalogue, or with join a list of them, one per box.\n"
+    "    box_length: Side length of each box.\n"
+    "    r_edges: Bin edges, increasing. A void at the last one is inside.\n"
+    "    units: 'ln_r' for dn/dlnR, 'r' for dn/dR.\n"
+    "    join: How the boxes are related: 'independent', or\n"
+    "        'inverted_phases' for a pair with inverted phases.\n\n"
     "Returns:\n"
     "    SizeFunction: The size function."},
+
+  {"size_function_covariance", (PyCFunction)py_sif_size_function_covariance,
+    METH_VARARGS | METH_KEYWORDS,
+    "size_function_covariance(catalogues, box_length, r_edges, "
+    "regions_per_side, *, units, join=None)\n"
+    "--\n\n"
+    "size_function_poisson() with the covariance of the bins, and between\n"
+    "size functions of the same boxes, from a delete-one jackknife over\n"
+    "equal cubic regions.\n\n"
+    "Args:\n"
+    "    catalogues: Catalogue for one size function, or a list for several,\n"
+    "        such as different thresholds. With join, a list of boxes stands\n"
+    "        in place of each Catalogue.\n"
+    "    box_length: Side length of each box.\n"
+    "    r_edges: Bin edges, increasing: one array for every size function,\n"
+    "        or a list with one for each.\n"
+    "    regions_per_side: Regions along each side of a box.\n"
+    "    units: 'ln_r' for dn/dlnR, 'r' for dn/dR.\n"
+    "    join: How the boxes are related: 'independent', or\n"
+    "        'inverted_phases' for a pair with inverted phases, whose same\n"
+    "        region counts as one.\n\n"
+    "Returns:\n"
+    "    SizeFunction or SizeFunctionSet: A set for several size functions."},
 
   {"size_function_survey", (PyCFunction)py_sif_size_function_survey,
     METH_VARARGS | METH_KEYWORDS,
@@ -52,23 +93,6 @@ static PyMethodDef measure_methods[] = {
     "    r_max: Largest radius; 0 or less for the kept voids' largest.\n\n"
     "Returns:\n"
     "    SizeFunction: The size function."},
-
-  {"size_function_combine", (PyCFunction)py_sif_size_function_combine,
-    METH_VARARGS | METH_KEYWORDS,
-    "size_function_combine(vsfs, master_bins, domains=None, method='mean', "
-    "bin='ln')\n"
-    "--\n\n"
-    "Merges several size functions onto one radius grid.\n\n"
-    "Args:\n"
-    "    vsfs: SizeFunctions, all with the same binning convention.\n"
-    "    master_bins: Number of radius bins of the result.\n"
-    "    domains: Radius range (r_min, r_max) of each input; None for their "
-    "full\n"
-    "        ranges.\n"
-    "    method: 'mean' (default), 'median' or 'stitch'.\n"
-    "    bin: Binning convention of the inputs, 'ln' (default) or 'linear'.\n\n"
-    "Returns:\n"
-    "    SizeFunction: The merged size function."},
 
   {"survey_volume", (PyCFunction)py_sif_survey_volume,
     METH_VARARGS | METH_KEYWORDS,

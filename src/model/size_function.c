@@ -396,8 +396,8 @@ sif_real sif_spherical_map_linear(sif_real delta_nonlinear,
 
 /* --- The container --- */
 
-/* Strictly increasing, not merely positive: r_min, r_max and the bin edges are
- * all read off the ends of this array, and sif__edges_from_centres builds an
+/* Strictly increasing, not merely positive: the bin edges are read off this
+ * array, and sif__edges_from_centres builds an
  * edge grid that assumes it. sif_size_function_bbks() enforces the same thing
  * before it differentiates. */
 static int check_radii(const sif_real* radii, uint32_t n_radii) {
@@ -426,17 +426,23 @@ static int check_radii(const sif_real* radii, uint32_t n_radii) {
   return SIF_OK;
 }
 
-/* A size function on `radii`, with only the abundance left to fill. */
-static sif_size_function_t* alloc_on_radii(
-  const sif_real* radii, uint32_t n_radii, sif_option opt) {
+/* A size function on `radii`, with only the abundance left to fill; `domain`
+ * is the emulator's report, NULL without it. */
+static sif_size_function_t* alloc_on_radii(const sif_real* radii,
+  uint32_t n_radii, const sif_emu_domain_t* domain, sif_option opt) {
 
-  sif_size_function_t* out = sif__size_function_alloc(n_radii);
+  sif_size_function_t* out = sif__size_function_alloc(n_radii, false);
   if (!out)
     return NULL;
+  if (domain && sif__size_function_domain_set(out, domain) != SIF_OK) {
+    sif_size_function_free(out);
+    return NULL;
+  }
 
-  out->options = opt;
-  out->r_min = radii[0];
-  out->r_max = radii[n_radii - 1];
+  out->source = SIF_VSF_SOURCE_MODEL;
+  out->units = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR
+                 ? SIF_VSF_UNITS_R
+                 : SIF_VSF_UNITS_LN_R;
   memcpy(out->r_centres, radii, (size_t)n_radii * sizeof(sif_real));
   sif__edges_from_centres(radii, n_radii, out->r_edges);
 
@@ -929,14 +935,13 @@ static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
   }
 
   sif_size_function_t* out =
-    dfdlnr ? alloc_on_radii(radii, n_radii, opt) : NULL;
+    dfdlnr ? alloc_on_radii(radii, n_radii,
+               source == SIF_VSF_MULT_EMULATOR ? &domain : NULL, opt)
+           : NULL;
 
   if (out) {
     const bool per_radius = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
     const double four_thirds_pi = 4.0 / 3.0 * SIF_PI;
-
-    out->has_domain = source == SIF_VSF_MULT_EMULATOR;
-    out->domain = domain;
 
     for (uint32_t i = 0; i < n_radii; i++) {
       const double r_e = (double)radii[i];
@@ -948,7 +953,7 @@ static sif_size_function_t* size_function(const sif_real* k, const sif_real* pk,
       if (per_radius)
         value /= r_e;
 
-      out->vsf[i] = (sif_real)(value > 0.0 ? value : 0.0);
+      out->values[i] = (sif_real)(value > 0.0 ? value : 0.0);
     }
   }
 
@@ -1122,15 +1127,14 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
           n_radii, mc);
 
   sif_size_function_t* out =
-    dfdlnr ? alloc_on_radii(radii, n_radii, opt) : NULL;
+    dfdlnr ? alloc_on_radii(radii, n_radii,
+               source == SIF_VSF_MULT_EMULATOR ? &domain : NULL, opt)
+           : NULL;
 
   if (out) {
     const bool per_radius = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR;
     const double w = log(density);
     const double l = log(sigma12 / EVM_SIGMA12_Z0);
-
-    out->has_domain = source == SIF_VSF_MULT_EMULATOR;
-    out->domain = domain;
 
     for (uint32_t i = 0; i < n_radii; i++) {
       /* Past the last radius the multiplicity resolves it is exactly zero,
@@ -1138,7 +1142,7 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
        * it is in the hundreds, which only the Gaussian fall of f holds
        * down. */
       if (!(dfdlnr[i] > 0.0)) {
-        out->vsf[i] = 0.0f;
+        out->values[i] = 0.0f;
         continue;
       }
 
@@ -1157,7 +1161,7 @@ sif_size_function_t* sif_size_function_evm_walk(const sif_walk_t* walk,
       if (per_radius)
         value /= r_e;
 
-      out->vsf[i] = (sif_real)(value > 0.0 ? value : 0.0);
+      out->values[i] = (sif_real)(value > 0.0 ? value : 0.0);
     }
   }
 

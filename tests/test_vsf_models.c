@@ -434,10 +434,10 @@ static void test_svdw_vdn_ratio(void) {
     double worst = 0.0;
 
     for (uint32_t i = 0; i < n_r; i++) {
-      CHECK(sw->vsf[i] > 0.0f && vdn->vsf[i] > 0.0f,
+      CHECK(sw->values[i] > 0.0f && vdn->values[i] > 0.0f,
         "a size function went non-positive at R=%g", (double)radii[i]);
 
-      const double ratio = (double)sw->vsf[i] / (double)vdn->vsf[i];
+      const double ratio = (double)sw->values[i] / (double)vdn->values[i];
       const double rel = fabs(ratio - expected) / expected;
       if (rel > worst)
         worst = rel;
@@ -451,12 +451,12 @@ static void test_svdw_vdn_ratio(void) {
       expected, worst);
 
     /* Vdn is the smaller of the two, since it divides by the larger volume. */
-    CHECK(vdn->vsf[0] < sw->vsf[0],
+    CHECK(vdn->values[0] < sw->values[0],
       "Vdn is not below SvdW; the volumes may be swapped");
 
     /* The container describes itself. */
     CHECK(
-      sw->n_bins == n_r && sw->r_min == radii[0] && sw->r_max == radii[n_r - 1],
+      sw->n_bins == n_r && sw->source == SIF_VSF_SOURCE_MODEL && !sw->counts,
       "the size function container is inconsistent");
   }
 
@@ -466,8 +466,8 @@ static void test_svdw_vdn_ratio(void) {
   if (per_r && vdn) {
     double worst = 0.0;
     for (uint32_t i = 0; i < n_r; i++) {
-      const double expect = (double)vdn->vsf[i] / (double)radii[i];
-      const double rel = fabs((double)per_r->vsf[i] - expect) / expect;
+      const double expect = (double)vdn->values[i] / (double)radii[i];
+      const double rel = fabs((double)per_r->values[i] - expect) / expect;
       if (rel > worst)
         worst = rel;
     }
@@ -485,10 +485,10 @@ static void test_svdw_vdn_ratio(void) {
     double worst = 0.0;
     int differs = 0;
     for (uint32_t i = 0; i < n_r; i++) {
-      if (forced->vsf[i] != sw->vsf[i])
+      if (forced->values[i] != sw->values[i])
         differs = 1;
       const double rel =
-        fabs((double)forced->vsf[i] - (double)sw->vsf[i]) / (double)sw->vsf[i];
+        fabs((double)forced->values[i] - (double)sw->values[i]) / (double)sw->values[i];
       if (rel > worst)
         worst = rel;
     }
@@ -568,27 +568,27 @@ static void test_evm(void) {
   if (direct && wrapped && per_r && exact && shared) {
     int differs = 0;
     for (uint32_t i = 0; i < n_r; i++) {
-      CHECK(wrapped->vsf[i] == direct->vsf[i],
+      CHECK(wrapped->values[i] == direct->values[i],
         "wrapper and walk versions differ at R = %g", (double)radii[i]);
-      CHECK(shared->vsf[i] == direct->vsf[i],
+      CHECK(shared->values[i] == direct->values[i],
         "explicit and default emulator differ at R = %g", (double)radii[i]);
-      CHECK(isfinite(direct->vsf[i]) && direct->vsf[i] >= 0.0f, "vsf[%u] is %g",
-        i, (double)direct->vsf[i]);
+      CHECK(isfinite(direct->values[i]) && direct->values[i] >= 0.0f, "vsf[%u] is %g",
+        i, (double)direct->values[i]);
 
-      const double expect = (double)direct->vsf[i] / (double)radii[i];
-      CHECK(fabs((double)per_r->vsf[i] - expect) <= 1e-5 * expect,
+      const double expect = (double)direct->values[i] / (double)radii[i];
+      CHECK(fabs((double)per_r->values[i] - expect) <= 1e-5 * expect,
         "dn/dR is not dn/dlnR over R at R = %g", (double)radii[i]);
 
-      if (exact->vsf[i] != direct->vsf[i])
+      if (exact->values[i] != direct->values[i])
         differs = 1;
     }
     CHECK(differs, "SIF_SPHERICAL_EDS is not reaching the mapping");
-    CHECK(direct->vsf[0] > 0.0f && direct->vsf[n_r - 1] == 0.0f,
+    CHECK(direct->values[0] > 0.0f && direct->values[n_r - 1] == 0.0f,
       "expected voids at the first radius and none at the last");
-    CHECK(direct->n_bins == n_r && direct->r_min == radii[0] &&
-            direct->r_max == radii[n_r - 1],
+    CHECK(direct->n_bins == n_r &&
+            direct->source == SIF_VSF_SOURCE_MODEL && !direct->counts,
       "the size function container is inconsistent");
-    CHECK(direct->has_domain && direct->domain.expected_error > 0.0f,
+    CHECK(direct->domain && direct->domain->expected_error > 0.0f,
       "the emulator's domain report is missing");
   }
 
@@ -651,7 +651,7 @@ static double worst_relative(const sif_size_function_t* a,
   double worst = 0.0;
   for (uint32_t i = i0; i < i1; i++) {
     const double rel =
-      fabs((double)a->vsf[i] - (double)b->vsf[i]) / (double)b->vsf[i];
+      fabs((double)a->values[i] - (double)b->values[i]) / (double)b->values[i];
     if (rel > worst)
       worst = rel;
   }
@@ -663,8 +663,8 @@ static double sum_relative(const sif_size_function_t* a,
   const sif_size_function_t* b, uint32_t i0, uint32_t i1) {
   double sa = 0.0, sb = 0.0;
   for (uint32_t i = i0; i < i1; i++) {
-    sa += (double)a->vsf[i];
-    sb += (double)b->vsf[i];
+    sa += (double)a->values[i];
+    sb += (double)b->values[i];
   }
   return fabs(sa - sb) / sb;
 }
@@ -741,9 +741,9 @@ static void test_multiplicity_sources(void) {
     CHECK(emu_vs_an > 1e-3 && emu_vs_an < 0.5,
       "the emulator is %.3e off the sharp-k formula", emu_vs_an);
 
-    CHECK(!an->has_domain && !an_walk->has_domain && !mc_pk->has_domain,
+    CHECK(!an->domain && !an_walk->domain && !mc_pk->domain,
       "a domain report without the emulator");
-    CHECK(emu->has_domain && emu->domain.expected_error > 0.0f,
+    CHECK(emu->domain && emu->domain->expected_error > 0.0f,
       "the emulator's domain report is missing");
 
     /* SvdW and Vdn still differ by F^3 with the emulator. */
@@ -751,7 +751,7 @@ static void test_multiplicity_sources(void) {
     double worst = 0.0;
     for (uint32_t i = 0; i < n_r; i++) {
       const double rel =
-        fabs((double)sw_emu->vsf[i] / (double)emu->vsf[i] - f3) / f3;
+        fabs((double)sw_emu->values[i] / (double)emu->values[i] - f3) / f3;
       if (rel > worst)
         worst = rel;
     }
@@ -768,7 +768,7 @@ static void test_multiplicity_sources(void) {
     const double rel = sum_relative(evm_mc, evm_emu, 0, n_r);
     printf("    EVM: Monte Carlo vs emulator %.2e\n", rel);
     CHECK(rel < 0.04, "the EVM Monte Carlo is %.3e off the emulator", rel);
-    CHECK(!evm_mc->has_domain, "a domain report without the emulator");
+    CHECK(!evm_mc->domain, "a domain report without the emulator");
   }
 
   /* Refused rather than evaluated. */

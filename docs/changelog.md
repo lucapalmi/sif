@@ -2,6 +2,35 @@
 
 Current version: v0.7 release 0
 
+## Unreleased
+
+### Added
+
+- `sif_size_function_set_t` / `pysif.SizeFunctionSet`
+- `SizeFunction`: `units`, `source`, `join`, `n_boxes`, `volume`, `method`,
+  `regions_per_side`, `n_regions`, `region_counts`, `covariance`,
+  `covariance_error`
+- Size function set I/O: `write_`/`read_size_function_set_hdf5()` and `_fits()`
+- The emulator's domain report in size function files
+- `sif_size_function_bins()` / `measure.size_function_bins()`
+- `sif_size_function_poisson()` / `measure.size_function_poisson()`
+- `sif_size_function_covariance()`, `sif_size_function_set_covariance()` /
+  `measure.size_function_covariance()`
+
+### Changed
+
+- `SizeFunction.vsf` is now `values`, `err` is `poisson_error` (breaking)
+- Models have no `counts` or `poisson_error`, instead of zeros (breaking)
+- `SizeFunction` arrays are read-only
+- New layout of size function files; those of v0.7 are still read (breaking)
+
+### Removed
+
+- `SizeFunction.options`, `r_min` and `r_max` (breaking)
+- `sif_size_function_catalogue()` / `measure.size_function_catalogue()`
+  (breaking)
+- `sif_size_function_combine()` / `measure.size_function_combine()` (breaking)
+
 ## v0.7.0 -- 24/12/2026
 
 ### Added

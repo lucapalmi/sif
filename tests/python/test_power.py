@@ -82,7 +82,7 @@ def test_params_compute_it_again(extra):
     vsf = pysif.model.size_function_evm(
         *linear(K, 0.5, A_s=2.1e-9, **{**kw, "units": "h"}), [20.0, 30.0], -0.7,
         ps.params, linearisation="exact", z=0.5)
-    assert np.all(vsf.vsf > 0)
+    assert np.all(vsf.values > 0)
 
 
 @pytest.mark.parametrize("units, kw, R, sigma", [

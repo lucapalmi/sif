@@ -82,7 +82,7 @@ def test_hdf5_products(tmp_path, form):
     pysif.io.write_profiles_hdf5(p, pysif.measure.profiles(cat, mesh, 4))
     assert pysif.io.read_profiles_hdf5(p).n_voids == 3
 
-    vsf = pysif.measure.size_function_catalogue(cat, 10.0, 2)
+    vsf = pysif.measure.size_function_poisson(cat, 10.0, [1, 2, 3], units="r")
     pysif.io.write_size_function_hdf5(p, vsf)
     assert pysif.io.read_size_function_hdf5(p).n_bins == 2
 

@@ -724,12 +724,17 @@ static void stage_finders(products_t* p, uint64_t* n_found) {
       sif_density_profiles_free(dens);
       sif_velocity_profiles_free(vel);
 
-      sif_size_function_t* vsf =
-        sif_size_function_catalogue(cat, BOX, 12, 0, 0.0f, 0.0f);
+      uint32_t n_bins = 0;
+      sif_real* edges = sif_size_function_bins(
+        (double)radii[n_radii - 1], (double)radii[0], 12, 0.0, 0, &n_bins);
+      const sif_catalogue_t* boxes[1] = {cat};
+      sif_size_function_t* vsf = sif_size_function_covariance(
+        boxes, 1, BOX, edges, n_bins, 3, SIF_VSF_UNITS_LN_R, SIF_VSF_JOIN_NONE);
+      sif_free_aligned(edges);
       CHECK(vsf != NULL, "size function failed");
       if (vsf) {
         PUT_U64S(p, vsf->counts, vsf->n_bins, "size function counts");
-        PUT_REALS(p, vsf->vsf, vsf->n_bins, "size function");
+        PUT_REALS(p, vsf->values, vsf->n_bins, "size function");
       }
       sif_size_function_free(vsf);
 

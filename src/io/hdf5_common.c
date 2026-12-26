@@ -38,8 +38,12 @@ static const char* const CATALOGUE_KEYS[] = {"n_voids", "coordinates", NULL};
 static const char* const DENSITY_KEYS[] = {
   "n_voids", "n_bins", "ext", "differential", NULL};
 static const char* const VELOCITY_KEYS[] = {"n_voids", "n_bins", "ext", NULL};
-static const char* const VSF_KEYS[] = {
-  "n_bins", "r_min", "r_max", "options", "binning", NULL};
+/* The last four are of v0.7 and earlier, which are still read. */
+static const char* const VSF_KEYS[] = {"n_bins", "n_vsfs", "units", "source",
+  "join", "n_boxes", "volume", "method", "regions_per_side", "n_regions",
+  "emulator_in_domain", "emulator_n_bins_outside", "emulator_nu_origin",
+  "emulator_first_step_mass", "emulator_expected_error", "r_min", "r_max",
+  "options", "binning", NULL};
 
 static const char* const PK_KEYS[] = {"n_k", "n_z", "units", "kind",
   "species", "backend", "backend_version", NULL};
@@ -49,6 +53,7 @@ static const reserved_t RESERVED[] = {
   {"density_profiles", DENSITY_KEYS},
   {"velocity_profiles", VELOCITY_KEYS},
   {"size_function", VSF_KEYS},
+  {"size_function_set", VSF_KEYS},
   {"power_spectrum", PK_KEYS},
 };
 

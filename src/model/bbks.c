@@ -536,7 +536,7 @@ sif_size_function_t* sif_size_function_bbks(
   double* ln_r = malloc((size_t)n * sizeof(double));
   double* ln_c = malloc((size_t)n * sizeof(double));
   double* slope = malloc((size_t)n * sizeof(double));
-  sif_size_function_t* out = sif__size_function_alloc(n);
+  sif_size_function_t* out = sif__size_function_alloc(n, false);
 
   if (!ln_r || !ln_c || !slope || !out) {
     SIF_LOG_ERROR(TAG, "failed to allocate the size function");
@@ -548,12 +548,10 @@ sif_size_function_t* sif_size_function_bbks(
     return NULL;
   }
 
-  /* counts and err stay zero: a model counts nothing and carries no Poisson
-   * uncertainty. `options` records which derivative convention `vsf` holds,
-   * so the units travel with the data instead of with the caller. */
-  out->options = opt;
-  out->r_min = moments->radii[0];
-  out->r_max = moments->radii[n - 1];
+  out->source = SIF_VSF_SOURCE_MODEL;
+  out->units = (opt & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR
+                 ? SIF_VSF_UNITS_R
+                 : SIF_VSF_UNITS_LN_R;
 
   memcpy(out->r_centres, moments->radii, (size_t)n * sizeof(sif_real));
   sif__edges_from_centres(moments->radii, n, out->r_edges);
@@ -610,7 +608,7 @@ sif_size_function_t* sif_size_function_bbks(
     if (per_radius)
       value /= (double)moments->radii[r];
 
-    out->vsf[r] = (sif_real)(value > 0.0 ? value : 0.0);
+    out->values[r] = (sif_real)(value > 0.0 ? value : 0.0);
   }
 
   if (n_dead > 0) {

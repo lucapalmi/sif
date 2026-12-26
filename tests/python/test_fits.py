@@ -257,10 +257,11 @@ def test_products_in_one_file(tmp_path):
     cat.set_metadata("search_factor", 1.5)
     pysif.io.write_catalogue_fits(fits, cat)
 
-    vsf = pysif.measure.size_function_catalogue(cat, 50.0, 6)
+    vsf = pysif.measure.size_function_poisson(
+        cat, 50.0, np.linspace(0, 50, 7), units="r")
     pysif.io.write_size_function_fits(fits, vsf)
     back = pysif.io.read_size_function_fits(fits)
-    np.testing.assert_array_equal(back.vsf, vsf.vsf)
+    np.testing.assert_array_equal(back.values, vsf.values)
     np.testing.assert_array_equal(back.counts, vsf.counts)
 
     # Rewritten, the catalogue keeps what was measured from it.
@@ -269,8 +270,8 @@ def test_products_in_one_file(tmp_path):
     again = pysif.io.read_catalogue_fits(fits)
     assert again.metadata == {"finder": "by hand", "search_factor": 1.5}
     assert pysif.io.fits_key(fits, "SEARCH_FACTOR", hdu="CATALOGUE") == 1.5
-    np.testing.assert_array_equal(pysif.io.read_size_function_fits(fits).vsf,
-                                  vsf.vsf)
+    np.testing.assert_array_equal(pysif.io.read_size_function_fits(fits).values,
+                                  vsf.values)
 
     with pytest.raises(ValueError, match="no DENSITY_PROFILES or VELOCITY_PROFILES"):
         pysif.io.read_profiles_fits(fits)

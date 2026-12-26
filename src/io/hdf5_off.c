@@ -59,6 +59,11 @@ int sif_size_function_write_hdf5(
   return sif__text_fallback_size_function(&HDF5, filepath, vsf);
 }
 
+int sif_size_function_set_write_hdf5(
+  const char* filepath, const sif_size_function_set_t* set) {
+  return sif__text_fallback_size_function_set(&HDF5, filepath, set);
+}
+
 int sif_power_spectrum_write_hdf5(
   const char* filepath, const sif_power_spectrum_t* ps) {
   return sif__text_fallback_power_spectrum(&HDF5, filepath, ps);
@@ -102,6 +107,11 @@ int sif_profiles_read_hdf5(const char* filepath,
 }
 
 sif_size_function_t* sif_size_function_read_hdf5(const char* filepath) {
+  refuse(filepath);
+  return NULL;
+}
+
+sif_size_function_set_t* sif_size_function_set_read_hdf5(const char* filepath) {
   refuse(filepath);
   return NULL;
 }

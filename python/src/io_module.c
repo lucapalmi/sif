@@ -244,6 +244,29 @@ static PyMethodDef io_methods[] = {
     "Returns:\n"
     "    SizeFunction: The size function."},
 
+  {"write_size_function_set_fits",
+    (PyCFunction)pysif_write_size_function_set_fits,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_size_function_set_fits(filepath, size_function_set)\n"
+    "--\n\n"
+    "Writes a set of size functions to a FITS file.\n\n"
+    "Without FITS support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
+    "Args:\n"
+    "    filepath: Output file, created if missing.\n"
+    "    size_function_set: SizeFunctionSet."},
+
+  {"read_size_function_set_fits",
+    (PyCFunction)pysif_read_size_function_set_fits,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_size_function_set_fits(filepath)\n"
+    "--\n\n"
+    "Reads a set of size functions from a FITS file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n\n"
+    "Returns:\n"
+    "    SizeFunctionSet: The set."},
+
   {"fits_key", (PyCFunction)pysif_fits_key, METH_VARARGS | METH_KEYWORDS,
     "fits_key(path, key, hdu=None)\n"
     "--\n\n"
@@ -400,6 +423,29 @@ static PyMethodDef io_methods[] = {
     "    filepath: Input file.\n\n"
     "Returns:\n"
     "    SizeFunction: The size function."},
+
+  {"write_size_function_set_hdf5",
+    (PyCFunction)pysif_write_size_function_set_hdf5,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_size_function_set_hdf5(filepath, size_function_set)\n"
+    "--\n\n"
+    "Writes a set of size functions to /size_function_set of an HDF5 file.\n\n"
+    "Without HDF5 support, or if the file holds one sif did not write,\n"
+    "writes a text file next to filepath.\n\n"
+    "Args:\n"
+    "    filepath: Output file, created if missing.\n"
+    "    size_function_set: SizeFunctionSet."},
+
+  {"read_size_function_set_hdf5",
+    (PyCFunction)pysif_read_size_function_set_hdf5,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_size_function_set_hdf5(filepath)\n"
+    "--\n\n"
+    "Reads a set of size functions from /size_function_set of an HDF5 file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n\n"
+    "Returns:\n"
+    "    SizeFunctionSet: The set."},
 
   {"write_power_spectrum_hdf5", (PyCFunction)pysif_write_power_spectrum_hdf5,
     METH_VARARGS | METH_KEYWORDS,

@@ -42,6 +42,8 @@ int sif__text_fallback_profiles(const sif__fallback_t* from,
   const sif_velocity_profiles_t* vel);
 int sif__text_fallback_size_function(const sif__fallback_t* from,
   const char* filepath, const sif_size_function_t* vsf);
+int sif__text_fallback_size_function_set(const sif__fallback_t* from,
+  const char* filepath, const sif_size_function_set_t* set);
 int sif__text_fallback_power_spectrum(const sif__fallback_t* from,
   const char* filepath, const sif_power_spectrum_t* ps);
 

@@ -24,13 +24,79 @@
 #include "sif/structures/delta_moments.h"
 #include "sif/structures/size_function.h"
 
+#include <stdbool.h>
+
 SIF_NODISCARD sif_delta_moments_t* sif__delta_moments_alloc(
   uint32_t n_radii, uint8_t order);
 
 SIF_NODISCARD sif_delta_distribution_t* sif__delta_distribution_alloc(
   uint32_t n_radii, uint32_t n_bins);
 
-SIF_NODISCARD sif_size_function_t* sif__size_function_alloc(uint32_t n_bins);
+/**
+ * @brief Allocates a size function: edges, centres and values, and the counts
+ * and Poisson errors if @p measured. All zero, like every other field.
+ */
+SIF_NODISCARD sif_size_function_t* sif__size_function_alloc(
+  uint32_t n_bins, bool measured);
+
+/**
+ * @brief Adds the region counts and the covariance, zeroed. The method is the
+ * caller's to set.
+ */
+SIF_NODISCARD int sif__size_function_reserve_covariance(
+  sif_size_function_t* vsf, uint32_t n_regions);
+
+/** @brief Records the emulator's domain report, copied. */
+SIF_NODISCARD int sif__size_function_domain_set(
+  sif_size_function_t* vsf, const sif_emu_domain_t* domain);
+
+/**
+ * @brief A set from its size functions laid end to end.
+ *
+ * One object holding every bin of the set, as the estimator fills it and the
+ * file formats store it: n_bins is the total, covariance the full matrix,
+ * region_counts one row per region over all the bins, and r_edges the edges
+ * of each size function in turn, so n_bins + n_vsfs of them. Not changed.
+ *
+ * @param joined Size functions end to end, with counts, errors and covariance
+ * @param n_bins Bins of each, adding up to joined->n_bins
+ * @param n_vsfs Number of size functions
+ *
+ * @return Set, released with sif_size_function_set_free, or NULL, logged.
+ */
+SIF_NODISCARD sif_size_function_set_t* sif__size_function_set_split(
+  const sif_size_function_t* joined, const uint32_t* n_bins, uint32_t n_vsfs);
+
+/**
+ * @brief The reverse of sif__size_function_set_split(). Logs under @p tag and
+ * returns NULL if the size functions do not belong together.
+ *
+ * @param[out] n_bins Bins of each size function, released with free
+ */
+SIF_NODISCARD sif_size_function_t* sif__size_function_set_joined(
+  const char* tag, const sif_size_function_set_t* set, uint32_t** n_bins);
+
+/**
+ * @brief Finishes a size function read from a file of v0.7 or earlier: units
+ * from its options, and the arrays of zeros it had for what was not measured
+ * dropped.
+ */
+void sif__size_function_from_v07(sif_size_function_t* vsf, sif_option options);
+
+/** @brief An empty joined object: r_edges has room for every size function. */
+SIF_NODISCARD sif_size_function_t* sif__size_function_joined_alloc(
+  uint32_t n_total, uint32_t n_vsfs, uint32_t n_regions);
+
+/* The names of the enums, in files and in Python. NULL for no value; the
+ * reverse returns -1 for a name it does not know. */
+const char* sif__vsf_units_name(sif_vsf_units_t units);
+const char* sif__vsf_source_name(sif_vsf_source_t source);
+const char* sif__vsf_join_name(sif_vsf_join_t join);
+const char* sif__vsf_method_name(sif_vsf_method_t method);
+int sif__vsf_units_parse(const char* name);
+int sif__vsf_source_parse(const char* name);
+int sif__vsf_join_parse(const char* name);
+int sif__vsf_method_parse(const char* name);
 
 /**
  * @brief Reconstructs bin edges from the radii a model was evaluated at.

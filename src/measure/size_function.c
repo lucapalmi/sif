@@ -9,10 +9,9 @@
 #include "structures/results_internal.h"
 
 #include "sif/measure/survey_volume.h"
+#include "sif/utils/align.h"
 #include "sif/utils/logger.h"
-#include "sif/utils/sort.h"
 #include "utils/logger_internal.h"
-#include "core/threads_internal.h"
 
 #include <inttypes.h>
 #include <math.h>
@@ -20,71 +19,6 @@
 #include <string.h>
 
 #define TAG "measure.size_function"
-
-SIF_DEFINE_QUICKSORT(sif_sort_real_array, sif_real, a < b)
-
-/*
- * Bins every void whose radius lies in [true_r_min, true_r_max] and normalises
- * to a number density.
- *
- * Both branches clamp the top edge into the last bin, so a void sitting
- * exactly at true_r_max is counted rather than silently dropped.
- */
-static int fill_histogram(sif_size_function_t* vsf, const sif_catalogue_t* cat,
-  sif_real box_length, sif_real true_r_min, sif_real true_r_max,
-  bool use_ln_bins) {
-
-  const uint32_t n_bins = vsf->n_bins;
-  uint64_t* out_counts = vsf->counts;
-
-  const sif_real lo = use_ln_bins ? SIF_REAL_LOG(vsf->r_min) : vsf->r_min;
-  const sif_real hi = use_ln_bins ? SIF_REAL_LOG(vsf->r_max) : vsf->r_max;
-  const sif_real width = (hi - lo) / (sif_real)n_bins;
-
-  /* The caller has already refused r_max <= r_min, but in log bins two
-   * radii a float apart can still share a logarithm. */
-  if (!(width > 0.0f)) {
-    SIF_LOG_ERROR(TAG,
-      "degenerate radius range [%g, %g], cannot bin", (double)vsf->r_min,
-      (double)vsf->r_max);
-    return SIF_ERR_INVALID;
-  }
-
-  const sif_real inv_width = 1.0f / width;
-
-/* The array-section reduction gives each thread a private copy of the bins, so
- * the data-dependent index below is a private write rather than a scatter into
- * shared memory. It is an OpenMP 4.5 feature, which CMakeLists requires
- * explicitly; the alternative is the hand-rolled per-thread scratch that
- * sif__fft_spectral_moments uses, and here the loop is over voids rather than
- * over cells, so the reduction's clarity is worth more than the control. */
-#pragma omp parallel for SIF_OMP_TEAM                                          \
-  schedule(static) reduction(+ : out_counts[ : n_bins])
-  for (uint64_t i = 0; i < cat->n_voids; i++) {
-    const sif_real r = cat->radii[i];
-    if (r < true_r_min || r > true_r_max)
-      continue;
-
-    const sif_real v = use_ln_bins ? SIF_REAL_LOG(r) : r;
-    int64_t b = (int64_t)((v - lo) * inv_width);
-
-    if (b < 0)
-      b = 0;
-    else if (b >= (int64_t)n_bins)
-      b = (int64_t)n_bins - 1;
-
-    out_counts[b]++;
-  }
-
-  /* Density = counts / (volume * bin width). With log binning the bin width is
-   * in ln r, so vsf is dn/dlnr rather than dn/dr. */
-  const double vol = (double)box_length * box_length * box_length;
-  const double norm = vol * (double)width;
-
-  for (uint32_t b = 0; b < n_bins; b++)
-    vsf->vsf[b] = (sif_real)((double)out_counts[b] / norm);
-  return SIF_OK;
-}
 
 /* Edges and centres of n_bins bins over [r_min, r_max], uniform in ln R or
  * in R. */
@@ -114,80 +48,442 @@ static void set_bins(sif_size_function_t* vsf, sif_real true_r_min,
 /* Public API                                                                 */
 /* -------------------------------------------------------------------------- */
 
-sif_size_function_t* sif_size_function_catalogue(const sif_catalogue_t* cat,
-  sif_real box_length, uint32_t n_bins, sif_option options, sif_real r_min_in,
-  sif_real r_max_in) {
+/* How far from a whole number of bins, relatively, still counts as one: above
+ * the rounding of a bin size or a range that went through a float. */
+#define WHOLE_BINS_TOL 1e-6
 
-  const bool use_ln_bins = (options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LN;
+sif_real* sif_size_function_bins(double start, double stop, uint32_t n_bins,
+  double bin_size, sif_option scale, uint32_t* n_bins_out) {
 
-  if (!cat || cat->n_voids == 0 || n_bins == 0) {
-    SIF_LOG_ERROR(TAG, "invalid catalogue or bin count");
+  const bool use_ln = (scale & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LN;
+
+  if (!n_bins_out) {
+    SIF_LOG_ERROR(TAG, "n_bins_out: NULL");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return NULL;
+  }
+  *n_bins_out = 0;
+
+  if (!(start >= 0.0) || (use_ln && start == 0.0)) {
+    SIF_LOG_ERROR(TAG, "start: %g (expected %s)", start,
+      use_ln ? "a positive radius for ln bins" : "0 or more");
+    sif__error_status_set(SIF_ERR_INVALID);
+    return NULL;
+  }
+  if (!(stop > start) || !isfinite(stop)) {
+    SIF_LOG_ERROR(TAG, "stop: %g (expected above start, %g)", stop, start);
+    sif__error_status_set(SIF_ERR_INVALID);
+    return NULL;
+  }
+  if (!(bin_size >= 0.0) || !isfinite(bin_size)) {
+    SIF_LOG_ERROR(TAG, "bin_size: %g (expected a positive size)", bin_size);
+    sif__error_status_set(SIF_ERR_INVALID);
+    return NULL;
+  }
+  if ((n_bins > 0) == (bin_size > 0.0)) {
+    SIF_LOG_ERROR(TAG,
+      "n_bins, bin_size: %u, %g (expected one positive, the other not given)",
+      n_bins, bin_size);
+    sif__error_status_set(SIF_ERR_INVALID);
     return NULL;
   }
 
-  if (!(box_length > 0.0f)) {
-    SIF_LOG_ERROR(TAG, "box_length must be positive");
+  const double lo = use_ln ? log(start) : start;
+  const double range = use_ln ? log(stop / start) : stop - start;
+  double width = range / (double)n_bins;
+  bool ends_at_stop = true;
+  if (n_bins == 0) {
+    const double wanted = range / bin_size;
+    const double whole = round(wanted);
+    /* (50 - 5) / 0.1 is not quite 450: without the tolerance a range the bins
+     * divide exactly could gain an empty bin past stop. */
+    ends_at_stop =
+      whole >= 1.0 && fabs(wanted - whole) <= WHOLE_BINS_TOL * wanted;
+    const double n = ends_at_stop ? whole : ceil(wanted);
+    if (!(n < (double)UINT32_MAX)) {
+      SIF_LOG_ERROR(TAG, "bin_size: %g (gives %g bins)", bin_size, n);
+      sif__error_status_set(SIF_ERR_INVALID);
+      return NULL;
+    }
+    n_bins = (uint32_t)n;
+    width = bin_size;
+  }
+
+  sif_real* edges = sif_malloc_aligned(((size_t)n_bins + 1) * sizeof(sif_real));
+  if (!edges) {
+    SIF_LOG_ERROR(TAG, "failed to allocate %u bins", n_bins);
+    sif__error_status_set(SIF_ERR_ALLOC);
     return NULL;
   }
 
-  /* 1. Physical boundaries: honour explicit bounds, otherwise scan. */
-  sif_real true_r_min = (r_min_in > 0.0f) ? r_min_in : cat->radii[0];
-  sif_real true_r_max = (r_max_in > 0.0f) ? r_max_in : cat->radii[0];
-
-  if (r_min_in <= 0.0f || r_max_in <= 0.0f) {
-    for (uint64_t i = 0; i < cat->n_voids; i++) {
-      if (r_min_in <= 0.0f && cat->radii[i] < true_r_min)
-        true_r_min = cat->radii[i];
-      if (r_max_in <= 0.0f && cat->radii[i] > true_r_max)
-        true_r_max = cat->radii[i];
+  /* The ends are set, not computed, so that a void exactly at start or at stop
+   * is inside. */
+  edges[0] = (sif_real)start;
+  for (uint32_t i = 1; i <= n_bins; i++) {
+    const double x = lo + (double)i * width;
+    edges[i] = (sif_real)(i == n_bins && ends_at_stop ? stop
+                          : use_ln                    ? exp(x)
+                                                      : x);
+    if (!(edges[i] > edges[i - 1]) || !isfinite((double)edges[i])) {
+      SIF_LOG_ERROR(TAG, "bin %u: from %g to %g (expected distinct edges)",
+        i - 1, (double)edges[i - 1], (double)edges[i]);
+      sif__error_status_set(SIF_ERR_INVALID);
+      sif_free_aligned(edges);
+      return NULL;
     }
   }
 
-  if (!(true_r_max > true_r_min)) {
-    SIF_LOG_ERROR(TAG,
-      "degenerate radius range [%g, %g]: need at least two distinct radii",
-      (double)true_r_min, (double)true_r_max);
-    return NULL;
+  *n_bins_out = n_bins;
+  return edges;
+}
+
+/* --- boxes --- */
+
+/* Logs, and returns SIF_ERR_INVALID for the caller to pass on. */
+#define REFUSE(...)                                                            \
+  do {                                                                         \
+    SIF_LOG_ERROR(TAG, __VA_ARGS__);                                           \
+    return SIF_ERR_INVALID;                                                    \
+  } while (0)
+
+static int check_boxes(const sif_catalogue_t* const* cats, uint32_t n_vsfs,
+  uint32_t n_boxes, sif_real box_length, sif_vsf_units_t units,
+  sif_vsf_join_t join) {
+
+  if (!cats || n_vsfs == 0 || n_boxes == 0)
+    REFUSE("cats: none (expected at least one catalogue)");
+  for (uint64_t c = 0; c < (uint64_t)n_vsfs * n_boxes; c++)
+    if (!cats[c])
+      REFUSE("cats[%" PRIu64 "]: NULL", c);
+  if (!(box_length > 0.0f) || !isfinite((double)box_length))
+    REFUSE("box_length: %g (expected a positive length)", (double)box_length);
+  if (units != SIF_VSF_UNITS_LN_R && units != SIF_VSF_UNITS_R)
+    REFUSE("units: %d (expected a sif_vsf_units_t)", (int)units);
+
+  switch (join) {
+  case SIF_VSF_JOIN_NONE:
+    if (n_boxes != 1)
+      REFUSE(
+        "join: none, for %u boxes (expected how they are related)", n_boxes);
+    return SIF_OK;
+  case SIF_VSF_JOIN_INDEPENDENT:
+    if (n_boxes < 2)
+      REFUSE("join: independent, for one box (expected two or more)");
+    return SIF_OK;
+  case SIF_VSF_JOIN_INVERTED_PHASES:
+    if (n_boxes != 2)
+      REFUSE("join: inverted phases, for %u boxes (expected two)", n_boxes);
+    return SIF_OK;
   }
+  REFUSE("join: %d (expected a sif_vsf_join_t)", (int)join);
+}
 
-  if (use_ln_bins && !(true_r_min > 0.0f)) {
-    SIF_LOG_ERROR(TAG,
-      "log binning needs a strictly positive minimum radius (got %g)",
-      (double)true_r_min);
-    return NULL;
+static int check_edges(
+  const sif_real* edges, uint32_t n_bins, sif_vsf_units_t units) {
+  if (!edges || n_bins == 0)
+    REFUSE("r_edges: no bins (expected at least two edges)");
+  if (!(edges[0] >= 0.0f) || (units == SIF_VSF_UNITS_LN_R && edges[0] == 0.0f))
+    REFUSE("r_edges[0]: %g (expected %s)", (double)edges[0],
+      units == SIF_VSF_UNITS_LN_R ? "a positive radius for units of ln R"
+                                  : "0 or more");
+  for (uint32_t e = 1; e <= n_bins; e++)
+    if (!(edges[e] > edges[e - 1]) || !isfinite((double)edges[e]))
+      REFUSE("r_edges[%u]: %g after %g (expected increasing edges)", e,
+        (double)edges[e], (double)edges[e - 1]);
+  return SIF_OK;
+}
+
+/* A catalogue can be cut into regions if it has positions in the box. Where
+ * the box starts does not matter, as it is periodic. */
+static int check_positions(const sif_catalogue_t* cat, sif_real box_length) {
+  if (cat->units != SIF_COORDINATES_CARTESIAN)
+    REFUSE("catalogue: in sky coordinates (expected Cartesian ones)");
+  const sif_real* columns[3] = {cat->cx, cat->cy, cat->cz};
+  for (int d = 0; d < 3; d++) {
+    double lo = INFINITY, hi = -INFINITY;
+    for (uint64_t i = 0; i < cat->n_voids; i++) {
+      const double x = (double)columns[d][i];
+      if (!isfinite(x))
+        REFUSE("catalogue: void %" PRIu64 " has no finite centre", i);
+      lo = x < lo ? x : lo;
+      hi = x > hi ? x : hi;
+    }
+    /* The slack is for centres that rounding left just outside. */
+    if (hi - lo > 1.001 * (double)box_length)
+      REFUSE("box_length: %g, but %c of the centres runs from %g to %g",
+        (double)box_length, "xyz"[d], lo, hi);
   }
+  return SIF_OK;
+}
 
-  /* 2. Allocate the VSF struct */
-  sif_size_function_t* vsf = sif__size_function_alloc(n_bins);
-  if (!vsf)
-    return NULL;
-
-  vsf->options = options;
-  vsf->r_min = true_r_min;
-  vsf->r_max = true_r_max;
-
-  /* 3. Bin edges and centres */
-  set_bins(vsf, true_r_min, true_r_max, use_ln_bins);
-
-  /* 4. Bin and normalise */
-  if (fill_histogram(
-        vsf, cat, box_length, true_r_min, true_r_max, use_ln_bins) != SIF_OK) {
-    sif_size_function_free(vsf);
-    return NULL;
+/* The bin of r, or -1 if it is outside the edges. The last bin is closed, so
+ * that a void at the end of the range is not lost. */
+static int64_t bin_of(const sif_real* edges, uint32_t n_bins, sif_real r) {
+  if (!(r >= edges[0] && r <= edges[n_bins]))
+    return -1;
+  uint32_t lo = 0, hi = n_bins; /* edges[lo] <= r, and r < edges[hi] or last */
+  while (hi - lo > 1) {
+    const uint32_t mid = lo + (hi - lo) / 2;
+    if (r >= edges[mid])
+      lo = mid;
+    else
+      hi = mid;
   }
+  return lo;
+}
 
-  /* 5. Poisson error: the relative error on a bin is 1/sqrt(N). */
+/* Which of n equal slices of a periodic side x falls in. */
+static uint64_t slice_of(sif_real x, double box_length, uint32_t n) {
+  const double t = (double)x / box_length;
+  const uint64_t s = (uint64_t)((t - floor(t)) * (double)n);
+  return s < n ? s : n - 1;
+}
+
+static uint64_t region_of(const sif_catalogue_t* cat, uint64_t i,
+  double box_length, uint32_t per_side) {
+  return (slice_of(cat->cx[i], box_length, per_side) * per_side +
+           slice_of(cat->cy[i], box_length, per_side)) *
+           per_side +
+         slice_of(cat->cz[i], box_length, per_side);
+}
+
+static double bin_width(const sif_real* edge, sif_vsf_units_t units) {
+  const double lo = (double)edge[0], hi = (double)edge[1];
+  return units == SIF_VSF_UNITS_LN_R ? log(hi / lo) : hi - lo;
+}
+
+/* Centres, values and Poisson errors of n_bins bins from their counts. */
+static void from_counts(sif_size_function_t* vsf, const sif_real* edges,
+  uint32_t first, uint32_t n_bins) {
   for (uint32_t b = 0; b < n_bins; b++) {
-    vsf->err[b] = (vsf->counts[b] > 0)
-                    ? vsf->vsf[b] / SIF_REAL_SQRT((sif_real)vsf->counts[b])
-                    : 0.0f;
+    const double lo = (double)edges[b], hi = (double)edges[b + 1];
+    const double norm = vsf->volume * bin_width(edges + b, vsf->units);
+    const double count = (double)vsf->counts[first + b];
+    vsf->r_centres[first + b] =
+      (sif_real)(vsf->units == SIF_VSF_UNITS_LN_R ? sqrt(lo * hi)
+                                                  : 0.5 * (lo + hi));
+    vsf->values[first + b] = (sif_real)(count / norm);
+    vsf->poisson_error[first + b] = (sif_real)(sqrt(count) / norm);
+  }
+}
+
+static void warn_if_empty(const sif_size_function_t* vsf, const sif_real* edges,
+  uint32_t first, uint32_t n_bins) {
+  for (uint32_t b = 0; b < n_bins; b++)
+    if (vsf->counts[first + b] > 0)
+      return;
+  SIF_LOG_WARNING(TAG,
+    "r_edges: no void between %g and %g, the size function is 0. Check the "
+    "units of the edges.",
+    (double)edges[0], (double)edges[n_bins]);
+}
+
+/*
+ * Delete-one jackknife, from the counts per region.
+ *
+ * Without region k the density in a bin is (C - c_k) / ((1 - 1/N) V w), so the
+ * jackknife's (N-1)/N sum over k of the deviations from their mean is
+ *
+ *   N / (N-1)  sum_k (c_ki - C_i/N) (c_kj - C_j/N) / (V^2 w_i w_j)
+ *
+ * and nothing has to be measured N times.
+ */
+static int jackknife(sif_size_function_t* vsf, const double* widths) {
+  const size_t n = vsf->n_bins, n_regions = vsf->n_regions;
+  double* deviation = malloc(n * sizeof(double));
+  if (!deviation) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the jackknife");
+    return SIF_ERR_ALLOC;
   }
 
-  SIF_LOG_INFO(TAG, "size function: %u %s bins over [%g, %g]", n_bins,
-    use_ln_bins ? "log" : "linear", (double)true_r_min, (double)true_r_max);
+  for (size_t k = 0; k < n_regions; k++) {
+    for (size_t i = 0; i < n; i++)
+      deviation[i] = (double)vsf->region_counts[k * n + i] -
+                     (double)vsf->counts[i] / (double)n_regions;
+    for (size_t i = 0; i < n; i++)
+      for (size_t j = i; j < n; j++)
+        vsf->covariance[i * n + j] += deviation[i] * deviation[j];
+  }
+  free(deviation);
 
+  const double scale = (double)n_regions / (double)(n_regions - 1);
+  for (size_t i = 0; i < n; i++)
+    for (size_t j = i; j < n; j++) {
+      const double norm = (vsf->volume * widths[i]) * (vsf->volume * widths[j]);
+      vsf->covariance[i * n + j] *= scale / norm;
+      vsf->covariance[j * n + i] = vsf->covariance[i * n + j];
+    }
+  return SIF_OK;
+}
+
+static void set_boxes(sif_size_function_t* vsf, uint32_t n_boxes,
+  sif_real box_length, sif_vsf_units_t units, sif_vsf_join_t join) {
+  const double side = (double)box_length;
+  vsf->units = units;
+  vsf->source = SIF_VSF_SOURCE_BOX;
+  vsf->join = join;
+  vsf->n_boxes = n_boxes;
+  vsf->volume = (double)n_boxes * side * side * side;
+}
+
+sif_size_function_t* sif_size_function_poisson(
+  const sif_catalogue_t* const* cats, uint32_t n_boxes, sif_real box_length,
+  const sif_real* r_edges, uint32_t n_bins, sif_vsf_units_t units,
+  sif_vsf_join_t join) {
+
+  if (check_boxes(cats, 1, n_boxes, box_length, units, join) != SIF_OK ||
+      check_edges(r_edges, n_bins, units) != SIF_OK) {
+    sif__error_status_set(SIF_ERR_INVALID);
+    return NULL;
+  }
+
+  sif_size_function_t* vsf = sif__size_function_alloc(n_bins, true);
+  if (!vsf) {
+    sif__error_status_set(SIF_ERR_ALLOC);
+    return NULL;
+  }
+  set_boxes(vsf, n_boxes, box_length, units, join);
+  memcpy(vsf->r_edges, r_edges, ((size_t)n_bins + 1) * sizeof(sif_real));
+
+  for (uint32_t c = 0; c < n_boxes; c++)
+    for (uint64_t i = 0; i < cats[c]->n_voids; i++) {
+      const int64_t b = bin_of(r_edges, n_bins, cats[c]->radii[i]);
+      if (b >= 0)
+        vsf->counts[b]++;
+    }
+
+  from_counts(vsf, r_edges, 0, n_bins);
+  warn_if_empty(vsf, r_edges, 0, n_bins);
   return vsf;
 }
+
+/* The size functions end to end, with the covariance of all their bins: see
+ * sif__size_function_set_split(). NULL with the error's status set. */
+static sif_size_function_t* joined_covariance(
+  const sif_catalogue_t* const* cats, uint32_t n_vsfs, uint32_t n_boxes,
+  sif_real box_length, const sif_real* const* r_edges, const uint32_t* n_bins,
+  uint32_t per_side, sif_vsf_units_t units, sif_vsf_join_t join) {
+
+  sif_size_function_t* all = NULL;
+  double* widths = NULL;
+  int status = check_boxes(cats, n_vsfs, n_boxes, box_length, units, join);
+  if (status == SIF_OK && (!r_edges || !n_bins)) {
+    SIF_LOG_ERROR(TAG, "%s: NULL", !r_edges ? "r_edges" : "n_bins");
+    status = SIF_ERR_INVALID;
+  }
+
+  uint64_t n_total = 0;
+  for (uint32_t v = 0; status == SIF_OK && v < n_vsfs; v++) {
+    status = check_edges(r_edges[v], n_bins[v], units);
+    n_total += n_bins[v];
+  }
+  for (uint64_t c = 0; status == SIF_OK && c < (uint64_t)n_vsfs * n_boxes; c++)
+    status = check_positions(cats[c], box_length);
+
+  /* Independent boxes each add their own regions. In a pair with inverted
+   * phases what is a void in one box is an overdensity in the other, so the
+   * two halves of a region are correlated and are left out together. */
+  const uint64_t per_box = (uint64_t)per_side * per_side * per_side;
+  const uint64_t region_step = join == SIF_VSF_JOIN_INDEPENDENT ? per_box : 0;
+  const uint64_t n_regions = per_box + region_step * (n_boxes - 1);
+  if (status == SIF_OK &&
+      (n_regions < 2 || per_side > 1000 || n_regions > UINT32_MAX)) {
+    SIF_LOG_ERROR(TAG,
+      "regions_per_side: %u (expected 1 to 1000, and at least 2 regions)",
+      per_side);
+    status = SIF_ERR_INVALID;
+  }
+  if (status == SIF_OK && n_total + n_vsfs > UINT32_MAX) {
+    SIF_LOG_ERROR(TAG, "n_bins: %" PRIu64 " in all (too many)", n_total);
+    status = SIF_ERR_INVALID;
+  }
+  if (status != SIF_OK)
+    goto fail;
+
+  all = sif__size_function_joined_alloc(
+    (uint32_t)n_total, n_vsfs, (uint32_t)n_regions);
+  widths = malloc((size_t)n_total * sizeof(double));
+  if (!all || !widths) {
+    if (all)
+      SIF_LOG_ERROR(TAG, "failed to allocate the bin widths");
+    status = SIF_ERR_ALLOC;
+    goto fail;
+  }
+  set_boxes(all, n_boxes, box_length, units, join);
+  all->method = SIF_VSF_METHOD_JACKKNIFE;
+  all->regions_per_side = per_side;
+
+  uint32_t first = 0;
+  for (uint32_t v = 0; v < n_vsfs; v++) {
+    const sif_real* edges = r_edges[v];
+    memcpy(all->r_edges + first + v, edges,
+      ((size_t)n_bins[v] + 1) * sizeof(sif_real));
+    for (uint32_t b = 0; b < n_bins[v]; b++)
+      widths[first + b] = bin_width(edges + b, units);
+
+    for (uint32_t c = 0; c < n_boxes; c++) {
+      const sif_catalogue_t* cat = cats[(uint64_t)v * n_boxes + c];
+      for (uint64_t i = 0; i < cat->n_voids; i++) {
+        const int64_t b = bin_of(edges, n_bins[v], cat->radii[i]);
+        if (b < 0)
+          continue;
+        const uint64_t region =
+          c * region_step + region_of(cat, i, (double)box_length, per_side);
+        all->counts[first + b]++;
+        all->region_counts[region * n_total + first + (uint64_t)b]++;
+      }
+    }
+    from_counts(all, edges, first, n_bins[v]);
+    warn_if_empty(all, edges, first, n_bins[v]);
+    first += n_bins[v];
+  }
+
+  status = jackknife(all, widths);
+  if (status != SIF_OK)
+    goto fail;
+  free(widths);
+
+  if (n_regions <= n_total)
+    SIF_LOG_WARNING(TAG,
+      "regions_per_side: %" PRIu64 " regions for %" PRIu64
+      " bins, the covariance cannot be inverted. Use more regions or fewer "
+      "bins.",
+      n_regions, n_total);
+  return all;
+
+fail:
+  sif__error_status_set(status);
+  free(widths);
+  sif_size_function_free(all);
+  return NULL;
+}
+
+sif_size_function_t* sif_size_function_covariance(
+  const sif_catalogue_t* const* cats, uint32_t n_boxes, sif_real box_length,
+  const sif_real* r_edges, uint32_t n_bins, uint32_t regions_per_side,
+  sif_vsf_units_t units, sif_vsf_join_t join) {
+  /* One size function laid end to end is that size function. */
+  return joined_covariance(cats, 1, n_boxes, box_length, &r_edges, &n_bins,
+    regions_per_side, units, join);
+}
+
+sif_size_function_set_t* sif_size_function_set_covariance(
+  const sif_catalogue_t* const* cats, uint32_t n_vsfs, uint32_t n_boxes,
+  sif_real box_length, const sif_real* const* r_edges, const uint32_t* n_bins,
+  uint32_t regions_per_side, sif_vsf_units_t units, sif_vsf_join_t join) {
+  sif_size_function_t* all = joined_covariance(cats, n_vsfs, n_boxes,
+    box_length, r_edges, n_bins, regions_per_side, units, join);
+  if (!all)
+    return NULL;
+  sif_size_function_set_t* set =
+    sif__size_function_set_split(all, n_bins, n_vsfs);
+  if (!set)
+    sif__error_status_set(SIF_ERR_ALLOC);
+  sif_size_function_free(all);
+  return set;
+}
+
+/* --- surveys --- */
 
 /* Effective volumes per bin: at the edges and SURVEY_SUBSTEPS - 1 points
  * between, enough for the smooth fall of V_eff with R. */
@@ -271,14 +567,13 @@ sif_size_function_t* sif_size_function_survey(const sif_catalogue_t* cat,
     return NULL;
   }
 
-  sif_size_function_t* vsf = sif__size_function_alloc(n_bins);
+  sif_size_function_t* vsf = sif__size_function_alloc(n_bins, true);
   if (!vsf) {
     sif__error_status_set(SIF_ERR_ALLOC);
     return NULL;
   }
-  vsf->options = options;
-  vsf->r_min = true_r_min;
-  vsf->r_max = true_r_max;
+  vsf->units = use_ln_bins ? SIF_VSF_UNITS_LN_R : SIF_VSF_UNITS_R;
+  vsf->source = SIF_VSF_SOURCE_SURVEY;
   set_bins(vsf, true_r_min, true_r_max, use_ln_bins);
 
   /* V_eff on a ladder through the bins, uniform in the bins' variable. */
@@ -344,10 +639,10 @@ sif_size_function_t* sif_size_function_survey(const sif_catalogue_t* cat,
       "0 at the grid's resolution: left out",
       no_volume, (double)min_footprint);
 
-  /* With log bins the width is in ln R, so vsf is dn/dlnR. */
+  /* With log bins the width is in ln R, so the values are dn/dlnR. */
   for (uint32_t b = 0; b < n_bins; b++) {
-    vsf->vsf[b] = (sif_real)(sum_w[b] / width);
-    vsf->err[b] = (sif_real)(sqrt(sum_w2[b]) / width);
+    vsf->values[b] = (sif_real)(sum_w[b] / width);
+    vsf->poisson_error[b] = (sif_real)(sqrt(sum_w2[b]) / width);
   }
 
   SIF_LOG_INFO(TAG,
@@ -369,211 +664,4 @@ fail:
   free(sum_w2);
   sif_size_function_free(vsf);
   return NULL;
-}
-
-/*
- * Reads one size function at an arbitrary radius.
- *
- * Outside the bin centres the nearest one is held flat rather than
- * extrapolated: a size function falls steeply with radius, and a log-log line
- * continued past the last populated bin produces a confident number where the
- * catalogue has no voids at all.
- */
-static void interpolate_vsf(const sif_size_function_t* vsf, sif_real r_target,
-  sif_real* out_val, sif_real* out_err) {
-  if (r_target <= vsf->r_centres[0]) {
-    *out_val = vsf->vsf[0];
-    *out_err = vsf->err[0];
-    return;
-  }
-  if (r_target >= vsf->r_centres[vsf->n_bins - 1]) {
-    *out_val = vsf->vsf[vsf->n_bins - 1];
-    *out_err = vsf->err[vsf->n_bins - 1];
-    return;
-  }
-
-  /* Find bounding bins */
-  uint32_t idx = 0;
-  for (uint32_t i = 0; i < vsf->n_bins - 1; i++) {
-    if (r_target >= vsf->r_centres[i] && r_target <= vsf->r_centres[i + 1]) {
-      idx = i;
-      break;
-    }
-  }
-
-  sif_real r0 = vsf->r_centres[idx], r1 = vsf->r_centres[idx + 1];
-  sif_real v0 = vsf->vsf[idx], v1 = vsf->vsf[idx + 1];
-  sif_real e0 = vsf->err[idx], e1 = vsf->err[idx + 1];
-
-  /* Use Log-Log interpolation for heavily skewed VSF data, fallback to linear
-   * if zeros exist */
-  if (v0 > 0.0f && v1 > 0.0f) {
-    sif_real t = (SIF_REAL_LOG(r_target) - SIF_REAL_LOG(r0)) /
-                 (SIF_REAL_LOG(r1) - SIF_REAL_LOG(r0));
-    *out_val = SIF_REAL_EXP(
-      SIF_REAL_LOG(v0) + t * (SIF_REAL_LOG(v1) - SIF_REAL_LOG(v0)));
-    *out_err = e0 + t * (e1 - e0); /* Linear interp for errors is sufficient */
-  } else {
-    sif_real t = (r_target - r0) / (r1 - r0);
-    *out_val = v0 + t * (v1 - v0);
-    *out_err = e0 + t * (e1 - e0);
-  }
-}
-
-sif_size_function_t* sif_size_function_combine(const sif_size_function_t** vsfs,
-  uint32_t n_vsfs, uint32_t master_bins, const sif_interval_t* domains,
-  sif_option options) {
-
-  if (!vsfs || n_vsfs == 0 || master_bins == 0) {
-    SIF_LOG_ERROR(TAG, "invalid arguments to combine");
-    return NULL;
-  }
-
-  for (uint32_t i = 0; i < n_vsfs; i++) {
-    if (!vsfs[i] || vsfs[i]->n_bins == 0) {
-      SIF_LOG_ERROR(TAG, "size function %u is missing or empty", i);
-      return NULL;
-    }
-  }
-
-  const uint32_t merge_strategy = (options & SIF__VSF_MERGE_MASK);
-  const bool use_ln_bins = (options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LN;
-
-  /* The mask admits four values and only three are defined. An unrecognised
-   * one used to match none of the branches below, leaving every master bin at
-   * whatever the allocator returned -- a result-shaped object full of nothing.
-   */
-  if (merge_strategy != SIF_VSF_MERGE_MEAN &&
-      merge_strategy != SIF_VSF_MERGE_MEDIAN &&
-      merge_strategy != SIF_VSF_MERGE_STITCH) {
-    SIF_LOG_ERROR(
-      TAG, "unrecognised merge strategy in the options bitmask");
-    return NULL;
-  }
-
-  /* 1. Determine absolute bounds across all domains */
-  sif_real abs_min = SIF_REAL_MAX_VAL;
-  sif_real abs_max = -SIF_REAL_MAX_VAL;
-
-  for (uint32_t i = 0; i < n_vsfs; i++) {
-    sif_real current_min = domains ? domains[i].min : vsfs[i]->r_min;
-    sif_real current_max = domains ? domains[i].max : vsfs[i]->r_max;
-    if (current_min < abs_min)
-      abs_min = current_min;
-    if (current_max > abs_max)
-      abs_max = current_max;
-  }
-
-  if (abs_min >= abs_max)
-    return NULL;
-
-  /* 2. Allocate the Master VSF. counts stay zero: raw void counts are not
-   * meaningful once several catalogues have been interpolated onto a shared
-   * grid. */
-  sif_size_function_t* master = sif__size_function_alloc(master_bins);
-  if (!master)
-    return NULL;
-
-  master->options = options;
-  master->r_min = abs_min;
-  master->r_max = abs_max;
-
-  /* 3. Build the Master Grid */
-  if (use_ln_bins) {
-    sif_real log_rmin = SIF_REAL_LOG(abs_min);
-    sif_real log_rmax = SIF_REAL_LOG(abs_max);
-    sif_real dlogr = (log_rmax - log_rmin) / (sif_real)master_bins;
-    for (uint32_t i = 0; i <= master_bins; i++)
-      master->r_edges[i] = SIF_REAL_EXP(log_rmin + i * dlogr);
-    for (uint32_t i = 0; i < master_bins; i++)
-      master->r_centres[i] = SIF_REAL_EXP(log_rmin + (i + 0.5f) * dlogr);
-  } else {
-    sif_real dr = (abs_max - abs_min) / (sif_real)master_bins;
-    for (uint32_t i = 0; i <= master_bins; i++)
-      master->r_edges[i] = abs_min + i * dr;
-    for (uint32_t i = 0; i < master_bins; i++)
-      master->r_centres[i] = abs_min + (i + 0.5f) * dr;
-  }
-
-  /* 4. Interpolate and Merge */
-  sif_real* temp_vals = malloc((size_t)n_vsfs * sizeof(sif_real));
-  sif_real* temp_errs = malloc((size_t)n_vsfs * sizeof(sif_real));
-
-  if (!temp_vals || !temp_errs) {
-    free(temp_vals);
-    free(temp_errs);
-    sif_size_function_free(master);
-    return NULL;
-  }
-
-  for (uint32_t b = 0; b < master_bins; b++) {
-    sif_real r_target = master->r_centres[b];
-    uint32_t valid_count = 0;
-
-    /* Gather data from all catalogues that are valid at this radius */
-    for (uint32_t i = 0; i < n_vsfs; i++) {
-      sif_real current_min = domains ? domains[i].min : vsfs[i]->r_min;
-      sif_real current_max = domains ? domains[i].max : vsfs[i]->r_max;
-
-      if (r_target >= current_min && r_target <= current_max) {
-        interpolate_vsf(
-          vsfs[i], r_target, &temp_vals[valid_count], &temp_errs[valid_count]);
-        valid_count++;
-
-        /* If Stitch mode, the first valid catalogue takes priority and we break
-         */
-        if (merge_strategy == SIF_VSF_MERGE_STITCH)
-          break;
-      }
-    }
-
-    if (valid_count == 0) {
-      master->vsf[b] = 0.0f;
-      master->err[b] = 0.0f;
-      continue;
-    }
-
-    /* Apply requested statistical operation */
-    if (merge_strategy == SIF_VSF_MERGE_STITCH || valid_count == 1) {
-      master->vsf[b] = temp_vals[0];
-      master->err[b] = temp_errs[0];
-    } else if (merge_strategy == SIF_VSF_MERGE_MEAN) {
-      double sum_v = 0.0, sum_e2 = 0.0;
-      for (uint32_t k = 0; k < valid_count; k++) {
-        sum_v += temp_vals[k];
-        sum_e2 += temp_errs[k] * temp_errs[k];
-      }
-      master->vsf[b] = (sif_real)(sum_v / valid_count);
-      master->err[b] = (sif_real)(SIF_REAL_SQRT(sum_e2) / valid_count);
-    } else if (merge_strategy == SIF_VSF_MERGE_MEDIAN) {
-      sif_sort_real_array(temp_vals, valid_count);
-
-      /* An even count has no single middle element, and taking the upper one
-       * biases the merge high -- consistently, in the same direction, for
-       * every bin. Averaging the two is the definition every other tool uses.
-       */
-      if (valid_count % 2 == 0) {
-        const double a = (double)temp_vals[valid_count / 2 - 1];
-        const double b_val = (double)temp_vals[valid_count / 2];
-        master->vsf[b] = (sif_real)(0.5 * (a + b_val));
-      } else {
-        master->vsf[b] = temp_vals[valid_count / 2];
-      }
-
-      /* The errors are not re-sorted alongside the values, which does not
-       * matter because only their mean is taken: a stable proxy for the
-       * spread of a median without bootstrapping it. */
-      double sum_e = 0.0;
-      for (uint32_t k = 0; k < valid_count; k++)
-        sum_e += temp_errs[k];
-      master->err[b] = (sif_real)(sum_e / valid_count);
-    }
-  }
-
-  free(temp_vals);
-  free(temp_errs);
-
-  SIF_LOG_INFO(
-    TAG, "size function: %u combined into %u bins", n_vsfs, master_bins);
-  return master;
 }

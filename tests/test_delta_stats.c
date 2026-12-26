@@ -1541,11 +1541,10 @@ static void test_bbks_size_function(sif_option mode, const char* label) {
        * the values are in. */
       CHECK(per_ln->n_bins == n_r, "n_bins is %u, expected %u", per_ln->n_bins,
         n_r);
-      CHECK((per_ln->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LN &&
-              (per_r->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR,
-        "the binning convention was not recorded in options");
-      CHECK(per_ln->r_min == radii[0] && per_ln->r_max == radii[n_r - 1],
-        "r_min / r_max do not match the radius range");
+      CHECK(per_ln->units == SIF_VSF_UNITS_LN_R &&
+              per_r->units == SIF_VSF_UNITS_R,
+        "the binning convention was not recorded");
+      CHECK(per_ln->source == SIF_VSF_SOURCE_MODEL, "not marked as a model");
 
       for (uint32_t r = 0; r < n_r; r++) {
         CHECK(per_ln->r_centres[r] == radii[r],
@@ -1563,23 +1562,21 @@ static void test_bbks_size_function(sif_option mode, const char* label) {
       }
 
       /* A model counts nothing and carries no Poisson error. */
-      for (uint32_t r = 0; r < n_r; r++) {
-        CHECK(per_ln->counts[r] == 0 && per_ln->err[r] == 0.0f,
-          "bin %u carries counts or an error a model cannot have", r);
-      }
+      CHECK(!per_ln->counts && !per_ln->poisson_error && !per_ln->covariance,
+        "a model carries counts or an error it cannot have");
 
       /* A number density cannot be negative, and C is strictly falling here
        * so it cannot be zero either. */
       for (uint32_t r = 0; r < n_r; r++) {
-        CHECK(per_ln->vsf[r] > 0.0f, "dn/dlnR at R=%g is %g, expected positive",
-          (double)radii[r], (double)per_ln->vsf[r]);
+        CHECK(per_ln->values[r] > 0.0f, "dn/dlnR at R=%g is %g, expected positive",
+          (double)radii[r], (double)per_ln->values[r]);
       }
 
       /* The two conventions are related by dC/dR = (dC/dlnR) / R exactly. */
       double worst = 0.0;
       for (uint32_t r = 0; r < n_r; r++) {
-        const double expect = (double)per_ln->vsf[r] / (double)radii[r];
-        const double rel = fabs((double)per_r->vsf[r] - expect) / expect;
+        const double expect = (double)per_ln->values[r] / (double)radii[r];
+        const double rel = fabs((double)per_r->values[r] - expect) / expect;
         if (rel > worst)
           worst = rel;
       }
@@ -1594,7 +1591,7 @@ static void test_bbks_size_function(sif_option mode, const char* label) {
       double recovered = 0.0;
       for (uint32_t r = 1; r < n_r; r++) {
         const double dln = log((double)radii[r]) - log((double)radii[r - 1]);
-        recovered += 0.5 * ((double)per_ln->vsf[r] + per_ln->vsf[r - 1]) * dln;
+        recovered += 0.5 * ((double)per_ln->values[r] + per_ln->values[r - 1]) * dln;
       }
       const double expected = (double)c[0] - (double)c[n_r - 1];
       const double rel = fabs(recovered - expected) / expected;

@@ -35,6 +35,7 @@
 #endif
 
 #include "test_util.h"
+#include "vsf_cases.h"
 
 static int failures = 0;
 
@@ -752,17 +753,19 @@ static void test_products(void) {
     d->profiles[i] = (sif_real)(-0.987654321 + 1e-3 * (double)i);
     v->v_rad[i] = (sif_real)(123.456789 - 0.37 * (double)i);
   }
-  sif_size_function_t* f = sif__size_function_alloc(NB);
-  f->options = SIF_VSF_BIN_LINEAR;
-  f->r_min = 5;
-  f->r_max = 65;
+  sif_size_function_t* f = sif__size_function_alloc(NB, true);
+  f->units = SIF_VSF_UNITS_R;
+  f->source = SIF_VSF_SOURCE_BOX;
+  f->join = SIF_VSF_JOIN_INVERTED_PHASES;
+  f->n_boxes = 2;
+  f->volume = 2.0 * 1234.5678901 * 1234.5678901 * 1234.5678901;
   for (uint32_t b = 0; b <= NB; b++)
     f->r_edges[b] = (sif_real)(5.0 + 5.0 * b);
   for (uint32_t b = 0; b < NB; b++) {
     f->r_centres[b] = (sif_real)(7.5 + 5.0 * b);
     f->counts[b] = (uint64_t)1 << (20 + b);
-    f->vsf[b] = (sif_real)(1.23456789e-5 / (b + 1));
-    f->err[b] = (sif_real)(2.3456789e-7 / (b + 1));
+    f->values[b] = (sif_real)(1.23456789e-5 / (b + 1));
+    f->poisson_error[b] = (sif_real)(2.3456789e-7 / (b + 1));
   }
 
   /* Every product into one file. */
@@ -801,14 +804,7 @@ static void test_products(void) {
   sif_velocity_profiles_free(v2);
 
   sif_size_function_t* f2 = sif_size_function_read_fits(CAT_PATH);
-  CHECK(f2 && f2->n_bins == NB && f2->options == f->options &&
-          f2->r_min == f->r_min && f2->r_max == f->r_max &&
-          memcmp(f2->r_edges, f->r_edges, (NB + 1) * sizeof(sif_real)) == 0 &&
-          memcmp(f2->r_centres, f->r_centres, NB * sizeof(sif_real)) == 0 &&
-          memcmp(f2->counts, f->counts, NB * sizeof(uint64_t)) == 0 &&
-          memcmp(f2->vsf, f->vsf, NB * sizeof(sif_real)) == 0 &&
-          memcmp(f2->err, f->err, NB * sizeof(sif_real)) == 0,
-    "the size function did not round-trip");
+  CHECK(same_vsf(f, f2), "the size function did not round-trip");
   sif_size_function_free(f2);
 
   /* Rewriting the catalogue replaces it, and keeps what was measured. */
@@ -905,6 +901,55 @@ static void test_products(void) {
   sif_size_function_free(f);
 }
 
+/* Both objects through a file of their own, what a model lacks included, and
+ * the files of v0.7. */
+static void test_size_functions(void) {
+  printf("size functions, sets and older files\n");
+  const char* path = "test_vsf_objects.fits";
+  remove(path);
+
+  sif_size_function_set_t* set = case_set();
+  sif_size_function_t* model = case_model(5);
+  CHECK(sif_size_function_write_fits(path, model) == SIF_OK &&
+          sif_size_function_set_write_fits(path, set) == SIF_OK,
+    "writing a model and a set failed");
+  sif_size_function_t* model2 = sif_size_function_read_fits(path);
+  sif_size_function_set_t* set2 = sif_size_function_set_read_fits(path);
+  CHECK(same_vsf(model, model2), "a model did not round-trip");
+  CHECK(same_set(set, set2), "a set did not round-trip");
+  sif_size_function_free(model2);
+  sif_size_function_set_free(set2);
+
+  /* One of a set, with its covariance, in place of the model. */
+  CHECK(sif_size_function_write_fits(path, set->size_functions[2]) == SIF_OK,
+    "writing a size function with its covariance failed");
+  sif_size_function_t* one = sif_size_function_read_fits(path);
+  CHECK(same_vsf(set->size_functions[2], one),
+    "a size function with its covariance did not round-trip");
+  sif_size_function_free(one);
+  remove(path);
+
+  /* A set needs its size functions measured together. */
+  set->size_functions[1]->volume = 1.0;
+  CHECK(sif_size_function_set_write_fits(path, set) == SIF_ERR_INVALID,
+    "size functions of different volumes were written as a set");
+  CHECK(!sif_size_function_set_read_fits(
+          SIF_TEST_DATA_DIR "/size_function/v0.7_model.fits"),
+    "a file without a set gave one");
+
+  sif_size_function_t* old = sif_size_function_read_fits(
+    SIF_TEST_DATA_DIR "/size_function/v0.7_measured.fits");
+  CHECK(is_v07_measured(old), "a measurement written by v0.7 reads wrong");
+  sif_size_function_free(old);
+  old = sif_size_function_read_fits(
+    SIF_TEST_DATA_DIR "/size_function/v0.7_model.fits");
+  CHECK(is_v07_model(old), "a model written by v0.7 reads wrong");
+  sif_size_function_free(old);
+
+  sif_size_function_free(model);
+  sif_size_function_set_free(set);
+}
+
 /* Metadata is kept to the last digit, or refused with the file that was there
  * left alone. */
 static void test_metadata_values(void) {
@@ -971,6 +1016,7 @@ int main(void) {
   test_reasons();
   test_keywords();
   test_products();
+  test_size_functions();
   test_metadata_values();
   remove_fixtures();
 #else

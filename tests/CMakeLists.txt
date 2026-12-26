@@ -29,7 +29,7 @@ set(SIF_TESTS
   test_fft          # transform round-trip, filters, buffer ownership
   test_profiles     # radial profiles vs a brute-force particle count
   test_tessellation # sampled Voronoi volumes, and the profiles they give
-  test_vsf          # void size function binning, normalisation, merging
+  test_vsf          # void size function binning, normalisation, sets
   test_delta_stats  # Fourier delta PDF, spectral moments, phase shuffle
   test_vsf_models   # SvdW / Vdn size functions and the sigma slope
   test_ep           # correlated walks, Cholesky, first-crossing multiplicity

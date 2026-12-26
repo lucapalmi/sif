@@ -1407,6 +1407,7 @@ int sif__file_check_fits(sif_file_check_t* c) {
 #define DENS_EXTNAME  "DENSITY_PROFILES"
 #define VEL_EXTNAME   "VELOCITY_PROFILES"
 #define VSF_EXTNAME   "SIZE_FUNCTION"
+#define VSF_SET_EXTNAME "SIZE_FUNCTION_SET"
 
 /* sif's mark: in the primary header of the files it creates, and in the header
  * of every HDU it writes. The HDU's is what tells sif's CATALOGUE from somebody
@@ -2168,59 +2169,386 @@ int sif_profiles_read_fits(const char* filepath,
 /* size function                                                             */
 /* ------------------------------------------------------------------------ */
 
+/*
+ * SIZE_FUNCTION and SIZE_FUNCTION_SET are the same table, a row per bin: its
+ * edges and centre, the value and, if measured, the count and the Poisson
+ * error -- what a plot reads. The covariance is a vector column, each bin's row
+ * of the matrix, and so are the counts per region. A set has the bins of its
+ * size functions one after the other, and a column that numbers them from 1.
+ */
+
+static void update_name(
+  fitsfile* f, const char* key, const char* name, const char* what, int* st) {
+  if (name)
+    fits_update_key(f, TSTRING, key, (char*)name, what, st);
+}
+
+static void update_int(
+  fitsfile* f, const char* key, uint32_t v, const char* what, int* st) {
+  LONGLONG value = v;
+  fits_update_key(f, TLONGLONG, key, &value, what, st);
+}
+
+/* The table and its keywords; cfitsio's status, or MEMORY_ALLOCATION. */
+static int vsf_table_write(fitsfile* f, const char* extname,
+  const sif_size_function_t* vsf, const uint32_t* n_bins, uint32_t n_vsfs) {
+
+  const uint32_t b = vsf->n_bins;
+  const size_t n_regions = vsf->n_regions;
+  char cov_form[24], reg_form[24];
+  snprintf(cov_form, sizeof cov_form, "%uD", b);
+  snprintf(reg_form, sizeof reg_form, "%zuK", n_regions);
+
+  char* ttype[9];
+  char* tform[9];
+  int n_cols = 0;
+#define COLUMN(name, form)                                                     \
+  (ttype[n_cols] = (name), tform[n_cols] = (char*)(form), ++n_cols)
+  const int c_low = COLUMN("R_LOW", REAL_FORM);
+  const int c_high = COLUMN("R_HIGH", REAL_FORM);
+  const int c_centre = COLUMN("R_CENTRE", REAL_FORM);
+  const int c_value = COLUMN("VALUE", REAL_FORM);
+  const int c_count = vsf->counts ? COLUMN("COUNT", "1K") : 0;
+  const int c_error =
+    vsf->poisson_error ? COLUMN("POISSON_ERROR", REAL_FORM) : 0;
+  const int c_cov = vsf->covariance ? COLUMN("COVARIANCE", cov_form) : 0;
+  const int c_reg = vsf->covariance ? COLUMN("REGION_COUNTS", reg_form) : 0;
+  const int c_index = n_bins ? COLUMN("SIZE_FUNCTION", "1J") : 0;
+#undef COLUMN
+
+  /* A row per bin, so the counts go in transposed. */
+  LONGLONG* by_bin = NULL;
+  if (c_reg) {
+    by_bin = malloc(n_regions * b * sizeof(LONGLONG));
+    if (!by_bin)
+      return MEMORY_ALLOCATION;
+    for (size_t r = 0; r < n_regions; r++)
+      for (size_t i = 0; i < b; i++)
+        by_bin[i * n_regions + r] = (LONGLONG)vsf->region_counts[r * b + i];
+  }
+
+  int st = hdu_remove(f, extname);
+  fits_create_tbl(f, BINARY_TBL, b, n_cols, ttype, tform, NULL, extname, &st);
+  hdu_mark(f, &st);
+
+  if (n_bins)
+    update_int(f, "N_VSFS", n_vsfs, "size functions", &st);
+  update_int(f, "N_BINS", b, NULL, &st);
+  update_name(f, "UNITS", sif__vsf_units_name(vsf->units),
+    "VALUE per unit ln R, or per unit R", &st);
+  update_name(f, "SOURCE", sif__vsf_source_name(vsf->source), NULL, &st);
+  update_name(
+    f, "JOIN", sif__vsf_join_name(vsf->join), "relation of the boxes", &st);
+  update_int(f, "N_BOXES", vsf->n_boxes, NULL, &st);
+  update_real(f, "VOLUME", vsf->volume, "total, 0 if not known", &st);
+  if (vsf->covariance) {
+    update_name(
+      f, "METHOD", sif__vsf_method_name(vsf->method), "of the covariance", &st);
+    update_int(f, "REG_SIDE", vsf->regions_per_side,
+      "regions along each side of a box", &st);
+    update_int(f, "N_REGION", vsf->n_regions, "regions", &st);
+  }
+  if (vsf->domain) {
+    const sif_emu_domain_t* d = vsf->domain;
+    update_int(
+      f, "EMU_IN", d->in_domain ? 1 : 0, "in the emulator's domain", &st);
+    update_int(f, "EMU_NOUT", d->n_bins_outside, "bins outside it", &st);
+    update_real(f, "EMU_NU", (double)d->nu_origin, "nu at the origin", &st);
+    update_real(
+      f, "EMU_MASS", (double)d->first_step_mass, "first step mass", &st);
+    update_real(f, "EMU_ERR", (double)d->expected_error, "expected error", &st);
+  }
+
+  /* The edges of each size function, one more than its bins. */
+  LONGLONG row = 1;
+  for (uint32_t v = 0; v < n_vsfs && b > 0; v++) {
+    const LONGLONG nb = n_bins ? n_bins[v] : b;
+    sif_real* edges = vsf->r_edges + (row - 1) + v;
+    int index = (int)v + 1;
+    if (nb > 0) {
+      fits_write_col(f, REAL_TYPE, c_low, row, 1, nb, edges, &st);
+      fits_write_col(f, REAL_TYPE, c_high, row, 1, nb, edges + 1, &st);
+    }
+    for (LONGLONG i = 0; c_index && i < nb; i++)
+      fits_write_col(f, TINT, c_index, row + i, 1, 1, &index, &st);
+    row += nb;
+  }
+  if (b > 0) {
+    fits_write_col(f, REAL_TYPE, c_centre, 1, 1, b, vsf->r_centres, &st);
+    fits_write_col(f, REAL_TYPE, c_value, 1, 1, b, vsf->values, &st);
+    /* Signed, as the column is: older cfitsio has no TULONGLONG. */
+    if (c_count)
+      fits_write_col(f, TLONGLONG, c_count, 1, 1, b, vsf->counts, &st);
+    if (c_error)
+      fits_write_col(f, REAL_TYPE, c_error, 1, 1, b, vsf->poisson_error, &st);
+    if (c_cov)
+      fits_write_col(
+        f, TDOUBLE, c_cov, 1, 1, (LONGLONG)b * b, vsf->covariance, &st);
+    if (c_reg)
+      fits_write_col(
+        f, TLONGLONG, c_reg, 1, 1, (LONGLONG)(n_regions * b), by_bin, &st);
+  }
+  free(by_bin);
+  return st;
+}
+
+/* Writes the table to the file; *refused as product_open() sets it. */
+static int vsf_write(const char* filepath, const char* extname,
+  const sif_size_function_t* vsf, const uint32_t* n_bins, uint32_t n_vsfs,
+  bool* refused) {
+  fitsfile* f;
+  sif__replace_t replace;
+  if (product_open(filepath, extname, NULL, &f, &replace, refused) != SIF_OK)
+    return SIF_ERR_IO;
+  const int st = vsf_table_write(f, extname, vsf, n_bins, n_vsfs);
+  return product_close(f, st, SIF_OK, filepath, &replace);
+}
+
+/* Reads a whole column of @p width values a row. An error, logged, if it is
+ * missing or of another width; cfitsio's own failures are left in *st. */
+static int vsf_column_read(fitsfile* f, const char* path, const char* extname,
+  const char* name, int type, uint32_t width, uint32_t n_rows, void* out,
+  int* st) {
+  int col = 0, code = 0;
+  LONGLONG repeat = 0;
+  fits_get_colnum(f, CASEINSEN, (char*)name, &col, st);
+  fits_get_coltypell(f, col, &code, &repeat, NULL, st);
+  if (*st)
+    return SIF_ERR_IO;
+  if (repeat != (LONGLONG)width) {
+    SIF_LOG_ERROR(TAG, "%s: %s: column %s: %lld values a row, expected %u",
+      path, extname, name, (long long)repeat, width);
+    return SIF_ERR_IO;
+  }
+  int anynul = 0;
+  fits_read_col(
+    f, type, col, 1, 1, (LONGLONG)width * n_rows, NULL, out, &anynul, st);
+  return *st ? SIF_ERR_IO : SIF_OK;
+}
+
+static bool has_column(fitsfile* f, const char* name) {
+  int col = 0, st = 0;
+  fits_get_colnum(f, CASEINSEN, (char*)name, &col, &st);
+  fits_clear_errmsg();
+  return st == 0;
+}
+
+/* A count keyword, 0 if it is not there. */
+static uint32_t key_count(fitsfile* f, const char* key) {
+  LONGLONG v = 0;
+  int st = 0;
+  fits_read_key(f, TLONGLONG, key, &v, NULL, &st);
+  fits_clear_errmsg();
+  return st || v < 0 || v > UINT32_MAX ? 0 : (uint32_t)v;
+}
+
+/* A keyword naming one of an enum's values, @p absent if it is not there. */
+static int key_enum(fitsfile* f, const char* path, const char* extname,
+  const char* key, int (*parse)(const char*), int absent, int* out) {
+  char text[FLEN_VALUE];
+  key_string(f, key, text);
+  *out = text[0] ? parse(text) : absent;
+  if (*out >= 0)
+    return SIF_OK;
+  SIF_LOG_ERROR(
+    TAG, "%s: %s: %s: unknown value '%s'", path, extname, key, text);
+  return SIF_ERR_IO;
+}
+
+/* The edges of every size function: each has a lower edge a row, and the last
+ * row's upper one. */
+static void vsf_edges_read(fitsfile* f, const uint32_t* n_bins, uint32_t n_vsfs,
+  sif_real* edges, int* st) {
+  int low = 0, high = 0, anynul = 0;
+  fits_get_colnum(f, CASEINSEN, "R_LOW", &low, st);
+  fits_get_colnum(f, CASEINSEN, "R_HIGH", &high, st);
+  LONGLONG row = 1;
+  for (uint32_t v = 0; v < n_vsfs; v++) {
+    const LONGLONG nb = n_bins[v];
+    fits_read_col(f, REAL_TYPE, low, row, 1, nb, NULL, edges, &anynul, st);
+    fits_read_col(
+      f, REAL_TYPE, high, row + nb - 1, 1, 1, NULL, edges + nb, &anynul, st);
+    row += nb;
+    edges += nb + 1;
+  }
+}
+
+/* The current table; NULL with *st set, or logged. */
+static sif_size_function_t* vsf_table_read(fitsfile* f, const char* path,
+  const char* extname, const uint32_t* n_bins, uint32_t n_vsfs,
+  uint32_t n_total, int* st) {
+
+  /* v0.7 and earlier: VSF, ERR and the options, zeros where not measured. */
+  const bool v07 = has_column(f, "VSF");
+  const bool has_covariance = has_column(f, "COVARIANCE");
+  const uint32_t n_regions = key_count(f, "N_REGION");
+  if (has_covariance && n_regions == 0) {
+    SIF_LOG_ERROR(TAG, "%s: %s: N_REGION: missing or 0", path, extname);
+    return NULL;
+  }
+
+  sif_size_function_t* vsf =
+    has_covariance ? sif__size_function_joined_alloc(n_total, n_vsfs, n_regions)
+                   : sif__size_function_alloc(n_total, has_column(f, "COUNT"));
+  if (!vsf)
+    return NULL;
+
+#define READ(name, type, width, out)                                           \
+  (vsf_column_read(                                                            \
+     f, path, extname, (name), (type), (width), n_total, (out), st) == SIF_OK)
+
+  vsf_edges_read(f, n_bins, n_vsfs, vsf->r_edges, st);
+  bool ok = !*st && READ("R_CENTRE", REAL_TYPE, 1, vsf->r_centres) &&
+            READ(v07 ? "VSF" : "VALUE", REAL_TYPE, 1, vsf->values);
+  if (vsf->counts)
+    ok = ok && READ("COUNT", TLONGLONG, 1, vsf->counts) &&
+         READ(v07 ? "ERR" : "POISSON_ERROR", REAL_TYPE, 1, vsf->poisson_error);
+
+  if (v07) {
+    LONGLONG options = 0;
+    fits_read_key(f, TLONGLONG, "OPTIONS", &options, NULL, st);
+    if (!ok || *st)
+      goto fail;
+    sif__size_function_from_v07(vsf, (sif_option)options);
+    return vsf;
+  }
+
+  int units = 0, source = 0, join = 0, method = 0;
+  ok = ok &&
+       key_enum(f, path, extname, "UNITS", sif__vsf_units_parse, 0, &units) ==
+         SIF_OK &&
+       key_enum(f, path, extname, "SOURCE", sif__vsf_source_parse,
+         SIF_VSF_SOURCE_UNKNOWN, &source) == SIF_OK &&
+       key_enum(f, path, extname, "JOIN", sif__vsf_join_parse,
+         SIF_VSF_JOIN_NONE, &join) == SIF_OK &&
+       key_enum(f, path, extname, "METHOD", sif__vsf_method_parse,
+         SIF_VSF_METHOD_NONE, &method) == SIF_OK;
+  if (!ok)
+    goto fail;
+  vsf->units = (sif_vsf_units_t)units;
+  vsf->source = (sif_vsf_source_t)source;
+  vsf->join = (sif_vsf_join_t)join;
+  vsf->method = (sif_vsf_method_t)method;
+  vsf->n_boxes = key_count(f, "N_BOXES");
+  fits_read_key(f, TDOUBLE, "VOLUME", &vsf->volume, NULL, st);
+
+  if (has_covariance) {
+    vsf->regions_per_side = key_count(f, "REG_SIDE");
+    LONGLONG* by_bin = malloc((size_t)n_regions * n_total * sizeof(LONGLONG));
+    if (!by_bin)
+      *st = MEMORY_ALLOCATION;
+    ok = by_bin && READ("COVARIANCE", TDOUBLE, n_total, vsf->covariance) &&
+         READ("REGION_COUNTS", TLONGLONG, n_regions, by_bin);
+    for (size_t r = 0; ok && r < n_regions; r++)
+      for (size_t i = 0; i < n_total; i++)
+        vsf->region_counts[r * n_total + i] =
+          (uint64_t)by_bin[i * n_regions + r];
+    free(by_bin);
+  }
+#undef READ
+
+  int in_domain = 0, key_st = 0;
+  fits_read_key(f, TINT, "EMU_IN", &in_domain, NULL, &key_st);
+  fits_clear_errmsg();
+  if (!key_st) {
+    double nu = 0.0, mass = 0.0, error = 0.0;
+    fits_read_key(f, TDOUBLE, "EMU_NU", &nu, NULL, st);
+    fits_read_key(f, TDOUBLE, "EMU_MASS", &mass, NULL, st);
+    fits_read_key(f, TDOUBLE, "EMU_ERR", &error, NULL, st);
+    const sif_emu_domain_t domain = {in_domain, key_count(f, "EMU_NOUT"),
+      (sif_real)nu, (sif_real)mass, (sif_real)error};
+    ok = ok && sif__size_function_domain_set(vsf, &domain) == SIF_OK;
+  }
+  if (ok && !*st)
+    return vsf;
+
+fail:
+  sif_size_function_free(vsf);
+  return NULL;
+}
+
+/* The bins of each size function of a set, counted off the column that numbers
+ * them; NULL, logged. */
+static uint32_t* vsf_set_bins_read(
+  fitsfile* f, const char* path, uint32_t n_vsfs, uint32_t n_total, int* st) {
+  uint32_t* n_bins = n_vsfs ? calloc(n_vsfs, sizeof(uint32_t)) : NULL;
+  int* index = malloc((size_t)n_total * sizeof(int));
+  bool ok = n_bins && index &&
+            vsf_column_read(f, path, VSF_SET_EXTNAME, "SIZE_FUNCTION", TINT, 1,
+              n_total, index, st) == SIF_OK;
+  for (uint32_t i = 0; ok && i < n_total; i++) {
+    ok = index[i] >= 1 && (uint32_t)index[i] <= n_vsfs &&
+         (i == 0 || index[i] >= index[i - 1]);
+    if (ok)
+      n_bins[index[i] - 1]++;
+  }
+  for (uint32_t v = 0; ok && v < n_vsfs; v++)
+    ok = n_bins[v] > 0;
+  if (!ok && !*st)
+    SIF_LOG_ERROR(TAG,
+      "%s: " VSF_SET_EXTNAME ": SIZE_FUNCTION does not number %u size "
+      "functions in order",
+      path, n_vsfs);
+  free(index);
+  if (ok)
+    return n_bins;
+  free(n_bins);
+  return NULL;
+}
+
+/* Opens a file at a size function table and reads how many rows it has. */
+static fitsfile* vsf_open(
+  const char* path, const char* extname, uint32_t* n_rows) {
+  fitsfile* f;
+  const int open_status = product_read_open(path, extname, &f);
+  if (open_status != SIF_OK) {
+    sif__error_status_set(open_status);
+    return NULL;
+  }
+  LONGLONG rows = 0;
+  int st = 0;
+  fits_get_num_rowsll(f, &rows, &st);
+  const uint32_t declared = key_count(f, "N_BINS");
+  if (!st && declared > 0 && rows == (LONGLONG)declared) {
+    *n_rows = declared;
+    return f;
+  }
+  if (st)
+    log_fits(st, "%s: %s", path, extname);
+  else
+    SIF_LOG_ERROR(TAG,
+      "%s: %s: N_BINS = %u, %lld rows (expected the same, > 0)", path, extname,
+      declared, (long long)rows);
+  st = 0;
+  fits_close_file(f, &st);
+  return NULL;
+}
+
+/* Closes it, and says why the read failed if cfitsio knows. */
+static void vsf_close(
+  fitsfile* f, const char* path, const char* extname, int st) {
+  int close_st = 0;
+  fits_close_file(f, &close_st);
+  uint64_t bytes = 0;
+  if (st && is_truncated(path, &bytes))
+    log_truncated(path, bytes);
+  else if (st)
+    log_fits(st, "%s: %s", path, extname);
+}
+
 int sif_size_function_write_fits(
   const char* filepath, const sif_size_function_t* vsf) {
   if (!filepath || !vsf) {
     SIF_LOG_ERROR(TAG, "sif_size_function_write_fits: NULL argument");
     return SIF_ERR_INVALID;
   }
-
-  /* A row per bin: its edges and centre, the count and the size function
-   * with its error -- the table a plot reads. */
-  char* ttype[] = {"R_LOW", "R_HIGH", "R_CENTRE", "COUNT", "VSF", "ERR"};
-  char* tform[] = {(char*)REAL_FORM, (char*)REAL_FORM, (char*)REAL_FORM, "1K",
-    (char*)REAL_FORM, (char*)REAL_FORM};
-  const uint32_t b = vsf->n_bins;
-
-  fitsfile* f;
-  sif__replace_t replace;
-  bool refused;
-  if (product_open(filepath, VSF_EXTNAME, NULL, &f, &replace, &refused) !=
-      SIF_OK)
-    return refused
-             ? sif__text_fallback_size_function(&FALLBACK, filepath, vsf)
-             : SIF_ERR_IO;
-
-  int st = hdu_remove(f, VSF_EXTNAME);
-  fits_create_tbl(f, BINARY_TBL, b, 6, ttype, tform, NULL, VSF_EXTNAME, &st);
-  hdu_mark(f, &st);
-
-  /* The binning is also inside OPTIONS, but spelled out: per unit ln R or
-   * per unit R is the one thing a reader needs to read the values. */
-  const char* binning =
-    ((vsf->options & SIF__VSF_BIN_MASK) == SIF_VSF_BIN_LINEAR) ? "linear"
-                                                               : "ln";
-  LONGLONG nb = b, opt = (LONGLONG)vsf->options;
-  fits_update_key(f, TLONGLONG, "N_BINS", &nb, NULL, &st);
-  update_real(f, "R_MIN", (double)vsf->r_min, NULL, &st);
-  update_real(f, "R_MAX", (double)vsf->r_max, NULL, &st);
-  fits_update_key(f, TLONGLONG, "OPTIONS", &opt, "sif's options", &st);
-  fits_update_key(f, TSTRING, "BINNING", (char*)binning,
-    "VSF per unit ln R, or per unit R", &st);
-  if (b > 0) {
-    fits_write_col(f, REAL_TYPE, 1, 1, 1, b, vsf->r_edges, &st);
-    fits_write_col(f, REAL_TYPE, 2, 1, 1, b, vsf->r_edges + 1, &st);
-    fits_write_col(f, REAL_TYPE, 3, 1, 1, b, vsf->r_centres, &st);
-    /* Signed, as the column is: older cfitsio has no TULONGLONG. */
-    fits_write_col(f, TLONGLONG, 4, 1, 1, b, vsf->counts, &st);
-    fits_write_col(f, REAL_TYPE, 5, 1, 1, b, vsf->vsf, &st);
-    fits_write_col(f, REAL_TYPE, 6, 1, 1, b, vsf->err, &st);
-  }
-
-  if (product_close(f, st, SIF_OK, filepath, &replace) != SIF_OK)
-    return SIF_ERR_IO;
-  SIF_LOG_INFO(TAG, "%s: size function saved (FITS)", filepath);
-  return SIF_OK;
+  bool refused = false;
+  const int status = vsf_write(filepath, VSF_EXTNAME, vsf, NULL, 1, &refused);
+  if (refused)
+    return sif__text_fallback_size_function(&FALLBACK, filepath, vsf);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(TAG, "%s: size function saved (FITS)", filepath);
+  return status;
 }
 
 sif_size_function_t* sif_size_function_read_fits(const char* filepath) {
@@ -2228,65 +2556,68 @@ sif_size_function_t* sif_size_function_read_fits(const char* filepath) {
     SIF_LOG_ERROR(TAG, "sif_size_function_read_fits: NULL path");
     return NULL;
   }
-  fitsfile* f;
-  const int open_status = product_read_open(filepath, VSF_EXTNAME, &f);
-  if (open_status != SIF_OK) {
-    sif__error_status_set(open_status);
+  uint32_t n_bins = 0;
+  fitsfile* f = vsf_open(filepath, VSF_EXTNAME, &n_bins);
+  if (!f)
+    return NULL;
+  int st = 0;
+  sif_size_function_t* vsf =
+    vsf_table_read(f, filepath, VSF_EXTNAME, &n_bins, 1, n_bins, &st);
+  vsf_close(f, filepath, VSF_EXTNAME, st);
+  return vsf;
+}
+
+int sif_size_function_set_write_fits(
+  const char* filepath, const sif_size_function_set_t* set) {
+  if (!filepath || !set) {
+    SIF_LOG_ERROR(TAG, "sif_size_function_set_write_fits: NULL argument");
+    return SIF_ERR_INVALID;
+  }
+  uint32_t* n_bins = NULL;
+  sif_size_function_t* joined =
+    sif__size_function_set_joined(TAG, set, &n_bins);
+  if (!joined)
+    return SIF_ERR_INVALID;
+  bool refused = false;
+  const int status =
+    vsf_write(filepath, VSF_SET_EXTNAME, joined, n_bins, set->n_vsfs, &refused);
+  sif_size_function_free(joined);
+  free(n_bins);
+  if (refused)
+    return sif__text_fallback_size_function_set(&FALLBACK, filepath, set);
+  if (status == SIF_OK)
+    SIF_LOG_INFO(
+      TAG, "%s: set of %u size functions saved (FITS)", filepath, set->n_vsfs);
+  return status;
+}
+
+sif_size_function_set_t* sif_size_function_set_read_fits(const char* filepath) {
+  if (!filepath) {
+    SIF_LOG_ERROR(TAG, "sif_size_function_set_read_fits: NULL path");
     return NULL;
   }
+  uint32_t n_total = 0;
+  fitsfile* f = vsf_open(filepath, VSF_SET_EXTNAME, &n_total);
+  if (!f)
+    return NULL;
 
   int st = 0;
-  LONGLONG nb = 0, opt = 0;
-  double r_min = 0.0, r_max = 0.0;
-  fits_read_key(f, TLONGLONG, "N_BINS", &nb, NULL, &st);
-  fits_read_key(f, TDOUBLE, "R_MIN", &r_min, NULL, &st);
-  fits_read_key(f, TDOUBLE, "R_MAX", &r_max, NULL, &st);
-  fits_read_key(f, TLONGLONG, "OPTIONS", &opt, NULL, &st);
-  if (st) {
-    log_fits(
-      st, "%s: " VSF_EXTNAME ": N_BINS, R_MIN, R_MAX, OPTIONS", filepath);
-    int close_st = 0;
-    fits_close_file(f, &close_st);
-    return NULL;
-  }
-  if (nb <= 0 || nb > UINT32_MAX) {
-    SIF_LOG_ERROR(TAG, "%s: " VSF_EXTNAME ": N_BINS = %lld, expected > 0",
-      filepath, (long long)nb);
-    int close_st = 0;
-    fits_close_file(f, &close_st);
-    return NULL;
-  }
-
-  sif_size_function_t* vsf = sif__size_function_alloc((uint32_t)nb);
-  if (!vsf)
-    SIF_LOG_ERROR(TAG, "%s: " VSF_EXTNAME ": out of memory", filepath);
-  if (vsf) {
-    const LONGLONG b = nb;
-    int anynul = 0;
-    vsf->options = (sif_option)opt;
-    vsf->r_min = (sif_real)r_min;
-    vsf->r_max = (sif_real)r_max;
-    fits_read_col(f, REAL_TYPE, 1, 1, 1, b, NULL, vsf->r_edges, &anynul, &st);
-    fits_read_col(f, REAL_TYPE, 2, b, 1, 1, NULL, vsf->r_edges + b, &anynul,
-      &st); /* the last upper edge */
-    fits_read_col(f, REAL_TYPE, 3, 1, 1, b, NULL, vsf->r_centres, &anynul, &st);
-    fits_read_col(f, TLONGLONG, 4, 1, 1, b, NULL, vsf->counts, &anynul, &st);
-    fits_read_col(f, REAL_TYPE, 5, 1, 1, b, NULL, vsf->vsf, &anynul, &st);
-    fits_read_col(f, REAL_TYPE, 6, 1, 1, b, NULL, vsf->err, &anynul, &st);
-  }
-
-  int close_st = 0;
-  fits_close_file(f, &close_st);
-  if (st || !vsf) {
-    uint64_t bytes = 0;
-    if (st && is_truncated(filepath, &bytes))
-      log_truncated(filepath, bytes);
-    else if (st)
-      log_fits(st, "%s: " VSF_EXTNAME, filepath);
-    sif_size_function_free(vsf);
-    return NULL;
-  }
-  return vsf;
+  const uint32_t n_vsfs = key_count(f, "N_VSFS");
+  sif_size_function_set_t* set = NULL;
+  uint32_t* n_bins = vsf_set_bins_read(f, filepath, n_vsfs, n_total, &st);
+  sif_size_function_t* joined = n_bins
+                                  ? vsf_table_read(f, filepath, VSF_SET_EXTNAME,
+                                      n_bins, n_vsfs, n_total, &st)
+                                  : NULL;
+  if (joined && !joined->covariance)
+    SIF_LOG_ERROR(
+      TAG, "%s: " VSF_SET_EXTNAME ": no COVARIANCE column", filepath);
+  else if (joined)
+    set = sif__size_function_set_split(joined, n_bins, n_vsfs);
+  sif_size_function_free(joined);
+  free(n_bins);
+  vsf_close(f, filepath, VSF_SET_EXTNAME, st);
+  return set;
 }
 
 /* ------------------------------------------------------------------------ */
@@ -2494,6 +2825,7 @@ int sif_fits_set_key_string(
 #undef DENS_EXTNAME
 #undef VEL_EXTNAME
 #undef VSF_EXTNAME
+#undef VSF_SET_EXTNAME
 #undef FORMAT_KEY
 #undef FORMAT_NAME
 #undef MAX_PROFILE_BINS

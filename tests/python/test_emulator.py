@@ -226,7 +226,7 @@ def test_evm_is_the_separate_pipeline(evm_kernel, delta_nl, growth):
     expected = evm_pipeline(evm_kernel, pk, radii, delta_nl)
     got = evm(evm_kernel, pk, radii, delta_nl, H)
     # the barrier constants above are rounded to the quoted six figures
-    np.testing.assert_allclose(got.vsf, expected, rtol=2e-3)
+    np.testing.assert_allclose(got.values, expected, rtol=2e-3)
 
 
 def test_evm_spectrum_kernel_and_walk_agree(evm_kernel):
@@ -237,8 +237,8 @@ def test_evm_spectrum_kernel_and_walk_agree(evm_kernel):
         direct = evm(evm_kernel, pk, radii, delta_nl, H)
         shared = M.size_function_evm(radii=radii, delta_nl=delta_nl, cosmology=COSMOLOGY,
                                      walk=evm_kernel(pk))
-        np.testing.assert_array_equal(wrapped.vsf, direct.vsf)
-        np.testing.assert_array_equal(shared.vsf, direct.vsf)
+        np.testing.assert_array_equal(wrapped.values, direct.values)
+        np.testing.assert_array_equal(shared.values, direct.values)
     np.testing.assert_array_equal(wrapped.r_centres, radii.astype(np.float32))
 
 
@@ -248,21 +248,21 @@ def test_evm_arguments_reach_the_c_side(evm_kernel):
     delta_v = -0.5  # the non-linear threshold
     per_ln_r = evm(evm_kernel, pk, radii, delta_v, H)
     per_r = evm(evm_kernel, pk, radii, delta_v, H, units="r")
-    np.testing.assert_allclose(per_r.vsf, per_ln_r.vsf / radii, rtol=1e-5)
+    np.testing.assert_allclose(per_r.values, per_ln_r.values / radii, rtol=1e-5)
 
     exact = evm(evm_kernel, pk, radii, delta_v, H, linearisation="eds")
-    assert not np.array_equal(exact.vsf, per_ln_r.vsf)
+    assert not np.array_equal(exact.values, per_ln_r.values)
 
     other_h = evm(evm_kernel, pk, radii, delta_v, 0.7)
-    assert not np.array_equal(other_h.vsf, per_ln_r.vsf)
+    assert not np.array_equal(other_h.values, per_ln_r.values)
 
     emulator = evm(evm_kernel, pk, radii, delta_v, H, multiplicity="emulator")
-    np.testing.assert_array_equal(emulator.vsf, per_ln_r.vsf)
+    np.testing.assert_array_equal(emulator.values, per_ln_r.values)
 
 
 def test_evm_tail_is_zero_not_nan(evm_kernel):
     radii = np.geomspace(6.0, 900.0, 60)
-    vsf = evm(evm_kernel, cdm(evm_kernel.k), radii, -0.5, H).vsf
+    vsf = evm(evm_kernel, cdm(evm_kernel.k), radii, -0.5, H).values
     assert np.isfinite(vsf).all()
     assert vsf[-1] == 0.0 and vsf[0] > 0.0
 
@@ -315,14 +315,14 @@ def test_excursion_set_multiplicity_sources(evm_kernel, model):
     analytic = model(k, pk, **kw)
     assert analytic.domain is None
     np.testing.assert_array_equal(
-        model(k, pk, multiplicity="analytic", **kw).vsf, analytic.vsf)
-    np.testing.assert_allclose(model(walk=walk, **kw).vsf, analytic.vsf,
+        model(k, pk, multiplicity="analytic", **kw).values, analytic.values)
+    np.testing.assert_allclose(model(walk=walk, **kw).values, analytic.values,
                                rtol=2e-3)
 
     emulator = model(k, pk, multiplicity="emulator", **kw)
     np.testing.assert_array_equal(
-        model(pk=pk, kernel=evm_kernel, multiplicity="emulator", **kw).vsf,
-        emulator.vsf)
+        model(pk=pk, kernel=evm_kernel, multiplicity="emulator", **kw).values,
+        emulator.values)
     assert set(emulator.domain) == {"in_domain", "n_bins_outside", "nu_origin",
                                     "first_step_mass", "expected_error"}
     assert emulator.domain["expected_error"] > 0.0
@@ -331,10 +331,10 @@ def test_excursion_set_multiplicity_sources(evm_kernel, model):
                **kw)
     assert mc.domain is None
     # the emulator's barrier problem, within the Monte Carlo's ~1% noise
-    assert mc.vsf.sum() == pytest.approx(emulator.vsf.sum(), rel=0.04)
+    assert mc.values.sum() == pytest.approx(emulator.values.sum(), rel=0.04)
     np.testing.assert_array_equal(
         model(k, pk, multiplicity="montecarlo", n_paths=200_000, seed=7,
-              **kw).vsf, mc.vsf)
+              **kw).values, mc.values)
 
     with pytest.raises(ValueError, match="n_paths"):
         model(k, pk, multiplicity="montecarlo", **kw)
@@ -387,7 +387,7 @@ def test_spherical_map_methods():
 
 def test_evm_needs_only_h():
     k = np.geomspace(1e-3, 20, 300)
-    a, b = (M.size_function_evm(k, cdm(k), [20.0, 30.0], -0.7, c).vsf
+    a, b = (M.size_function_evm(k, cdm(k), [20.0, 30.0], -0.7, c).values
             for c in (dict(h=H), COSMOLOGY))
     assert np.array_equal(a, b)
     with pytest.raises(ValueError, match="missing the matter density"):
@@ -402,7 +402,7 @@ def test_size_function_exact(evm_kernel):
     def vsf(omega_m, z=0.0, **kw):
         return M.size_function_evm(
             pk=pk, kernel=evm_kernel, radii=radii, delta_nl=-0.5,
-            cosmology=dict(Omega_m=omega_m, h=H), z=z, **kw).vsf
+            cosmology=dict(Omega_m=omega_m, h=H), z=z, **kw).values
     eds = vsf(1.0, linearisation="eds")
     lcdm = vsf(0.31858, linearisation="exact")
     np.testing.assert_allclose(vsf(1.0, linearisation="exact"), eds, rtol=1e-5)

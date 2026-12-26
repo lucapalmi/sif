@@ -65,10 +65,11 @@ int sif_fits_inspect(const char* path);
 /**
  * @defgroup fits_products Catalogues and their products
  * @brief Void catalogue (CATALOGUE), profiles (DENSITY_PROFILES,
- * VELOCITY_PROFILES) and size function (SIZE_FUNCTION) as HDUs of one FITS
- * file. Each writer creates the file if missing and replaces only its own HDU;
- * if the file has one of the same name that sif did not write, or is not FITS,
- * the product goes to a text file next to the path.
+ * VELOCITY_PROFILES), size function (SIZE_FUNCTION) and set of size functions
+ * (SIZE_FUNCTION_SET) as HDUs of one FITS file. Each writer creates the file if
+ * missing and replaces only its own HDU; if the file has one of the same name
+ * that sif did not write, or is not FITS, the product goes to a text file next
+ * to the path.
  * @{
  */
 
@@ -151,6 +152,28 @@ int sif_size_function_write_fits(
  * failure.
  */
 SIF_NODISCARD sif_size_function_t* sif_size_function_read_fits(
+  const char* filepath);
+
+/**
+ * @brief Writes a set of size functions to SIZE_FUNCTION_SET.
+ *
+ * @param filepath Output file, created if missing
+ * @param set Set
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
+ * error.
+ */
+int sif_size_function_set_write_fits(
+  const char* filepath, const sif_size_function_set_t* set);
+
+/**
+ * @brief Reads a set of size functions from SIZE_FUNCTION_SET.
+ *
+ * @param filepath Input file
+ *
+ * @return Set, released with sif_size_function_set_free, or NULL on failure.
+ */
+SIF_NODISCARD sif_size_function_set_t* sif_size_function_set_read_fits(
   const char* filepath);
 
 /** @} */
