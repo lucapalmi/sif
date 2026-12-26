@@ -29,3 +29,28 @@ PyObject* py_sif_radii_errors(PyObject* self, PyObject* args, PyObject* kwds) {
     return py_sif_raise(status, "radii_errors");
   Py_RETURN_NONE;
 }
+
+PyObject* py_sif_radii_errors_survey(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  PyObject *cat_obj, *data_obj, *random_obj;
+  double o[3], threshold;
+  static char* kwlist[] = {
+    "catalogue", "data_mesh", "random_mesh", "offset", "threshold", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!(ddd)d", kwlist,
+        &sifCatalogueType, &cat_obj, &sifChainMeshType, &data_obj,
+        &sifChainMeshType, &random_obj, &o[0], &o[1], &o[2], &threshold))
+    return NULL;
+
+  sif_catalogue_t* cat = ((sifCatalogueObject*)cat_obj)->catalogue;
+  const sif_chain_mesh_t* data = ((sifChainMeshObject*)data_obj)->mesh;
+  const sif_chain_mesh_t* randoms = ((sifChainMeshObject*)random_obj)->mesh;
+  const sif_real offset[3] = {(sif_real)o[0], (sif_real)o[1], (sif_real)o[2]};
+  int status;
+  PY_SIF_BEGIN_ALLOW_THREADS status =
+    sif_radii_errors_survey(cat, data, randoms, offset, (sif_real)threshold);
+  PY_SIF_END_ALLOW_THREADS
+  if (status != SIF_OK)
+    return py_sif_raise(status, "radii_errors_survey");
+  Py_RETURN_NONE;
+}

@@ -571,7 +571,7 @@ random_mesh = pysif.ChainMesh(
 # pysif.finders.exodus_survey(); options as in guide/exodus
 # offset: from survey_box(); the voids come back in the catalogues' frame
 # threshold: density contrast against the randoms, in (-1, 0)
-# consume_grid, save_memory, checkpoint: as for a box
+# consume_grid, save_memory, radii_errors, checkpoint: as for a box
 # prior: None | a Catalogue to add to, Cartesian (prior.to_cartesian(...))
 threshold = -0.7
 catalogue = pysif.finders.exodus_survey_raw(
@@ -591,6 +591,7 @@ catalogue = pysif.finders.exodus_survey_raw(
     deconvolution="full",
     consume_grid=True,
     save_memory=False,
+    radii_errors=True,
     checkpoint="path/to/voids.ckpt",
     keep_checkpoint=False,
     prior=None,
@@ -789,11 +790,13 @@ int main(void) {
   // prior: NULL | voids to add to, in comoving coordinates
   // keep_checkpoint: 1 keeps it after the run completes
   // save_memory: 1 keeps the grids on disk: half the memory, slower
+  // skip_radii_errors: 1 leaves out catalogue->radii_errors
   const sif_finder_exodus_extras_t extras = {
     .checkpoint = "path/to/voids.ckpt",
     .prior = NULL,
     .keep_checkpoint = 0,
     .save_memory = 0,
+    .skip_radii_errors = 0,
   };
 
   // the offset: the voids come back in the catalogues' frame
@@ -943,6 +946,8 @@ finder = {
   -- save_memory: false (default) | true: grids on disk, half the memory,
   --        slower
   save_memory = false,
+  -- radii_errors: true (default) | false: no r_error column
+  radii_errors = true,
 }
 
 -- voids to add to, e.g. from an earlier run

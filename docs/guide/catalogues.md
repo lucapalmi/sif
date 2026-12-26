@@ -13,8 +13,8 @@ that contains the following data:
 - footprint and footprint_shell, exclusively for catalogues from exodus on 
     surveys, that indicate the fraction of each void and the shell from $R$ to
     $2R$ that is inside the survey's footprint
-- radii_errors, exclusively for catalogues from exodus on boxes, with the error
-    of each radius (see [exodus](./exodus.md#errors-of-the-radii))
+- radii_errors, exclusively for catalogues from exodus, with the error of each
+    radius (see [exodus](./exodus.md#errors-of-the-radii))
 - metadata, as a small key-value database
 
 The data contained in a catalogue can be accessed directly from the structure.

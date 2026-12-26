@@ -20,6 +20,7 @@
 #include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/finder/exodus_finder.h"
+#include "sif/measure/radii_errors.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/chain_mesh.h"
 #include "sif/structures/field.h"
@@ -578,6 +579,30 @@ static void run_workflow(void) {
           (double)cat->footprint[i]);
     }
   }
+
+  /* The errors of the radii, and the same from the catalogue handed back but
+   * for the rounding of its centres. */
+  sif_catalogue_t* again = sif_catalogue_alloc(8);
+  for (uint64_t i = 0; cat && again && i < cat->n_voids; i++)
+    CHECK(sif_catalogue_append(
+            again, cat->cx[i], cat->cy[i], cat->cz[i], cat->radii[i]) == SIF_OK,
+      "append failed");
+  CHECK(
+    again && sif_radii_errors_survey(again, md, mr, offset, -0.7f) == SIF_OK,
+    "sif_radii_errors_survey() refused the finder's own catalogue");
+  uint64_t n_apart = 0;
+  for (uint64_t i = 0; cat && cat->radii_errors && again &&
+                       again->radii_errors && i < cat->n_voids;
+    i++)
+    n_apart +=
+      !(cat->radii_errors[i] > 0.0f) ||
+      fabs((double)again->radii_errors[i] / cat->radii_errors[i] - 1) > 0.01;
+  CHECK(cat && cat->radii_errors && 10 * n_apart <= cat->n_voids,
+    "%" PRIu64 " errors of the radii differ from the finder's", n_apart);
+  CHECK(
+    sif_radii_errors_survey(again, md, NULL, offset, -0.7f) == SIF_ERR_INVALID,
+    "NULL randoms accepted");
+  sif_catalogue_free(again);
 
   /* A checkpoint keeps the voids in the box, with the offset, and the reader
    * takes them back out; a resumed run, and one extended from the larger

@@ -2804,10 +2804,12 @@ sif_catalogue_t* sif__exodus_run(sif_grid_t* grid, const sif_chain_mesh_t* mesh,
   sif_catalogue_trim(ctx.cat);
 
   /* Prior voids found at another threshold are left without an error. */
-  if (!survey && !(extras && extras->skip_radii_errors)) {
+  if (!(extras && extras->skip_radii_errors)) {
     const double t_errors = wall_s();
     uint64_t n_other;
-    status = sif__radii_errors_fill(ctx.cat, mesh, threshold, &n_other);
+    /* A survey's voids are still in its box: no offset. */
+    status = sif__radii_errors_fill(
+      ctx.cat, mesh, random_mesh, NULL, threshold, &n_other);
     if (status != SIF_OK) {
       checkpoint_finish(&ck, status);
       sif__error_status_set(status);

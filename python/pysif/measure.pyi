@@ -228,6 +228,20 @@ def radii_errors(catalogue: Catalogue, mesh: ChainMesh,
         threshold: Density contrast threshold of the voids, in (-1, 0).
     """
 
+def radii_errors_survey(catalogue: Catalogue, data_mesh: ChainMesh,
+                        random_mesh: ChainMesh, offset: _Vec3,
+                        threshold: float) -> None:
+    """Fills Catalogue.radii_errors for voids found in a survey, as
+    radii_errors() against the randoms.
+
+    Args:
+        catalogue: Catalogue in the frame exodus_survey() returned it in.
+        data_mesh: ChainMesh of the data, as given to exodus_survey().
+        random_mesh: ChainMesh of the randoms, over the same box.
+        offset: Offset from survey_box(), 3 values.
+        threshold: Density contrast threshold of the voids, in (-1, 0).
+    """
+
 def survey_volume(randoms: Field, observer: _Vec3 | None = None) -> float:
     """Comoving volume of a survey footprint from its randoms.
 

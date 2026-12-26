@@ -76,7 +76,8 @@ static PyMethodDef finders_methods[] = {
     METH_VARARGS | METH_KEYWORDS,
     "exodus_survey(data_grid, random_grid, data_mesh, random_mesh, offset, "
     "radii, threshold, variant='excursion-set', *, checkpoint=None, "
-    "prior=None, keep_checkpoint=False, save_memory=False)\n"
+    "prior=None, keep_checkpoint=False, save_memory=False, "
+    "radii_errors=True)\n"
     "--\n\n"
     "Exodus void finder on a survey.\n\n"
     "Args:\n"
@@ -96,7 +97,8 @@ static PyMethodDef finders_methods[] = {
     "None for\n"
     "        none.\n"
     "    keep_checkpoint: Keep the checkpoint after a successful run.\n"
-    "    save_memory: Keep the grid in a scratch file, halving the memory.\n\n"
+    "    save_memory: Keep the grid in a scratch file, halving the memory.\n"
+    "    radii_errors: Measure the errors of the radii.\n\n"
     "Returns:\n"
     "    Catalogue: The voids, with footprint columns, in the caller's frame,\n"
     "    prior voids first."},
@@ -108,7 +110,7 @@ static PyMethodDef finders_methods[] = {
     "overlap_radius='eulerian', ordering='legacy', seeds='cells', "
     "refine_centres='none', overlap_rule='refuse', deconvolution='full', "
     "consume_grid=False, checkpoint=None, prior=None, keep_checkpoint=False, "
-    "save_memory=False)\n"
+    "save_memory=False, radii_errors=True)\n"
     "--\n\n"
     "Exodus void finder on a survey, with every setting explicit.\n\n"
     "Args:\n"
@@ -143,7 +145,8 @@ static PyMethodDef finders_methods[] = {
     "None for\n"
     "        none.\n"
     "    keep_checkpoint: Keep the checkpoint after a successful run.\n"
-    "    save_memory: Keep the grid in a scratch file, halving the memory.\n\n"
+    "    save_memory: Keep the grid in a scratch file, halving the memory.\n"
+    "    radii_errors: Measure the errors of the radii.\n\n"
     "Returns:\n"
     "    Catalogue: The voids, with footprint columns, in the caller's frame,\n"
     "    prior voids first."},

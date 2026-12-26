@@ -627,7 +627,7 @@ run survey.lua
 expect_status 0 "a survey"
 grep -q '^#mode="survey"' survey_voids.txt ||
   fail "a survey: the catalogue does not record its mode"
-grep -q '^#ra dec z r footprint footprint_shell$' survey_voids.txt ||
+grep -q '^#ra dec z r footprint footprint_shell r_error$' survey_voids.txt ||
   fail "a survey on the sky: the voids are not on the sky, with footprints"
 
 run --check survey.lua
@@ -659,7 +659,7 @@ settings = { log_level = "warning" }
 EOF
 run cartesian.lua
 expect_status 0 "a Cartesian survey"
-grep -q '^#cx cy cz r footprint footprint_shell$' cartesian_voids.txt ||
+grep -q '^#cx cy cz r footprint footprint_shell r_error$' cartesian_voids.txt ||
   fail "a Cartesian survey: the voids are not in Cartesian coordinates"
 grep -q '^#random_mesh_n_cells=20$' cartesian_voids.txt ||
   fail "a Cartesian survey: mesh.n_cells_random was not used"
@@ -689,12 +689,16 @@ fi
 grep -q "footprint_volume = 2500000" out.txt ||
   fail "a given footprint volume is missing from the resolved configuration"
 
-# The errors of the radii are a box's.
-sed 's/^finder = {/finder = { radii_errors = true,/' \
-  cartesian.lua >survey_errors.lua
-run --check survey_errors.lua
-expect_status 2 "radii_errors in a survey"
-expect_error "finder.radii_errors: only measured in a box" "radii_errors in a survey"
+# finder.radii_errors, as in a box: the same voids, without the column.
+sed 's/^finder = {/finder = { radii_errors = false,/; s/cartesian_voids/bare_voids/' \
+  cartesian.lua >survey_bare.lua
+run survey_bare.lua
+expect_status 0 "a survey without radii_errors"
+grep -q '^#cx cy cz r footprint footprint_shell$' bare_voids.txt ||
+  fail "radii_errors = false in a survey: a column more"
+grep -v '^#' cartesian_voids.txt | cut -d ' ' -f 1-6 >with.txt
+grep -v '^#' bare_voids.txt >without.txt
+cmp -s with.txt without.txt || fail "radii_errors changed the survey's voids"
 
 # The observer: Cartesian only, three finite numbers, and kept.
 awk '/^mesh = /{ print "input.observer = { 1, 2, 3 }" } { print }' \

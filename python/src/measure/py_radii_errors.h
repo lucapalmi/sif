@@ -11,4 +11,7 @@
 
 PyObject* py_sif_radii_errors(PyObject* self, PyObject* args, PyObject* kwds);
 
+PyObject* py_sif_radii_errors_survey(
+  PyObject* self, PyObject* args, PyObject* kwds);
+
 #endif /* SIF_PY_MEASURE_PY_RADII_ERRORS_H */

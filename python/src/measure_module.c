@@ -147,6 +147,20 @@ static PyMethodDef measure_methods[] = {
     "    mesh: ChainMesh of the tracers.\n"
     "    threshold: Density contrast threshold of the voids, in (-1, 0)."},
 
+  {"radii_errors_survey", (PyCFunction)py_sif_radii_errors_survey,
+    METH_VARARGS | METH_KEYWORDS,
+    "radii_errors_survey(catalogue, data_mesh, random_mesh, offset, "
+    "threshold)\n"
+    "--\n\n"
+    "Fills Catalogue.radii_errors for voids found in a survey, as\n"
+    "radii_errors() against the randoms.\n\n"
+    "Args:\n"
+    "    catalogue: Catalogue in the frame exodus_survey() returned it in.\n"
+    "    data_mesh: ChainMesh of the data, as given to exodus_survey().\n"
+    "    random_mesh: ChainMesh of the randoms, over the same box.\n"
+    "    offset: Offset from survey_box(), 3 values.\n"
+    "    threshold: Density contrast threshold of the voids, in (-1, 0)."},
+
   {"survey_volume", (PyCFunction)py_sif_survey_volume,
     METH_VARARGS | METH_KEYWORDS,
     "survey_volume(randoms, observer=None)\n"

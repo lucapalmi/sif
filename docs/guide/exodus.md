@@ -131,7 +131,7 @@ When choosing the radii ladder and the grid, you should follow these guidelines
 ## Errors of the radii
 
 The radius of a void is measured on tracers, so it has the shot noise of the
-tracers inside. On boxes, exodus measures it for every void it returns, in
+tracers inside. Exodus measures it for every void it returns, in
 `radii_errors` (`r_error` in ASCII and FITS files): half the range of radii at
 which the tracers inside are within $\sqrt{\mu}$ of the number $\mu(R)$ that the
 threshold asks for. To first order this is
@@ -141,6 +141,9 @@ $$
 \left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
 $$
 
+- In a survey $\mu(R)$ comes from the randoms inside $R$, whose own noise is
+  added to that of the data: with ten times as many randoms as data, or more, it
+  is negligible.
 - An error of $R/2$ or more is that of a void that the noise could shrink to
   nothing.
 - The centre is taken as exact. Noise also moves it, and between catalogues of
@@ -148,7 +151,9 @@ $$
 
 `radii_errors=False` leaves them out (`skip_radii_errors` in C), and
 `pysif.measure.radii_errors()` or `sif_radii_errors()` adds them to a catalogue
-that has none, from the tracers and the threshold it was found with.
+that has none, from the tracers and the threshold it was found with. For a
+survey these are `radii_errors_survey()` and `sif_radii_errors_survey()`, which
+take the meshes of the data and the randoms and the offset of `survey_box()`.
 
 ## Memory
 

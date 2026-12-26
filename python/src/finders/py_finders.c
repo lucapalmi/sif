@@ -636,16 +636,17 @@ PyObject* py_sif_finder_exodus_survey(
   PyObject* prior = Py_None;
   int keep_checkpoint = 0;
   int save_memory = 0;
+  int radii_errors = 1;
 
   static char* kwlist[] = {"data_grid", "random_grid", "data_mesh",
     "random_mesh", "offset", "radii", "threshold", "variant", "checkpoint",
-    "prior", "keep_checkpoint", "save_memory", NULL};
+    "prior", "keep_checkpoint", "save_memory", "radii_errors", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|s$OOpp", kwlist,
-        &sifGridType, &data_grid_obj, &sifGridType, &random_grid_obj,
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|s$OOppp",
+        kwlist, &sifGridType, &data_grid_obj, &sifGridType, &random_grid_obj,
         &sifChainMeshType, &data_mesh_obj, &sifChainMeshType, &random_mesh_obj,
         &o[0], &o[1], &o[2], &radii_obj, &threshold, &variant_name, &checkpoint,
-        &prior, &keep_checkpoint, &save_memory))
+        &prior, &keep_checkpoint, &save_memory, &radii_errors))
     return NULL;
 
   sif_exodus_variant_t variant;
@@ -659,6 +660,7 @@ PyObject* py_sif_finder_exodus_survey(
   exodus_extras_t x;
   if (exodus_extras(checkpoint, prior, keep_checkpoint, save_memory, 0, &x) < 0)
     return NULL;
+  x.extras.skip_radii_errors = !radii_errors;
   return run_exodus_survey(data_grid_obj, random_grid_obj, data_mesh_obj,
     random_mesh_obj, o, radii_obj, threshold, (double)overlap, options, &x);
 }
@@ -682,20 +684,21 @@ PyObject* py_sif_finder_exodus_survey_raw(
   PyObject* prior = Py_None;
   int keep_checkpoint = 0;
   int save_memory = 0;
+  int radii_errors = 1;
 
   static char* kwlist[] = {"data_grid", "random_grid", "data_mesh",
     "random_mesh", "offset", "radii", "threshold", "overlap_fraction",
     "overlap_radius", "ordering", "seeds", "refine_centres", "overlap_rule",
     "deconvolution", "consume_grid", "checkpoint", "prior", "keep_checkpoint",
-    "save_memory", NULL};
+    "save_memory", "radii_errors", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds,
-        "O!O!O!O!(ddd)Od|d$zzzzzzpOOpp", kwlist, &sifGridType, &data_grid_obj,
-        &sifGridType, &random_grid_obj, &sifChainMeshType, &data_mesh_obj,
-        &sifChainMeshType, &random_mesh_obj, &o[0], &o[1], &o[2], &radii_obj,
-        &threshold, &overlap_fraction, &overlap_radius, &ordering, &seeds,
-        &refine_centres, &overlap_rule, &deconvolution, &consume_grid,
-        &checkpoint, &prior, &keep_checkpoint, &save_memory))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O!O!O!(ddd)Od|d$zzzzzzpOOppp",
+        kwlist, &sifGridType, &data_grid_obj, &sifGridType, &random_grid_obj,
+        &sifChainMeshType, &data_mesh_obj, &sifChainMeshType, &random_mesh_obj,
+        &o[0], &o[1], &o[2], &radii_obj, &threshold, &overlap_fraction,
+        &overlap_radius, &ordering, &seeds, &refine_centres, &overlap_rule,
+        &deconvolution, &consume_grid, &checkpoint, &prior, &keep_checkpoint,
+        &save_memory, &radii_errors))
     return NULL;
 
   sif_option options = consume_grid ? SIF_FINDER_CONSUME_GRID : 0;
@@ -713,6 +716,7 @@ PyObject* py_sif_finder_exodus_survey_raw(
   exodus_extras_t x;
   if (exodus_extras(checkpoint, prior, keep_checkpoint, save_memory, 1, &x) < 0)
     return NULL;
+  x.extras.skip_radii_errors = !radii_errors;
   return run_exodus_survey(data_grid_obj, random_grid_obj, data_mesh_obj,
     random_mesh_obj, o, radii_obj, threshold, overlap_fraction, options, &x);
 }

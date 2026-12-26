@@ -16,9 +16,10 @@ Current version: v0.7 release 0
   `measure.size_function_survey_poisson()`, `size_function_survey_covariance()`
 - `SizeFunction.effective_volume`
 - `Catalogue.radii_errors`, `r_error` of `catalogue_from_numpy()`
-- `radii_errors` of `finders.exodus()` and `exodus_raw()`, and of `finder` in
-  sif-exodus configurations
-- `sif_radii_errors()` / `measure.radii_errors()`,
+- `radii_errors` of `finders.exodus()`, `exodus_raw()`, `exodus_survey()` and
+  `exodus_survey_raw()`, and of `finder` in sif-exodus configurations
+- `sif_radii_errors()`, `sif_radii_errors_survey()` / `measure.radii_errors()`,
+  `radii_errors_survey()`,
   `sif_catalogue_reserve_radii_errors()`
 - `on_nodes` of `survey_effective_volume()`
 - The emulator's domain report in size function files

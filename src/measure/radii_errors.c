@@ -22,6 +22,10 @@
  * with the slope taken over the range that matters, whatever its size, rather
  * than in a shell whose width would have to be chosen.
  *
+ * In a survey mu(r) is what the randoms inside r stand for,
+ * (1 + threshold) alpha R(r), with alpha the data's weight over theirs. They
+ * are a finite sample as well, so their own noise adds to that of the data.
+ *
  * As in the finder, distances are sorted only where an edge can be: the inner
  * one is a few times 1 / sqrt(N) away, and the outer one is looked for on a
  * histogram first.
@@ -60,13 +64,15 @@ typedef struct {
 } tracer_t;
 
 /* The tracers of a shell, sorted, and what is inside it; or, with n_bins, their
- * weight in bins uniform in d^2. */
+ * weight in bins uniform in d^2. Once shell_accumulate()d, each w is the weight
+ * closer than that tracer. */
 typedef struct {
   tracer_t* t;
   uint64_t n;
   uint64_t capacity;
   double inside;    /* sum of the weights below the shell */
   double inside_sq; /* and of their squares; the count, without weights */
+  double total;     /* once accumulated, inside and the shell */
   uint32_t n_bins;
   double bins[MAX_BINS];
 } shell_t;
@@ -98,15 +104,17 @@ static void axis_range(
   *far = in * in;
 }
 
-/* The shell [lo, hi) around c, hi below half the box. Cells are visited at
- * their periodic images, so a tracer's distance needs no wrapping. */
-static int shell_gather(shell_t* s, const sif_chain_mesh_t* mesh,
+/* The shell [lo, hi) around c. In a periodic box, with hi below half of it,
+ * cells are visited at their periodic images, so a tracer's distance needs no
+ * wrapping; a survey's box ends at its faces. */
+static int shell_gather(shell_t* s, const sif_chain_mesh_t* mesh, bool periodic,
   const double c[3], double lo, double hi) {
 
   s->n = 0;
   for (uint32_t b = 0; b < s->n_bins; b++)
     s->bins[b] = 0.0;
-  const double per_d2 = (double)s->n_bins / (hi * hi - lo * lo);
+  const double per_d2 =
+    s->n_bins > 0 ? (double)s->n_bins / (hi * hi - lo * lo) : 0.0;
   s->inside = s->inside_sq = 0.0;
   const int64_t n = mesh->n_cells;
   const double l = (double)mesh->cell_length, box = (double)mesh->box_length;
@@ -116,6 +124,10 @@ static int shell_gather(shell_t* s, const sif_chain_mesh_t* mesh,
   for (int k = 0; k < 3; k++) {
     first[k] = (int64_t)floor((c[k] - hi) / l);
     last[k] = (int64_t)floor((c[k] + hi) / l);
+    if (!periodic) {
+      first[k] = first[k] > 0 ? first[k] : 0;
+      last[k] = last[k] < n ? last[k] : n - 1;
+    }
   }
 
   for (int64_t i = first[0]; i <= last[0]; i++) {
@@ -173,40 +185,103 @@ static int shell_gather(shell_t* s, const sif_chain_mesh_t* mesh,
   return SIF_OK;
 }
 
+static void shell_accumulate(shell_t* s) {
+  double below = s->inside;
+  for (uint64_t i = 0; i < s->n; i++) {
+    const double w = s->t[i].w;
+    s->t[i].w = below;
+    below += w;
+  }
+  s->total = below;
+}
+
+/* The weight closer than d, in an accumulated shell that reaches it. */
+static double shell_below(const shell_t* s, double d) {
+  uint64_t lo = 0, hi = s->n;
+  while (lo < hi) {
+    const uint64_t mid = lo + (hi - lo) / 2;
+    if (s->t[mid].d < d)
+      lo = mid + 1;
+    else
+      hi = mid;
+  }
+  return lo < s->n ? s->t[lo].w : s->total;
+}
+
 /* A void being measured. */
 typedef struct {
-  const sif_chain_mesh_t* mesh;
+  const sif_chain_mesh_t* data;
+  const sif_chain_mesh_t* randoms; /* NULL in a periodic box */
   double c[3];
   double r;
-  double k; /* mu(r) = k r^3 */
-  double q; /* variance of a sum of weights, per unit of weight */
+  double k; /* mu(r) = k r^3, or k times the randoms inside r */
+  double q; /* variance of N - mu, per unit of mu */
 } void_t;
 
-/* mu(r), moved by @p sign standard deviations. */
-static double allowed(const void_t* v, double r, double sign) {
-  const double mu = v->k * r * r * r;
+/* What is gathered around it, one per thread. */
+typedef struct {
+  shell_t data;
+  shell_t randoms;
+} work_t;
+
+/* mu(r), for r in the shell last gathered. */
+static double expected(const void_t* v, const work_t* w, double r) {
+  return v->k * (v->randoms ? shell_below(&w->randoms, r) : r * r * r);
+}
+
+/* mu, moved by @p sign standard deviations. */
+static double allowed(const void_t* v, double mu, double sign) {
   return mu + sign * sqrt(v->q * mu);
+}
+
+/* The variance of a sum of weights, per unit of weight, from the tracers of a
+ * shell and inside it; and the sum. */
+static double shell_noise(const shell_t* s, double* sum) {
+  double n = s->inside, n_sq = s->inside_sq;
+  for (uint64_t i = 0; i < s->n; i++) {
+    n += s->t[i].w;
+    n_sq += s->t[i].w * s->t[i].w;
+  }
+  *sum = n;
+  return n > 0.0 ? n_sq / n : 0.0;
 }
 
 /* The inner edge of the range, 0 if it reaches the centre; -1 for a void that
  * does not enclose the threshold. Sets v->q. */
-static int inner_edge(shell_t* s, void_t* v, double* inner) {
-  const double mean_w = v->mesh->total_weight / (double)v->mesh->n_particles;
-  const double mu = v->k * v->r * v->r * v->r;
-  s->n_bins = 0;
+static int inner_edge(work_t* w, void_t* v, double* inner) {
+  const bool periodic = !v->randoms;
+  const double mean_w = v->data->total_weight / (double)v->data->n_particles;
+  shell_t* s = &w->data;
+  s->n_bins = w->randoms.n_bins = 0;
 
-  for (double width = 1.0 / sqrt(mu / mean_w);; width *= 2.0) {
+  /* About how many tracers are inside, for the first width to try. */
+  double count = v->k * v->r * v->r * v->r / mean_w;
+  if (v->randoms) {
+    if (shell_gather(s, v->data, periodic, v->c, v->r, v->r) != SIF_OK)
+      return SIF_ERR_ALLOC;
+    count = s->inside / mean_w;
+  }
+
+  for (double width = count > 1.0 ? 1.0 / sqrt(count) : 1.0;; width *= 2.0) {
     const double lo = width < 1.0 ? v->r * (1.0 - width) : 0.0;
-    if (shell_gather(s, v->mesh, v->c, lo, v->r) != SIF_OK)
+    if (shell_gather(s, v->data, periodic, v->c, lo, v->r) != SIF_OK)
       return SIF_ERR_ALLOC;
 
-    double n = s->inside, n_sq = s->inside_sq;
-    for (uint64_t i = 0; i < s->n; i++) {
-      n += s->t[i].w;
-      n_sq += s->t[i].w * s->t[i].w;
+    double n;
+    v->q = shell_noise(s, &n);
+    if (!(n > 0.0))
+      v->q = mean_w;
+    if (v->randoms) {
+      double n_randoms;
+      if (shell_gather(&w->randoms, v->randoms, periodic, v->c, lo, v->r) !=
+          SIF_OK)
+        return SIF_ERR_ALLOC;
+      v->q += v->k * shell_noise(&w->randoms, &n_randoms);
+      shell_accumulate(&w->randoms);
     }
-    v->q = n > 0.0 ? n_sq / n : mean_w;
-    if (fabs(n - mu) > sqrt(v->q * mu) + 2.0 * v->q) {
+
+    const double mu = expected(v, w, v->r);
+    if (!(mu > 0.0) || fabs(n - mu) > sqrt(v->q * mu) + 2.0 * v->q) {
       *inner = -1.0;
       return SIF_OK;
     }
@@ -214,7 +289,7 @@ static int inner_edge(shell_t* s, void_t* v, double* inner) {
     /* Inwards N(r) falls at each tracer. */
     for (uint64_t i = s->n; i-- > 0;) {
       n -= s->t[i].w;
-      if (n < allowed(v, s->t[i].d, -1.0)) {
+      if (n < allowed(v, expected(v, w, s->t[i].d), -1.0)) {
         *inner = s->t[i].d;
         return SIF_OK;
       }
@@ -226,30 +301,54 @@ static int inner_edge(shell_t* s, void_t* v, double* inner) {
   }
 }
 
+/* Both shells [lo, hi), the randoms' accumulated unless binned. */
+static int gather(work_t* w, const void_t* v, double lo, double hi) {
+  if (shell_gather(&w->data, v->data, !v->randoms, v->c, lo, hi) != SIF_OK)
+    return SIF_ERR_ALLOC;
+  if (!v->randoms)
+    return SIF_OK;
+  if (shell_gather(&w->randoms, v->randoms, false, v->c, lo, hi) != SIF_OK)
+    return SIF_ERR_ALLOC;
+  if (w->randoms.n_bins == 0)
+    shell_accumulate(&w->randoms);
+  return SIF_OK;
+}
+
 /* The outer edge, at least the void's own radius. */
-static int outer_edge(shell_t* s, const void_t* v, double* outer) {
-  const double far = fmin(REACH * v->r, 0.499 * (double)v->mesh->box_length);
+static int outer_edge(
+  work_t* w, const void_t* v, double threshold, double* outer) {
+  const double box = (double)v->data->box_length;
+  const double far =
+    v->randoms ? REACH * v->r : fmin(REACH * v->r, 0.499 * box);
   *outer = v->r;
   if (!(far > v->r))
     return SIF_OK;
 
-  const double box = (double)v->mesh->box_length;
-  const double expected = (double)v->mesh->n_particles / (box * box * box) *
-                          (4.0 / 3.0) * (double)SIF_PI *
-                          (far * far * far - v->r * v->r * v->r);
-  const double want = expected / TRACERS_PER_BIN;
+  /* Tracers at the mean density around the void: what is inside it, undone of
+   * the threshold. */
+  const double mean_w = v->data->total_weight / (double)v->data->n_particles;
+  const double mu =
+    v->randoms ? v->k * w->randoms.total : v->k * v->r * v->r * v->r;
+  const double around = mu / mean_w / (1.0 + threshold) *
+                        (far * far * far / (v->r * v->r * v->r) - 1.0);
+  const double want = around / TRACERS_PER_BIN;
   const uint32_t n_bins = want > MAX_BINS   ? MAX_BINS
                           : want > MIN_BINS ? (uint32_t)want
                                             : MIN_BINS;
-  s->n_bins = n_bins;
-  if (shell_gather(s, v->mesh, v->c, v->r, far) != SIF_OK)
-    return SIF_ERR_ALLOC;
-  s->n_bins = 0;
+  shell_t* s = &w->data;
+  s->n_bins = w->randoms.n_bins = n_bins;
+  const int status = gather(w, v, v->r, far);
+  s->n_bins = w->randoms.n_bins = 0;
+  if (status != SIF_OK)
+    return status;
 
-  double below = s->inside;
-  for (uint32_t b = 0; b < n_bins; b++)
+  double below = s->inside, below_randoms = w->randoms.inside;
+  for (uint32_t b = 0; b < n_bins; b++) {
     below += s->bins[b];
-  if (below <= allowed(v, far, 1.0)) {
+    below_randoms += w->randoms.bins[b];
+  }
+  const double mu_far = v->k * (v->randoms ? below_randoms : far * far * far);
+  if (below <= allowed(v, mu_far, 1.0)) {
     *outer = far;
     return SIF_OK;
   }
@@ -260,13 +359,16 @@ static int outer_edge(shell_t* s, const void_t* v, double* outer) {
     /* The best a tracer of this bin can do is to sit at its outer edge with
      * none of the others inside. */
     const double hi = sqrt(r2 + step * (b + 1.0));
-    if (!(s->bins[b] > 0.0) || below > allowed(v, hi, 1.0))
+    const double mu_hi = v->k * (v->randoms ? below_randoms : hi * hi * hi);
+    below_randoms -= w->randoms.bins[b];
+    if (!(s->bins[b] > 0.0) || below > allowed(v, mu_hi, 1.0))
       continue;
-    if (shell_gather(s, v->mesh, v->c, sqrt(r2 + step * b), hi) != SIF_OK)
+    /* The bins outlive this: they are not touched without n_bins. */
+    if (gather(w, v, sqrt(r2 + step * b), hi) != SIF_OK)
       return SIF_ERR_ALLOC;
     double n = s->inside;
     for (uint64_t i = 0; i < s->n; i++) {
-      if (n <= allowed(v, s->t[i].d, 1.0))
+      if (n <= allowed(v, expected(v, w, s->t[i].d), 1.0))
         *outer = s->t[i].d;
       n += s->t[i].w;
     }
@@ -277,34 +379,42 @@ static int outer_edge(shell_t* s, const void_t* v, double* outer) {
 }
 
 int sif__radii_errors_fill(sif_catalogue_t* catalogue,
-  const sif_chain_mesh_t* mesh, sif_real threshold, uint64_t* n_other) {
+  const sif_chain_mesh_t* mesh, const sif_chain_mesh_t* random_mesh,
+  const sif_real offset[3], sif_real threshold, uint64_t* n_other) {
 
   *n_other = 0;
   if (sif_catalogue_reserve_radii_errors(catalogue) != SIF_OK)
     return SIF_ERR_ALLOC;
 
   const double box = (double)mesh->box_length;
-  const double k = (1.0 + (double)threshold) * (4.0 / 3.0) * (double)SIF_PI *
-                   mesh->total_weight / (box * box * box);
+  const double per_volume =
+    (4.0 / 3.0) * (double)SIF_PI * mesh->total_weight / (box * box * box);
+  const double k =
+    (1.0 + (double)threshold) *
+    (random_mesh ? mesh->total_weight / random_mesh->total_weight : per_volume);
+  const double o[3] = {offset ? (double)offset[0] : 0.0,
+    offset ? (double)offset[1] : 0.0, offset ? (double)offset[2] : 0.0};
   uint64_t others = 0;
   int failed = 0;
 
 #pragma omp parallel SIF_OMP_TEAM reduction(+ : others) reduction(| : failed)
   {
-    shell_t* shell = calloc(1, sizeof *shell);
-    failed = !shell;
+    work_t* work = calloc(1, sizeof *work);
+    failed = !work;
 #pragma omp for schedule(dynamic, 16)
     for (uint64_t i = 0; i < catalogue->n_voids; i++) {
       if (failed)
         continue;
-      void_t v = {.mesh = mesh,
-        .c = {(double)catalogue->cx[i], (double)catalogue->cy[i],
-          (double)catalogue->cz[i]},
+      void_t v = {.data = mesh,
+        .randoms = random_mesh,
+        .c = {(double)catalogue->cx[i] + o[0], (double)catalogue->cy[i] + o[1],
+          (double)catalogue->cz[i] + o[2]},
         .r = (double)catalogue->radii[i] * (1.0 - EDGE),
         .k = k};
       double inner, outer;
-      if (inner_edge(shell, &v, &inner) != SIF_OK ||
-          (inner >= 0.0 && outer_edge(shell, &v, &outer) != SIF_OK)) {
+      if (inner_edge(work, &v, &inner) != SIF_OK ||
+          (inner >= 0.0 &&
+            outer_edge(work, &v, (double)threshold, &outer) != SIF_OK)) {
         failed = 1;
       } else if (inner < 0.0) {
         catalogue->radii_errors[i] = SIF_CATALOGUE_RADII_ERROR_UNKNOWN;
@@ -313,9 +423,11 @@ int sif__radii_errors_fill(sif_catalogue_t* catalogue,
         catalogue->radii_errors[i] = (sif_real)(0.5 * (outer - inner));
       }
     }
-    if (shell)
-      free(shell->t);
-    free(shell);
+    if (work) {
+      free(work->data.t);
+      free(work->randoms.t);
+    }
+    free(work);
   }
   *n_other = others;
   if (failed) {
@@ -325,16 +437,8 @@ int sif__radii_errors_fill(sif_catalogue_t* catalogue,
   return SIF_OK;
 }
 
-int sif_radii_errors(sif_catalogue_t* catalogue, const sif_chain_mesh_t* mesh,
-  sif_real threshold) {
-
-  if (!catalogue || !mesh || mesh->n_particles == 0) {
-    SIF_LOG_ERROR(TAG, "%s",
-      !catalogue ? "catalogue: NULL"
-      : !mesh    ? "mesh: NULL"
-                 : "mesh: no tracers");
-    return SIF_ERR_INVALID;
-  }
+/* The voids and their threshold, as either function takes them. */
+static int check_voids(const sif_catalogue_t* catalogue, sif_real threshold) {
   if (catalogue->units != SIF_COORDINATES_CARTESIAN) {
     SIF_LOG_ERROR(
       TAG, "catalogue: in sky coordinates (expected Cartesian ones)");
@@ -355,21 +459,77 @@ int sif_radii_errors(sif_catalogue_t* catalogue, const sif_chain_mesh_t* mesh,
       return SIF_ERR_INVALID;
     }
   }
+  return SIF_OK;
+}
+
+/* Fills the errors, refusing what most voids cannot have been found in. */
+static int fill_own(sif_catalogue_t* catalogue, const sif_chain_mesh_t* mesh,
+  const sif_chain_mesh_t* random_mesh, const sif_real offset[3],
+  sif_real threshold) {
 
   uint64_t n_other;
-  const int status =
-    sif__radii_errors_fill(catalogue, mesh, threshold, &n_other);
+  const int status = sif__radii_errors_fill(
+    catalogue, mesh, random_mesh, offset, threshold, &n_other);
   if (status != SIF_OK)
     return status;
   if (2 * n_other > catalogue->n_voids) {
     SIF_LOG_ERROR(TAG,
       "catalogue: %" PRIu64 " of %" PRIu64 " voids do not enclose a density "
-      "contrast of %g in this mesh (expected the finder's own mesh and "
-      "threshold)",
-      n_other, catalogue->n_voids, (double)threshold);
+      "contrast of %g in %s (expected the finder's own %s and threshold)",
+      n_other, catalogue->n_voids, (double)threshold,
+      random_mesh ? "these meshes" : "this mesh",
+      random_mesh ? "meshes, offset" : "mesh");
     return SIF_ERR_INVALID;
   }
   return SIF_OK;
+}
+
+int sif_radii_errors(sif_catalogue_t* catalogue, const sif_chain_mesh_t* mesh,
+  sif_real threshold) {
+
+  if (!catalogue || !mesh || mesh->n_particles == 0) {
+    SIF_LOG_ERROR(TAG, "%s",
+      !catalogue ? "catalogue: NULL"
+      : !mesh    ? "mesh: NULL"
+                 : "mesh: no tracers");
+    return SIF_ERR_INVALID;
+  }
+  if (check_voids(catalogue, threshold) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return fill_own(catalogue, mesh, NULL, NULL, threshold);
+}
+
+int sif_radii_errors_survey(sif_catalogue_t* catalogue,
+  const sif_chain_mesh_t* data_mesh, const sif_chain_mesh_t* random_mesh,
+  const sif_real offset[3], sif_real threshold) {
+
+  const char* problem =
+    !catalogue                           ? "catalogue: NULL"
+    : !data_mesh                         ? "data mesh: NULL"
+    : !random_mesh                       ? "random mesh: NULL"
+    : !(data_mesh->total_weight > 0.0)   ? "data mesh: total weight is zero"
+    : !(random_mesh->total_weight > 0.0) ? "random mesh: total weight is zero"
+                                         : NULL;
+  if (problem) {
+    SIF_LOG_ERROR(TAG, "%s", problem);
+    return SIF_ERR_INVALID;
+  }
+  if (data_mesh->box_length != random_mesh->box_length) {
+    SIF_LOG_ERROR(TAG,
+      "meshes: boxes of %g (data) and %g (randoms) (must match)",
+      (double)data_mesh->box_length, (double)random_mesh->box_length);
+    return SIF_ERR_INVALID;
+  }
+  for (int k = 0; offset && k < 3; k++) {
+    if (!isfinite((double)offset[k])) {
+      SIF_LOG_ERROR(
+        TAG, "offset[%d]: %g (expected finite)", k, (double)offset[k]);
+      return SIF_ERR_INVALID;
+    }
+  }
+  if (check_voids(catalogue, threshold) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return fill_own(catalogue, data_mesh, random_mesh, offset, threshold);
 }
 
 #undef TAG
