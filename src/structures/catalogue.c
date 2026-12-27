@@ -6,7 +6,6 @@
 
 #include "sif/structures/catalogue.h"
 
-#include <ctype.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -555,45 +554,19 @@ int sif_catalogue_to_cartesian(
 /* metadata                                                                  */
 /* ------------------------------------------------------------------------ */
 
-/* The FITS keywords a table header is made of, with or without a column
- * number after them: a key named like one would be read back as structure,
- * or break the header it was written into. */
-static const char* const FITS_STRUCTURAL[] = {"simple", "bitpix", "naxis",
-  "extend", "xtension", "pcount", "gcount", "tfields", "ttype", "tform",
-  "tunit", "tnull", "tscal", "tzero", "tdisp", "tdim", "tbcol", "theap",
-  "extname", "extver", "extlevel", "end", "comment", "history", "continue",
-  "checksum", "datasum", "blank", "bscale", "bzero", "bunit", "hierarch", NULL};
-
-bool sif__catalogue_meta_reserved(const char* key) {
-  if (strcmp(key, "n") == 0 || strcmp(key, "n_voids") == 0 ||
-      strcmp(key, "coordinates") == 0 || strcmp(key, "coords") == 0 ||
-      strcmp(key, "sif_format") == 0 || strcmp(key, "sif_format_version") == 0 ||
-      strcmp(key, "siffmt") == 0)
-    return true;
-  for (const char* const* s = FITS_STRUCTURAL; *s; s++) {
-    const size_t len = strlen(*s);
-    if (strncmp(key, *s, len) != 0)
-      continue;
-    const char* rest = key + len;
-    while (isdigit((unsigned char)*rest))
-      rest++;
-    if (!*rest)
-      return true;
-  }
-  return false;
+static bool meta_reserved(const char* key) {
+  return strcmp(key, "n") == 0 || strcmp(key, "n_voids") == 0 ||
+         strcmp(key, "coordinates") == 0 || strcmp(key, "coords") == 0 ||
+         sif__meta_file_reserved(key);
 }
 
 static const sif__meta_owner_t OWNER = {TAG, "catalogue value",
-  sif__catalogue_meta_reserved,
+  meta_reserved,
   "by the catalogue file formats: n, n_voids, coordinates, sif_format, and "
   "the FITS structural keywords"};
 
 const sif__meta_owner_t* sif__catalogue_meta_owner(void) {
   return &OWNER;
-}
-
-bool sif__catalogue_meta_key_ok(const char* key) {
-  return sif__meta_key_ok(&OWNER, key);
 }
 
 static int meta_check(const sif_catalogue_t* catalogue) {

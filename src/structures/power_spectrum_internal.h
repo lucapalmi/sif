@@ -17,10 +17,6 @@
 
 #include <stdbool.h>
 
-/** @brief Whether the setters would accept @p name, without logging: for the
- * readers, which skip a name the setters would refuse. */
-bool sif__power_spectrum_param_name_ok(const char* name);
-
 /** @brief The parameter store's owner, for the readers that fill it. */
 const sif__meta_owner_t* sif__power_spectrum_param_owner(void);
 

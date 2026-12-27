@@ -14,7 +14,9 @@
 #include "structures/py_catalogue.h"
 #include "structures/py_field.h"
 #include "structures/py_power_spectrum.h"
+#include "structures/py_size_function.h"
 #include "sif/io/power_spectrum_io.h"
+#include "sif/io/size_function_io.h"
 
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
@@ -720,4 +722,108 @@ PyObject* pysif_read_power_spectrum_ascii(
   PyObject* self, PyObject* args, PyObject* kwds) {
   return py_sif_call_with_path(
     read_power_spectrum_ascii_impl, self, args, kwds, "filepath");
+}
+
+/* --- Size functions --- */
+
+static PyObject* write_size_function_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  const char* filepath;
+  PyObject* obj;
+  static char* kwlist[] = {"filepath", "size_function", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
+        &filepath, &sifSizeFunctionType, &obj))
+    return NULL;
+
+  int status;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_size_function_write_ascii(
+    filepath, ((sifSizeFunctionObject*)obj)->vsf);
+  PY_SIF_END_ALLOW_THREADS
+
+  if (status != SIF_OK)
+    return py_sif_raise(status, filepath);
+  Py_RETURN_NONE;
+}
+
+PyObject* pysif_write_size_function_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    write_size_function_ascii_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* read_size_function_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  const char* filepath;
+  static char* kwlist[] = {"filepath", NULL};
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath))
+    return NULL;
+
+  sif_size_function_t* read;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS read = sif_size_function_read_ascii(filepath);
+  PY_SIF_END_ALLOW_THREADS
+
+  return read ? py_sif_wrap_size_function(read)
+              : py_sif_raise(sif_error_status(), filepath);
+}
+
+PyObject* pysif_read_size_function_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    read_size_function_ascii_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* write_size_function_set_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  const char* filepath;
+  PyObject* obj;
+  static char* kwlist[] = {"filepath", "size_function_set", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O&O!", kwlist, py_sif_path_arg,
+        &filepath, &sifSizeFunctionSetType, &obj))
+    return NULL;
+
+  int status;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS status = sif_size_function_set_write_ascii(
+    filepath, ((sifSizeFunctionSetObject*)obj)->set);
+  PY_SIF_END_ALLOW_THREADS
+
+  if (status != SIF_OK)
+    return py_sif_raise(status, filepath);
+  Py_RETURN_NONE;
+}
+
+PyObject* pysif_write_size_function_set_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    write_size_function_set_ascii_impl, self, args, kwds, "filepath");
+}
+
+static PyObject* read_size_function_set_ascii_impl(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  const char* filepath;
+  static char* kwlist[] = {"filepath", NULL};
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "O&", kwlist, py_sif_path_arg, &filepath))
+    return NULL;
+
+  sif_size_function_set_t* read;
+  sif_error_clear();
+  PY_SIF_BEGIN_ALLOW_THREADS read = sif_size_function_set_read_ascii(filepath);
+  PY_SIF_END_ALLOW_THREADS
+
+  return read ? py_sif_wrap_size_function_set(read)
+              : py_sif_raise(sif_error_status(), filepath);
+}
+
+PyObject* pysif_read_size_function_set_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return py_sif_call_with_path(
+    read_size_function_set_ascii_impl, self, args, kwds, "filepath");
 }

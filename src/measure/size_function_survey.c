@@ -34,6 +34,7 @@
 
 #include <inttypes.h>
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -610,6 +611,14 @@ static void share_patches(
       footprints[s - 1].first_patch + footprints[s - 1].n_patches;
 }
 
+/* A real as it was typed: 0.9, not the 0.89999998 a float holds. */
+static double as_given(sif_real v) {
+  char text[32];
+  snprintf(text, sizeof text, "%.*g", sizeof(sif_real) == 8 ? 17 : 7,
+    (double)v);
+  return strtod(text, NULL);
+}
+
 /* The size functions end to end, as sif__size_function_set_split() takes them;
  * without a covariance if n_regions is 0. NULL with the error's status set. */
 static sif_size_function_t* measure(const sif_catalogue_t* const* cats,
@@ -679,6 +688,10 @@ static sif_size_function_t* measure(const sif_catalogue_t* const* cats,
   all->n_boxes = n_surveys;
   if (n_regions)
     all->method = SIF_VSF_METHOD_JACKKNIFE;
+  status = sif_size_function_meta_real_set(
+    all, "min_footprint", as_given(min_footprint));
+  if (status != SIF_OK)
+    goto done;
 
   /* 3. Each size function. */
   uint32_t first = 0;

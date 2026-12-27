@@ -46,6 +46,12 @@ typedef struct {
   const char* reserved_doc;
 } sif__meta_owner_t;
 
+/**
+ * @brief Whether a lower-case key is one every file sif writes uses for
+ * itself: its own mark, and the FITS structural keywords.
+ */
+bool sif__meta_file_reserved(const char* key);
+
 /** @brief An empty store. */
 static inline sif_meta_t sif__meta_empty(void) {
   sif_meta_t m = {0, 0};
@@ -79,6 +85,10 @@ const char* sif__meta_name(const sif_meta_t* m, uint32_t index);
 
 /** @brief Entry @p index, in insertion order; NULL past the end. */
 const sif__meta_entry_t* sif__meta_entry(const sif_meta_t* m, uint32_t index);
+
+/** @brief Sets a key to the value of an entry. */
+int sif__meta_put(sif_meta_t* m, const sif__meta_owner_t* owner,
+  const char* key, const sif__meta_entry_t* e);
 
 /** @brief Copies every entry of @p from into @p to. */
 int sif__meta_copy(

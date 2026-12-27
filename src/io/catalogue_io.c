@@ -376,59 +376,6 @@ static bool parse_count(const char* text, uint64_t* n) {
   return true;
 }
 
-/*
- * A "key=value" comment, into the metadata of `into`: a quoted value is a
- * string, one that parses whole as an integer or a number is that, anything
- * else a string as written. Returns whether the comment was one; a key or a
- * value the catalogue does not allow is skipped with a warning, not fatal.
- */
-static bool parse_meta(
-  char* text, sif_catalogue_t* into, const char* path, uint64_t lineno) {
-  char* eq = strchr(text, '=');
-  if (!eq)
-    return false;
-  *eq = '\0';
-  char* key = text;
-  char* end = eq;
-  while (end > key && isspace((unsigned char)end[-1]))
-    *--end = '\0';
-  char* value = eq + 1;
-  value += strspn(value, " \t");
-
-  if (!sif__catalogue_meta_key_ok(key)) {
-    SIF_LOG_WARNING(TAG, "%s:%" PRIu64 ": '%s': not a metadata key, skipped",
-      path, lineno, key);
-    return true;
-  }
-
-  const size_t len = strlen(value);
-  if (len >= 2 && value[0] == '"' && value[len - 1] == '"') {
-    value[len - 1] = '\0';
-    value++;
-  } else {
-    char* stop;
-    int64_t i;
-    bool digits;
-    if (sif__io_parse_int(value, &i, &digits)) {
-      (void)sif_catalogue_meta_int_set(into, key, i);
-      return true;
-    }
-    const double d = strtod(value, &stop);
-    if (!digits && stop != value && !*stop && isfinite(d)) {
-      (void)sif_catalogue_meta_real_set(into, key, d);
-      return true;
-    }
-  }
-  if (strchr(value, '"')) {
-    SIF_LOG_WARNING(TAG,
-      "%s:%" PRIu64 ": '%s': value holds a double quote, skipped", path, lineno,
-      key);
-    return true;
-  }
-  (void)sif_catalogue_meta_string_set(into, key, value);
-  return true;
-}
-
 /* Every exit after the file is open goes through here. */
 static sif_catalogue_t* fail(
   FILE* file, line_t* line, sif_catalogue_t* catalogue) {
@@ -490,7 +437,8 @@ sif_catalogue_t* sif_catalogue_read_ascii(const char* filepath, const char* fmt)
     if (!have_count && parse_count(text, &n_voids)) {
       have_count = true;
     } else if (strchr(text, '=')) {
-      (void)parse_meta(text, meta, filepath, lineno);
+      (void)sif__io_parse_meta(TAG, text, &meta->_meta,
+        sif__catalogue_meta_owner(), filepath, lineno);
     } else if (!have_names) { /* never with a format */
       const int named = parse_names(text, &layout);
       if (named < 0) {

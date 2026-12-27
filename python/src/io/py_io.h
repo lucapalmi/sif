@@ -30,6 +30,14 @@ PyObject* pysif_write_power_spectrum_ascii(
   PyObject* self, PyObject* args, PyObject* kwds);
 PyObject* pysif_read_power_spectrum_ascii(
   PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_write_size_function_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_write_size_function_set_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_read_size_function_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds);
+PyObject* pysif_read_size_function_set_ascii(
+  PyObject* self, PyObject* args, PyObject* kwds);
 
 /* The HDF5 catalogue file (py_hdf5.c) */
 PyObject* pysif_write_catalogue_hdf5(

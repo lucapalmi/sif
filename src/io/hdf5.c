@@ -1331,7 +1331,7 @@ static int vsf_group_write(hid_t g, const sif_size_function_t* vsf,
       attr_write_f64(g, "emulator_expected_error", (double)d->expected_error) ==
         SIF_OK;
   }
-  return ok ? SIF_OK : SIF_ERR_IO;
+  return ok ? meta_write(g, &vsf->_meta) : SIF_ERR_IO;
 }
 
 /* Writes @p vsf to the group; *refused as open_for_write() sets it. */
@@ -1502,6 +1502,10 @@ static sif_size_function_t* vsf_group_read(hid_t g, const char* path,
       (int)in_domain, n_outside, (sif_real)nu, (sif_real)mass, (sif_real)error};
     if (sif__size_function_domain_set(vsf, &domain) != SIF_OK)
       goto fail;
+  }
+  if (meta_read(g, &vsf->_meta, sif__size_function_meta_owner()) != SIF_OK) {
+    SIF_LOG_ERROR(TAG, "%s: /%s: %s", path, group, sif__h5_kept());
+    goto fail;
   }
   return vsf;
 

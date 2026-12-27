@@ -341,6 +341,48 @@ static PyMethodDef io_methods[] = {
     "Returns:\n"
     "    PowerSpectrum: The power spectrum."},
 
+  {"write_size_function_ascii",
+    (PyCFunction)pysif_write_size_function_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_size_function_ascii(filepath, size_function)\n"
+    "--\n\n"
+    "Writes a size function to a text file, metadata in the header.\n\n"
+    "Args:\n"
+    "    filepath: Output file, overwritten if it exists.\n"
+    "    size_function: SizeFunction."},
+
+  {"read_size_function_ascii",
+    (PyCFunction)pysif_read_size_function_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_size_function_ascii(filepath)\n"
+    "--\n\n"
+    "Reads a size function from a text file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n\n"
+    "Returns:\n"
+    "    SizeFunction: The size function."},
+
+  {"write_size_function_set_ascii",
+    (PyCFunction)pysif_write_size_function_set_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "write_size_function_set_ascii(filepath, size_function_set)\n"
+    "--\n\n"
+    "Writes a set of size functions to a text file, metadata in the header.\n\n"
+    "Args:\n"
+    "    filepath: Output file, overwritten if it exists.\n"
+    "    size_function_set: SizeFunctionSet."},
+
+  {"read_size_function_set_ascii",
+    (PyCFunction)pysif_read_size_function_set_ascii,
+    METH_VARARGS | METH_KEYWORDS,
+    "read_size_function_set_ascii(filepath)\n"
+    "--\n\n"
+    "Reads a set of size functions from a text file.\n\n"
+    "Args:\n"
+    "    filepath: Input file.\n\n"
+    "Returns:\n"
+    "    SizeFunctionSet: The set."},
+
   {"write_profiles_ascii", (PyCFunction)pysif_write_profiles_ascii,
     METH_VARARGS | METH_KEYWORDS,
     "write_profiles_ascii(filepath, profiles, catalogue)\n"

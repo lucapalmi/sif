@@ -10,6 +10,7 @@
 #include "sif/utils/logger.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -113,6 +114,7 @@ void sif_size_function_free(sif_size_function_t* vsf) {
   free(vsf->region_counts);
   free(vsf->covariance);
   free(vsf->domain);
+  sif__meta_clear(&vsf->_meta);
   free(vsf);
 }
 
@@ -127,6 +129,144 @@ int sif_size_function_covariance_error(
   const size_t b = vsf->n_bins;
   for (size_t i = 0; i < b; i++)
     error[i] = (sif_real)sqrt(vsf->covariance[i * b + i]);
+  return SIF_OK;
+}
+
+/* --- metadata --- */
+
+/* What the files say of a size function themselves: HDF5's attributes, then
+ * the FITS keywords spelled otherwise. */
+static const char* const RESERVED[] = {"n_bins", "n_vsfs", "units", "source",
+  "join", "n_boxes", "volume", "method", "regions_per_side", "n_regions",
+  "emulator_in_domain", "emulator_n_bins_outside", "emulator_nu_origin",
+  "emulator_first_step_mass", "emulator_expected_error", "r_min", "r_max",
+  "options", "binning", "reg_side", "n_region", "emu_in", "emu_nout", "emu_nu",
+  "emu_mass", "emu_err", NULL};
+
+static bool meta_reserved(const char* key) {
+  for (const char* const* r = RESERVED; *r; r++)
+    if (strcmp(key, *r) == 0)
+      return true;
+  return sif__meta_file_reserved(key);
+}
+
+static const sif__meta_owner_t OWNER = {TAG, "size function value",
+  meta_reserved,
+  "by the size function file formats: units, source, join, volume, method and "
+  "the like, sif_format, and the FITS structural keywords"};
+
+const sif__meta_owner_t* sif__size_function_meta_owner(void) {
+  return &OWNER;
+}
+
+static int meta_check(const sif_size_function_t* vsf) {
+  if (!vsf) {
+    SIF_LOG_ERROR(TAG, "size function: NULL");
+    return SIF_ERR_INVALID;
+  }
+  return SIF_OK;
+}
+
+int sif_size_function_meta_int_set(
+  sif_size_function_t* vsf, const char* key, int64_t value) {
+  if (meta_check(vsf) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return sif__meta_int_set(&vsf->_meta, &OWNER, key, value);
+}
+
+int sif_size_function_meta_real_set(
+  sif_size_function_t* vsf, const char* key, double value) {
+  if (meta_check(vsf) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return sif__meta_real_set(&vsf->_meta, &OWNER, key, value);
+}
+
+int sif_size_function_meta_string_set(
+  sif_size_function_t* vsf, const char* key, const char* value) {
+  if (meta_check(vsf) != SIF_OK)
+    return SIF_ERR_INVALID;
+  return sif__meta_string_set(&vsf->_meta, &OWNER, key, value);
+}
+
+int sif_size_function_meta_remove(sif_size_function_t* vsf, const char* key) {
+  if (!vsf || !key) {
+    SIF_LOG_ERROR(TAG, "%s: NULL", !vsf ? "size function" : "key");
+    return SIF_ERR_INVALID;
+  }
+  sif__meta_remove(&vsf->_meta, key);
+  return SIF_OK;
+}
+
+sif_meta_kind_t sif_size_function_meta_kind(
+  const sif_size_function_t* vsf, const char* key) {
+  return vsf ? sif__meta_kind(&vsf->_meta, key) : SIF_META_MISSING;
+}
+
+int64_t sif_size_function_meta_int_get(
+  const sif_size_function_t* vsf, const char* key) {
+  return vsf ? sif__meta_int_get(&vsf->_meta, key) : 0;
+}
+
+double sif_size_function_meta_real_get(
+  const sif_size_function_t* vsf, const char* key) {
+  return vsf ? sif__meta_real_get(&vsf->_meta, key) : 0.0;
+}
+
+const char* sif_size_function_meta_string_get(
+  const sif_size_function_t* vsf, const char* key) {
+  return vsf ? sif__meta_string_get(&vsf->_meta, key) : NULL;
+}
+
+uint32_t sif_size_function_meta_count(const sif_size_function_t* vsf) {
+  return vsf ? sif__meta_count(&vsf->_meta) : 0;
+}
+
+const char* sif_size_function_meta_name(
+  const sif_size_function_t* vsf, uint32_t index) {
+  return vsf ? sif__meta_name(&vsf->_meta, index) : NULL;
+}
+
+/* The size function a joined object's key belongs to, from 1, with *own set to
+ * its name there; 0 if it belongs to all of them. */
+static uint32_t meta_index(const char* key, const char** own) {
+  *own = key;
+  if (strncmp(key, "vsf", 3) != 0 || key[3] < '1' || key[3] > '9')
+    return 0;
+  char* end;
+  const unsigned long index = strtoul(key + 3, &end, 10);
+  if (*end != '_' || !end[1] || index > UINT32_MAX)
+    return 0;
+  *own = end + 1;
+  return (uint32_t)index;
+}
+
+/* The metadata of size function @p v of a joined object. */
+static int meta_split(
+  sif_size_function_t* vsf, const sif_size_function_t* joined, uint32_t v) {
+  for (uint32_t m = 0; m < sif__meta_count(&joined->_meta); m++) {
+    const sif__meta_entry_t* e = sif__meta_entry(&joined->_meta, m);
+    const char* own;
+    const uint32_t index = meta_index(e->key, &own);
+    /* One added by hand to a file may be a name the setters refuse. */
+    if ((index != 0 && index != v + 1) || !sif__meta_key_ok(&OWNER, own))
+      continue;
+    const int status = sif__meta_put(&vsf->_meta, &OWNER, own, e);
+    if (status != SIF_OK)
+      return status;
+  }
+  return SIF_OK;
+}
+
+static int meta_join(
+  sif_size_function_t* joined, const sif_size_function_t* vsf, uint32_t v) {
+  for (uint32_t m = 0; m < sif__meta_count(&vsf->_meta); m++) {
+    const sif__meta_entry_t* e = sif__meta_entry(&vsf->_meta, m);
+    char key[SIF__META_KEY_MAX + 32];
+    snprintf(key, sizeof key, "vsf%u_%s", v + 1, e->key);
+    const int status = sif__meta_put(&joined->_meta, &OWNER, key, e);
+    if (status != SIF_OK)
+      return status;
+  }
   return SIF_OK;
 }
 
@@ -231,7 +371,8 @@ sif_size_function_set_t* sif__size_function_set_split(
         sif__size_function_reserve_covariance(vsf, joined->n_regions) !=
           SIF_OK ||
         (joined->effective_volume &&
-          sif__size_function_reserve_effective_volume(vsf) != SIF_OK))
+          sif__size_function_reserve_effective_volume(vsf) != SIF_OK) ||
+        meta_split(vsf, joined, v) != SIF_OK)
       goto fail;
 
     copy_origin(vsf, joined);
@@ -314,6 +455,11 @@ sif_size_function_t* sif__size_function_set_joined(
     for (size_t r = 0; r < joined->n_regions; r++)
       memcpy(joined->region_counts + r * total + o, vsf->region_counts + r * b,
         b * sizeof(uint64_t));
+    if (meta_join(joined, vsf, v) != SIF_OK) {
+      sif_size_function_free(joined);
+      free(bins);
+      return NULL;
+    }
   }
   *n_bins = bins;
   return joined;

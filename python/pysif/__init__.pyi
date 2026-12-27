@@ -720,6 +720,18 @@ class SizeFunction:
     @property
     def domain(self) -> dict[str, bool | int | float] | None:
         """The emulator's domain report, or None if the emulator was not used."""
+    @property
+    def metadata(self) -> dict[str, int | float | str]:
+        """dict: Named values describing the size function, a copy."""
+    def set_metadata(self, key: str,
+                     value: int | float | str | np.generic | None) -> None:
+        """Set a named value of the size function.
+
+        Args:
+            key: Name, matched without regard to case.
+            value: An int, float, bool (kept as 1 or 0) or str, or the NumPy
+                scalar of one; None removes the key.
+        """
 
 @final
 class SizeFunctionSet:

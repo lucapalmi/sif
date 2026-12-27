@@ -209,51 +209,6 @@ static char* unquote(char* v, bool* quoted) {
   return v;
 }
 
-/* "#param name=value": an integer, a real, or a string. */
-static void parse_param(
-  char* text, header_t* h, const char* path, uint64_t lineno) {
-  const sif__meta_owner_t* owner = sif__power_spectrum_param_owner();
-  char* eq = strchr(text, '=');
-  if (!eq)
-    return;
-  *eq = '\0';
-  char* name = text;
-  char* end = eq;
-  while (end > name && isspace((unsigned char)end[-1]))
-    *--end = '\0';
-  char* value = eq + 1;
-  value += strspn(value, " \t");
-
-  if (!sif__power_spectrum_param_name_ok(name)) {
-    SIF_LOG_WARNING(TAG, "%s:%" PRIu64 ": '%s': not a parameter name, skipped",
-      path, lineno, name);
-    return;
-  }
-  bool quoted;
-  value = unquote(value, &quoted);
-  if (!quoted) {
-    char* stop;
-    int64_t i;
-    bool digits;
-    if (sif__io_parse_int(value, &i, &digits)) {
-      (void)sif__meta_int_set(&h->params, owner, name, i);
-      return;
-    }
-    const double d = strtod(value, &stop);
-    if (!digits && stop != value && !*stop && isfinite(d)) {
-      (void)sif__meta_real_set(&h->params, owner, name, d);
-      return;
-    }
-  }
-  if (strchr(value, '"')) {
-    SIF_LOG_WARNING(TAG,
-      "%s:%" PRIu64 ": '%s': value holds a double quote, skipped", path,
-      lineno, name);
-    return;
-  }
-  (void)sif__meta_string_set(&h->params, owner, name, value);
-}
-
 /* "#z=0 0.5 1". */
 static int parse_z(char* v, header_t* h, const char* path, uint64_t lineno) {
   free(h->z);
@@ -287,7 +242,8 @@ static int parse_z(char* v, header_t* h, const char* path, uint64_t lineno) {
 static int parse_header_line(
   char* text, header_t* h, const char* path, uint64_t lineno) {
   if (strncmp(text, "param", 5) == 0 && isspace((unsigned char)text[5])) {
-    parse_param(text + 6 + strspn(text + 6, " \t"), h, path, lineno);
+    (void)sif__io_parse_meta(TAG, text + 6 + strspn(text + 6, " \t"),
+      &h->params, sif__power_spectrum_param_owner(), path, lineno);
     return SIF_OK;
   }
   char* eq = strchr(text, '=');

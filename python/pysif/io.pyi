@@ -402,6 +402,44 @@ def read_catalogue_ascii(filepath: _Path, format: str | None = None) -> Catalogu
         Catalogue: The catalogue.
     """
 
+def write_size_function_ascii(filepath: _Path,
+                              size_function: SizeFunction) -> None:
+    """Writes a size function to a text file, metadata in the header.
+
+    Args:
+        filepath: Output file, overwritten if it exists.
+        size_function: SizeFunction.
+    """
+
+def read_size_function_ascii(filepath: _Path) -> SizeFunction:
+    """Reads a size function from a text file.
+
+    Args:
+        filepath: Input file.
+
+    Returns:
+        SizeFunction: The size function.
+    """
+
+def write_size_function_set_ascii(filepath: _Path,
+                                  size_function_set: SizeFunctionSet) -> None:
+    """Writes a set of size functions to a text file, metadata in the header.
+
+    Args:
+        filepath: Output file, overwritten if it exists.
+        size_function_set: SizeFunctionSet.
+    """
+
+def read_size_function_set_ascii(filepath: _Path) -> SizeFunctionSet:
+    """Reads a set of size functions from a text file.
+
+    Args:
+        filepath: Input file.
+
+    Returns:
+        SizeFunctionSet: The set.
+    """
+
 def write_profiles_ascii(filepath: _Path, profiles: Profiles,
                          catalogue: Catalogue) -> None:
     """Writes profiles to a text file.

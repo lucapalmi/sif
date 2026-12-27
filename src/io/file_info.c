@@ -351,7 +351,7 @@ void sif__file_info_meta_parse(sif_file_info_t* info,
 /* ------------------------------------------------------------------------ */
 
 /* Columns told apart and named in a line, at most. */
-#define ASCII_MAX_COLS 1024
+#define ASCII_MAX_COLS 4096
 
 static bool is_blank(char c) { return c == ' ' || c == '\t'; }
 
@@ -392,6 +392,17 @@ static int split(char* line, char delimiter, char** fields, int max) {
     }
   }
   return n;
+}
+
+/* The fields a column named "name[N]" takes, and 1 for any other. */
+static uint64_t name_width(const char* name) {
+  const char* open = strchr(name, '[');
+  if (!open)
+    return 1;
+  char* end;
+  const unsigned long width = strtoul(open + 1, &end, 10);
+  return width >= 1 && width <= ASCII_MAX_COLS && strcmp(end, "]") == 0 ? width
+                                                                        : 1;
 }
 
 static bool is_number(const char* s) {
@@ -565,6 +576,24 @@ static int describe_ascii(sif_file_info_t* info) {
       }
       if (n == n_cols)
         names = name_fields;
+      /* Or one per group of columns, as sif names a matrix. */
+      uint64_t taken = 0;
+      for (int k = 0; !names && k < n && k < ASCII_MAX_COLS; k++)
+        taken += name_width(name_fields[k]);
+      if (!names && data && taken == (uint64_t)n_cols) {
+        uint64_t first = 0;
+        for (int k = 0; k < n; k++) {
+          const uint64_t width = name_width(name_fields[k]);
+          char* bracket = width > 1 ? strchr(name_fields[k], '[') : NULL;
+          if (bracket)
+            *bracket = '\0';
+          sif__file_info_column(
+            info, t, name_fields[k], types[first], width, NULL);
+          first += width;
+        }
+        n_cols = 0; /* all added */
+        break;
+      }
     }
 
     for (int k = 0; k < n_cols; k++) {
@@ -604,6 +633,9 @@ int sif__file_check_ascii(sif_file_check_t* c) {
     return SIF_OK;
   const sif_file_table_t* tb = &info->tables[0];
   const char delimiter = box->ascii_delimiter ? box->ascii_delimiter : ' ';
+  uint64_t n_fields = 0; /* a column can take several */
+  for (uint32_t k = 0; k < tb->n_columns; k++)
+    n_fields += tb->columns[k].width;
 
   FILE* f = fopen(path, "r");
   if (!f) {
@@ -629,23 +661,28 @@ int sif__file_check_ascii(sif_file_check_t* c) {
       /* The names have to match the columns, or none of them can be told. */
       header = false;
       const int n = split(line, delimiter, fields, ASCII_MAX_COLS);
-      if ((uint32_t)n != tb->n_columns && tb->n_rows > 0)
+      if ((uint64_t)n != n_fields && tb->n_rows > 0)
         sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-          "%s:%" PRIu64 ": header: %d name%s (expected %u, as the first row)",
-          path, lineno, n, n == 1 ? "" : "s", tb->n_columns);
+          "%s:%" PRIu64 ": header: %d name%s (expected %" PRIu64
+          ", as the first row)",
+          path, lineno, n, n == 1 ? "" : "s", n_fields);
       continue;
     }
 
     rows++;
     const int n = split(line, delimiter, fields, ASCII_MAX_COLS);
-    if ((uint32_t)n != tb->n_columns)
+    if ((uint64_t)(n < ASCII_MAX_COLS ? n : ASCII_MAX_COLS) != n_fields)
       sif__file_check_problem(c, SIF_FILE_PROBLEM_ERROR,
-        "%s:%" PRIu64 ": %d field%s (expected %u, as the first row)", path,
-        lineno, n, n == 1 ? "" : "s", tb->n_columns);
-    for (int k = 0; k < n && k < ASCII_MAX_COLS && (uint32_t)k < tb->n_columns;
+        "%s:%" PRIu64 ": %d field%s (expected %" PRIu64 ", as the first row)",
+        path, lineno, n, n == 1 ? "" : "s", n_fields);
+    uint32_t at = 0;
+    uint64_t past = tb->n_columns ? tb->columns[0].width : 0;
+    for (int k = 0; k < n && k < ASCII_MAX_COLS && (uint64_t)k < n_fields;
       k++) {
-      const sif_file_column_t* col = &tb->columns[k];
-      sif_file_stats_t* st = &c->column_stats[0][k];
+      while ((uint64_t)k >= past)
+        past += tb->columns[++at].width;
+      const sif_file_column_t* col = &tb->columns[at];
+      sif_file_stats_t* st = &c->column_stats[0][at];
       if (strcmp(col->type, "number") != 0) {
         st->n++;
         continue;

@@ -23,6 +23,7 @@
 #include "sif/structures/delta_distribution.h"
 #include "sif/structures/delta_moments.h"
 #include "sif/structures/size_function.h"
+#include "utils/meta.h"
 
 #include <stdbool.h>
 
@@ -60,7 +61,9 @@ SIF_NODISCARD int sif__size_function_domain_set(
  * One object holding every bin of the set, as the estimator fills it and the
  * file formats store it: n_bins is the total, covariance the full matrix,
  * region_counts one row per region over all the bins, and r_edges the edges
- * of each size function in turn, so n_bins + n_vsfs of them. Not changed.
+ * of each size function in turn, so n_bins + n_vsfs of them. A metadata key of
+ * one size function is numbered from 1, as vsf1_threshold; any other goes to
+ * all of them. Not changed.
  *
  * @param joined Size functions end to end, with counts, errors and covariance
  * @param n_bins Bins of each, adding up to joined->n_bins
@@ -79,6 +82,9 @@ SIF_NODISCARD sif_size_function_set_t* sif__size_function_set_split(
  */
 SIF_NODISCARD sif_size_function_t* sif__size_function_set_joined(
   const char* tag, const sif_size_function_set_t* set, uint32_t** n_bins);
+
+/** @brief The metadata store's owner, for the readers that fill it. */
+const sif__meta_owner_t* sif__size_function_meta_owner(void);
 
 /**
  * @brief Finishes a size function read from a file of v0.7 or earlier: units

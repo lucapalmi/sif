@@ -26,6 +26,7 @@
 
 #include "sif/core/macros.h"
 #include "sif/structures/grid.h"
+#include "utils/meta.h"
 
 /**
  * @brief Read a large block from a file descriptor using several threads.
@@ -104,8 +105,20 @@ const char* sif__io_strerror(int err);
 bool sif__io_parse_int(const char* s, int64_t* out, bool* digits);
 
 /**
- * @brief Write a real so that it reads back as the same real: every digit,
- * and never as an integer, which "%.17g" makes of 3.0.
+ * @brief A "key=value" comment, without its '#', into a store: a quoted value
+ * is a string, one that is whole an integer or a real is that, and anything
+ * else a string as written.
+ *
+ * @param text Changed.
+ * @return Whether it was one; a key or a value the owner refuses is skipped
+ * with a warning.
+ */
+bool sif__io_parse_meta(const char* tag, char* text, sif_meta_t* meta,
+  const sif__meta_owner_t* owner, const char* path, uint64_t lineno);
+
+/**
+ * @brief Write a real so that it reads back as the same real: with the fewest
+ * digits that do, and never as an integer, which "%g" makes of 3.0.
  */
 void sif__io_put_real(FILE* f, double v);
 

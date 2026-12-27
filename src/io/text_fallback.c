@@ -8,8 +8,8 @@
  * The writers' way out when the file cannot be written; see the header. The
  * dumps are the raw arrays and nothing more -- a comment header saying what the
  * columns are, then numbers numpy.loadtxt reads directly -- since their only
- * job is to keep the data. The catalogue and the power spectrum go through
- * their ordinary ASCII writers, so sif can also read them back.
+ * job is to keep the data. All but the profiles go through their ordinary ASCII
+ * writers, so sif can also read them back.
  */
 
 #include "io/text_fallback.h"
@@ -17,8 +17,8 @@
 #include "io/internal.h"
 #include "sif/io/catalogue_io.h"
 #include "sif/io/power_spectrum_io.h"
+#include "sif/io/size_function_io.h"
 #include "sif/utils/logger.h"
-#include "structures/results_internal.h"
 
 #include <errno.h>
 #include <inttypes.h>
@@ -146,70 +146,6 @@ int sif__text_fallback_profiles(const sif__fallback_t* from,
   return SIF_OK;
 }
 
-/* One row per bin, with the columns the size function has; a set's bins one
- * size function after the other, numbered from 1 in the first column. */
-static int dump_size_function(const sif__fallback_t* from, const char* dump,
-  const sif_size_function_t* vsf, const uint32_t* n_bins, uint32_t n_vsfs) {
-
-  FILE* f = fopen(dump, "w");
-  if (!f)
-    return sif__io_os_error(from->tag, dump, NULL, errno);
-
-  const size_t b = vsf->n_bins;
-  const char* names[] = {sif__vsf_source_name(vsf->source),
-    sif__vsf_join_name(vsf->join), sif__vsf_method_name(vsf->method)};
-  fprintf(f,
-    "# sif size function%s: n_bins %u, units %s, source %s, join %s, n_boxes "
-    "%u, volume %.17g\n",
-    n_bins ? " set" : "", vsf->n_bins, sif__vsf_units_name(vsf->units),
-    names[0] ? names[0] : "unknown", names[1] ? names[1] : "none", vsf->n_boxes,
-    vsf->volume);
-  if (vsf->covariance)
-    fprintf(f, "# method %s, regions_per_side %u, n_regions %u\n",
-      names[2] ? names[2] : "none", vsf->regions_per_side, vsf->n_regions);
-  if (vsf->domain)
-    fprintf(f,
-      "# emulator: in_domain %d, n_bins_outside %u, nu_origin " SIF_PRI_REAL
-      ", first_step_mass " SIF_PRI_REAL ", expected_error " SIF_PRI_REAL "\n",
-      vsf->domain->in_domain, vsf->domain->n_bins_outside,
-      vsf->domain->nu_origin, vsf->domain->first_step_mass,
-      vsf->domain->expected_error);
-
-  fprintf(f, "#%s r_low r_high r_centre value%s%s%s",
-    n_bins ? " size_function" : "", vsf->counts ? " count" : "",
-    vsf->poisson_error ? " poisson_error" : "",
-    vsf->effective_volume ? " effective_volume" : "");
-  if (vsf->covariance)
-    fprintf(
-      f, " covariance[%u] region_counts[%u]", vsf->n_bins, vsf->n_regions);
-  fputc('\n', f);
-
-  size_t i = 0;
-  for (uint32_t v = 0; v < n_vsfs; v++) {
-    const size_t end = i + (n_bins ? n_bins[v] : b);
-    for (; i < end; i++) {
-      if (n_bins)
-        fprintf(f, "%u ", v + 1);
-      fprintf(f,
-        SIF_PRI_REAL " " SIF_PRI_REAL " " SIF_PRI_REAL " " SIF_PRI_REAL,
-        vsf->r_edges[i + v], vsf->r_edges[i + v + 1], vsf->r_centres[i],
-        vsf->values[i]);
-      if (vsf->counts)
-        fprintf(f, " %" PRIu64, vsf->counts[i]);
-      if (vsf->poisson_error)
-        fprintf(f, " " SIF_PRI_REAL, vsf->poisson_error[i]);
-      if (vsf->effective_volume)
-        fprintf(f, " " SIF_PRI_REAL, vsf->effective_volume[i]);
-      for (size_t j = 0; vsf->covariance && j < b; j++)
-        fprintf(f, " %.17g", vsf->covariance[i * b + j]);
-      for (size_t r = 0; vsf->covariance && r < vsf->n_regions; r++)
-        fprintf(f, " %" PRIu64, vsf->region_counts[r * b + i]);
-      fputc('\n', f);
-    }
-  }
-  return sif__text_fallback_close(from, f, dump);
-}
-
 int sif__text_fallback_size_function(const sif__fallback_t* from,
   const char* filepath, const sif_size_function_t* vsf) {
 
@@ -223,7 +159,7 @@ int sif__text_fallback_size_function(const sif__fallback_t* from,
         from, dump, sizeof(dump), filepath, "size_function") != SIF_OK)
     return SIF_ERR_INVALID;
 
-  const int status = dump_size_function(from, dump, vsf, NULL, 1);
+  const int status = sif_size_function_write_ascii(dump, vsf);
   if (status == SIF_OK)
     sif__text_fallback_warn(from, filepath, dump);
   return status;
@@ -242,15 +178,7 @@ int sif__text_fallback_size_function_set(const sif__fallback_t* from,
         from, dump, sizeof(dump), filepath, "size_function_set") != SIF_OK)
     return SIF_ERR_INVALID;
 
-  uint32_t* n_bins = NULL;
-  sif_size_function_t* joined =
-    sif__size_function_set_joined(from->tag, set, &n_bins);
-  if (!joined)
-    return SIF_ERR_INVALID;
-  const int status =
-    dump_size_function(from, dump, joined, n_bins, set->n_vsfs);
-  sif_size_function_free(joined);
-  free(n_bins);
+  const int status = sif_size_function_set_write_ascii(dump, set);
   if (status == SIF_OK)
     sif__text_fallback_warn(from, filepath, dump);
   return status;

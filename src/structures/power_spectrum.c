@@ -303,9 +303,6 @@ const sif__meta_owner_t* sif__power_spectrum_param_owner(void) {
   return &OWNER;
 }
 
-bool sif__power_spectrum_param_name_ok(const char* name) {
-  return sif__meta_key_ok(&OWNER, name);
-}
 
 const char* sif__pk_units_name(sif_pk_units_t units) {
   return units == SIF_PK_UNITS_H          ? "h"

@@ -14,6 +14,7 @@
 #include "sif/utils/logger.h"
 #include "utils/logger_internal.h"
 
+#include <ctype.h>
 #include <errno.h>
 #include <inttypes.h>
 #include <stdarg.h>
@@ -94,9 +95,61 @@ bool sif__io_parse_int(const char* s, int64_t* out, bool* digits) {
   return *digits && errno != ERANGE;
 }
 
+bool sif__io_parse_meta(const char* tag, char* text, sif_meta_t* meta,
+  const sif__meta_owner_t* owner, const char* path, uint64_t lineno) {
+  char* eq = strchr(text, '=');
+  if (!eq)
+    return false;
+  *eq = '\0';
+  char* key = text;
+  char* end = eq;
+  while (end > key && isspace((unsigned char)end[-1]))
+    *--end = '\0';
+  char* value = eq + 1;
+  value += strspn(value, " \t");
+
+  if (!sif__meta_key_ok(owner, key)) {
+    SIF_LOG_WARNING(
+      tag, "%s:%" PRIu64 ": '%s': not a metadata key, skipped", path, lineno,
+      key);
+    return true;
+  }
+
+  const size_t len = strlen(value);
+  if (len >= 2 && value[0] == '"' && value[len - 1] == '"') {
+    value[len - 1] = '\0';
+    value++;
+  } else {
+    char* stop;
+    int64_t i;
+    bool digits;
+    if (sif__io_parse_int(value, &i, &digits)) {
+      (void)sif__meta_int_set(meta, owner, key, i);
+      return true;
+    }
+    const double d = strtod(value, &stop);
+    if (!digits && stop != value && !*stop && isfinite(d)) {
+      (void)sif__meta_real_set(meta, owner, key, d);
+      return true;
+    }
+  }
+  if (strchr(value, '"')) {
+    SIF_LOG_WARNING(tag,
+      "%s:%" PRIu64 ": '%s': value holds a double quote, skipped", path, lineno,
+      key);
+    return true;
+  }
+  (void)sif__meta_string_set(meta, owner, key, value);
+  return true;
+}
+
 void sif__io_put_real(FILE* f, double v) {
   char buf[40];
-  snprintf(buf, sizeof buf, "%.17g", v);
+  for (int digits = 15; digits <= 17; digits++) {
+    snprintf(buf, sizeof buf, "%.*g", digits, v);
+    if (strtod(buf, NULL) == v)
+      break;
+  }
   fputs(buf, f);
   if (!strpbrk(buf, ".eEn"))
     fputs(".0", f);

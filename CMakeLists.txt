@@ -358,6 +358,7 @@ set(SOURCES
     src/io/replace.c
     src/io/catalogue_io.c
     src/io/power_spectrum_io.c
+    src/io/size_function_io.c
     src/io/profiles_io.c
     src/io/field_io.c
     src/io/gadget_io.c

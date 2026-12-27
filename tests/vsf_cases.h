@@ -23,6 +23,28 @@ static inline bool same_array(const void* a, const void* b, size_t bytes) {
   return (!a && !b) || (a && b && memcmp(a, b, bytes) == 0);
 }
 
+/* The same keys with the same values, in any order: HDF5 sorts them. */
+static inline bool same_meta(
+  const sif_size_function_t* a, const sif_size_function_t* b) {
+  const uint32_t n = sif_size_function_meta_count(a);
+  if (n != sif_size_function_meta_count(b))
+    return false;
+  for (uint32_t m = 0; m < n; m++) {
+    const char* key = sif_size_function_meta_name(a, m);
+    const char* text = sif_size_function_meta_string_get(a, key);
+    const char* other = sif_size_function_meta_string_get(b, key);
+    if (sif_size_function_meta_kind(a, key) !=
+          sif_size_function_meta_kind(b, key) ||
+        sif_size_function_meta_int_get(a, key) !=
+          sif_size_function_meta_int_get(b, key) ||
+        sif_size_function_meta_real_get(a, key) !=
+          sif_size_function_meta_real_get(b, key) ||
+        !text != !other || (text && strcmp(text, other) != 0))
+      return false;
+  }
+  return true;
+}
+
 static inline bool same_vsf(
   const sif_size_function_t* a, const sif_size_function_t* b) {
   if (!a || !b || a->n_bins != b->n_bins || a->n_regions != b->n_regions)
@@ -41,7 +63,7 @@ static inline bool same_vsf(
          same_array(a->region_counts, b->region_counts,
            a->n_regions * n * sizeof(uint64_t)) &&
          same_array(a->covariance, b->covariance, n * n * sizeof(double)) &&
-         !a->domain == !b->domain &&
+         same_meta(a, b) && !a->domain == !b->domain &&
          (!a->domain ||
            (a->domain->in_domain == b->domain->in_domain &&
              a->domain->n_bins_outside == b->domain->n_bins_outside &&
@@ -62,7 +84,8 @@ static inline bool same_set(
   return memcmp(a->covariance, b->covariance, n * n * sizeof(double)) == 0;
 }
 
-/* Three size functions of 4, 1 and 3 bins, 27 regions. */
+/* Three size functions of 4, 1 and 3 bins, 27 regions; each with the metadata
+ * they share, the first and the last with some of their own. */
 static inline sif_size_function_set_t* case_set(void) {
   enum { TOTAL = 8, REGIONS = 27 };
   const uint32_t bins[3] = {4, 1, 3};
@@ -89,9 +112,23 @@ static inline sif_size_function_set_t* case_set(void) {
   if (sif__size_function_reserve_effective_volume(j) == SIF_OK)
     for (int i = 0; i < TOTAL; i++)
       j->effective_volume[i] = (sif_real)(3.21e9 / (i + 1));
+  bool ok = sif_size_function_meta_real_set(j, "min_footprint", 0.9) == SIF_OK;
   sif_size_function_set_t* set = sif__size_function_set_split(j, bins, 3);
   sif_size_function_free(j);
-  return set;
+  if (!set)
+    return NULL;
+  sif_size_function_t* const* f = set->size_functions;
+  ok = ok &&
+       sif_size_function_meta_real_set(f[0], "Threshold", -0.7) == SIF_OK &&
+       sif_size_function_meta_int_set(f[0], "n_tracers", (int64_t)1 << 40) ==
+         SIF_OK &&
+       sif_size_function_meta_real_set(f[2], "threshold", -0.5) == SIF_OK &&
+       sif_size_function_meta_string_set(f[2], "vsf1_note", "a long note, to "
+         "need more than the one card of a FITS header: 0123456789") == SIF_OK;
+  if (ok)
+    return set;
+  sif_size_function_set_free(set);
+  return NULL;
 }
 
 /* A model of n bins, with the emulator's report. */
@@ -106,7 +143,8 @@ static inline sif_size_function_t* case_model(uint32_t n) {
   sif__edges_from_centres(m->r_centres, n, m->r_edges);
   const sif_emu_domain_t domain = {
     1, 3, (sif_real)4.567891, (sif_real)1.234e-5, (sif_real)0.00061};
-  if (sif__size_function_domain_set(m, &domain) != SIF_OK) {
+  if (sif__size_function_domain_set(m, &domain) != SIF_OK ||
+      sif_size_function_meta_string_set(m, "model", "Vdn") != SIF_OK) {
     sif_size_function_free(m);
     return NULL;
   }

@@ -23,6 +23,7 @@
 #include "sif/measure/profiles.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/field.h"
+#include "sif/io/size_function_io.h"
 #include "sif/structures/size_function.h"
 
 #include "measure/profiles_internal.h"
@@ -917,9 +918,12 @@ static void test_fallback(void) {
   sif_size_function_set_t* set = case_set();
   CHECK(sif_size_function_set_write_hdf5(PATH, set) == SIF_OK,
     "a set should fall back to text");
-  sif_size_function_set_free(set);
   char text[256];
   snprintf(text, sizeof text, "%s.size_function_set.txt", PATH);
+  sif_size_function_set_t* text_set = sif_size_function_set_read_ascii(text);
+  CHECK(same_set(set, text_set), "a set's text should read back as the set");
+  sif_size_function_set_free(text_set);
+  sif_size_function_set_free(set);
   FILE* f = fopen(text, "r");
   CHECK(f != NULL, "no text file for the set");
   if (f) {
@@ -952,8 +956,9 @@ static void test_fallback(void) {
   CHECK(count_lines(p) == 3 + N_VOIDS, "velocity dump has %ld lines",
     count_lines(p));
   snprintf(p, sizeof(p), "%s.size_function.txt", PATH);
-  CHECK(count_lines(p) == 2 + N_BINS, "size function dump has %ld lines",
-    count_lines(p));
+  sif_size_function_t* text_vsf = sif_size_function_read_ascii(p);
+  CHECK(same_vsf(vsf, text_vsf), "the size function dump should read back");
+  sif_size_function_free(text_vsf);
 
   CHECK(sif_catalogue_read_hdf5(PATH) == NULL, "a read should refuse");
   CHECK(sif_size_function_read_hdf5(PATH) == NULL, "a read should refuse");

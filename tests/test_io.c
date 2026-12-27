@@ -19,6 +19,7 @@
 #include "sif/io/catalogue_io.h"
 #include "sif/io/field_io.h"
 #include "sif/io/profiles_io.h"
+#include "sif/io/size_function_io.h"
 #include "sif/measure/profiles.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/chain_mesh.h"
@@ -33,6 +34,7 @@
 #include <unistd.h>
 
 #include "test_util.h"
+#include "vsf_cases.h"
 
 static int failures = 0;
 
@@ -1556,6 +1558,94 @@ static void test_metadata_values(void) {
   free(text);
 }
 
+/* Size functions and sets as text: every value of every kind, and what is
+ * wrong with a file that is not one. */
+static bool vsf_text(const char* path, const char* text) {
+  FILE* f = fopen(path, "w");
+  if (!f)
+    return false;
+  fputs(text, f);
+  return fclose(f) == 0;
+}
+
+static void test_size_functions(void) {
+  printf("size functions as text\n");
+  const char* path = "test_vsf_objects.txt";
+  sif_size_function_set_t* set = case_set();
+  sif_size_function_t* model = case_model(5);
+
+  CHECK(sif_size_function_write_ascii(path, model) == SIF_OK,
+    "writing a model failed");
+  sif_size_function_t* one = sif_size_function_read_ascii(path);
+  CHECK(same_vsf(model, one), "a model did not round-trip");
+  sif_size_function_free(one);
+  CHECK(!sif_size_function_set_read_ascii(path), "one was read as a set");
+
+  CHECK(sif_size_function_set_write_ascii(path, set) == SIF_OK,
+    "writing a set failed");
+  sif_size_function_set_t* set2 = sif_size_function_set_read_ascii(path);
+  CHECK(same_set(set, set2), "a set did not round-trip");
+  sif_size_function_set_free(set2);
+  CHECK(!sif_size_function_read_ascii(path), "a set was read as one");
+
+  CHECK(sif_size_function_write_ascii(path, set->size_functions[2]) == SIF_OK,
+    "writing a size function with its covariance failed");
+  one = sif_size_function_read_ascii(path);
+  CHECK(same_vsf(set->size_functions[2], one),
+    "a size function with its covariance did not round-trip");
+  sif_size_function_free(one);
+  sif_size_function_free(model);
+  sif_size_function_set_free(set);
+
+#define HEAD "# sif size function\n#n_bins=2\n#units=\"r\"\n"
+#define COLS "#r_low r_high r_centre value\n"
+  /* Columns in another order, a row's comment, commas. */
+  CHECK(vsf_text(path, HEAD "#value,r_centre r_low r_high\n1e-3 1.5 1 2\n"
+                            "\n# half way\n2e-3,2.5,2,3\n"),
+    "cannot write %s", path);
+  one = sif_size_function_read_ascii(path);
+  CHECK(one && one->units == SIF_VSF_UNITS_R && one->r_edges[2] == 3 &&
+          one->values[0] == (sif_real)1e-3 && one->r_centres[1] == 2.5f,
+    "columns in another order read wrong");
+  sif_size_function_free(one);
+
+  const struct {
+    const char* text;
+    const char* message;
+  } bad[] = {
+    {"", "not a size function"},
+    {"1 2 1.5 1\n", "not a size function"},
+    {"# sif size function\n#units=\"r\"\n" COLS "1 2 1.5 1\n", "n_bins"},
+    {"# sif size function\n#n_bins=1\n" COLS "1 2 1.5 1\n", "units"},
+    {HEAD "1 2 1.5 1\n2 3 2.5 1\n", "column 'r_low': missing"},
+    {HEAD "#r_low r_high r_centre value huh\n", "'huh'"},
+    {HEAD "#r_low r_high r_centre value value\n", "named twice"},
+    {HEAD "#r_low r_high r_centre value count\n", "'poisson_error': missing"},
+    {HEAD "#r_low r_high r_centre value covariance[3]\n", "width 3"},
+    {HEAD COLS "1 2 1.5 1\n", "1 rows"},
+    {HEAD COLS, "0 rows"},
+    {HEAD COLS "1 2 1.5 1\n2 3 2.5 1\n3 4 3.5 1\n", "more rows"},
+    {HEAD COLS "1 2 1.5 1\n2 3 2.5\n", "3 columns (expected 4)"},
+    {HEAD COLS "1 2 1.5 1\n2 3 2.5 1 9\n", "more than 4"},
+    {HEAD COLS "1 2 1.5 1\n2 3 x2.5 1\n", ":6: column 3 (r_centre): 'x2.5'"},
+    {HEAD COLS "1 2 1.5 1\n2.1 3 2.5 1\n", "the r_high before it"},
+    {HEAD "#r_low r_high r_centre value count poisson_error\n"
+          "1 2 1.5 1 -4 1\n", "expected a count"},
+  };
+  for (size_t i = 0; i < sizeof bad / sizeof *bad; i++) {
+    CHECK(vsf_text(path, bad[i].text), "cannot write %s", path);
+    sif_error_clear();
+    one = sif_size_function_read_ascii(path);
+    CHECK(!one && strstr(sif_error_message(), bad[i].message),
+      "bad file %zu: '%s' (expected '%s')", i, sif_error_message(),
+      bad[i].message);
+    sif_size_function_free(one);
+  }
+#undef HEAD
+#undef COLS
+  remove(path);
+}
+
 int main(void) {
   if (test_configure("warning", false) != 0) {
     return 1;
@@ -1568,6 +1658,7 @@ int main(void) {
   test_catalogue_format();
   test_catalogue_metadata();
   test_metadata_values();
+  test_size_functions();
   test_profiles_roundtrip();
   test_ascii_field();
   test_ascii_consume();

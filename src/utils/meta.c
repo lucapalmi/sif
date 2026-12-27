@@ -86,6 +86,32 @@ static const char* key_problem(const sif__meta_owner_t* owner, const char* key,
   return NULL;
 }
 
+/* The FITS keywords a table header is made of, with or without a column
+ * number after them: a key named like one would be read back as structure,
+ * or break the header it was written into. */
+static const char* const FITS_STRUCTURAL[] = {"simple", "bitpix", "naxis",
+  "extend", "xtension", "pcount", "gcount", "tfields", "ttype", "tform",
+  "tunit", "tnull", "tscal", "tzero", "tdisp", "tdim", "tbcol", "theap",
+  "extname", "extver", "extlevel", "end", "comment", "history", "continue",
+  "checksum", "datasum", "blank", "bscale", "bzero", "bunit", "hierarch", NULL};
+
+bool sif__meta_file_reserved(const char* key) {
+  if (strcmp(key, "sif_format") == 0 ||
+      strcmp(key, "sif_format_version") == 0 || strcmp(key, "siffmt") == 0)
+    return true;
+  for (const char* const* s = FITS_STRUCTURAL; *s; s++) {
+    const size_t len = strlen(*s);
+    if (strncmp(key, *s, len) != 0)
+      continue;
+    const char* rest = key + len;
+    while (isdigit((unsigned char)*rest))
+      rest++;
+    if (!*rest)
+      return true;
+  }
+  return false;
+}
+
 bool sif__meta_key_ok(const sif__meta_owner_t* owner, const char* key) {
   char k[SIF__META_KEY_MAX + 1];
   char why[160];
@@ -271,17 +297,26 @@ const sif__meta_entry_t* sif__meta_entry(const sif_meta_t* m, uint32_t index) {
   return m && index < m->_n ? &m->_entries[index] : NULL;
 }
 
+int sif__meta_put(sif_meta_t* m, const sif__meta_owner_t* owner,
+  const char* key, const sif__meta_entry_t* e) {
+  switch (e->kind) {
+  case SIF_META_INT:
+    return sif__meta_int_set(m, owner, key, e->i);
+  case SIF_META_REAL:
+    return sif__meta_real_set(m, owner, key, e->d);
+  case SIF_META_STRING:
+    return sif__meta_string_set(m, owner, key, e->text);
+  case SIF_META_MISSING:
+    break;
+  }
+  return SIF_OK;
+}
+
 int sif__meta_copy(
   sif_meta_t* to, const sif__meta_owner_t* owner, const sif_meta_t* from) {
   for (uint32_t i = 0; i < from->_n; i++) {
     const sif__meta_entry_t* e = &from->_entries[i];
-    int status = SIF_OK;
-    if (e->kind == SIF_META_INT)
-      status = sif__meta_int_set(to, owner, e->key, e->i);
-    else if (e->kind == SIF_META_REAL)
-      status = sif__meta_real_set(to, owner, e->key, e->d);
-    else if (e->kind == SIF_META_STRING)
-      status = sif__meta_string_set(to, owner, e->key, e->text);
+    const int status = sif__meta_put(to, owner, e->key, e);
     if (status != SIF_OK)
       return status;
   }

@@ -310,3 +310,113 @@ def test_files_of_v07(read, extension):
     assert (measured.source, measured.volume) == (None, None)
     model = read(DATA / f"v0.7_model.{extension}")
     assert (model.source, model.units, model.counts) == ("model", "r", None)
+
+
+def test_metadata():
+    edges = np.geomspace(5, 20, 5)
+    vsf = pysif.measure.size_function_poisson(catalogue(1), 500, edges,
+                                              units="ln_r")
+    assert vsf.metadata == {}
+    vsf.set_metadata("Threshold", -0.7)
+    vsf.set_metadata("run", "a")
+    vsf.set_metadata("n_tracers", 2**40)
+    vsf.set_metadata("run", None)
+    assert vsf.metadata == {"threshold": -0.7, "n_tracers": 2**40}
+    for key in ("units", "volume", "naxis1", "2nd", ""):
+        with pytest.raises(ValueError):
+            vsf.set_metadata(key, 1)
+    with pytest.raises(TypeError):
+        vsf.set_metadata("x", [1])
+
+    empty = pysif.SizeFunction()
+    assert empty.metadata is None
+    with pytest.raises(ValueError):
+        empty.set_metadata("x", 1)
+
+
+@pytest.mark.parametrize("fmt", [
+    "ascii",
+    pytest.param("hdf5", marks=requires_hdf5),
+    pytest.param("fits", marks=requires_fits)])
+def test_metadata_files(tmp_path, fmt):
+    write = getattr(pysif.io, f"write_size_function_{fmt}")
+    read = getattr(pysif.io, f"read_size_function_{fmt}")
+    write_set = getattr(pysif.io, f"write_size_function_set_{fmt}")
+    read_set = getattr(pysif.io, f"read_size_function_set_{fmt}")
+    edges = np.geomspace(5, 20, 5)
+    vsfs = pysif.measure.size_function_covariance(
+        [catalogue(1), catalogue(2)], 500, edges, regions_per_side=3,
+        units="ln_r")
+    path = tmp_path / "vsf"
+
+    vsfs[0].set_metadata("threshold", -0.5)
+    vsfs[1].set_metadata("threshold", -0.7)
+    vsfs[1].set_metadata("label", "b")
+    write_set(path, vsfs)
+    assert [f.metadata for f in read_set(path)] == [
+        {"threshold": -0.5}, {"threshold": -0.7, "label": "b"}]
+
+    write(path, vsfs[1])
+    assert read(path).metadata == {"threshold": -0.7, "label": "b"}
+
+    # a key the number of the size function makes too long for the file
+    vsfs[0].set_metadata("a" * 64, 1)
+    with pytest.raises(ValueError, match="at most 64"):
+        write_set(path, vsfs)
+
+
+FIELDS = ("units", "source", "join", "n_boxes", "volume", "r_edges",
+          "r_centres", "values", "counts", "poisson_error", "effective_volume",
+          "method", "regions_per_side", "n_regions", "region_counts",
+          "covariance", "domain", "metadata")
+
+
+def assert_same(a, b):
+    for name in FIELDS:
+        x, y = getattr(a, name), getattr(b, name)
+        if isinstance(x, np.ndarray):
+            np.testing.assert_array_equal(x, y, err_msg=name)
+        else:
+            assert x == y, name
+
+
+def test_text(tmp_path):
+    """Text files read back as they were, and as a table by loadtxt."""
+    edges = np.geomspace(5, 20, 5)
+    kw = dict(regions_per_side=3, units="ln_r")
+    path = tmp_path / "vsf.txt"
+    vsf = pysif.measure.size_function_covariance(catalogue(1), 500, edges, **kw)
+    vsf.set_metadata("threshold", -0.7)
+    pysif.io.write_size_function_ascii(path, vsf)
+    assert_same(vsf, pysif.io.read_size_function_ascii(path))
+
+    t = np.loadtxt(path)
+    n = vsf.n_bins
+    assert t.shape == (n, 6 + n + 27)
+    np.testing.assert_array_equal(t[:, 2].astype(pysif.real), vsf.r_centres)
+    np.testing.assert_array_equal(t[:, 3].astype(pysif.real), vsf.values)
+    np.testing.assert_array_equal(t[:, 6:6 + n], vsf.covariance)
+    np.testing.assert_array_equal(t[:, 6 + n:].T, vsf.region_counts)
+
+    vsfs = pysif.measure.size_function_covariance(
+        [catalogue(1), catalogue(2)], 500, [edges, edges[:3]], **kw)
+    pysif.io.write_size_function_set_ascii(path, vsfs)
+    back = pysif.io.read_size_function_set_ascii(path)
+    assert len(back) == 2
+    for a, b in zip(vsfs, back):
+        assert_same(a, b)
+    np.testing.assert_array_equal(back.covariance, vsfs.covariance)
+    t = np.loadtxt(path)
+    np.testing.assert_array_equal(t[:, 0], [1, 1, 1, 1, 2, 2])
+    np.testing.assert_array_equal(t[:, 7:13], vsfs.covariance)
+
+    with pytest.raises(OSError, match="a set of size functions"):
+        pysif.io.read_size_function_ascii(path)
+    with pytest.raises(FileNotFoundError):
+        pysif.io.read_size_function_ascii(tmp_path / "none.txt")
+
+    table = pysif.io.describe(path)["tables"][0]
+    widths = {c["name"]: c["width"] for c in table["columns"]}
+    assert widths["value"] == 1
+    assert widths["covariance"] == 6 and widths["region_counts"] == 27
+    assert not pysif.io.check(path)["problems"]

@@ -1667,44 +1667,40 @@ static void warn_rows(
 /* catalogues                                                                */
 /* ------------------------------------------------------------------------ */
 
-/* The catalogue's metadata, as keywords of the current header.
+/* Named values, as keywords of the current header.
  * SIF_ERR_INVALID, logged, for an entry a header cannot hold. */
-static int meta_write(
-  fitsfile* f, const char* path, const sif_catalogue_t* catalogue) {
+static int meta_write(fitsfile* f, const char* path, const sif_meta_t* meta) {
   int st = 0;
-  for (uint32_t m = 0; m < sif_catalogue_meta_count(catalogue); m++) {
-    char key[FLEN_KEYWORD + 64];
-    snprintf(key, sizeof key, "%s", sif_catalogue_meta_name(catalogue, m));
-    switch (sif_catalogue_meta_kind(catalogue, key)) {
-    case SIF_CATALOGUE_META_INT: {
-      LONGLONG v = (LONGLONG)sif_catalogue_meta_int_get(catalogue, key);
-      fits_update_key(f, TLONGLONG, key, &v, NULL, &st);
+  for (uint32_t m = 0; m < sif__meta_count(meta); m++) {
+    const sif__meta_entry_t* e = sif__meta_entry(meta, m);
+    switch (e->kind) {
+    case SIF_META_INT: {
+      LONGLONG v = (LONGLONG)e->i;
+      fits_update_key(f, TLONGLONG, e->key, &v, NULL, &st);
       break;
     }
-    case SIF_CATALOGUE_META_REAL:
-      update_real(
-        f, key, sif_catalogue_meta_real_get(catalogue, key), NULL, &st);
+    case SIF_META_REAL:
+      update_real(f, e->key, e->d, NULL, &st);
       break;
-    case SIF_CATALOGUE_META_STRING: {
-      const char* text = sif_catalogue_meta_string_get(catalogue, key);
-      if (update_text(f, path, key, text, &st) != SIF_OK)
+    case SIF_META_STRING:
+      if (update_text(f, path, e->key, e->text, &st) != SIF_OK)
         return SIF_ERR_INVALID;
       break;
-    }
-    case SIF_CATALOGUE_META_MISSING:
+    case SIF_META_MISSING:
       break;
     }
     if (st) {
-      log_fits(st, "%s: metadata '%s'", path, key);
+      log_fits(st, "%s: metadata '%s'", path, e->key);
       return st == BAD_KEYCHAR ? SIF_ERR_INVALID : SIF_ERR_IO;
     }
   }
   return SIF_OK;
 }
 
-/* Every keyword of the current header that is not structure, as the
- * catalogue's metadata: what sif wrote, and whatever anyone added. */
-static void meta_read(fitsfile* f, sif_catalogue_t* catalogue) {
+/* Every keyword of the current header its owner does not use itself, as named
+ * values: what sif wrote, and whatever anyone added. */
+static void meta_read(
+  fitsfile* f, sif_meta_t* meta, const sif__meta_owner_t* owner) {
   int n_keys = 0, st = 0;
   fits_get_hdrspace(f, &n_keys, NULL, &st);
   for (int k = 1; k <= n_keys && !st; k++) {
@@ -1716,7 +1712,7 @@ static void meta_read(fitsfile* f, sif_catalogue_t* catalogue) {
     for (; name[c] && c < sizeof lower - 1; c++)
       lower[c] = (char)tolower((unsigned char)name[c]);
     lower[c] = '\0';
-    if (!sif__catalogue_meta_key_ok(lower))
+    if (!sif__meta_key_ok(owner, lower))
       continue;
 
     char kind = 0;
@@ -1730,19 +1726,19 @@ static void meta_read(fitsfile* f, sif_catalogue_t* catalogue) {
       char* text = NULL;
       fits_read_key_longstr(f, name, &text, NULL, &kst);
       if (!kst && text && !strpbrk(text, "\n\r\""))
-        (void)sif_catalogue_meta_string_set(catalogue, lower, text);
+        (void)sif__meta_string_set(meta, owner, lower, text);
       if (text)
         fits_free_memory(text, &kst);
       fits_clear_errmsg();
     } else if (kind == 'L') {
-      (void)sif_catalogue_meta_int_set(catalogue, lower, value[0] == 'T');
+      (void)sif__meta_int_set(meta, owner, lower, value[0] == 'T');
     } else if (kind == 'I') {
       int64_t i;
       bool digits;
       if (sif__io_parse_int(value, &i, &digits))
-        (void)sif_catalogue_meta_int_set(catalogue, lower, i);
+        (void)sif__meta_int_set(meta, owner, lower, i);
       else /* too large for one: every digit, as text */
-        (void)sif_catalogue_meta_string_set(catalogue, lower, value);
+        (void)sif__meta_string_set(meta, owner, lower, value);
     } else if (kind == 'F') {
       /* FITS may write the exponent with a D. */
       for (char* d = value; *d; d++)
@@ -1750,7 +1746,7 @@ static void meta_read(fitsfile* f, sif_catalogue_t* catalogue) {
           *d = 'E';
       const double d = strtod(value, NULL);
       if (isfinite(d))
-        (void)sif_catalogue_meta_real_set(catalogue, lower, d);
+        (void)sif__meta_real_set(meta, owner, lower, d);
     }
   }
   fits_clear_errmsg();
@@ -1801,7 +1797,7 @@ int sif_catalogue_write_fits(const char* filepath, const sif_catalogue_t* catalo
   hdu_mark(f, &st);
   fits_update_key(f, TSTRING, "COORDS", sky ? "sky" : "cartesian",
     "what the centres are", &st);
-  const int status = st ? SIF_OK : meta_write(f, filepath, catalogue);
+  const int status = st ? SIF_OK : meta_write(f, filepath, &catalogue->_meta);
   for (int c = 0; c < n_cols && status == SIF_OK && catalogue->n_voids > 0; c++)
     fits_write_col(f, REAL_TYPE, c + 1, 1, 1, (LONGLONG)catalogue->n_voids,
       (void*)cols[c], &st);
@@ -1919,7 +1915,7 @@ sif_catalogue_t* sif_catalogue_read_fits(const char* filepath) {
   }
 
   if (status == SIF_OK)
-    meta_read(f, cat);
+    meta_read(f, &cat->_meta, sif__catalogue_meta_owner());
 
   int close_status = 0;
   fits_close_file(f, &close_status);
@@ -2317,7 +2313,8 @@ static int vsf_write(const char* filepath, const char* extname,
   if (product_open(filepath, extname, NULL, &f, &replace, refused) != SIF_OK)
     return SIF_ERR_IO;
   const int st = vsf_table_write(f, extname, vsf, n_bins, n_vsfs);
-  return product_close(f, st, SIF_OK, filepath, &replace);
+  const int status = st ? SIF_OK : meta_write(f, filepath, &vsf->_meta);
+  return product_close(f, st, status, filepath, &replace);
 }
 
 /* Reads a whole column of @p width values a row. An error, logged, if it is
@@ -2478,8 +2475,10 @@ static sif_size_function_t* vsf_table_read(fitsfile* f, const char* path,
       (sif_real)nu, (sif_real)mass, (sif_real)error};
     ok = ok && sif__size_function_domain_set(vsf, &domain) == SIF_OK;
   }
-  if (ok && !*st)
+  if (ok && !*st) {
+    meta_read(f, &vsf->_meta, sif__size_function_meta_owner());
     return vsf;
+  }
 
 fail:
   sif_size_function_free(vsf);

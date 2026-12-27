@@ -16,6 +16,7 @@
 #include <stdint.h>
 
 #include "sif/core/macros.h"
+#include "sif/core/meta.h"
 
 /**
  * @brief Domain report of the excursion-peak emulator.
@@ -107,6 +108,9 @@ typedef struct {
 
   /** The emulator's domain report; NULL without the emulator. */
   sif_emu_domain_t* domain;
+
+  /** Internal storage of the metadata. */
+  sif_meta_t _meta;
 } sif_size_function_t;
 
 /**
@@ -172,5 +176,117 @@ static inline sif_real sif_size_function_get(
   SIF_ASSERT(bin_idx < vsf->n_bins);
   return vsf->values[bin_idx];
 }
+
+/**
+ * @defgroup size_function_meta Metadata
+ * @brief Named values of a size function, kept by every writer and reader.
+ * Keys are identifiers of at most 64 characters, case-insensitive.
+ * @{
+ */
+
+/**
+ * @brief Sets an integer value.
+ *
+ * @param vsf Size function
+ * @param key Key
+ * @param value Value
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
+ */
+int sif_size_function_meta_int_set(
+  sif_size_function_t* vsf, const char* key, int64_t value);
+
+/**
+ * @brief Sets a real value, finite.
+ *
+ * @param vsf Size function
+ * @param key Key
+ * @param value Value
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
+ */
+int sif_size_function_meta_real_set(
+  sif_size_function_t* vsf, const char* key, double value);
+
+/**
+ * @brief Sets a string value, without newlines or double quotes.
+ *
+ * @param vsf Size function
+ * @param key Key
+ * @param value Value
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+ * allocation.
+ */
+int sif_size_function_meta_string_set(
+  sif_size_function_t* vsf, const char* key, const char* value);
+
+/**
+ * @brief Removes a key.
+ *
+ * @param vsf Size function
+ * @param key Key
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID on invalid input.
+ */
+int sif_size_function_meta_remove(sif_size_function_t* vsf, const char* key);
+
+/**
+ * @brief Type of a key's value, or #SIF_META_MISSING.
+ *
+ * @param vsf Size function
+ * @param key Key
+ */
+sif_meta_kind_t sif_size_function_meta_kind(
+  const sif_size_function_t* vsf, const char* key);
+
+/**
+ * @brief Integer value; 0 if missing or of another type.
+ *
+ * @param vsf Size function
+ * @param key Key
+ */
+int64_t sif_size_function_meta_int_get(
+  const sif_size_function_t* vsf, const char* key);
+
+/**
+ * @brief Integer or real value; 0 if missing or a string.
+ *
+ * @param vsf Size function
+ * @param key Key
+ */
+double sif_size_function_meta_real_get(
+  const sif_size_function_t* vsf, const char* key);
+
+/**
+ * @brief String value, owned by the size function; NULL if missing or of
+ * another type.
+ *
+ * @param vsf Size function
+ * @param key Key
+ */
+const char* sif_size_function_meta_string_get(
+  const sif_size_function_t* vsf, const char* key);
+
+/**
+ * @brief Number of keys.
+ *
+ * @param vsf Size function
+ */
+uint32_t sif_size_function_meta_count(const sif_size_function_t* vsf);
+
+/**
+ * @brief Name of a key, in insertion order, owned by the size function; NULL
+ * past the end.
+ *
+ * @param vsf Size function
+ * @param index Key index
+ */
+const char* sif_size_function_meta_name(
+  const sif_size_function_t* vsf, uint32_t index);
+
+/** @} */
 
 #endif /* SIF_STRUCTURES_SIZE_FUNCTION_H */

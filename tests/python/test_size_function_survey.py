@@ -150,6 +150,8 @@ def test_set(survey, cat):
     poisson = M.size_function_survey_poisson(cat, *survey, EDGES, F,
                                              units="ln_r", n_centres=50_000)
     np.testing.assert_allclose(vsfs[0].values, poisson.values, rtol=1e-6)
+    for vsf in (poisson, *vsfs):
+        assert vsf.metadata == {"min_footprint": pytest.approx(F, rel=1e-12)}
     np.testing.assert_array_equal(vsfs[1].counts, vsfs[1].region_counts.sum(0))
     assert np.linalg.eigvalsh(vsfs.covariance).min() > 0
 

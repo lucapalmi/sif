@@ -5,6 +5,7 @@
  */
 
 #include "py_size_function.h"
+#include "py_convert.h"
 #include <numpy/arrayobject.h>
 
 /* --- helpers --- */
@@ -209,6 +210,87 @@ static PyObject* sifSizeFunction_get_domain(PyObject* self, void* closure) {
     (double)d->expected_error);
 }
 
+/* The metadata, as a new dict in the order keys were set. */
+static PyObject* sifSizeFunction_get_metadata(PyObject* self, void* closure) {
+  VSF_OR_NONE(vsf, self);
+  PyObject* dict = PyDict_New();
+  for (uint32_t m = 0; dict && m < sif_size_function_meta_count(vsf); m++) {
+    const char* key = sif_size_function_meta_name(vsf, m);
+    PyObject* value = NULL;
+    switch (sif_size_function_meta_kind(vsf, key)) {
+    case SIF_META_INT:
+      value = PyLong_FromLongLong(
+        (long long)sif_size_function_meta_int_get(vsf, key));
+      break;
+    case SIF_META_REAL:
+      value = PyFloat_FromDouble(sif_size_function_meta_real_get(vsf, key));
+      break;
+    case SIF_META_STRING:
+      value = PyUnicode_FromString(sif_size_function_meta_string_get(vsf, key));
+      break;
+    default:
+      value = Py_NewRef(Py_None);
+    }
+    if (!value || PyDict_SetItemString(dict, key, value) < 0) {
+      Py_XDECREF(value);
+      Py_CLEAR(dict);
+      break;
+    }
+    Py_DECREF(value);
+  }
+  return dict;
+}
+
+static PyObject* sifSizeFunction_set_metadata(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  const char* key;
+  PyObject* value;
+  static char* kwlist[] = {"key", "value", NULL};
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "sO", kwlist, &key, &value))
+    return NULL;
+  sif_size_function_t* vsf = VSF(self);
+
+  char what[128];
+  snprintf(what, sizeof what, "set_metadata: '%.64s'", key);
+  py_sif_value_t v;
+  if (py_sif_value_from(value, what, &v) < 0)
+    return NULL;
+
+  int status = SIF_OK;
+  sif_error_clear();
+  switch (v.kind) {
+  case PY_SIF_VALUE_NONE:
+    status = sif_size_function_meta_remove(vsf, key);
+    break;
+  case PY_SIF_VALUE_BOOL:
+  case PY_SIF_VALUE_INT:
+    status = sif_size_function_meta_int_set(vsf, key, v.i);
+    break;
+  case PY_SIF_VALUE_REAL:
+    status = sif_size_function_meta_real_set(vsf, key, v.d);
+    break;
+  case PY_SIF_VALUE_TEXT:
+    status = sif_size_function_meta_string_set(vsf, key, v.s);
+    break;
+  }
+  py_sif_value_clear(&v);
+  if (status != SIF_OK)
+    return py_sif_raise(status, "set_metadata");
+  Py_RETURN_NONE;
+}
+
+static PyMethodDef sifSizeFunction_methods[] = {
+  {"set_metadata", (PyCFunction)sifSizeFunction_set_metadata,
+    METH_VARARGS | METH_KEYWORDS,
+    "set_metadata($self, key, value)\n"
+    "--\n\n"
+    "Set a named value of the size function.\n\n"
+    "Args:\n"
+    "    key: Name, matched without regard to case.\n"
+    "    value: An int, float, bool (kept as 1 or 0) or str, or the NumPy\n"
+    "        scalar of one; None removes the key."},
+  {NULL}};
+
 static PyGetSetDef sifSizeFunction_getset[] = {
   {"n_bins", sifSizeFunction_get_n_bins, NULL, "Number of radius bins.", NULL},
   {"units", sifSizeFunction_get_units, NULL,
@@ -259,6 +341,8 @@ static PyGetSetDef sifSizeFunction_getset[] = {
   {"domain", sifSizeFunction_get_domain, NULL,
     "The emulator's domain report, or None if the emulator was not used.",
     NULL},
+  {"metadata", sifSizeFunction_get_metadata, NULL,
+    "dict: Named values describing the size function, a copy.", NULL},
   {NULL}};
 
 PyTypeObject sifSizeFunctionType = {
@@ -271,6 +355,7 @@ PyTypeObject sifSizeFunctionType = {
             "--\n\n"
             "A void size function: number density of voids per radius bin,\n"
             "measured or modelled.",
+  .tp_methods = sifSizeFunction_methods,
   .tp_getset = sifSizeFunction_getset,
   .tp_init = sifSizeFunction_init,
   .tp_new = PyType_GenericNew,
