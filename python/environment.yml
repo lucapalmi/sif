@@ -12,7 +12,7 @@ dependencies:
   - pip
   - numpy>=1.23
   - fftw
-  - hdf5
+  - hdf5=*=nompi*   # sif needs a serial one
   - cfitsio
   - llvm-openmp   # macOS
   - c-compiler    # Linux; on macOS Apple's is used

@@ -510,6 +510,14 @@ PyObject* pysif_read_size_function_fits(
   return no_fits();
 }
 
+PyObject* pysif_read_size_function_set_fits(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  (void)self;
+  (void)args;
+  (void)kwds;
+  return no_fits();
+}
+
 #endif /* SIF_HAVE_FITS */
 
 /* --- writers, in either build: without FITS the library saves text --- */
