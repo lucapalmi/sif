@@ -10,6 +10,7 @@ function.
 fields
 catalogues
 exodus
+size_functions
 models
 power_spectra
 settings
