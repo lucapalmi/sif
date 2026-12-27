@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -176,6 +178,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_catalogue_t.cy"><code class="docutils literal notranslate"><span class="pre">cy</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_t.cz"><code class="docutils literal notranslate"><span class="pre">cz</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_t.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_catalogue_t.radii_errors"><code class="docutils literal notranslate"><span class="pre">radii_errors</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_t._footprint_block"><code class="docutils literal notranslate"><span class="pre">_footprint_block</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_t.footprint"><code class="docutils literal notranslate"><span class="pre">footprint</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_t.footprint_shell"><code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code></a></li>
@@ -186,6 +189,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#c.SIF_CATALOGUE_FOOTPRINT_UNKNOWN"><code class="docutils literal notranslate"><span class="pre">SIF_CATALOGUE_FOOTPRINT_UNKNOWN</span></code></a></li>
+<li><a class="reference internal" href="#c.SIF_CATALOGUE_RADII_ERROR_UNKNOWN"><code class="docutils literal notranslate"><span class="pre">SIF_CATALOGUE_RADII_ERROR_UNKNOWN</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_alloc"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_alloc()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_free"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_free()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_append"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_append()</span></code></a></li>
@@ -195,6 +199,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_catalogue_to_sky"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_to_sky()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_to_cartesian"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_to_cartesian()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_reserve_footprint"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_reserve_footprint()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_catalogue_reserve_radii_errors"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_reserve_radii_errors()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_meta_kind_t"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_meta_kind_t</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_meta_int_set"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_meta_int_set()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_catalogue_meta_real_set"><code class="docutils literal notranslate"><span class="pre">sif_catalogue_meta_real_set()</span></code></a></li>
@@ -293,6 +298,17 @@ optional footprints and metadata.</p>
 </dd></dl>
 
 <dl class="c member">
+<dt class="sig sig-object c" id="c.sif_catalogue_t.radii_errors">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">radii_errors</span></span></span><a class="headerlink" href="#c.sif_catalogue_t.radii_errors" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Errors of the radii from the shot noise of the tracers; NULL if absent,</dt><dd><ul class="simple">
+<li><p>#SIF_CATALOGUE_RADII_ERROR_UNKNOWN if not measured.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
 <dt class="sig sig-object c" id="c.sif_catalogue_t._footprint_block">
 <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">_footprint_block</span></span></span><a class="headerlink" href="#c.sif_catalogue_t._footprint_block" title="Link to this definition">#</a><br /></dt>
 <dd><p>Internal storage of the footprint columns.</p>
@@ -345,6 +361,12 @@ optional footprints and metadata.</p>
 <dt class="sig sig-object c" id="c.SIF_CATALOGUE_FOOTPRINT_UNKNOWN">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_CATALOGUE_FOOTPRINT_UNKNOWN</span></span></span><a class="headerlink" href="#c.SIF_CATALOGUE_FOOTPRINT_UNKNOWN" title="Link to this definition">#</a><br /></dt>
 <dd><p>Footprint value of a void not measured.</p>
+</dd></dl>
+
+<dl class="c macro">
+<dt class="sig sig-object c" id="c.SIF_CATALOGUE_RADII_ERROR_UNKNOWN">
+<span class="sig-name descname"><span class="n"><span class="pre">SIF_CATALOGUE_RADII_ERROR_UNKNOWN</span></span></span><a class="headerlink" href="#c.SIF_CATALOGUE_RADII_ERROR_UNKNOWN" title="Link to this definition">#</a><br /></dt>
+<dd><p>Radius error of a void not measured.</p>
 </dd></dl>
 
 <dl class="c function">
@@ -411,8 +433,8 @@ allocation (the catalogue is unchanged).</p>
 <dt class="sig sig-object c" id="c.sif_catalogue_select">
 <a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_catalogue_select</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">catalogue</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">indices</span></span>, <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_indices</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_catalogue_select" title="Link to this definition">#</a><br /></dt>
 <dd><p>Copies chosen voids into a new catalogue.</p>
-<p>The copy has the units, the footprint columns (if the catalogue has them)
-and the metadata of the original, and its own memory.</p>
+<p>The copy has the units, the optional columns the catalogue has and the
+metadata of the original, and its own memory.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
@@ -489,6 +511,24 @@ allocation; the catalogue is unchanged on failure.</p>
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_catalogue_reserve_footprint</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">catalogue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_catalogue_reserve_footprint" title="Link to this definition">#</a><br /></dt>
 <dd><p>Adds the footprint columns, set to #SIF_CATALOGUE_FOOTPRINT_UNKNOWN;
 no-op if present.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Catalogue</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+allocation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_catalogue_reserve_radii_errors">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_catalogue_reserve_radii_errors</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_catalogue_t" title="sif_catalogue_t"><span class="n"><span class="pre">sif_catalogue_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">catalogue</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_catalogue_reserve_radii_errors" title="Link to this definition">#</a><br /></dt>
+<dd><p>Adds the radii_errors column, set to
+#SIF_CATALOGUE_RADII_ERROR_UNKNOWN; no-op if present.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

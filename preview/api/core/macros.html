@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -197,7 +199,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.SIF_EP_EMU_AT_RADII"><code class="docutils literal notranslate"><span class="pre">SIF_EP_EMU_AT_RADII</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_VSF_BIN_LN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_BIN_LN</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_VSF_MULT_DEFAULT"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MULT_DEFAULT</span></code></a></li>
-<li><a class="reference internal" href="#c.SIF_VSF_MERGE_MEAN"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_MERGE_MEAN</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_DELTA_SHUFFLE_NONE"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_SHUFFLE_NONE</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_DELTA_KEEP_CIC_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_KEEP_CIC_WINDOW</span></code></a></li>
 <li><a class="reference internal" href="#c.SIF_DELTA_ALIASING_WINDOW"><code class="docutils literal notranslate"><span class="pre">SIF_DELTA_ALIASING_WINDOW</span></code></a></li>
@@ -486,14 +487,6 @@ Einstein-de Sitter, or exact in the background of a cosmology.
 <dd><p>Where a model size function takes its multiplicity function from:
 the model’s default (analytic for SvdW and Vdn, emulator for EVM), the
 analytic formula, the excursion-peak Monte Carlo or its emulator.
-&#64;{</p>
-</dd></dl>
-
-<p>&#64;}</p>
-<dl class="c macro">
-<dt class="sig sig-object c" id="c.SIF_VSF_MERGE_MEAN">
-<span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_MERGE_MEAN</span></span></span><a class="headerlink" href="#c.SIF_VSF_MERGE_MEAN" title="Link to this definition">#</a><br /></dt>
-<dd><p>How several size functions are merged into one.
 &#64;{</p>
 </dd></dl>
 

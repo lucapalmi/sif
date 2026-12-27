@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -177,21 +179,52 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_emu_domain_t.expected_error"><code class="docutils literal notranslate"><span class="pre">expected_error</span></code></a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#c.sif_vsf_units_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_units_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_vsf_units_t.SIF_VSF_UNITS_R"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_UNITS_R</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_vsf_source_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_source_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_BOX"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_SOURCE_BOX</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_SURVEY"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_SOURCE_SURVEY</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_MODEL"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_SOURCE_MODEL</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_vsf_join_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_join_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_vsf_join_t.SIF_VSF_JOIN_INDEPENDENT"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_JOIN_INDEPENDENT</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_vsf_join_t.SIF_VSF_JOIN_INVERTED_PHASES"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_JOIN_INVERTED_PHASES</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#c.sif_vsf_method_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_method_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_vsf_method_t.SIF_VSF_METHOD_JACKKNIFE"><code class="docutils literal notranslate"><span class="pre">SIF_VSF_METHOD_JACKKNIFE</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#c.sif_size_function_t"><code class="docutils literal notranslate"><span class="pre">sif_size_function_t</span></code></a><ul>
-<li><a class="reference internal" href="#c.sif_size_function_t.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_t.r_min"><code class="docutils literal notranslate"><span class="pre">r_min</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_t.r_max"><code class="docutils literal notranslate"><span class="pre">r_max</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.n_boxes"><code class="docutils literal notranslate"><span class="pre">n_boxes</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.volume"><code class="docutils literal notranslate"><span class="pre">volume</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.r_centres"><code class="docutils literal notranslate"><span class="pre">r_centres</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.values"><code class="docutils literal notranslate"><span class="pre">values</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_t.vsf"><code class="docutils literal notranslate"><span class="pre">vsf</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_t.err"><code class="docutils literal notranslate"><span class="pre">err</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_size_function_t.has_domain"><code class="docutils literal notranslate"><span class="pre">has_domain</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.poisson_error"><code class="docutils literal notranslate"><span class="pre">poisson_error</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.effective_volume"><code class="docutils literal notranslate"><span class="pre">effective_volume</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.method"><code class="docutils literal notranslate"><span class="pre">method</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.regions_per_side"><code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.n_regions"><code class="docutils literal notranslate"><span class="pre">n_regions</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.region_counts"><code class="docutils literal notranslate"><span class="pre">region_counts</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#c.sif_interval_t"><code class="docutils literal notranslate"><span class="pre">sif_interval_t</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_t"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_t</span></code></a><ul>
+<li><a class="reference internal" href="#c.sif_size_function_set_t.size_functions"><code class="docutils literal notranslate"><span class="pre">size_functions</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_t.offsets"><code class="docutils literal notranslate"><span class="pre">offsets</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_t.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#c.sif_size_function_free"><code class="docutils literal notranslate"><span class="pre">sif_size_function_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_free"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_free()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_covariance_error"><code class="docutils literal notranslate"><span class="pre">sif_size_function_covariance_error()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_cross_covariance"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_cross_covariance()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_get"><code class="docutils literal notranslate"><span class="pre">sif_size_function_get()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -280,26 +313,91 @@ or modelled.</p>
 
 </dd></dl>
 
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_vsf_units_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_vsf_units_t</span></span></span><a class="headerlink" href="#c.sif_vsf_units_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; R: dn/dR.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_units_t.SIF_VSF_UNITS_R">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_UNITS_R</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">1</span></span><a class="headerlink" href="#c.sif_vsf_units_t.SIF_VSF_UNITS_R" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; ln R: dn/dlnR.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_vsf_source_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_vsf_source_t</span></span></span><a class="headerlink" href="#c.sif_vsf_source_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; A model.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_source_t.SIF_VSF_SOURCE_BOX">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_SOURCE_BOX</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">1</span></span><a class="headerlink" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_BOX" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Read from a file that does not say.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_source_t.SIF_VSF_SOURCE_SURVEY">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_SOURCE_SURVEY</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">2</span></span><a class="headerlink" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_SURVEY" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Measured in simulation boxes.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_source_t.SIF_VSF_SOURCE_MODEL">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_SOURCE_MODEL</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">3</span></span><a class="headerlink" href="#c.sif_vsf_source_t.SIF_VSF_SOURCE_MODEL" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Measured in a survey.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_vsf_join_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_vsf_join_t</span></span></span><a class="headerlink" href="#c.sif_vsf_join_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; A pair with inverted phases.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_join_t.SIF_VSF_JOIN_INDEPENDENT">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_JOIN_INDEPENDENT</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">1</span></span><a class="headerlink" href="#c.sif_vsf_join_t.SIF_VSF_JOIN_INDEPENDENT" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; A single one.</p>
+</dd></dl>
+
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_join_t.SIF_VSF_JOIN_INVERTED_PHASES">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_JOIN_INVERTED_PHASES</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">2</span></span><a class="headerlink" href="#c.sif_vsf_join_t.SIF_VSF_JOIN_INVERTED_PHASES" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Independent realisations.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="c enum">
+<dt class="sig sig-object c" id="c.sif_vsf_method_t">
+<span class="k"><span class="pre">enum</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_vsf_method_t</span></span></span><a class="headerlink" href="#c.sif_vsf_method_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; Delete-one jackknife over regions.</p>
+<dl class="c enumerator">
+<dt class="sig sig-object c" id="c.sif_vsf_method_t.SIF_VSF_METHOD_JACKKNIFE">
+<span class="k"><span class="pre">enumerator</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">SIF_VSF_METHOD_JACKKNIFE</span></span></span><span class="w"> </span><span class="p"><span class="pre">=</span></span><span class="w"> </span><span class="m"><span class="pre">1</span></span><a class="headerlink" href="#c.sif_vsf_method_t.SIF_VSF_METHOD_JACKKNIFE" title="Link to this definition">#</a><br /></dt>
+<dd><p>&lt; No covariance.</p>
+</dd></dl>
+
+</dd></dl>
+
 <dl class="c struct">
 <dt class="sig sig-object c" id="c.sif_size_function_t">
 <span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_t</span></span></span><a class="headerlink" href="#c.sif_size_function_t" title="Link to this definition">#</a><br /></dt>
 <dd><p>Void size function. Released with sif_size_function_free.</p>
 <dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.options">
-<a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">options</span></span></span><a class="headerlink" href="#c.sif_size_function_t.options" title="Link to this definition">#</a><br /></dt>
-<dd><p>Options, including SIF_VSF_BIN_LN or SIF_VSF_BIN_LINEAR.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_t.n_boxes">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_boxes</span></span></span><a class="headerlink" href="#c.sif_size_function_t.n_boxes" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Boxes or survey footprints measured, 1 if not joined; 0 for a model or if</dt><dd><ul class="simple">
+<li><p>unknown.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.r_min">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">r_min</span></span></span><a class="headerlink" href="#c.sif_size_function_t.r_min" title="Link to this definition">#</a><br /></dt>
-<dd><p>Lower edge of the first bin.</p>
-</dd></dl>
-
-<dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.r_max">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">r_max</span></span></span><a class="headerlink" href="#c.sif_size_function_t.r_max" title="Link to this definition">#</a><br /></dt>
-<dd><p>Upper edge of the last bin.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_t.volume">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">volume</span></span></span><a class="headerlink" href="#c.sif_size_function_t.volume" title="Link to this definition">#</a><br /></dt>
+<dd><p>Total volume of the boxes; 0 if not from boxes or unknown.</p>
 </dd></dl>
 
 <dl class="c member">
@@ -315,47 +413,159 @@ or modelled.</p>
 </dd></dl>
 
 <dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.values">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">values</span></span></span><a class="headerlink" href="#c.sif_size_function_t.values" title="Link to this definition">#</a><br /></dt>
+<dd><p>Number density per bin, per unit of #units.</p>
+</dd></dl>
+
+<dl class="c member">
 <dt class="sig sig-object c" id="c.sif_size_function_t.counts">
 <span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">counts</span></span></span><a class="headerlink" href="#c.sif_size_function_t.counts" title="Link to this definition">#</a><br /></dt>
-<dd><p>Void count per bin; zero for a model.</p>
+<dd><p>Void count per bin; NULL for a model.</p>
 </dd></dl>
 
 <dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.vsf">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">vsf</span></span></span><a class="headerlink" href="#c.sif_size_function_t.vsf" title="Link to this definition">#</a><br /></dt>
-<dd><p>Number density per bin, per unit ln R or R.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_t.poisson_error">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">poisson_error</span></span></span><a class="headerlink" href="#c.sif_size_function_t.poisson_error" title="Link to this definition">#</a><br /></dt>
+<dd><p>Poisson error of #values; NULL for a model.</p>
 </dd></dl>
 
 <dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.err">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">err</span></span></span><a class="headerlink" href="#c.sif_size_function_t.err" title="Link to this definition">#</a><br /></dt>
-<dd><p>Poisson error of #vsf; zero for a model.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_t.effective_volume">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">effective_volume</span></span></span><a class="headerlink" href="#c.sif_size_function_t.effective_volume" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Survey volume a void of each bin could be centred in, averaged over the</dt><dd><ul class="simple">
+<li><p>bin; NULL if not from a survey.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="c member">
-<dt class="sig sig-object c" id="c.sif_size_function_t.has_domain">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">has_domain</span></span></span><a class="headerlink" href="#c.sif_size_function_t.has_domain" title="Link to this definition">#</a><br /></dt>
-<dd><p>Non-zero for a model whose multiplicity came from the emulator.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_t.method">
+<a class="reference internal" href="#c.sif_vsf_method_t" title="sif_vsf_method_t"><span class="n"><span class="pre">sif_vsf_method_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">method</span></span></span><a class="headerlink" href="#c.sif_size_function_t.method" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>SIF_VSF_METHOD_NONE without a covariance; the fields up to #covariance</dt><dd><ul class="simple">
+<li><p>are then 0 or NULL.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.regions_per_side">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">regions_per_side</span></span></span><a class="headerlink" href="#c.sif_size_function_t.regions_per_side" title="Link to this definition">#</a><br /></dt>
+<dd><p>Regions along each side of a box; 0 for a survey.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.n_regions">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">n_regions</span></span></span><a class="headerlink" href="#c.sif_size_function_t.n_regions" title="Link to this definition">#</a><br /></dt>
+<dd><p>Regions the covariance was estimated from.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.region_counts">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">region_counts</span></span></span><a class="headerlink" href="#c.sif_size_function_t.region_counts" title="Link to this definition">#</a><br /></dt>
+<dd><p>Void count per region and bin, n_regions x n_bins.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t.covariance">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">covariance</span></span></span><a class="headerlink" href="#c.sif_size_function_t.covariance" title="Link to this definition">#</a><br /></dt>
+<dd><p>Covariance of #values, n_bins x n_bins.</p>
 </dd></dl>
 
 <dl class="c member">
 <dt class="sig sig-object c" id="c.sif_size_function_t.domain">
-<a class="reference internal" href="#c.sif_emu_domain_t" title="sif_emu_domain_t"><span class="n"><span class="pre">sif_emu_domain_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">domain</span></span></span><a class="headerlink" href="#c.sif_size_function_t.domain" title="Link to this definition">#</a><br /></dt>
-<dd><p>The emulator’s domain report, when #has_domain.</p>
+<a class="reference internal" href="#c.sif_emu_domain_t" title="sif_emu_domain_t"><span class="n"><span class="pre">sif_emu_domain_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">domain</span></span></span><a class="headerlink" href="#c.sif_size_function_t.domain" title="Link to this definition">#</a><br /></dt>
+<dd><p>The emulator’s domain report; NULL without the emulator.</p>
 </dd></dl>
 
 </dd></dl>
 
 <dl class="c struct">
-<dt class="sig sig-object c" id="c.sif_interval_t">
-<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_interval_t</span></span></span><a class="headerlink" href="#c.sif_interval_t" title="Link to this definition">#</a><br /></dt>
-<dd><p>Closed radius interval.</p>
+<dt class="sig sig-object c" id="c.sif_size_function_set_t">
+<span class="k"><span class="pre">struct</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_set_t</span></span></span><a class="headerlink" href="#c.sif_size_function_set_t" title="Link to this definition">#</a><br /></dt>
+<dd><p>Size functions measured on the same boxes, with the covariance of all
+their bins. Released with sif_size_function_set_free.</p>
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_set_t.size_functions">
+<a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">size_functions</span></span></span><a class="headerlink" href="#c.sif_size_function_set_t.size_functions" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>The size functions, each with the covariance of its own bins; owned by</dt><dd><ul class="simple">
+<li><p>the set.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_set_t.offsets">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">offsets</span></span></span><a class="headerlink" href="#c.sif_size_function_set_t.offsets" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>First row of each size function in #covariance, n_vsfs + 1; the last is</dt><dd><ul class="simple">
+<li><p>the number of rows.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_set_t.covariance">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">covariance</span></span></span><a class="headerlink" href="#c.sif_size_function_set_t.covariance" title="Link to this definition">#</a><br /></dt>
+<dd><p>Covariance of all bins, offsets[n_vsfs] x offsets[n_vsfs].</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_free">
 <span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_free" title="Link to this definition">#</a><br /></dt>
 <dd><p>Releases a size function. Accepts NULL.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_set_free">
+<span class="kt"><span class="pre">void</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_set_free</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_set_t" title="sif_size_function_set_t"><span class="n"><span class="pre">sif_size_function_set_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">set</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_set_free" title="Link to this definition">#</a><br /></dt>
+<dd><p>Releases a set and its size functions. Accepts NULL.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_covariance_error">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_covariance_error</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">error</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_covariance_error" title="Link to this definition">#</a><br /></dt>
+<dd><p>Error of each bin from the covariance: the square root of its
+diagonal.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function with a covariance</p></li>
+<li><p><strong>error</strong> – <strong>[out]</strong> n_bins values</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_set_cross_covariance">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_set_cross_covariance</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_set_t" title="sif_size_function_set_t"><span class="n"><span class="pre">sif_size_function_set_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">set</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">row</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">column</span></span>, <span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">covariance</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_set_cross_covariance" title="Link to this definition">#</a><br /></dt>
+<dd><p>Covariance between the bins of two size functions of a set.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>set</strong> – Set</p></li>
+<li><p><strong>row</strong> – Index of the size function along the rows</p></li>
+<li><p><strong>column</strong> – Index of the size function along the columns</p></li>
+<li><p><strong>covariance</strong> – <strong>[out]</strong> One row per bin of row, one column per bin of column</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="c function">

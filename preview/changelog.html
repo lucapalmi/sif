@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -169,68 +171,74 @@ data-aria-dark="Switch to auto color mode">
       <i class="i-lucide close"></i>
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
-<li><a class="reference internal" href="#v0-7-0-24-12-2026">v0.7.0 &#8211; 24/12/2026</a><ul>
+<li><a class="reference internal" href="#unreleased">Unreleased</a><ul>
 <li><a class="reference internal" href="#added">Added</a></li>
 <li><a class="reference internal" href="#changed">Changed</a></li>
 <li><a class="reference internal" href="#removed">Removed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#v0-7-0-24-12-2026">v0.7.0 &#8211; 24/12/2026</a><ul>
+<li><a class="reference internal" href="#id1">Added</a></li>
+<li><a class="reference internal" href="#id2">Changed</a></li>
+<li><a class="reference internal" href="#id3">Removed</a></li>
 <li><a class="reference internal" href="#fixed">Fixed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-6-1-10-12-2026">v0.6.1 &#8211; 10/12/2026</a><ul>
-<li><a class="reference internal" href="#id1">Added</a></li>
-<li><a class="reference internal" href="#id2">Changed</a></li>
+<li><a class="reference internal" href="#id4">Added</a></li>
+<li><a class="reference internal" href="#id5">Changed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-6-0-10-12-2026">v0.6.0 &#8211; 10/12/2026</a><ul>
-<li><a class="reference internal" href="#id3">Added</a></li>
-<li><a class="reference internal" href="#id4">Changed</a></li>
-<li><a class="reference internal" href="#id5">Fixed</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#v0-5-0-5-11-2026">v0.5.0 &#8211; 5/11/2026</a><ul>
 <li><a class="reference internal" href="#id6">Added</a></li>
 <li><a class="reference internal" href="#id7">Changed</a></li>
 <li><a class="reference internal" href="#id8">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#v0-4-1-26-10-2026">v0.4.1 &#8211; 26/10/2026</a><ul>
+<li><a class="reference internal" href="#v0-5-0-5-11-2026">v0.5.0 &#8211; 5/11/2026</a><ul>
 <li><a class="reference internal" href="#id9">Added</a></li>
 <li><a class="reference internal" href="#id10">Changed</a></li>
 <li><a class="reference internal" href="#id11">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#v0-4-0-18-10-2026">v0.4.0 &#8211; 18/10/2026</a><ul>
+<li><a class="reference internal" href="#v0-4-1-26-10-2026">v0.4.1 &#8211; 26/10/2026</a><ul>
 <li><a class="reference internal" href="#id12">Added</a></li>
 <li><a class="reference internal" href="#id13">Changed</a></li>
 <li><a class="reference internal" href="#id14">Fixed</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#v0-3-0-13-10-2026">v0.3.0 &#8211; 13/10/2026</a><ul>
+<li><a class="reference internal" href="#v0-4-0-18-10-2026">v0.4.0 &#8211; 18/10/2026</a><ul>
 <li><a class="reference internal" href="#id15">Added</a></li>
 <li><a class="reference internal" href="#id16">Changed</a></li>
-<li><a class="reference internal" href="#id17">Removed</a></li>
-<li><a class="reference internal" href="#id18">Fixed</a></li>
+<li><a class="reference internal" href="#id17">Fixed</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#v0-3-0-13-10-2026">v0.3.0 &#8211; 13/10/2026</a><ul>
+<li><a class="reference internal" href="#id18">Added</a></li>
+<li><a class="reference internal" href="#id19">Changed</a></li>
+<li><a class="reference internal" href="#id20">Removed</a></li>
+<li><a class="reference internal" href="#id21">Fixed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-2-2-9-10-2026">v0.2.2 &#8211; 9/10/2026</a><ul>
-<li><a class="reference internal" href="#id19">Added</a></li>
-<li><a class="reference internal" href="#id20">Changed</a></li>
+<li><a class="reference internal" href="#id22">Added</a></li>
+<li><a class="reference internal" href="#id23">Changed</a></li>
 <li><a class="reference internal" href="#deprecated">Deprecated</a></li>
-<li><a class="reference internal" href="#id21">Removed</a></li>
-<li><a class="reference internal" href="#id22">Fixed</a></li>
+<li><a class="reference internal" href="#id24">Removed</a></li>
+<li><a class="reference internal" href="#id25">Fixed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-2-1-30-09-2026">v0.2.1 &#8211; 30/09/2026</a><ul>
-<li><a class="reference internal" href="#id23">Added</a></li>
-<li><a class="reference internal" href="#id24">Changed</a></li>
-<li><a class="reference internal" href="#id25">Fixed</a></li>
+<li><a class="reference internal" href="#id26">Added</a></li>
+<li><a class="reference internal" href="#id27">Changed</a></li>
+<li><a class="reference internal" href="#id28">Fixed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-2-0-30-09-2026">v0.2.0 &#8211; 30/09/2026</a><ul>
 <li><a class="reference internal" href="#breaking-changes">Breaking changes</a></li>
-<li><a class="reference internal" href="#id26">Added</a></li>
-<li><a class="reference internal" href="#id27">Changed</a></li>
-<li><a class="reference internal" href="#id28">Fixed</a></li>
+<li><a class="reference internal" href="#id29">Added</a></li>
+<li><a class="reference internal" href="#id30">Changed</a></li>
+<li><a class="reference internal" href="#id31">Fixed</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#v0-1-0-25-09-2026">v0.1.0 &#8211; 25/09/2026</a></li>
@@ -267,10 +275,60 @@ data-aria-dark="Switch to auto color mode">
           <section class="tex2jax_ignore mathjax_ignore" id="changelog">
 <h1>Changelog<a class="headerlink" href="#changelog" title="Link to this heading">#</a></h1>
 <p>Current version: v0.7 release 0</p>
-<section id="v0-7-0-24-12-2026">
-<h2>v0.7.0 – 24/12/2026<a class="headerlink" href="#v0-7-0-24-12-2026" title="Link to this heading">#</a></h2>
+<section id="unreleased">
+<h2>Unreleased<a class="headerlink" href="#unreleased" title="Link to this heading">#</a></h2>
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_t</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.SizeFunctionSet</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code>: <code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">join</span></code>, <code class="docutils literal notranslate"><span class="pre">n_boxes</span></code>, <code class="docutils literal notranslate"><span class="pre">volume</span></code>, <code class="docutils literal notranslate"><span class="pre">method</span></code>,
+<code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code>, <code class="docutils literal notranslate"><span class="pre">n_regions</span></code>, <code class="docutils literal notranslate"><span class="pre">region_counts</span></code>, <code class="docutils literal notranslate"><span class="pre">covariance</span></code>,
+<code class="docutils literal notranslate"><span class="pre">covariance_error</span></code></p></li>
+<li><p>Size function set I/O: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_set_hdf5()</span></code> and <code class="docutils literal notranslate"><span class="pre">_fits()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_survey_poisson()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_size_function_survey_covariance()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sif_size_function_set_survey_covariance()</span></code> /
+<code class="docutils literal notranslate"><span class="pre">measure.size_function_survey_poisson()</span></code>, <code class="docutils literal notranslate"><span class="pre">size_function_survey_covariance()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction.effective_volume</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Catalogue.radii_errors</span></code>, <code class="docutils literal notranslate"><span class="pre">r_error</span></code> of <code class="docutils literal notranslate"><span class="pre">catalogue_from_numpy()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">radii_errors</span></code> of <code class="docutils literal notranslate"><span class="pre">finders.exodus()</span></code>, <code class="docutils literal notranslate"><span class="pre">exodus_raw()</span></code>, <code class="docutils literal notranslate"><span class="pre">exodus_survey()</span></code> and
+<code class="docutils literal notranslate"><span class="pre">exodus_survey_raw()</span></code>, and of <code class="docutils literal notranslate"><span class="pre">finder</span></code> in sif-exodus configurations</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_radii_errors()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_radii_errors_survey()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.radii_errors()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">radii_errors_survey()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sif_catalogue_reserve_radii_errors()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">on_nodes</span></code> of <code class="docutils literal notranslate"><span class="pre">survey_effective_volume()</span></code></p></li>
+<li><p>The emulator’s domain report in size function files</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_bins()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_bins()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_poisson()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_poisson()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_covariance()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_size_function_set_covariance()</span></code> /
+<code class="docutils literal notranslate"><span class="pre">measure.size_function_covariance()</span></code></p></li>
+</ul>
+</section>
+<section id="changed">
+<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction.vsf</span></code> is now <code class="docutils literal notranslate"><span class="pre">values</span></code>, <code class="docutils literal notranslate"><span class="pre">err</span></code> is <code class="docutils literal notranslate"><span class="pre">poisson_error</span></code> (breaking)</p></li>
+<li><p>Models have no <code class="docutils literal notranslate"><span class="pre">counts</span></code> or <code class="docutils literal notranslate"><span class="pre">poisson_error</span></code>, instead of zeros (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code> arrays are read-only</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_effective_volume()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.survey_effective_volume()</span></code>:
+<code class="docutils literal notranslate"><span class="pre">n_centres</span></code> instead of <code class="docutils literal notranslate"><span class="pre">subcell</span></code> (breaking)</p></li>
+<li><p>New layout of size function files; those of v0.7 are still read (breaking)</p></li>
+</ul>
+</section>
+<section id="removed">
+<h3>Removed<a class="headerlink" href="#removed" title="Link to this heading">#</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction.options</span></code>, <code class="docutils literal notranslate"><span class="pre">r_min</span></code> and <code class="docutils literal notranslate"><span class="pre">r_max</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_survey()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_survey()</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_catalogue()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_catalogue()</span></code>
+(breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_combine()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_combine()</span></code> (breaking)</p></li>
+</ul>
+</section>
+</section>
+<section id="v0-7-0-24-12-2026">
+<h2>v0.7.0 – 24/12/2026<a class="headerlink" href="#v0-7-0-24-12-2026" title="Link to this heading">#</a></h2>
+<section id="id1">
+<h3>Added<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_t</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.PowerSpectrum</span></code>; <code class="docutils literal notranslate"><span class="pre">pysif.power_spectrum_from_numpy()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_assign()</span></code></p></li>
@@ -291,8 +349,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>cfitsio 3 support</p></li>
 </ul>
 </section>
-<section id="changed">
-<h3>Changed<a class="headerlink" href="#changed" title="Link to this heading">#</a></h3>
+<section id="id2">
+<h3>Changed<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Nothing needs initialising: everything starts on first use</p></li>
 <li><p>The settings file is created on first use, not at <code class="docutils literal notranslate"><span class="pre">sif_system_finalise()</span></code></p></li>
@@ -328,8 +386,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> catalogues: <code class="docutils literal notranslate"><span class="pre">frac_omega_m</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_omega_k</span></code>, <code class="docutils literal notranslate"><span class="pre">frac_omega_r</span></code> (breaking)</p></li>
 </ul>
 </section>
-<section id="removed">
-<h3>Removed<a class="headerlink" href="#removed" title="Link to this heading">#</a></h3>
+<section id="id3">
+<h3>Removed<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_system_init()</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.system_init()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_config_t</span></code>, <code class="docutils literal notranslate"><span class="pre">SIF_CONFIG_*</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_setting_override()</span></code> (now <code class="docutils literal notranslate"><span class="pre">sif_setting_set()</span></code>)</p></li>
@@ -358,15 +416,15 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-6-1-10-12-2026">
 <h2>v0.6.1 – 10/12/2026<a class="headerlink" href="#v0-6-1-10-12-2026" title="Link to this heading">#</a></h2>
-<section id="id1">
-<h3>Added<a class="headerlink" href="#id1" title="Link to this heading">#</a></h3>
+<section id="id4">
+<h3>Added<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_sigma_pk()</span></code> / <code class="docutils literal notranslate"><span class="pre">model.sigma()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_radius_from_peak_height()</span></code> / <code class="docutils literal notranslate"><span class="pre">model.radius_from_peak_height()</span></code></p></li>
 </ul>
 </section>
-<section id="id2">
-<h3>Changed<a class="headerlink" href="#id2" title="Link to this heading">#</a></h3>
+<section id="id5">
+<h3>Changed<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Exodus warns when its largest radius is not empty</p></li>
 <li><p>Exodus logs reorganised; fewer DEBUG and TRACE messages</p></li>
@@ -376,8 +434,8 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-6-0-10-12-2026">
 <h2>v0.6.0 – 10/12/2026<a class="headerlink" href="#v0-6-0-10-12-2026" title="Link to this heading">#</a></h2>
-<section id="id3">
-<h3>Added<a class="headerlink" href="#id3" title="Link to this heading">#</a></h3>
+<section id="id6">
+<h3>Added<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_fft_cells()</span></code> / <code class="docutils literal notranslate"><span class="pre">finders.fft_cells()</span></code></p></li>
 <li><p>Survey exodus: every box setting</p></li>
@@ -402,8 +460,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction.domain</span></code></p></li>
 </ul>
 </section>
-<section id="id4">
-<h3>Changed<a class="headerlink" href="#id4" title="Link to this heading">#</a></h3>
+<section id="id7">
+<h3>Changed<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Survey exodus transforms only rows with observed cells</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">grid_cells_from_size()</span></code> and sif-exodus round grids up to FFT-friendly sizes</p></li>
@@ -426,8 +484,8 @@ data-aria-dark="Switch to auto color mode">
 <code class="docutils literal notranslate"><span class="pre">_evm_walk()</span></code> removed for <code class="docutils literal notranslate"><span class="pre">kernel=</span></code> / <code class="docutils literal notranslate"><span class="pre">walk=</span></code> (breaking)</p></li>
 </ul>
 </section>
-<section id="id5">
-<h3>Fixed<a class="headerlink" href="#id5" title="Link to this heading">#</a></h3>
+<section id="id8">
+<h3>Fixed<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Void-in-cloud emulator above the single-barrier multiplicity</p></li>
 <li><p>Catalogue size function on log bins too narrow to separate</p></li>
@@ -439,8 +497,8 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-5-0-5-11-2026">
 <h2>v0.5.0 – 5/11/2026<a class="headerlink" href="#v0-5-0-5-11-2026" title="Link to this heading">#</a></h2>
-<section id="id6">
-<h3>Added<a class="headerlink" href="#id6" title="Link to this heading">#</a></h3>
+<section id="id9">
+<h3>Added<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">SIF_&lt;KEY&gt;</span></code> environment variables and <code class="docutils literal notranslate"><span class="pre">sif_setting_override()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SIF_HOME</span></code></p></li>
@@ -453,8 +511,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Exodus refined centres: <code class="docutils literal notranslate"><span class="pre">SIF_FINDER_REFINE_CENTRES</span></code>, <code class="docutils literal notranslate"><span class="pre">refine_centres=True</span></code></p></li>
 </ul>
 </section>
-<section id="id7">
-<h3>Changed<a class="headerlink" href="#id7" title="Link to this heading">#</a></h3>
+<section id="id10">
+<h3>Changed<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Emulator takes a walk, a barrier and radii (breaking)</p></li>
 <li><p>Unknown setting keys and malformed values refused; <code class="docutils literal notranslate"><span class="pre">sif_setting_get()</span></code> no longer stores its fallback</p></li>
@@ -464,8 +522,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Exodus up to 2.4x faster</p></li>
 </ul>
 </section>
-<section id="id8">
-<h3>Fixed<a class="headerlink" href="#id8" title="Link to this heading">#</a></h3>
+<section id="id11">
+<h3>Fixed<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">get_setting()</span></code> without a fallback wrote an empty entry to the file</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">inspect.signature()</span></code> on every pysif function; <code class="docutils literal notranslate"><span class="pre">size_function_combine()</span></code> <code class="docutils literal notranslate"><span class="pre">bin</span></code> documented</p></li>
@@ -474,8 +532,8 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-4-1-26-10-2026">
 <h2>v0.4.1 – 26/10/2026<a class="headerlink" href="#v0-4-1-26-10-2026" title="Link to this heading">#</a></h2>
-<section id="id9">
-<h3>Added<a class="headerlink" href="#id9" title="Link to this heading">#</a></h3>
+<section id="id12">
+<h3>Added<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Exodus variants <code class="docutils literal notranslate"><span class="pre">&quot;excursion-set&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">&quot;excursion-peak&quot;</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_raw()</span></code>, <code class="docutils literal notranslate"><span class="pre">exodus_raw()</span></code>, <code class="docutils literal notranslate"><span class="pre">finder.exodus_params</span></code>; <code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_preset()</span></code></p></li>
@@ -483,8 +541,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">deconvolution=&quot;aliasing&quot;</span></code></p></li>
 </ul>
 </section>
-<section id="id10">
-<h3>Changed<a class="headerlink" href="#id10" title="Link to this heading">#</a></h3>
+<section id="id13">
+<h3>Changed<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>FFTs bit-identical across thread counts, 10-35% faster</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_exodus()</span></code> and <code class="docutils literal notranslate"><span class="pre">_survey()</span></code> take a variant; <code class="docutils literal notranslate"><span class="pre">_ex</span></code> functions are now <code class="docutils literal notranslate"><span class="pre">_raw</span></code></p></li>
@@ -494,8 +552,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Exodus checkpoints version 2</p></li>
 </ul>
 </section>
-<section id="id11">
-<h3>Fixed<a class="headerlink" href="#id11" title="Link to this heading">#</a></h3>
+<section id="id14">
+<h3>Fixed<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_chain_mesh_alloc_consume()</span></code> mixed rows for ASCII fields with comment or blank lines</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_volume()</span></code> biased low for varying random density</p></li>
@@ -508,8 +566,8 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-4-0-18-10-2026">
 <h2>v0.4.0 – 18/10/2026<a class="headerlink" href="#v0-4-0-18-10-2026" title="Link to this heading">#</a></h2>
-<section id="id12">
-<h3>Added<a class="headerlink" href="#id12" title="Link to this heading">#</a></h3>
+<section id="id15">
+<h3>Added<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Exodus checkpoints; <code class="docutils literal notranslate"><span class="pre">SIF_FINDER_NO_CHECKPOINT</span></code></p></li>
 <li><p>Exodus extends a prior catalogue; <code class="docutils literal notranslate"><span class="pre">sif_finder_exodus_checkpoint_read()</span></code></p></li>
@@ -521,8 +579,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">SIF_SANITIZE</span></code> CMake option</p></li>
 </ul>
 </section>
-<section id="id13">
-<h3>Changed<a class="headerlink" href="#id13" title="Link to this heading">#</a></h3>
+<section id="id16">
+<h3>Changed<a class="headerlink" href="#id16" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_ep_first_crossing_counts()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_ep_multiplicity_function()</span></code> take the collapse barrier</p></li>
 <li><p>Emulator retrained to 250 Mpc/h; takes <code class="docutils literal notranslate"><span class="pre">collapse</span></code> and <code class="docutils literal notranslate"><span class="pre">cov</span></code></p></li>
@@ -530,8 +588,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Emulator domain: early grids accepted, rising barriers refused</p></li>
 </ul>
 </section>
-<section id="id14">
-<h3>Fixed<a class="headerlink" href="#id14" title="Link to this heading">#</a></h3>
+<section id="id17">
+<h3>Fixed<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>pip-installed <code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code> on one core with <code class="docutils literal notranslate"><span class="pre">OMP_PROC_BIND</span></code></p></li>
 <li><p>Grids, moments and catalogues changed with the thread count</p></li>
@@ -540,16 +598,16 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-3-0-13-10-2026">
 <h2>v0.3.0 – 13/10/2026<a class="headerlink" href="#v0-3-0-13-10-2026" title="Link to this heading">#</a></h2>
-<section id="id15">
-<h3>Added<a class="headerlink" href="#id15" title="Link to this heading">#</a></h3>
+<section id="id18">
+<h3>Added<a class="headerlink" href="#id18" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_volume()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.survey_volume()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_grid_cells_from_size()</span></code> / <code class="docutils literal notranslate"><span class="pre">finders.grid_cells_from_size()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code>: <code class="docutils literal notranslate"><span class="pre">input.observer</span></code>, <code class="docutils literal notranslate"><span class="pre">input.footprint_volume</span></code></p></li>
 </ul>
 </section>
-<section id="id16">
-<h3>Changed<a class="headerlink" href="#id16" title="Link to this heading">#</a></h3>
+<section id="id19">
+<h3>Changed<a class="headerlink" href="#id19" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_suggest_mesh_cells()</span></code> takes the occupied volume</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">survey_box(data,</span> <span class="pre">randoms,</span> <span class="pre">radii,</span> <span class="pre">search_factor=1.5)</span></code></p></li>
@@ -559,15 +617,15 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">Catalogue.radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> read-only</p></li>
 </ul>
 </section>
-<section id="id17">
-<h3>Removed<a class="headerlink" href="#id17" title="Link to this heading">#</a></h3>
+<section id="id20">
+<h3>Removed<a class="headerlink" href="#id20" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_finder_suggest_mesh_cells_survey()</span></code> / <code class="docutils literal notranslate"><span class="pre">suggest_mesh_cells_survey()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code>: <code class="docutils literal notranslate"><span class="pre">finder.radii_units</span></code></p></li>
 </ul>
 </section>
-<section id="id18">
-<h3>Fixed<a class="headerlink" href="#id18" title="Link to this heading">#</a></h3>
+<section id="id21">
+<h3>Fixed<a class="headerlink" href="#id21" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Periodic nearest-neighbour search skipped cells across a box face</p></li>
 </ul>
@@ -575,8 +633,8 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-2-2-9-10-2026">
 <h2>v0.2.2 – 9/10/2026<a class="headerlink" href="#v0-2-2-9-10-2026" title="Link to this heading">#</a></h2>
-<section id="id19">
-<h3>Added<a class="headerlink" href="#id19" title="Link to this heading">#</a></h3>
+<section id="id22">
+<h3>Added<a class="headerlink" href="#id22" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span> <span class="pre">--check</span> <span class="pre">FILE</span></code>, with <code class="docutils literal notranslate"><span class="pre">--deep</span></code>, <code class="docutils literal notranslate"><span class="pre">--format</span></code>, <code class="docutils literal notranslate"><span class="pre">--columns</span></code>, <code class="docutils literal notranslate"><span class="pre">--delimiter</span></code>, <code class="docutils literal notranslate"><span class="pre">--skip-header</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_field_check_ascii()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_field_check_xfield()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_fits_check()</span></code>,
@@ -585,8 +643,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">SIF_ERR_UNINITIALISED</span></code></p></li>
 </ul>
 </section>
-<section id="id20">
-<h3>Changed<a class="headerlink" href="#id20" title="Link to this heading">#</a></h3>
+<section id="id23">
+<h3>Changed<a class="headerlink" href="#id23" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_init()</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_finalise()</span></code> renamed <code class="docutils literal notranslate"><span class="pre">sif_system_init()</span></code> / <code class="docutils literal notranslate"><span class="pre">sif_system_finalise()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_setting_set()</span></code> returns a status; <code class="docutils literal notranslate"><span class="pre">pysif.set_setting()</span></code> raises</p></li>
@@ -605,15 +663,15 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_init()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_finalise()</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.init()</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.finalise()</span></code></p></li>
 </ul>
 </section>
-<section id="id21">
-<h3>Removed<a class="headerlink" href="#id21" title="Link to this heading">#</a></h3>
+<section id="id24">
+<h3>Removed<a class="headerlink" href="#id24" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Shewchuk’s geometric predicates</p></li>
 <li><p>The octree (<code class="docutils literal notranslate"><span class="pre">sif_octree_*</span></code>, <code class="docutils literal notranslate"><span class="pre">pysif.Octree</span></code>)</p></li>
 </ul>
 </section>
-<section id="id22">
-<h3>Fixed<a class="headerlink" href="#id22" title="Link to this heading">#</a></h3>
+<section id="id25">
+<h3>Fixed<a class="headerlink" href="#id25" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Survey footprint below 1 inside the survey</p></li>
 <li><p>Python exceptions naming the wrong cause</p></li>
@@ -625,14 +683,14 @@ data-aria-dark="Switch to auto color mode">
 </section>
 <section id="v0-2-1-30-09-2026">
 <h2>v0.2.1 – 30/09/2026<a class="headerlink" href="#v0-2-1-30-09-2026" title="Link to this heading">#</a></h2>
-<section id="id23">
-<h3>Added<a class="headerlink" href="#id23" title="Link to this heading">#</a></h3>
+<section id="id26">
+<h3>Added<a class="headerlink" href="#id26" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_error_message()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_error_errno()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_error_status()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_error_clear()</span></code></p></li>
 </ul>
 </section>
-<section id="id24">
-<h3>Changed<a class="headerlink" href="#id24" title="Link to this heading">#</a></h3>
+<section id="id27">
+<h3>Changed<a class="headerlink" href="#id27" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>I/O errors name the file and the place in it</p></li>
 <li><p>Finder errors name the argument at fault</p></li>
@@ -644,8 +702,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Python finders raise <code class="docutils literal notranslate"><span class="pre">ValueError</span></code> / <code class="docutils literal notranslate"><span class="pre">MemoryError</span></code> with the reason</p></li>
 </ul>
 </section>
-<section id="id25">
-<h3>Fixed<a class="headerlink" href="#id25" title="Link to this heading">#</a></h3>
+<section id="id28">
+<h3>Fixed<a class="headerlink" href="#id28" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Survey box sized on the randoms alone</p></li>
 <li><p>A failed finder run returned partial voids and left the grid smoothed</p></li>
@@ -663,8 +721,8 @@ data-aria-dark="Switch to auto color mode">
 <li><p>I/O argument order</p></li>
 </ul>
 </section>
-<section id="id26">
-<h3>Added<a class="headerlink" href="#id26" title="Link to this heading">#</a></h3>
+<section id="id29">
+<h3>Added<a class="headerlink" href="#id29" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif-exodus</span></code></p></li>
 <li><p>GADGET reader</p></li>
@@ -676,14 +734,14 @@ data-aria-dark="Switch to auto color mode">
 <li><p>Docs: running exodus, void profiles, <em>Concepts</em></p></li>
 </ul>
 </section>
-<section id="id27">
-<h3>Changed<a class="headerlink" href="#id27" title="Link to this heading">#</a></h3>
+<section id="id30">
+<h3>Changed<a class="headerlink" href="#id30" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">pysif</span></code> is a package</p></li>
 </ul>
 </section>
-<section id="id28">
-<h3>Fixed<a class="headerlink" href="#id28" title="Link to this heading">#</a></h3>
+<section id="id31">
+<h3>Fixed<a class="headerlink" href="#id31" title="Link to this heading">#</a></h3>
 <ul class="simple">
 <li><p>Build against HDF5 1.10</p></li>
 </ul>

@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -226,14 +228,17 @@ coordinates.</p></li>
 <li><p>footprint and footprint_shell, exclusively for catalogues from exodus on
 surveys, that indicate the fraction of each void and the shell from <span class="math notranslate nohighlight">\(R\)</span> to
 <span class="math notranslate nohighlight">\(2R\)</span> that is inside the survey’s footprint</p></li>
+<li><p>radii_errors, exclusively for catalogues from exodus, with the error of each
+radius (see <a class="reference internal" href="exodus.html#errors-of-the-radii"><span class="std std-ref">exodus</span></a>)</p></li>
 <li><p>metadata, as a small key-value database</p></li>
 </ul>
 <p>The data contained in a catalogue can be accessed directly from the structure.
-In Python, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>, <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> are
-read-only views (<code class="docutils literal notranslate"><span class="pre">None</span></code> without a footprint; on the sky, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code> hold
+In Python, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>, <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">radii_errors</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and
+<code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code> are read-only views (<code class="docutils literal notranslate"><span class="pre">None</span></code> for a column the catalogue does
+not have; on the sky, <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code> hold
 RA, Dec and redshift).</p>
 <p>In C, the arrays are members of <code class="docutils literal notranslate"><span class="pre">sif_catalogue_t</span></code> (<code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>, <code class="docutils literal notranslate"><span class="pre">radii</span></code>,
-<code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>), and can be accessed directly.</p>
+<code class="docutils literal notranslate"><span class="pre">radii_errors</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>), and can be accessed directly.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-0">
@@ -338,7 +343,7 @@ C</label><div class="sd-tab-content docutils">
 <p>Catalogues saved in hdf5 and FITS format by <strong>sif</strong> are organised as follows:</p>
 <ul class="simple">
 <li><p><strong>hdf5:</strong> data are stored as arrays in the <code class="docutils literal notranslate"><span class="pre">/catalogue</span></code> group, with columns
-<code class="docutils literal notranslate"><span class="pre">centres</span></code> (N, 3), <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>. The metadata are
+<code class="docutils literal notranslate"><span class="pre">centres</span></code> (N, 3), <code class="docutils literal notranslate"><span class="pre">radii</span></code>, <code class="docutils literal notranslate"><span class="pre">radii_errors</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code>. The metadata are
 saved as the group attributes.</p></li>
 <li><p><strong>FITS:</strong> data are stored as a binary table in the <code class="docutils literal notranslate"><span class="pre">CATALOGUE</span></code> HDU, with
 columns <code class="docutils literal notranslate"><span class="pre">CX</span> <span class="pre">CY</span> <span class="pre">CZ</span> <span class="pre">R</span></code> (or <code class="docutils literal notranslate"><span class="pre">RA</span> <span class="pre">DEC</span> <span class="pre">Z</span> <span class="pre">R</span></code>), <code class="docutils literal notranslate"><span class="pre">FOOTPRINT</span></code>, <code class="docutils literal notranslate"><span class="pre">FOOTPRINT_SHELL</span></code>. Metadata
@@ -463,7 +468,8 @@ C</label><div class="sd-tab-content docutils">
 </div>
 <p>In Python, <code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code> returns a copy of the catalogue as a NumPy structured
 array, with one field per column, named as in an ASCII file: <code class="docutils literal notranslate"><span class="pre">cx</span></code>, <code class="docutils literal notranslate"><span class="pre">cy</span></code>, <code class="docutils literal notranslate"><span class="pre">cz</span></code>
-(<code class="docutils literal notranslate"><span class="pre">ra</span></code>, <code class="docutils literal notranslate"><span class="pre">dec</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> on the sky), <code class="docutils literal notranslate"><span class="pre">r</span></code>, and <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code><a class="footnote-reference brackets" href="#footprint" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>.
+(<code class="docutils literal notranslate"><span class="pre">ra</span></code>, <code class="docutils literal notranslate"><span class="pre">dec</span></code>, <code class="docutils literal notranslate"><span class="pre">z</span></code> on the sky), <code class="docutils literal notranslate"><span class="pre">r</span></code>, <code class="docutils literal notranslate"><span class="pre">footprint</span></code> and <code class="docutils literal notranslate"><span class="pre">footprint_shell</span></code><a class="footnote-reference brackets" href="#footprint" id="id1" role="doc-noteref"><span class="fn-bracket">[</span>1<span class="fn-bracket">]</span></a>, and
+<code class="docutils literal notranslate"><span class="pre">r_error</span></code>.
 The python method <code class="docutils literal notranslate"><span class="pre">select()</span></code> copies a subset of a catalogue into a new one, given
 a boolean mask or the indices of the voids; <code class="docutils literal notranslate"><span class="pre">sif_catalogue_select()</span></code> does the
 same in C, from the indices only.</p>

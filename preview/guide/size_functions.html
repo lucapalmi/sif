@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="purple" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Size function measurements - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Size function models" href="models.html" /><link rel="prev" title="The exodus finder" href="exodus.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"auto");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/copybutton.css?v=76b2166b" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=95c83b7e" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&family=JetBrains+Mono:wght@400;600&display=swap" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=1a3167f4" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/><meta property="og:title" content="Size function measurements"/>
+    <meta name="twitter:card" content="summary"/>
+  <script defer src="/sif/_versions/switcher.js"></script></head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      
+      
+      <strong>sif</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <iconify-icon class="searchbox-icon" icon="lucide:search" aria-hidden="true"></iconify-icon>
+  <input type="text" name="q" placeholder="Search" />
+</form><div class="sy-head-socials">
+  <a href="https://github.com/lucapalmi/sif" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="1"><ul class="current">
+<li class="toctree-l1 _expand"><a class="reference internal" href="../installation.html">Installation</a></li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../examples/index.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../examples/run_exodus.html">Running exodus</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../examples/void_profiles.html">Void profiles</a></li>
+</ul>
+</li>
+<li class="toctree-l1 current"><a class="reference internal" href="index.html">User guide</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="fields.html">Fields, Grids, and Meshes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="catalogues.html">Catalogues</a></li>
+<li class="toctree-l2"><a class="reference internal" href="exodus.html">The exodus finder</a></li>
+<li class="toctree-l2 current"><a class="current reference internal" href="#">Size function measurements</a></li>
+<li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
+<li class="toctree-l2"><a class="reference internal" href="power_spectra.html">Power spectra</a></li>
+<li class="toctree-l2"><a class="reference internal" href="settings.html">Settings</a></li>
+<li class="toctree-l2"><a class="reference internal" href="inspecting.html">Inspecting files</a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../python/index.html">Python API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../python/pysif.html"><code class="docutils literal notranslate"><span class="pre">pysif</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/finders.html"><code class="docutils literal notranslate"><span class="pre">pysif.finders</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/measure.html"><code class="docutils literal notranslate"><span class="pre">pysif.measure</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/model.html"><code class="docutils literal notranslate"><span class="pre">pysif.model</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/power.html"><code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../python/io.html"><code class="docutils literal notranslate"><span class="pre">pysif.io</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../api/index.html">C API Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api/core/index.html">Core</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/clean.html"><code class="docutils literal notranslate"><span class="pre">clean.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/macros.html"><code class="docutils literal notranslate"><span class="pre">macros.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/meta.html"><code class="docutils literal notranslate"><span class="pre">meta.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/settings.html"><code class="docutils literal notranslate"><span class="pre">settings.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/core/system.html"><code class="docutils literal notranslate"><span class="pre">system.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/structures/index.html">Structures</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/bitmask.html"><code class="docutils literal notranslate"><span class="pre">bitmask.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/catalogue.html"><code class="docutils literal notranslate"><span class="pre">catalogue.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/structures/tessellation.html"><code class="docutils literal notranslate"><span class="pre">tessellation.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/finder/index.html">Finders</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/exodus_finder.html"><code class="docutils literal notranslate"><span class="pre">exodus_finder.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/finder/spherical_finder.html"><code class="docutils literal notranslate"><span class="pre">spherical_finder.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/io/index.html">Input and output</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/catalogue_io.html"><code class="docutils literal notranslate"><span class="pre">catalogue_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/field_io.html"><code class="docutils literal notranslate"><span class="pre">field_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_check.html"><code class="docutils literal notranslate"><span class="pre">file_check.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/file_info.html"><code class="docutils literal notranslate"><span class="pre">file_info.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/fits_io.html"><code class="docutils literal notranslate"><span class="pre">fits_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/gadget_io.html"><code class="docutils literal notranslate"><span class="pre">gadget_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/align.html"><code class="docutils literal notranslate"><span class="pre">align.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/array.html"><code class="docutils literal notranslate"><span class="pre">array.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/crc32.html"><code class="docutils literal notranslate"><span class="pre">crc32.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/logger.html"><code class="docutils literal notranslate"><span class="pre">logger.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/random.html"><code class="docutils literal notranslate"><span class="pre">random.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/sort.html"><code class="docutils literal notranslate"><span class="pre">sort.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/utils/timer.html"><code class="docutils literal notranslate"><span class="pre">timer.h</span></code></a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1 _expand"><a class="reference internal" href="../changelog.html">Changelog</a></li>
+</ul>
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#bins-units-and-boxes">Bins, units and boxes</a></li>
+<li><a class="reference internal" href="#poisson-errors-or-covariance">Poisson errors or covariance</a></li>
+<li><a class="reference internal" href="#surveys">Surveys</a></li>
+</ul>
+</div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">sif</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="index.html"><span itemprop="name">User guide</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">Size function measurements</strong>
+        <meta itemprop="position" content="3" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <article class="yue" role="main">
+          <section class="tex2jax_ignore mathjax_ignore" id="size-function-measurements">
+<h1>Size function measurements<a class="headerlink" href="#size-function-measurements" title="Link to this heading">#</a></h1>
+<p>The library offers two functions to measure the void size function from a
+<a class="reference internal" href="catalogues.html"><span class="std std-doc">catalogue</span></a>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">size_function_poisson</span></code>, with the Poisson error of each bin;</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">size_function_covariance</span></code>, which adds the covariance between the bins.</p></li>
+</ul>
+<p>For the theoretical predictions, see <a class="reference internal" href="models.html"><span class="std std-doc">Size function models</span></a>.</p>
+<section id="bins-units-and-boxes">
+<h2>Bins, units and boxes<a class="headerlink" href="#bins-units-and-boxes" title="Link to this heading">#</a></h2>
+<p>The two functions are called in the same way: they take the catalogue, the side
+of the box and the edges of the radius bins, and return a <code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code>.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-0" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-0">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">r_edges</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_bins</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+</span><span data-line="2"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_poisson</span><span class="p">(</span><span class="n">voids</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">r_edges</span><span class="p">,</span>
+</span><span data-line="3">                                          <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">)</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="n">vsf</span><span class="o">.</span><span class="n">r_centres</span><span class="p">,</span> <span class="n">vsf</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">vsf</span><span class="o">.</span><span class="n">poisson_error</span><span class="p">,</span> <span class="n">vsf</span><span class="o">.</span><span class="n">counts</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-1" name="sd-tab-set-0" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-1">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/measure/size_function.h"</span>
+</span><span data-line="2">
+</span><span data-line="3"><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_bins</span><span class="p">;</span>
+</span><span data-line="4"><span class="n">sif_real</span><span class="o">*</span><span class="w"> </span><span class="n">r_edges</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="5"><span class="w">  </span><span class="n">sif_size_function_bins</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_BIN_LN</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">n_bins</span><span class="p">);</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="k">const</span><span class="w"> </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">boxes</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">voids</span><span class="p">};</span>
+</span><span data-line="8"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_poisson</span><span class="p">(</span><span class="n">boxes</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="9"><span class="w">  </span><span class="n">r_edges</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_JOIN_NONE</span><span class="p">);</span>
+</span><span data-line="10">
+</span><span data-line="11"><span class="cm">/* vsf-&gt;r_centres, vsf-&gt;values, vsf-&gt;poisson_error, vsf-&gt;counts */</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The edges can be any increasing array, and voids outside them are left out.
+<code class="docutils literal notranslate"><span class="pre">size_function_bins</span></code> creates bins of equal size in <span class="math notranslate nohighlight">\(\ln R\)</span> (or in <span class="math notranslate nohighlight">\(R\)</span> with
+<code class="docutils literal notranslate"><span class="pre">scale=&quot;linear&quot;</span></code>), from either their number (<code class="docutils literal notranslate"><span class="pre">n_bins</span></code>) or their size
+(<code class="docutils literal notranslate"><span class="pre">bin_size</span></code>).</p>
+<p><code class="docutils literal notranslate"><span class="pre">units=&quot;ln_r&quot;</span></code> gives <span class="math notranslate nohighlight">\(\mathrm{d}n/\mathrm{d}\ln R\)</span> and <code class="docutils literal notranslate"><span class="pre">units=&quot;r&quot;</span></code>
+gives <span class="math notranslate nohighlight">\(\mathrm{d}n/\mathrm{d}R\)</span>. The bin centres follow the units, halfway
+between the edges in <span class="math notranslate nohighlight">\(\ln R\)</span> or in <span class="math notranslate nohighlight">\(R\)</span>.</p>
+<p>Multiple boxes of the same size can be measured as a single volume, by passing
+one catalogue for each and saying how the boxes are related with <code class="docutils literal notranslate"><span class="pre">join</span></code>:
+<code class="docutils literal notranslate"><span class="pre">&quot;independent&quot;</span></code> for independent realisations, <code class="docutils literal notranslate"><span class="pre">&quot;inverted_phases&quot;</span></code> for a pair
+with inverted phases.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_poisson</span><span class="p">([</span><span class="n">voids_a</span><span class="p">,</span> <span class="n">voids_b</span><span class="p">],</span> <span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="2">                                          <span class="n">r_edges</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">,</span>
+</span><span data-line="3">                                          <span class="n">join</span><span class="o">=</span><span class="s2">"inverted_phases"</span><span class="p">)</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-3">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">pair</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">voids_a</span><span class="p">,</span><span class="w"> </span><span class="n">voids_b</span><span class="p">};</span>
+</span><span data-line="2"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_poisson</span><span class="p">(</span><span class="n">pair</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="3"><span class="w">  </span><span class="n">r_edges</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_JOIN_INVERTED_PHASES</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+</section>
+<section id="poisson-errors-or-covariance">
+<h2>Poisson errors or covariance<a class="headerlink" href="#poisson-errors-or-covariance" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">size_function_poisson</span></code> treats the voids as independent, and its errors come
+from the counts. <code class="docutils literal notranslate"><span class="pre">size_function_covariance</span></code> also measures how the bins vary
+together, using a delete-one jackknife algorithm (with <code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code><span class="math notranslate nohighlight">\(^3\)</span>
+equal cubic regions).</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-4">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_covariance</span><span class="p">(</span><span class="n">voids</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">r_edges</span><span class="p">,</span>
+</span><span data-line="2">                                             <span class="n">regions_per_side</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">)</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">vsf</span><span class="o">.</span><span class="n">covariance</span>          <span class="c1"># (n_bins, n_bins)</span>
+</span><span data-line="5"><span class="n">vsf</span><span class="o">.</span><span class="n">covariance_error</span>    <span class="c1"># square root of its diagonal</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-5">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_covariance</span><span class="p">(</span><span class="n">boxes</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span>
+</span><span data-line="2"><span class="w">  </span><span class="n">r_edges</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_JOIN_NONE</span><span class="p">);</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="kt">double</span><span class="w"> </span><span class="n">c_ij</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">vsf</span><span class="o">-&gt;</span><span class="n">covariance</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n_bins</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">];</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The Poisson errors are still available in <code class="docutils literal notranslate"><span class="pre">poisson_error</span></code>.</p>
+<div class="tip admonition">
+<p class="admonition-title">Number of regions</p>
+<p>Use many more regions than bins, or the covariance cannot be inverted.</p>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">size_function_covariance</span></code> can also measure several size functions of the same
+box at once: voids found at different thresholds, for example.
+Given a list of catalogues without <code class="docutils literal notranslate"><span class="pre">join</span></code>, the function returns a
+<code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code>, which also contains the covariance between their size
+functions. <code class="docutils literal notranslate"><span class="pre">r_edges</span></code> can be a list too, with one array for each catalogue.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-6" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-6">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsfs</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_covariance</span><span class="p">(</span>
+</span><span data-line="2">    <span class="p">[</span><span class="n">voids_05</span><span class="p">,</span> <span class="n">voids_07</span><span class="p">],</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">r_edges</span><span class="p">,</span> <span class="n">regions_per_side</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span>
+</span><span data-line="3">    <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">)</span>
+</span><span data-line="4">
+</span><span data-line="5"><span class="n">vsfs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>                 <span class="c1"># each one is a SizeFunction</span>
+</span><span data-line="6"><span class="n">vsfs</span><span class="o">.</span><span class="n">covariance</span>                <span class="c1"># all the bins, one size function after the other</span>
+</span><span data-line="7"><span class="n">vsfs</span><span class="o">.</span><span class="n">cross_covariance</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># only between the first and the second</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-7" name="sd-tab-set-3" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-7">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">catalogues</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">voids_05</span><span class="p">,</span><span class="w"> </span><span class="n">voids_07</span><span class="p">};</span>
+</span><span data-line="2"><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="o">*</span><span class="w"> </span><span class="n">edges</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r_edges</span><span class="p">,</span><span class="w"> </span><span class="n">r_edges</span><span class="p">};</span>
+</span><span data-line="3"><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">bins</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">};</span>
+</span><span data-line="4"><span class="n">sif_size_function_set_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsfs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_set_covariance</span><span class="p">(</span><span class="n">catalogues</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+</span><span data-line="5"><span class="w">  </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_JOIN_NONE</span><span class="p">);</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="cm">/* vsfs-&gt;size_functions[0]-&gt;values, vsfs-&gt;covariance; between two of them,</span>
+</span><span data-line="8"><span class="cm"> * sif_size_function_set_cross_covariance() */</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>With <code class="docutils literal notranslate"><span class="pre">join</span></code>, each catalogue of the list becomes a list of boxes.</p>
+</section>
+<section id="surveys">
+<h2>Surveys<a class="headerlink" href="#surveys" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">size_function_survey_poisson</span></code> and <code class="docutils literal notranslate"><span class="pre">size_function_survey_covariance</span></code> do the same
+for a catalogue found in a survey. They keep the voids with at least
+<code class="docutils literal notranslate"><span class="pre">min_footprint</span></code> of their volume observed, and they use the effective volume of
+the survey at each radius, computed from the randoms.</p>
+<p>The randoms, the box and the grid must be the same exodus ran on. The data are
+only needed to build the box:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-8">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="c1"># the void catalogue, in comoving coordinates. if it was saved on the sky:</span>
+</span><span data-line="5"><span class="c1"># voids.to_cartesian(cosmology)</span>
+</span><span data-line="6"><span class="n">voids</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_catalogue_fits</span><span class="p">(</span><span class="s2">"path/to/voids.fits"</span><span class="p">)</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="c1"># data and randoms, with the cuts, the fraction and the seed of the exodus run</span>
+</span><span data-line="9"><span class="n">data</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_fits</span><span class="p">(</span><span class="s2">"path/to/galaxies.fits"</span><span class="p">,</span> <span class="n">ra</span><span class="o">=</span><span class="s2">"RA"</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="s2">"DEC"</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="s2">"Z"</span><span class="p">)</span>
+</span><span data-line="10"><span class="n">randoms</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">read_fits</span><span class="p">(</span><span class="s2">"path/to/randoms.fits"</span><span class="p">,</span> <span class="n">ra</span><span class="o">=</span><span class="s2">"RA"</span><span class="p">,</span> <span class="n">dec</span><span class="o">=</span><span class="s2">"DEC"</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="s2">"Z"</span><span class="p">)</span>
+</span><span data-line="11">
+</span><span data-line="12"><span class="n">cosmology</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Omega_m</span><span class="o">=</span><span class="mf">0.31</span><span class="p">)</span>
+</span><span data-line="13"><span class="n">data</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
+</span><span data-line="14"><span class="n">randoms</span><span class="o">.</span><span class="n">convert_sky_coordinates</span><span class="p">(</span><span class="n">cosmology</span><span class="p">)</span>
+</span><span data-line="15">
+</span><span data-line="16"><span class="c1"># the box, from the radii of the exodus run</span>
+</span><span data-line="17"><span class="n">radii</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">pysif</span><span class="o">.</span><span class="n">real</span><span class="p">)</span>
+</span><span data-line="18"><span class="n">offset</span><span class="p">,</span> <span class="n">box_length</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">survey_box</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">randoms</span><span class="p">,</span> <span class="n">radii</span><span class="p">)</span>
+</span><span data-line="19"><span class="n">randoms</span><span class="o">.</span><span class="n">translate</span><span class="p">(</span><span class="n">offset</span><span class="p">)</span>
+</span><span data-line="20">
+</span><span data-line="21"><span class="c1"># an empty grid, with the cells of the exodus run: only its geometry is read</span>
+</span><span data-line="22"><span class="n">grid</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">Grid</span><span class="p">(</span><span class="n">n_cells</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">)</span>
+</span><span data-line="23">
+</span><span data-line="24"><span class="c1"># the cells of the mesh only change speed and memory</span>
+</span><span data-line="25"><span class="n">n_cells_mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">finders</span><span class="o">.</span><span class="n">suggest_mesh_cells</span><span class="p">(</span>
+</span><span data-line="26">    <span class="n">randoms</span><span class="o">.</span><span class="n">n_particles</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">max_radius</span><span class="o">=</span><span class="mi">60</span><span class="p">)</span>
+</span><span data-line="27"><span class="n">random_mesh</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">ChainMesh</span><span class="p">(</span><span class="n">n_cells_mesh</span><span class="p">,</span> <span class="n">box_length</span><span class="p">,</span> <span class="n">randoms</span><span class="p">)</span>
+</span><span data-line="28">
+</span><span data-line="29"><span class="n">r_edges</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_bins</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">60</span><span class="p">,</span> <span class="n">n_bins</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>
+</span><span data-line="30"><span class="n">vsf</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_survey_covariance</span><span class="p">(</span>
+</span><span data-line="31">    <span class="n">voids</span><span class="p">,</span> <span class="n">random_mesh</span><span class="p">,</span> <span class="n">grid</span><span class="p">,</span> <span class="n">offset</span><span class="p">,</span> <span class="n">r_edges</span><span class="p">,</span> <span class="n">min_footprint</span><span class="o">=</span><span class="mf">0.9</span><span class="p">,</span>
+</span><span data-line="32">    <span class="n">n_regions</span><span class="o">=</span><span class="mi">100</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">)</span>
+</span><span data-line="33">
+</span><span data-line="34"><span class="n">vsf</span><span class="o">.</span><span class="n">values</span><span class="p">,</span> <span class="n">vsf</span><span class="o">.</span><span class="n">covariance</span>
+</span><span data-line="35"><span class="n">vsf</span><span class="o">.</span><span class="n">effective_volume</span>    <span class="c1"># one for each bin</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-9">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/finder/exodus_finder.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
+</span><span data-line="3"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/measure/size_function.h"</span>
+</span><span data-line="4"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/model/cosmology.h"</span>
+</span><span data-line="5"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/utils/align.h"</span>
+</span><span data-line="6"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/utils/array.h"</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="11"><span class="w">  </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">voids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="12"><span class="w">  </span><span class="n">sif_field_t</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">randoms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="13"><span class="w">  </span><span class="n">sif_real</span><span class="w"> </span><span class="o">*</span><span class="n">radii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">r_edges</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="14"><span class="w">  </span><span class="n">sif_grid_t</span><span class="o">*</span><span class="w"> </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="15"><span class="w">  </span><span class="n">sif_chain_mesh_t</span><span class="o">*</span><span class="w"> </span><span class="n">random_mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="16"><span class="w">  </span><span class="n">sif_size_function_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span data-line="17"><span class="w">  </span><span class="kt">int</span><span class="w"> </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span data-line="18">
+</span><span data-line="19"><span class="w">  </span><span class="cm">/* the void catalogue, in comoving coordinates. if it was saved on the sky:</span>
+</span><span data-line="20"><span class="cm">   * sif_catalogue_to_cartesian(voids, &amp;cosmology) */</span>
+</span><span data-line="21"><span class="w">  </span><span class="n">voids</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_catalogue_read_fits</span><span class="p">(</span><span class="s">"path/to/voids.fits"</span><span class="p">);</span>
+</span><span data-line="22">
+</span><span data-line="23"><span class="w">  </span><span class="cm">/* data and randoms, with the cuts, the fraction and the seed of the exodus</span>
+</span><span data-line="24"><span class="cm">   * run */</span>
+</span><span data-line="25"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">data_file</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"path/to/galaxies.fits"</span><span class="p">};</span>
+</span><span data-line="26"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="o">*</span><span class="w"> </span><span class="n">random_file</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"path/to/randoms.fits"</span><span class="p">};</span>
+</span><span data-line="27"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_field_columns_t</span><span class="w"> </span><span class="n">columns</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">ra</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"RA"</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">dec</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"DEC"</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">z</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"Z"</span><span class="p">};</span>
+</span><span data-line="28"><span class="w">  </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_fits</span><span class="p">(</span><span class="n">data_file</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">columns</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="29"><span class="w">  </span><span class="n">randoms</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_field_read_fits</span><span class="p">(</span><span class="n">random_file</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">columns</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="30"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">voids</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">data</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">randoms</span><span class="p">)</span>
+</span><span data-line="31"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="32">
+</span><span data-line="33"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_cosmology_t</span><span class="w"> </span><span class="n">cosmology</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">Omega_m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.31</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">};</span>
+</span><span data-line="34"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="35"><span class="w">      </span><span class="n">sif_field_convert_sky_coordinates</span><span class="p">(</span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cosmology</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="36"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="37">
+</span><span data-line="38"><span class="w">  </span><span class="cm">/* the box, from the radii of the exodus run */</span>
+</span><span data-line="39"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_radii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span>
+</span><span data-line="40"><span class="w">  </span><span class="n">sif_real</span><span class="w"> </span><span class="n">offset</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="n">box_length</span><span class="p">;</span>
+</span><span data-line="41"><span class="w">  </span><span class="n">radii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_array_logspace</span><span class="p">(</span>
+</span><span data-line="42"><span class="w">    </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">log10</span><span class="p">(</span><span class="mf">10.0</span><span class="p">),</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">log10</span><span class="p">(</span><span class="mf">60.0</span><span class="p">),</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="mf">10.0f</span><span class="p">);</span>
+</span><span data-line="43"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">radii</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="44"><span class="w">      </span><span class="n">sif_finder_exodus_survey_box</span><span class="p">(</span>
+</span><span data-line="45"><span class="w">        </span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="n">radii</span><span class="p">,</span><span class="w"> </span><span class="n">n_radii</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">box_length</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="w"> </span><span class="o">||</span>
+</span><span data-line="46"><span class="w">      </span><span class="n">sif_field_translate</span><span class="p">(</span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="n">offset</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="47"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="48">
+</span><span data-line="49"><span class="w">  </span><span class="cm">/* an empty grid, with the cells of the exodus run: only its geometry is</span>
+</span><span data-line="50"><span class="cm">   * read */</span>
+</span><span data-line="51"><span class="w">  </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_grid_alloc</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="52">
+</span><span data-line="53"><span class="w">  </span><span class="cm">/* the cells of the mesh only change speed and memory */</span>
+</span><span data-line="54"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_cells_mesh</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_finder_suggest_mesh_cells</span><span class="p">(</span>
+</span><span data-line="55"><span class="w">    </span><span class="n">randoms</span><span class="o">-&gt;</span><span class="n">n_particles</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="mf">60.0f</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="56"><span class="w">  </span><span class="n">random_mesh</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="57"><span class="w">    </span><span class="n">sif_chain_mesh_alloc</span><span class="p">(</span><span class="n">n_cells_mesh</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">randoms</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_DEFAULT</span><span class="p">);</span>
+</span><span data-line="58">
+</span><span data-line="59"><span class="w">  </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">n_bins</span><span class="p">;</span>
+</span><span data-line="60"><span class="w">  </span><span class="n">r_edges</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_bins</span><span class="p">(</span><span class="mi">15</span><span class="p">,</span><span class="w"> </span><span class="mi">60</span><span class="p">,</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_BIN_LN</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">n_bins</span><span class="p">);</span>
+</span><span data-line="61"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">grid</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">random_mesh</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!</span><span class="n">r_edges</span><span class="p">)</span>
+</span><span data-line="62"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="63">
+</span><span data-line="64"><span class="w">  </span><span class="cm">/* min_footprint 0.9, 100 regions, the observer at the origin (NULL), and</span>
+</span><span data-line="65"><span class="cm">   * 300000 void centres tried for the effective volume */</span>
+</span><span data-line="66"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">catalogues</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">voids</span><span class="p">};</span>
+</span><span data-line="67"><span class="w">  </span><span class="k">const</span><span class="w"> </span><span class="n">sif_survey_footprint_t</span><span class="w"> </span><span class="n">footprint</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="68"><span class="w">    </span><span class="n">random_mesh</span><span class="p">,</span><span class="w"> </span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="n">offset</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">offset</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">offset</span><span class="p">[</span><span class="mi">2</span><span class="p">]}};</span>
+</span><span data-line="69"><span class="w">  </span><span class="n">vsf</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_survey_covariance</span><span class="p">(</span><span class="n">catalogues</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">footprint</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">r_edges</span><span class="p">,</span>
+</span><span data-line="70"><span class="w">    </span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="mf">0.9f</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">300000</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_JOIN_NONE</span><span class="p">);</span>
+</span><span data-line="71">
+</span><span data-line="72"><span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">vsf</span><span class="p">)</span>
+</span><span data-line="73"><span class="w">    </span><span class="k">goto</span><span class="w"> </span><span class="n">done</span><span class="p">;</span>
+</span><span data-line="74">
+</span><span data-line="75"><span class="w">  </span><span class="cm">/* vsf-&gt;values, vsf-&gt;covariance, vsf-&gt;effective_volume */</span>
+</span><span data-line="76"><span class="w">  </span><span class="n">status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span data-line="77">
+</span><span data-line="78"><span class="nl">done</span><span class="p">:</span>
+</span><span data-line="79"><span class="w">  </span><span class="n">sif_size_function_free</span><span class="p">(</span><span class="n">vsf</span><span class="p">);</span>
+</span><span data-line="80"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">r_edges</span><span class="p">);</span>
+</span><span data-line="81"><span class="w">  </span><span class="n">sif_chain_mesh_free</span><span class="p">(</span><span class="n">random_mesh</span><span class="p">);</span>
+</span><span data-line="82"><span class="w">  </span><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">grid</span><span class="p">);</span>
+</span><span data-line="83"><span class="w">  </span><span class="n">sif_free_aligned</span><span class="p">(</span><span class="n">radii</span><span class="p">);</span>
+</span><span data-line="84"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">randoms</span><span class="p">);</span>
+</span><span data-line="85"><span class="w">  </span><span class="n">sif_field_free</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
+</span><span data-line="86"><span class="w">  </span><span class="n">sif_catalogue_free</span><span class="p">(</span><span class="n">voids</span><span class="p">);</span>
+</span><span data-line="87"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="n">status</span><span class="p">;</span>
+</span><span data-line="88"><span class="p">}</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The regions of the jackknife are <code class="docutils literal notranslate"><span class="pre">n_regions</span></code> patches of sky of equal volume, as
+deep as the survey. Several footprints can only be joined as <code class="docutils literal notranslate"><span class="pre">&quot;independent&quot;</span></code>.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="exodus.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">The exodus finder</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="models.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Size function models</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright"><p>2026, Luca Palmieri</p>
+  
+  <p>
+    Made with
+    
+    <a href="https://www.sphinx-doc.org/">Sphinx</a> and
+    
+    <a href="https://shibuya.lepture.com">Shibuya theme</a>.
+  </p>
+</div>
+      
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../_static/copybutton.js?v=0b7bc765"></script>
+      <script src="../_static/design-tabs.js?v=f930bc37"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script>window.MathJax = {"options": {"processHtmlClass": "tex2jax_process|mathjax_process|math|output_area"}}</script>
+      <script defer="defer" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"></script>
+      <script defer="defer" src="../_static/sidebar.js?v=20f3158d"></script>
+      <script defer="defer" src="../_static/footnotes.js?v=c00ff615"></script></body>
+</html>

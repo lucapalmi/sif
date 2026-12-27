@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -180,6 +182,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_profiles_read_fits"><code class="docutils literal notranslate"><span class="pre">sif_profiles_read_fits()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_write_fits"><code class="docutils literal notranslate"><span class="pre">sif_size_function_write_fits()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_read_fits"><code class="docutils literal notranslate"><span class="pre">sif_size_function_read_fits()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_write_fits"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_write_fits()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_set_read_fits"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_read_fits()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_fits_key_kind_t"><code class="docutils literal notranslate"><span class="pre">sif_fits_key_kind_t</span></code></a><ul>
 <li><a class="reference internal" href="#c.sif_fits_key_kind_t.SIF_FITS_KEY_MISSING"><code class="docutils literal notranslate"><span class="pre">SIF_FITS_KEY_MISSING</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_fits_key_kind_t.SIF_FITS_KEY_LOGICAL"><code class="docutils literal notranslate"><span class="pre">SIF_FITS_KEY_LOGICAL</span></code></a></li>
@@ -302,10 +306,11 @@ error, SIF_ERR_UNSUPPORTED without FITS support.</p>
 </dd></dl>
 
 <p>Void catalogue (CATALOGUE), profiles (DENSITY_PROFILES,
-VELOCITY_PROFILES) and size function (SIZE_FUNCTION) as HDUs of one FITS
-file. Each writer creates the file if missing and replaces only its own HDU;
-if the file has one of the same name that sif did not write, or is not FITS,
-the product goes to a text file next to the path.
+VELOCITY_PROFILES), size function (SIZE_FUNCTION) and set of size functions
+(SIZE_FUNCTION_SET) as HDUs of one FITS file. Each writer creates the file if
+missing and replaces only its own HDU; if the file has one of the same name
+that sif did not write, or is not FITS, the product goes to a text file next
+to the path.
 &#64;{</p>
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_catalogue_write_fits">
@@ -428,6 +433,40 @@ error.</p>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
 <dd class="field-even"><p>Size function, released with sif_size_function_free, or NULL on
 failure.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_set_write_fits">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_set_write_fits</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">filepath</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/size_function.html#c.sif_size_function_set_t" title="sif_size_function_set_t"><span class="n"><span class="pre">sif_size_function_set_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">set</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_set_write_fits" title="Link to this definition">#</a><br /></dt>
+<dd><p>Writes a set of size functions to SIZE_FUNCTION_SET.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output file, created if missing</p></li>
+<li><p><strong>set</strong> – Set</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_IO on a write
+error.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_set_read_fits">
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_set_t" title="sif_size_function_set_t"><span class="n"><span class="pre">sif_size_function_set_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_set_read_fits</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">filepath</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_set_read_fits" title="Link to this definition">#</a><br /></dt>
+<dd><p>Reads a set of size functions from SIZE_FUNCTION_SET.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Input file</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>Set, released with sif_size_function_set_free, or NULL on failure.</p>
 </dd>
 </dl>
 </dd></dl>

@@ -2,7 +2,7 @@
 <html lang="en" data-accent-color="purple" data-content_root="../">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The exodus finder - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Size function models" href="models.html" /><link rel="prev" title="Catalogues" href="catalogues.html" /><script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>The exodus finder - sif</title><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Size function measurements" href="size_functions.html" /><link rel="prev" title="Catalogues" href="catalogues.html" /><script>
     function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
     setColorMode(localStorage._theme||"auto");
   </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="catalogues.html">Catalogues</a></li>
 <li class="toctree-l2 current"><a class="current reference internal" href="#">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -172,6 +174,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#definition">Definition</a></li>
 <li><a class="reference internal" href="#algorithm">Algorithm</a></li>
 <li><a class="reference internal" href="#variants-and-settings">Variants and settings</a></li>
+<li><a class="reference internal" href="#errors-of-the-radii">Errors of the radii</a></li>
 <li><a class="reference internal" href="#choosing-the-ladder-and-the-grid">Choosing the ladder and the grid</a></li>
 <li><a class="reference internal" href="#memory">Memory</a></li>
 <li><a class="reference internal" href="#checkpoints-and-prior-catalogues">Checkpoints and prior catalogues</a></li>
@@ -383,6 +386,32 @@ sif-exodus</label><div class="sd-tab-content docutils">
 <p>Centre refinement moves strict minima only.</p>
 </div>
 </section>
+<section id="errors-of-the-radii">
+<h2>Errors of the radii<a class="headerlink" href="#errors-of-the-radii" title="Link to this heading">#</a></h2>
+<p>Exodus measures the error on the radius of each void it returns, contained in
+<code class="docutils literal notranslate"><span class="pre">radii_errors</span></code> (<code class="docutils literal notranslate"><span class="pre">r_error</span></code> in ASCII and FITS files). It is half the range of
+radii at which the number of tracers inside is compatible with the threshold,
+within its Poisson noise. To first order, this is</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[
+\frac{\sigma_R}{R} = \frac{1}{\sqrt{N}}
+\left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
+\]</div>
+</div>
+<p>where <span class="math notranslate nohighlight">\(N\)</span> is the number of tracers contained in the void, and <span class="math notranslate nohighlight">\(\Delta(R)\)</span> the
+mean density contrast inside <span class="math notranslate nohighlight">\(R\)</span>. The void centre is taken as exact, so the real
+scatter is somewhat larger.</p>
+<p>The errors are computed by default, and can be turned off with
+<code class="docutils literal notranslate"><span class="pre">radii_errors=False</span></code>, <code class="docutils literal notranslate"><span class="pre">skip_radii_errors</span> <span class="pre">=</span> <span class="pre">1</span></code>, and <code class="docutils literal notranslate"><span class="pre">radii_errors</span> <span class="pre">=</span> <span class="pre">false</span></code>
+in Python, C and <strong>sif-exodus</strong>, respectively.</p>
+<div class="note admonition">
+<p class="admonition-title">Errors on existing catalogues</p>
+<p>Errors can be computed on existing catalogues from the chain mesh of the field
+with <code class="docutils literal notranslate"><span class="pre">pysif.measure.radii_errors()</span></code> (<code class="docutils literal notranslate"><span class="pre">sif_radii_errors()</span></code> in C). For surveys, use
+<code class="docutils literal notranslate"><span class="pre">radii_errors_survey()</span></code> (<code class="docutils literal notranslate"><span class="pre">sif_radii_errors_survey()</span></code> in C).</p>
+</div>
+</section>
 <section id="choosing-the-ladder-and-the-grid">
 <h2>Choosing the ladder and the grid<a class="headerlink" href="#choosing-the-ladder-and-the-grid" title="Link to this heading">#</a></h2>
 <p>When choosing the radii ladder and the grid, you should follow these guidelines</p>
@@ -549,10 +578,10 @@ in greater detail.</p>
         <span>Previous</span><div class="title">Catalogues</div></div>
     </a>
   </div><div class="navigation-next">
-    <a href="models.html">
+    <a href="size_functions.html">
       <div class="page-info">
         <span>Next</span>
-        <div class="title">Size function models</div>
+        <div class="title">Size function measurements</div>
       </div>
       <i class="i-lucide chevron-right"></i>
     </a>

@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -195,6 +197,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.read_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">read_profiles_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_size_function_fits"><code class="docutils literal notranslate"><span class="pre">read_size_function_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.read_size_function_hdf5"><code class="docutils literal notranslate"><span class="pre">read_size_function_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_size_function_set_fits"><code class="docutils literal notranslate"><span class="pre">read_size_function_set_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.read_size_function_set_hdf5"><code class="docutils literal notranslate"><span class="pre">read_size_function_set_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.set_fits_key"><code class="docutils literal notranslate"><span class="pre">set_fits_key()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.set_hdf5_attr"><code class="docutils literal notranslate"><span class="pre">set_hdf5_attr()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_catalogue_ascii"><code class="docutils literal notranslate"><span class="pre">write_catalogue_ascii()</span></code></a></li>
@@ -208,6 +212,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.io.write_profiles_hdf5"><code class="docutils literal notranslate"><span class="pre">write_profiles_hdf5()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_size_function_fits"><code class="docutils literal notranslate"><span class="pre">write_size_function_fits()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.io.write_size_function_hdf5"><code class="docutils literal notranslate"><span class="pre">write_size_function_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_size_function_set_fits"><code class="docutils literal notranslate"><span class="pre">write_size_function_set_fits()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.io.write_size_function_set_hdf5"><code class="docutils literal notranslate"><span class="pre">write_size_function_set_hdf5()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -779,6 +785,40 @@ the file has them.</p></li>
 </dd></dl>
 
 <dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_size_function_set_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_size_function_set_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_size_function_set_fits" title="Link to this definition">#</a></dt>
+<dd><p>Reads a set of size functions from a FITS file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The set.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunctionSet" title="pysif.SizeFunctionSet">SizeFunctionSet</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.read_size_function_set_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">read_size_function_set_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.read_size_function_set_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Reads a set of size functions from /size_function_set of an HDF5 file.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><p><strong>filepath</strong> – Input file.</p>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The set.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunctionSet" title="pysif.SizeFunctionSet">SizeFunctionSet</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
 <dt class="sig sig-object py" id="pysif.io.set_fits_key">
 <span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">set_fits_key</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">path</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hdu</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.set_fits_key" title="Link to this definition">#</a></dt>
 <dd><p>Writes a FITS header keyword, replacing any of the same name.</p>
@@ -984,6 +1024,38 @@ writes a text file next to filepath.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>filepath</strong> – Output file, created if missing.</p></li>
 <li><p><strong>size_function</strong> – SizeFunction.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_size_function_set_fits">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_set_fits</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function_set</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_set_fits" title="Link to this definition">#</a></dt>
+<dd><p>Writes a set of size functions to a FITS file.</p>
+<p>Without FITS support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output file, created if missing.</p></li>
+<li><p><strong>size_function_set</strong> – SizeFunctionSet.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.io.write_size_function_set_hdf5">
+<span class="sig-prename descclassname"><span class="pre">pysif.io.</span></span><span class="sig-name descname"><span class="pre">write_size_function_set_hdf5</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">filepath</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">size_function_set</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.io.write_size_function_set_hdf5" title="Link to this definition">#</a></dt>
+<dd><p>Writes a set of size functions to /size_function_set of an HDF5 file.</p>
+<p>Without HDF5 support, or if the file holds one sif did not write,
+writes a text file next to filepath.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>filepath</strong> – Output file, created if missing.</p></li>
+<li><p><strong>size_function_set</strong> – SizeFunctionSet.</p></li>
 </ul>
 </dd>
 </dl>

@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -209,9 +211,13 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.measure.delta_moments_grid"><code class="docutils literal notranslate"><span class="pre">delta_moments_grid()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.profiles"><code class="docutils literal notranslate"><span class="pre">profiles()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.profiles_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">profiles_suggest_mesh_cells()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.size_function_catalogue"><code class="docutils literal notranslate"><span class="pre">size_function_catalogue()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.size_function_combine"><code class="docutils literal notranslate"><span class="pre">size_function_combine()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.size_function_survey"><code class="docutils literal notranslate"><span class="pre">size_function_survey()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.radii_errors"><code class="docutils literal notranslate"><span class="pre">radii_errors()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.radii_errors_survey"><code class="docutils literal notranslate"><span class="pre">radii_errors_survey()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_bins"><code class="docutils literal notranslate"><span class="pre">size_function_bins()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_covariance"><code class="docutils literal notranslate"><span class="pre">size_function_covariance()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_poisson"><code class="docutils literal notranslate"><span class="pre">size_function_poisson()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_survey_covariance"><code class="docutils literal notranslate"><span class="pre">size_function_survey_covariance()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.size_function_survey_poisson"><code class="docutils literal notranslate"><span class="pre">size_function_survey_poisson()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.survey_effective_volume"><code class="docutils literal notranslate"><span class="pre">survey_effective_volume()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.survey_volume"><code class="docutils literal notranslate"><span class="pre">survey_volume()</span></code></a></li>
 </ul>
@@ -559,19 +565,112 @@ compute_velocity.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pysif.measure.size_function_catalogue">
-<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_catalogue</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_catalogue" title="Link to this definition">#</a></dt>
-<dd><p>Void size function of a catalogue.</p>
+<dt class="sig sig-object py" id="pysif.measure.radii_errors">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">radii_errors</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.radii_errors" title="Link to this definition">#</a></dt>
+<dd><p>Fills Catalogue.radii_errors for voids found in a periodic box: half
+the range of radii around each void’s at which the tracers inside are
+within their Poisson noise of the threshold.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>catalogue</strong> – Catalogue.</p></li>
-<li><p><strong>box_length</strong> – Side length of the box.</p></li>
-<li><p><strong>n_bins</strong> – Number of radius bins.</p></li>
-<li><p><strong>bins</strong> – ‘ln’ (default) for bins uniform in ln R, ‘linear’ for
+<li><p><strong>catalogue</strong> – Catalogue with the radii that enclose the threshold, as
+from exodus().</p></li>
+<li><p><strong>mesh</strong> – ChainMesh of the tracers.</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold of the voids, in (-1, 0).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.radii_errors_survey">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">radii_errors_survey</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">data_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">threshold</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.radii_errors_survey" title="Link to this definition">#</a></dt>
+<dd><p>Fills Catalogue.radii_errors for voids found in a survey, as
+radii_errors() against the randoms.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogue</strong> – Catalogue in the frame exodus_survey() returned it in.</p></li>
+<li><p><strong>data_mesh</strong> – ChainMesh of the data, as given to exodus_survey().</p></li>
+<li><p><strong>random_mesh</strong> – ChainMesh of the randoms, over the same box.</p></li>
+<li><p><strong>offset</strong> – Offset from survey_box(), 3 values.</p></li>
+<li><p><strong>threshold</strong> – Density contrast threshold of the voids, in (-1, 0).</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_bins">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_bins</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">start</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">stop</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin_size</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">scale</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_bins" title="Link to this definition">#</a></dt>
+<dd><p>Edges of radius bins covering [start, stop], from either the number of
+bins or their size.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>start</strong> – Smallest radius, the first edge.</p></li>
+<li><p><strong>stop</strong> – Largest radius. The last edge with n_bins; with bin_size, the
+last edge is the first at or past it.</p></li>
+<li><p><strong>n_bins</strong> – Number of bins.</p></li>
+<li><p><strong>bin_size</strong> – Size of each bin, in ln R or in R after scale.</p></li>
+<li><p><strong>scale</strong> – ‘ln’ (default) for bins uniform in ln R, ‘linear’ for
 uniform in R.</p></li>
-<li><p><strong>r_min</strong> – Smallest radius; 0 or less for the catalogue’s smallest.</p></li>
-<li><p><strong>r_max</strong> – Largest radius; 0 or less for the catalogue’s largest.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>The edges, one more than the bins.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray" title="(in NumPy v2.5)">numpy.ndarray</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_covariance">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_covariance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogues</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">regions_per_side</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">join</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_covariance" title="Link to this definition">#</a></dt>
+<dd><p>size_function_poisson() with the covariance of the bins, and between
+size functions of the same boxes, from a delete-one jackknife over
+equal cubic regions.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogues</strong> – Catalogue for one size function, or a list for several,
+such as different thresholds. With join, a list of boxes stands
+in place of each Catalogue.</p></li>
+<li><p><strong>box_length</strong> – Side length of each box.</p></li>
+<li><p><strong>r_edges</strong> – Bin edges, increasing: one array for every size function,
+or a list with one for each.</p></li>
+<li><p><strong>regions_per_side</strong> – Regions along each side of a box.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>join</strong> – How the boxes are related: ‘independent’, or
+‘inverted_phases’ for a pair with inverted phases, whose same
+region counts as one.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>A set for several size functions.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a> or <a class="reference internal" href="pysif.html#pysif.SizeFunctionSet" title="pysif.SizeFunctionSet">SizeFunctionSet</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="pysif.measure.size_function_poisson">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_poisson</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogues</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_edges</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">join</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_poisson" title="Link to this definition">#</a></dt>
+<dd><p>Void size function of a periodic box, or of several measured as one
+volume, with Poisson errors.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>catalogues</strong> – Catalogue, or with join a list of them, one per box.</p></li>
+<li><p><strong>box_length</strong> – Side length of each box.</p></li>
+<li><p><strong>r_edges</strong> – Bin edges, increasing. A void at the last one is inside.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>join</strong> – How the boxes are related: ‘independent’, or
+‘inverted_phases’ for a pair with inverted phases.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -584,49 +683,66 @@ uniform in R.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pysif.measure.size_function_combine">
-<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_combine</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">vsfs</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">master_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">domains</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">method</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'mean'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bin</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_combine" title="Link to this definition">#</a></dt>
-<dd><p>Merges several size functions onto one radius grid.</p>
+<dt class="sig sig-object py" id="pysif.measure.size_function_survey_covariance">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_survey_covariance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogues</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_regions</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">join</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">observer</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_centres</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">300000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_survey_covariance" title="Link to this definition">#</a></dt>
+<dd><p>size_function_survey_poisson() with the covariance of the bins, and
+between size functions of the same footprints, from a delete-one
+jackknife over patches of sky of equal observed volume.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>vsfs</strong> – SizeFunctions, all with the same binning convention.</p></li>
-<li><p><strong>master_bins</strong> – Number of radius bins of the result.</p></li>
-<li><p><strong>domains</strong> – Radius range (r_min, r_max) of each input; None for their full
-ranges.</p></li>
-<li><p><strong>method</strong> – ‘mean’ (default), ‘median’ or ‘stitch’.</p></li>
-<li><p><strong>bin</strong> – Binning convention of the inputs, ‘ln’ (default) or ‘linear’.</p></li>
+<li><p><strong>catalogues</strong> – Catalogue for one size function, or a list for several,
+such as different thresholds. With join, a list with one per
+footprint stands in place of each Catalogue, and random_mesh,
+grid and offset are lists too.</p></li>
+<li><p><strong>random_mesh</strong> – ChainMesh of the randoms, as given to the survey finder.</p></li>
+<li><p><strong>grid</strong> – Either of the finder’s Grids; only its geometry is read.</p></li>
+<li><p><strong>offset</strong> – Offset from survey_box(), 3 values; None for none.</p></li>
+<li><p><strong>r_edges</strong> – Bin edges, increasing: one array for every size function,
+or a list with one for each.</p></li>
+<li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1.</p></li>
+<li><p><strong>n_regions</strong> – Number of patches in all, shared among the footprints by
+volume.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>join</strong> – ‘independent’ to measure several footprints as one.</p></li>
+<li><p><strong>observer</strong> – Observer position, in the catalogues’ frame; None for the
+origin.</p></li>
+<li><p><strong>n_centres</strong> – Void centres tried in each footprint for the effective
+volume, at least 100 per patch. Their noise is in the covariance:
+use several times the number of voids.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The merged size function.</p>
+<dd class="field-even"><p>A set for several size functions.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.SizeFunction" title="pysif.SizeFunction">SizeFunction</a> or <a class="reference internal" href="pysif.html#pysif.SizeFunctionSet" title="pysif.SizeFunctionSet">SizeFunctionSet</a></p>
 </dd>
 </dl>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pysif.measure.size_function_survey">
-<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_survey</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogue</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subcell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">bins</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'ln'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_min</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_max</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0.0</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_survey" title="Link to this definition">#</a></dt>
-<dd><p>Void size function of a survey catalogue: voids with at least
-min_footprint inside the footprint, each weighted by the effective
-volume at its radius.</p>
+<dt class="sig sig-object py" id="pysif.measure.size_function_survey_poisson">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">size_function_survey_poisson</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">catalogues</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">offset</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_edges</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">join</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_centres</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100000</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.size_function_survey_poisson" title="Link to this definition">#</a></dt>
+<dd><p>Void size function of a survey, or of several footprints measured as
+one, with Poisson errors: voids with at least min_footprint of their
+sphere observed, each weighted by the inverse of the effective volume
+at its radius.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>catalogue</strong> – Catalogue from the survey finder, with footprints.</p></li>
+<li><p><strong>catalogues</strong> – Catalogue from the survey finder, or with join a list of
+them, one per footprint. random_mesh, grid and offset are then
+lists too.</p></li>
 <li><p><strong>random_mesh</strong> – ChainMesh of the randoms, as given to the survey finder.</p></li>
-<li><p><strong>grid</strong> – The Grid the survey finder ran on; only its geometry is read.</p></li>
-<li><p><strong>n_bins</strong> – Number of radius bins.</p></li>
+<li><p><strong>grid</strong> – Either of the finder’s Grids; only its geometry is read.</p></li>
+<li><p><strong>offset</strong> – Offset from survey_box(), 3 values; None for none.</p></li>
+<li><p><strong>r_edges</strong> – Bin edges, increasing. A void at the last one is inside.</p></li>
 <li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1.</p></li>
-<li><p><strong>subcell</strong> – Void centres tried per cell along each axis for the
-effective volume, 1 to 8; the cost grows as its cube.</p></li>
-<li><p><strong>bins</strong> – ‘ln’ (default) for bins uniform in ln R, ‘linear’ for
-uniform in R.</p></li>
-<li><p><strong>r_min</strong> – Smallest radius; 0 or less for the kept voids’ smallest.</p></li>
-<li><p><strong>r_max</strong> – Largest radius; 0 or less for the kept voids’ largest.</p></li>
+<li><p><strong>units</strong> – ‘ln_r’ for dn/dlnR, ‘r’ for dn/dR.</p></li>
+<li><p><strong>join</strong> – ‘independent’ to measure several footprints as one.</p></li>
+<li><p><strong>n_centres</strong> – Void centres tried in each footprint for the effective
+volume.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -640,7 +756,7 @@ uniform in R.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.measure.survey_effective_volume">
-<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">survey_effective_volume</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">subcell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">2</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.survey_effective_volume" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">survey_effective_volume</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">random_mesh</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">min_footprint</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_centres</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">100000</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">on_nodes</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.survey_effective_volume" title="Link to this definition">#</a></dt>
 <dd><p>Effective volume of a survey for voids of each radius: the observed
 cells whose sphere has at least min_footprint of its volume inside the
 footprint.</p>
@@ -649,10 +765,12 @@ footprint.</p>
 <dd class="field-odd"><ul class="simple">
 <li><p><strong>random_mesh</strong> – ChainMesh of the randoms, as given to the survey finder.</p></li>
 <li><p><strong>grid</strong> – The Grid the survey finder ran on; only its geometry is read.</p></li>
-<li><p><strong>radii</strong> – Void radii, positive, below the survey box’s padding.</p></li>
+<li><p><strong>radii</strong> – Void radii, positive.</p></li>
 <li><p><strong>min_footprint</strong> – Smallest footprint a void is kept with, 0 to 1.</p></li>
-<li><p><strong>subcell</strong> – Void centres tried per cell along each axis, 1 to 8; the
-cost grows as its cube.</p></li>
+<li><p><strong>n_centres</strong> – Void centres tried: the relative error is
+sqrt((1 - p) / (p n_centres)) for a share p of them kept.</p></li>
+<li><p><strong>on_nodes</strong> – Whether voids sit on the grid nodes, as those the finder
+did not refine, or anywhere.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

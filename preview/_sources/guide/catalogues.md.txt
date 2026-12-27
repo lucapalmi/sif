@@ -13,15 +13,18 @@ that contains the following data:
 - footprint and footprint_shell, exclusively for catalogues from exodus on 
     surveys, that indicate the fraction of each void and the shell from $R$ to
     $2R$ that is inside the survey's footprint
+- radii_errors, exclusively for catalogues from exodus, with the error of each
+    radius (see [exodus](./exodus.md#errors-of-the-radii))
 - metadata, as a small key-value database
 
 The data contained in a catalogue can be accessed directly from the structure.
-In Python, `cx`, `cy`, `cz`, `radii`, `footprint` and `footprint_shell` are
-read-only views (`None` without a footprint; on the sky, `cx`, `cy`, `cz` hold
+In Python, `cx`, `cy`, `cz`, `radii`, `radii_errors`, `footprint` and
+`footprint_shell` are read-only views (`None` for a column the catalogue does
+not have; on the sky, `cx`, `cy`, `cz` hold
 RA, Dec and redshift). 
 
 In C, the arrays are members of `sif_catalogue_t` (`cx`, `cy`, `cz`, `radii`,
-`footprint`, `footprint_shell`), and can be accessed directly.
+`radii_errors`, `footprint`, `footprint_shell`), and can be accessed directly.
 
 ::::{tab-set}
 
@@ -133,7 +136,7 @@ catalogue = sif_catalogue_read_ascii("other.txt", "* x y z * r");
 Catalogues saved in hdf5 and FITS format by **sif** are organised as follows:
 
 - **hdf5:** data are stored as arrays in the `/catalogue` group, with columns
-    `centres` (N, 3), `radii`, `footprint`, `footprint_shell`. The metadata are
+    `centres` (N, 3), `radii`, `radii_errors`, `footprint`, `footprint_shell`. The metadata are
     saved as the group attributes.
 
 - **FITS:** data are stored as a binary table in the `CATALOGUE` HDU, with
@@ -263,7 +266,8 @@ for (uint32_t i = 0; i < sif_catalogue_meta_count(catalogue); i++)
 
 In Python, `to_numpy()` returns a copy of the catalogue as a NumPy structured
 array, with one field per column, named as in an ASCII file: `cx`, `cy`, `cz` 
-(`ra`, `dec`, `z` on the sky), `r`, and `footprint` and `footprint_shell`[^footprint].
+(`ra`, `dec`, `z` on the sky), `r`, `footprint` and `footprint_shell`[^footprint], and
+`r_error`.
 The python method `select()` copies a subset of a catalogue into a new one, given
 a boolean mask or the indices of the voids; `sif_catalogue_select()` does the
 same in C, from the indices only.

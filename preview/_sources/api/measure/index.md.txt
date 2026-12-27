@@ -11,6 +11,7 @@ Quantities computed from a catalogue or a field.
 delta_distribution
 delta_moments
 profiles
+radii_errors
 size_function
 survey_volume
 ```

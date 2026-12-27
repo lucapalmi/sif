@@ -115,6 +115,33 @@ Here is a list of all the available options
 Centre refinement moves strict minima only.
 :::
 
+## Errors of the radii
+
+Exodus measures the error on the radius of each void it returns, contained in
+`radii_errors` (`r_error` in ASCII and FITS files). It is half the range of
+radii at which the number of tracers inside is compatible with the threshold,
+within its Poisson noise. To first order, this is
+
+$$
+\frac{\sigma_R}{R} = \frac{1}{\sqrt{N}}
+\left|\frac{\mathrm{d}\ln(1+\Delta)}{\mathrm{d}\ln R}\right|^{-1}
+$$
+
+where $N$ is the number of tracers contained in the void, and $\Delta(R)$ the
+mean density contrast inside $R$. The void centre is taken as exact, so the real
+scatter is somewhat larger.
+
+The errors are computed by default, and can be turned off with
+`radii_errors=False`, `skip_radii_errors = 1`, and `radii_errors = false` 
+in Python, C and **sif-exodus**, respectively.
+
+:::{admonition} Errors on existing catalogues
+:class: note
+Errors can be computed on existing catalogues from the chain mesh of the field
+with `pysif.measure.radii_errors()` (`sif_radii_errors()` in C). For surveys, use
+`radii_errors_survey()` (`sif_radii_errors_survey()` in C).
+:::
+
 ## Choosing the ladder and the grid
 
 When choosing the radii ladder and the grid, you should follow these guidelines

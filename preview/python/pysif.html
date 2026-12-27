@@ -73,6 +73,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../guide/fields.html">Fields, Grids, and Meshes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/catalogues.html">Catalogues</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/exodus.html">The exodus finder</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../guide/size_functions.html">Size function measurements</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/models.html">Size function models</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/power_spectra.html">Power spectra</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../guide/settings.html">Settings</a></li>
@@ -120,6 +121,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/survey_volume.html"><code class="docutils literal notranslate"><span class="pre">survey_volume.h</span></code></a></li>
 </ul>
@@ -189,6 +191,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Catalogue.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.n_voids"><code class="docutils literal notranslate"><span class="pre">n_voids</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Catalogue.radii_errors"><code class="docutils literal notranslate"><span class="pre">radii_errors</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.select"><code class="docutils literal notranslate"><span class="pre">select()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.set_metadata"><code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Catalogue.to_cartesian"><code class="docutils literal notranslate"><span class="pre">to_cartesian()</span></code></a></li>
@@ -278,15 +281,29 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#pysif.SizeFunction"><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.SizeFunction.counts"><code class="docutils literal notranslate"><span class="pre">counts</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.covariance_error"><code class="docutils literal notranslate"><span class="pre">covariance_error</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
-<li><a class="reference internal" href="#pysif.SizeFunction.err"><code class="docutils literal notranslate"><span class="pre">err</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.effective_volume"><code class="docutils literal notranslate"><span class="pre">effective_volume</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.join"><code class="docutils literal notranslate"><span class="pre">join</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.method"><code class="docutils literal notranslate"><span class="pre">method</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
-<li><a class="reference internal" href="#pysif.SizeFunction.options"><code class="docutils literal notranslate"><span class="pre">options</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.n_boxes"><code class="docutils literal notranslate"><span class="pre">n_boxes</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.n_regions"><code class="docutils literal notranslate"><span class="pre">n_regions</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.poisson_error"><code class="docutils literal notranslate"><span class="pre">poisson_error</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.r_centres"><code class="docutils literal notranslate"><span class="pre">r_centres</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
-<li><a class="reference internal" href="#pysif.SizeFunction.r_max"><code class="docutils literal notranslate"><span class="pre">r_max</span></code></a></li>
-<li><a class="reference internal" href="#pysif.SizeFunction.r_min"><code class="docutils literal notranslate"><span class="pre">r_min</span></code></a></li>
-<li><a class="reference internal" href="#pysif.SizeFunction.vsf"><code class="docutils literal notranslate"><span class="pre">vsf</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.region_counts"><code class="docutils literal notranslate"><span class="pre">region_counts</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.regions_per_side"><code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.source"><code class="docutils literal notranslate"><span class="pre">source</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.values"><code class="docutils literal notranslate"><span class="pre">values</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.volume"><code class="docutils literal notranslate"><span class="pre">volume</span></code></a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#pysif.SizeFunctionSet"><code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code></a><ul>
+<li><a class="reference internal" href="#pysif.SizeFunctionSet.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunctionSet.cross_covariance"><code class="docutils literal notranslate"><span class="pre">cross_covariance()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#pysif.Tessellation"><code class="docutils literal notranslate"><span class="pre">Tessellation</span></code></a><ul>
@@ -533,6 +550,18 @@ two radii.</p>
 </dl>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Catalogue.radii_errors">
+<span class="sig-name descname"><span class="pre">radii_errors</span></span><a class="headerlink" href="#pysif.Catalogue.radii_errors" title="Link to this definition">#</a></dt>
+<dd><p>Errors of the radii from the shot noise of the
+tracers (-1 if not measured), a read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Catalogue.select">
 <span class="sig-name descname"><span class="pre">select</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">which</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Catalogue.select" title="Link to this definition">#</a></dt>
@@ -588,7 +617,8 @@ and optionally Omega_k, Omega_r, w0 and wa; or omega_*, with h.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Returns<span class="colon">:</span></dt>
 <dd class="field-odd"><p>One record per void, with fields cx, cy, cz, r (ra, dec,
-z, r on the sky), and footprint, footprint_shell when present.</p>
+z, r on the sky), and footprint, footprint_shell and
+r_error when present.</p>
 </dd>
 <dt class="field-even">Return type<span class="colon">:</span></dt>
 <dd class="field-even"><p>ndarray</p>
@@ -1268,11 +1298,24 @@ argument takes.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="pysif.SizeFunction">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">SizeFunction</span></span><a class="headerlink" href="#pysif.SizeFunction" title="Link to this definition">#</a></dt>
-<dd><p>A void size function: number density of voids per radius bin.</p>
+<dd><p>A void size function: number density of voids per radius bin,
+measured or modelled.</p>
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.SizeFunction.counts">
 <span class="sig-name descname"><span class="pre">counts</span></span><a class="headerlink" href="#pysif.SizeFunction.counts" title="Link to this definition">#</a></dt>
-<dd><p>1D array of counts</p>
+<dd><p>Number of voids per bin; None for a model.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.covariance">
+<span class="sig-name descname"><span class="pre">covariance</span></span><a class="headerlink" href="#pysif.SizeFunction.covariance" title="Link to this definition">#</a></dt>
+<dd><p>Covariance of values, (n_bins, n_bins); None if not computed.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.covariance_error">
+<span class="sig-name descname"><span class="pre">covariance_error</span></span><a class="headerlink" href="#pysif.SizeFunction.covariance_error" title="Link to this definition">#</a></dt>
+<dd><p>Square root of the diagonal of covariance; None if not computed.</p>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1282,51 +1325,142 @@ argument takes.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.SizeFunction.err">
-<span class="sig-name descname"><span class="pre">err</span></span><a class="headerlink" href="#pysif.SizeFunction.err" title="Link to this definition">#</a></dt>
-<dd><p>1D array of Poisson errors.</p>
+<dt class="sig sig-object py" id="pysif.SizeFunction.effective_volume">
+<span class="sig-name descname"><span class="pre">effective_volume</span></span><a class="headerlink" href="#pysif.SizeFunction.effective_volume" title="Link to this definition">#</a></dt>
+<dd><p>Survey volume a void of each bin could be centred in, averaged over the
+bin; None if not from a survey.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.join">
+<span class="sig-name descname"><span class="pre">join</span></span><a class="headerlink" href="#pysif.SizeFunction.join" title="Link to this definition">#</a></dt>
+<dd><p>Relation of the boxes or footprints measured as one volume:
+‘independent’ or ‘inverted_phases’; None if not joined.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.method">
+<span class="sig-name descname"><span class="pre">method</span></span><a class="headerlink" href="#pysif.SizeFunction.method" title="Link to this definition">#</a></dt>
+<dd><p>‘jackknife’; None without one.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>How the covariance was estimated</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.SizeFunction.n_bins">
 <span class="sig-name descname"><span class="pre">n_bins</span></span><a class="headerlink" href="#pysif.SizeFunction.n_bins" title="Link to this definition">#</a></dt>
-<dd><p>Number of radial bins</p>
+<dd><p>Number of radius bins.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.SizeFunction.options">
-<span class="sig-name descname"><span class="pre">options</span></span><a class="headerlink" href="#pysif.SizeFunction.options" title="Link to this definition">#</a></dt>
-<dd><p>Options the size function was computed with.</p>
+<dt class="sig sig-object py" id="pysif.SizeFunction.n_boxes">
+<span class="sig-name descname"><span class="pre">n_boxes</span></span><a class="headerlink" href="#pysif.SizeFunction.n_boxes" title="Link to this definition">#</a></dt>
+<dd><p>Number of boxes or survey footprints measured; None for a model or if
+unknown.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.n_regions">
+<span class="sig-name descname"><span class="pre">n_regions</span></span><a class="headerlink" href="#pysif.SizeFunction.n_regions" title="Link to this definition">#</a></dt>
+<dd><p>Regions the covariance was estimated from; None without one.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.poisson_error">
+<span class="sig-name descname"><span class="pre">poisson_error</span></span><a class="headerlink" href="#pysif.SizeFunction.poisson_error" title="Link to this definition">#</a></dt>
+<dd><p>Poisson error of values; None for a model.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.SizeFunction.r_centres">
 <span class="sig-name descname"><span class="pre">r_centres</span></span><a class="headerlink" href="#pysif.SizeFunction.r_centres" title="Link to this definition">#</a></dt>
-<dd><p>1D array of bin centres</p>
+<dd><p>Bin centres.</p>
 </dd></dl>
 
 <dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.SizeFunction.r_edges">
 <span class="sig-name descname"><span class="pre">r_edges</span></span><a class="headerlink" href="#pysif.SizeFunction.r_edges" title="Link to this definition">#</a></dt>
-<dd><p>1D array of bin edges</p>
+<dd><p>Bin edges, n_bins + 1.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.SizeFunction.r_max">
-<span class="sig-name descname"><span class="pre">r_max</span></span><a class="headerlink" href="#pysif.SizeFunction.r_max" title="Link to this definition">#</a></dt>
-<dd><p>Maximum radius.</p>
+<dt class="sig sig-object py" id="pysif.SizeFunction.region_counts">
+<span class="sig-name descname"><span class="pre">region_counts</span></span><a class="headerlink" href="#pysif.SizeFunction.region_counts" title="Link to this definition">#</a></dt>
+<dd><p>Number of voids per region and bin, (n_regions, n_bins); None without a
+covariance.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.SizeFunction.r_min">
-<span class="sig-name descname"><span class="pre">r_min</span></span><a class="headerlink" href="#pysif.SizeFunction.r_min" title="Link to this definition">#</a></dt>
-<dd><p>Minimum radius.</p>
+<dt class="sig sig-object py" id="pysif.SizeFunction.regions_per_side">
+<span class="sig-name descname"><span class="pre">regions_per_side</span></span><a class="headerlink" href="#pysif.SizeFunction.regions_per_side" title="Link to this definition">#</a></dt>
+<dd><p>Regions along each side of a box; None for a survey or without a
+covariance.</p>
 </dd></dl>
 
 <dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.SizeFunction.vsf">
-<span class="sig-name descname"><span class="pre">vsf</span></span><a class="headerlink" href="#pysif.SizeFunction.vsf" title="Link to this definition">#</a></dt>
-<dd><p>1D array of VSF values</p>
+<dt class="sig sig-object py" id="pysif.SizeFunction.source">
+<span class="sig-name descname"><span class="pre">source</span></span><a class="headerlink" href="#pysif.SizeFunction.source" title="Link to this definition">#</a></dt>
+<dd><p>‘box’, ‘survey’ or ‘model’; None if the file it was read from does not
+say.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.units">
+<span class="sig-name descname"><span class="pre">units</span></span><a class="headerlink" href="#pysif.SizeFunction.units" title="Link to this definition">#</a></dt>
+<dd><p>‘ln_r’ for dn/dlnR, ‘r’ for dn/dR.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.values">
+<span class="sig-name descname"><span class="pre">values</span></span><a class="headerlink" href="#pysif.SizeFunction.values" title="Link to this definition">#</a></dt>
+<dd><p>Number density of voids per bin, per unit of units.</p>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.volume">
+<span class="sig-name descname"><span class="pre">volume</span></span><a class="headerlink" href="#pysif.SizeFunction.volume" title="Link to this definition">#</a></dt>
+<dd><p>Total volume of the boxes; None if not from boxes or unknown.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py class">
+<dt class="sig sig-object py" id="pysif.SizeFunctionSet">
+<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">SizeFunctionSet</span></span><a class="headerlink" href="#pysif.SizeFunctionSet" title="Link to this definition">#</a></dt>
+<dd><p>Size functions measured on the same boxes, with the covariance
+between them. len(), indexing and iteration give each
+SizeFunction.</p>
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunctionSet.covariance">
+<span class="sig-name descname"><span class="pre">covariance</span></span><a class="headerlink" href="#pysif.SizeFunctionSet.covariance" title="Link to this definition">#</a></dt>
+<dd><p>Covariance of the bins of all the size functions, one after the other.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.SizeFunctionSet.cross_covariance">
+<span class="sig-name descname"><span class="pre">cross_covariance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">row</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">column</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.SizeFunctionSet.cross_covariance" title="Link to this definition">#</a></dt>
+<dd><p>Covariance between the bins of two size functions of the set.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>row</strong> – Index of the size function along the rows.</p></li>
+<li><p><strong>column</strong> – Index of the size function along the columns.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p><dl class="simple">
+<dt>One row per bin of the first, one column per bin of the</dt><dd><p>second.</p>
+</dd>
+</dl>
+</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -1412,7 +1546,7 @@ argument takes.</p>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.catalogue_from_numpy">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">catalogue_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.catalogue_from_numpy" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">catalogue_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">cx</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cy</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">cz</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">ra</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">dec</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">footprint_shell</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">r_error</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.catalogue_from_numpy" title="Link to this definition">#</a></dt>
 <dd><p>New Catalogue from NumPy arrays.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1426,6 +1560,7 @@ argument takes.</p>
 <li><p><strong>z</strong> – Redshifts, in place of cz.</p></li>
 <li><p><strong>footprint</strong> – Footprint fractions; both footprint columns or neither.</p></li>
 <li><p><strong>footprint_shell</strong> – Footprint fractions of the shells.</p></li>
+<li><p><strong>r_error</strong> – Errors of the radii.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
