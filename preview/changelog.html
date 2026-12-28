@@ -145,6 +145,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/io/size_function_io.html"><code class="docutils literal notranslate"><span class="pre">size_function_io.h</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/utils/index.html">Utilities</a><ul>
@@ -285,10 +286,13 @@ data-aria-dark="Switch to auto color mode">
 <code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code>, <code class="docutils literal notranslate"><span class="pre">n_regions</span></code>, <code class="docutils literal notranslate"><span class="pre">region_counts</span></code>, <code class="docutils literal notranslate"><span class="pre">covariance</span></code>,
 <code class="docutils literal notranslate"><span class="pre">covariance_error</span></code></p></li>
 <li><p>Size function set I/O: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_set_hdf5()</span></code> and <code class="docutils literal notranslate"><span class="pre">_fits()</span></code></p></li>
+<li><p>Size functions as text: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_ascii()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_set_ascii()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_survey_poisson()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_size_function_survey_covariance()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">sif_size_function_set_survey_covariance()</span></code> /
 <code class="docutils literal notranslate"><span class="pre">measure.size_function_survey_poisson()</span></code>, <code class="docutils literal notranslate"><span class="pre">size_function_survey_covariance()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction.effective_volume</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_*()</span></code> / <code class="docutils literal notranslate"><span class="pre">SizeFunction.metadata</span></code>, <code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">Catalogue.radii_errors</span></code>, <code class="docutils literal notranslate"><span class="pre">r_error</span></code> of <code class="docutils literal notranslate"><span class="pre">catalogue_from_numpy()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">radii_errors</span></code> of <code class="docutils literal notranslate"><span class="pre">finders.exodus()</span></code>, <code class="docutils literal notranslate"><span class="pre">exodus_raw()</span></code>, <code class="docutils literal notranslate"><span class="pre">exodus_survey()</span></code> and
 <code class="docutils literal notranslate"><span class="pre">exodus_survey_raw()</span></code>, and of <code class="docutils literal notranslate"><span class="pre">finder</span></code> in sif-exodus configurations</p></li>

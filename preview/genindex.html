@@ -394,7 +394,11 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/pysif.html#pysif.Tessellation.mesh">mesh() (pysif.Tessellation method)</a>
 </li>
       <li><a href="python/pysif.html#pysif.Catalogue.metadata">metadata (pysif.Catalogue attribute)</a>
+
+      <ul>
+        <li><a href="python/pysif.html#pysif.SizeFunction.metadata">(pysif.SizeFunction attribute)</a>
 </li>
+      </ul></li>
       <li><a href="python/pysif.html#pysif.SizeFunction.method">method (pysif.SizeFunction attribute)</a>
 </li>
       <li>
@@ -622,10 +626,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/io.html#pysif.io.read_field">read_field() (in module pysif.io)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/io.html#pysif.io.read_field_ascii">read_field_ascii() (in module pysif.io)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/io.html#pysif.io.read_field_binary">read_field_binary() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.read_field_header">read_field_header() (in module pysif.io)</a>
@@ -646,9 +650,13 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/io.html#pysif.io.read_profiles_hdf5">read_profiles_hdf5() (in module pysif.io)</a>
 </li>
+      <li><a href="python/io.html#pysif.io.read_size_function_ascii">read_size_function_ascii() (in module pysif.io)</a>
+</li>
       <li><a href="python/io.html#pysif.io.read_size_function_fits">read_size_function_fits() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.read_size_function_hdf5">read_size_function_hdf5() (in module pysif.io)</a>
+</li>
+      <li><a href="python/io.html#pysif.io.read_size_function_set_ascii">read_size_function_set_ascii() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.read_size_function_set_fits">read_size_function_set_fits() (in module pysif.io)</a>
 </li>
@@ -681,7 +689,11 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="python/io.html#pysif.io.set_hdf5_attr">set_hdf5_attr() (in module pysif.io)</a>
 </li>
       <li><a href="python/pysif.html#pysif.Catalogue.set_metadata">set_metadata() (pysif.Catalogue method)</a>
+
+      <ul>
+        <li><a href="python/pysif.html#pysif.SizeFunction.set_metadata">(pysif.SizeFunction method)</a>
 </li>
+      </ul></li>
       <li><a href="python/pysif.html#pysif.set_setting">set_setting() (in module pysif)</a>
 </li>
       <li><a href="api/core/settings.html#c.SIF__CIC_TILE_PARTICLES_DEFAULT">SIF__CIC_TILE_PARTICLES_DEFAULT (C macro)</a>
@@ -1428,8 +1440,6 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_variant_from_name">sif_finder_exodus_variant_from_name (C function)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_exodus_variant_name">sif_finder_exodus_variant_name (C function)</a>
 </li>
       <li><a href="api/finder/exodus_finder.html#c.sif_finder_fft_cells">sif_finder_fft_cells (C function)</a>
@@ -1446,6 +1456,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/core/macros.html#c.SIF_FINDER_NO_CHECKPOINT">SIF_FINDER_NO_CHECKPOINT (C macro)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/core/macros.html#c.SIF_FINDER_ORDER_FAST">SIF_FINDER_ORDER_FAST (C macro)</a>
 </li>
       <li><a href="api/core/macros.html#c.SIF_FINDER_ORDER_LEGACY">SIF_FINDER_ORDER_LEGACY (C macro)</a>
@@ -1649,6 +1661,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/io/power_spectrum_io.html#c.SIF_IO_POWER_SPECTRUM_IO_H">SIF_IO_POWER_SPECTRUM_IO_H (C macro)</a>
 </li>
       <li><a href="api/io/profiles_io.html#c.SIF_IO_PROFILES_IO_H">SIF_IO_PROFILES_IO_H (C macro)</a>
+</li>
+      <li><a href="api/io/size_function_io.html#c.SIF_IO_SIZE_FUNCTION_IO_H">SIF_IO_SIZE_FUNCTION_IO_H (C macro)</a>
 </li>
       <li><a href="api/utils/logger.html#c.SIF_LOG_FLUSH">SIF_LOG_FLUSH (C macro)</a>
 </li>
@@ -1894,7 +1908,29 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/structures/size_function.html#c.sif_size_function_get">sif_size_function_get (C function)</a>
 </li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_count">sif_size_function_meta_count (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_int_get">sif_size_function_meta_int_get (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_int_set">sif_size_function_meta_int_set (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_kind">sif_size_function_meta_kind (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_name">sif_size_function_meta_name (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_real_get">sif_size_function_meta_real_get (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_real_set">sif_size_function_meta_real_set (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_remove">sif_size_function_meta_remove (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_string_get">sif_size_function_meta_string_get (C function)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_meta_string_set">sif_size_function_meta_string_set (C function)</a>
+</li>
       <li><a href="api/measure/size_function.html#c.sif_size_function_poisson">sif_size_function_poisson (C function)</a>
+</li>
+      <li><a href="api/io/size_function_io.html#c.sif_size_function_read_ascii">sif_size_function_read_ascii (C function)</a>
 </li>
       <li><a href="api/io/fits_io.html#c.sif_size_function_read_fits">sif_size_function_read_fits (C function)</a>
 </li>
@@ -1905,6 +1941,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/structures/size_function.html#c.sif_size_function_set_cross_covariance">sif_size_function_set_cross_covariance (C function)</a>
 </li>
       <li><a href="api/structures/size_function.html#c.sif_size_function_set_free">sif_size_function_set_free (C function)</a>
+</li>
+      <li><a href="api/io/size_function_io.html#c.sif_size_function_set_read_ascii">sif_size_function_set_read_ascii (C function)</a>
 </li>
       <li><a href="api/io/fits_io.html#c.sif_size_function_set_read_fits">sif_size_function_set_read_fits (C function)</a>
 </li>
@@ -1920,6 +1958,8 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="api/structures/size_function.html#c.sif_size_function_set_t.size_functions">sif_size_function_set_t.size_functions (C member)</a>
 </li>
+      <li><a href="api/io/size_function_io.html#c.sif_size_function_set_write_ascii">sif_size_function_set_write_ascii (C function)</a>
+</li>
       <li><a href="api/io/fits_io.html#c.sif_size_function_set_write_fits">sif_size_function_set_write_fits (C function)</a>
 </li>
       <li><a href="api/io/hdf5_io.html#c.sif_size_function_set_write_hdf5">sif_size_function_set_write_hdf5 (C function)</a>
@@ -1933,6 +1973,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/model/size_function.html#c.sif_size_function_svdw_walk">sif_size_function_svdw_walk (C function)</a>
 </li>
       <li><a href="api/structures/size_function.html#c.sif_size_function_t">sif_size_function_t (C struct)</a>
+</li>
+      <li><a href="api/structures/size_function.html#c.sif_size_function_t._meta">sif_size_function_t._meta (C member)</a>
 </li>
       <li><a href="api/structures/size_function.html#c.sif_size_function_t.counts">sif_size_function_t.counts (C member)</a>
 </li>
@@ -1965,6 +2007,8 @@ data-aria-dark="Switch to auto color mode">
       <li><a href="api/model/size_function.html#c.sif_size_function_vdn">sif_size_function_vdn (C function)</a>
 </li>
       <li><a href="api/model/size_function.html#c.sif_size_function_vdn_walk">sif_size_function_vdn_walk (C function)</a>
+</li>
+      <li><a href="api/io/size_function_io.html#c.sif_size_function_write_ascii">sif_size_function_write_ascii (C function)</a>
 </li>
       <li><a href="api/io/fits_io.html#c.sif_size_function_write_fits">sif_size_function_write_fits (C function)</a>
 </li>
@@ -2322,10 +2366,10 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/io.html#pysif.io.write_catalogue_hdf5">write_catalogue_hdf5() (in module pysif.io)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/io.html#pysif.io.write_field">write_field() (in module pysif.io)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="python/io.html#pysif.io.write_power_spectrum_ascii">write_power_spectrum_ascii() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_power_spectrum_hdf5">write_power_spectrum_hdf5() (in module pysif.io)</a>
@@ -2336,9 +2380,13 @@ data-aria-dark="Switch to auto color mode">
 </li>
       <li><a href="python/io.html#pysif.io.write_profiles_hdf5">write_profiles_hdf5() (in module pysif.io)</a>
 </li>
+      <li><a href="python/io.html#pysif.io.write_size_function_ascii">write_size_function_ascii() (in module pysif.io)</a>
+</li>
       <li><a href="python/io.html#pysif.io.write_size_function_fits">write_size_function_fits() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_size_function_hdf5">write_size_function_hdf5() (in module pysif.io)</a>
+</li>
+      <li><a href="python/io.html#pysif.io.write_size_function_set_ascii">write_size_function_set_ascii() (in module pysif.io)</a>
 </li>
       <li><a href="python/io.html#pysif.io.write_size_function_set_fits">write_size_function_set_fits() (in module pysif.io)</a>
 </li>

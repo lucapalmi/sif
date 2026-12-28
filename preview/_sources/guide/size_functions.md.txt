@@ -300,3 +300,115 @@ done:
 
 The regions of the jackknife are `n_regions` patches of sky of equal volume, as
 deep as the survey. Several footprints can only be joined as `"independent"`.
+
+## Saving and loading
+
+Size functions can be saved to HDF5 or FITS, also in the file of their
+catalogue, and to text files. A `SizeFunctionSet` has its own functions, and is
+saved whole:
+
+:::::{tab-set}
+
+::::{tab-item} Python
+```python
+# HDF5
+pysif.io.write_size_function_hdf5("voids.h5", vsf)
+vsf = pysif.io.read_size_function_hdf5("voids.h5")
+
+pysif.io.write_size_function_set_hdf5("voids.h5", vsfs)
+vsfs = pysif.io.read_size_function_set_hdf5("voids.h5")
+
+# FITS
+pysif.io.write_size_function_fits("voids.fits", vsf)
+vsf = pysif.io.read_size_function_fits("voids.fits")
+
+pysif.io.write_size_function_set_fits("voids.fits", vsfs)
+vsfs = pysif.io.read_size_function_set_fits("voids.fits")
+
+# text
+pysif.io.write_size_function_ascii("vsf.txt", vsf)
+vsf = pysif.io.read_size_function_ascii("vsf.txt")
+
+pysif.io.write_size_function_set_ascii("vsfs.txt", vsfs)
+vsfs = pysif.io.read_size_function_set_ascii("vsfs.txt")
+```
+::::
+
+::::{tab-item} C
+```c
+#include "sif/io/fits_io.h"
+#include "sif/io/hdf5_io.h"
+#include "sif/io/size_function_io.h"
+
+// HDF5
+if (sif_size_function_write_hdf5("voids.h5", vsf) != SIF_OK)
+  return 1;
+vsf = sif_size_function_read_hdf5("voids.h5");
+
+if (sif_size_function_set_write_hdf5("voids.h5", vsfs) != SIF_OK)
+  return 1;
+vsfs = sif_size_function_set_read_hdf5("voids.h5");
+
+// FITS
+if (sif_size_function_write_fits("voids.fits", vsf) != SIF_OK)
+  return 1;
+vsf = sif_size_function_read_fits("voids.fits");
+
+if (sif_size_function_set_write_fits("voids.fits", vsfs) != SIF_OK)
+  return 1;
+vsfs = sif_size_function_set_read_fits("voids.fits");
+
+// text
+if (sif_size_function_write_ascii("vsf.txt", vsf) != SIF_OK)
+  return 1;
+vsf = sif_size_function_read_ascii("vsf.txt");
+
+if (sif_size_function_set_write_ascii("vsfs.txt", vsfs) != SIF_OK)
+  return 1;
+vsfs = sif_size_function_set_read_ascii("vsfs.txt");
+```
+::::
+
+:::::
+
+An HDF5 or FITS file can hold one size function and one set at the same time;
+writing another one replaces it. A text file holds only one of the two, as a
+table with a row per bin, where the covariance takes one column per bin; it can
+also be loaded with `numpy.loadtxt`.
+The last line of the header names the columns. In a set, the first one is the
+number of the size function, from 1; in a survey, `effective_volume` comes
+before the covariance.
+
+```python
+table = np.loadtxt("vsf.txt")
+r_centres, values = table[:, 2], table[:, 3]
+covariance = table[:, 6:6 + len(table)]
+```
+
+Size functions have metadata saved with them. The size functions of a survey
+record their `min_footprint` there, while other fields need to be manually
+recorded. In a set, each size function has its own metadata table:
+
+:::::{tab-set}
+
+::::{tab-item} Python
+```python
+vsfs[0].set_metadata("threshold", -0.5)
+vsfs[1].set_metadata("threshold", -0.7)
+
+vsfs[0].metadata    # {'threshold': -0.5}
+```
+::::
+
+::::{tab-item} C
+```c
+if (sif_size_function_meta_real_set(
+      vsfs->size_functions[0], "threshold", -0.5) != SIF_OK)
+  return 1;
+
+double threshold =
+  sif_size_function_meta_real_get(vsfs->size_functions[0], "threshold");
+```
+::::
+
+:::::

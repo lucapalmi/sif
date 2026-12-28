@@ -145,6 +145,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../io/size_function_io.html"><code class="docutils literal notranslate"><span class="pre">size_function_io.h</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../utils/index.html">Utilities</a><ul>
@@ -213,6 +214,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_size_function_t.region_counts"><code class="docutils literal notranslate"><span class="pre">region_counts</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_t.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_t._meta"><code class="docutils literal notranslate"><span class="pre">_meta</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#c.sif_size_function_set_t"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_t</span></code></a><ul>
@@ -226,6 +228,16 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_size_function_covariance_error"><code class="docutils literal notranslate"><span class="pre">sif_size_function_covariance_error()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_set_cross_covariance"><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_cross_covariance()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_get"><code class="docutils literal notranslate"><span class="pre">sif_size_function_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_int_set"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_int_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_real_set"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_real_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_string_set"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_string_set()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_remove"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_remove()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_kind"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_kind()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_int_get"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_int_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_real_get"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_real_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_string_get"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_string_get()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_count"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_count()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_size_function_meta_name"><code class="docutils literal notranslate"><span class="pre">sif_size_function_meta_name()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
   </aside>
@@ -482,6 +494,12 @@ or modelled.</p>
 <dd><p>The emulator’s domain report; NULL without the emulator.</p>
 </dd></dl>
 
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_size_function_t._meta">
+<a class="reference internal" href="../core/meta.html#c.sif_meta_t" title="sif_meta_t"><span class="n"><span class="pre">sif_meta_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">_meta</span></span></span><a class="headerlink" href="#c.sif_size_function_t._meta" title="Link to this definition">#</a><br /></dt>
+<dd><p>Internal storage of the metadata.</p>
+</dd></dl>
+
 </dd></dl>
 
 <dl class="c struct">
@@ -582,6 +600,169 @@ diagonal.</p>
 </dl>
 </dd></dl>
 
+<p>Named values of a size function, kept by every writer and reader.
+Keys are identifiers of at most 64 characters, case-insensitive.
+&#64;{</p>
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_int_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_int_set</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="n"><span class="pre">int64_t</span></span><span class="w"> </span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_int_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sets an integer value.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+<li><p><strong>value</strong> – Value</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+allocation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_real_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_real_set</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_real_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sets a real value, finite.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+<li><p><strong>value</strong> – Value</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+allocation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_string_set">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_string_set</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">value</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_string_set" title="Link to this definition">#</a><br /></dt>
+<dd><p>Sets a string value, without newlines or double quotes.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+<li><p><strong>value</strong> – Value</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, SIF_ERR_INVALID on invalid input, SIF_ERR_ALLOC on a failed
+allocation.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_remove">
+<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_remove</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_remove" title="Link to this definition">#</a><br /></dt>
+<dd><p>Removes a key.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_kind">
+<a class="reference internal" href="../core/meta.html#c.sif_meta_kind_t" title="sif_meta_kind_t"><span class="n"><span class="pre">sif_meta_kind_t</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_kind</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_kind" title="Link to this definition">#</a><br /></dt>
+<dd><p>Type of a key’s value, or #SIF_META_MISSING.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_int_get">
+<span class="n"><span class="pre">int64_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_int_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_int_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>Integer value; 0 if missing or of another type.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_real_get">
+<span class="kt"><span class="pre">double</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_real_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_real_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>Integer or real value; 0 if missing or a string.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_string_get">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_string_get</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">key</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_string_get" title="Link to this definition">#</a><br /></dt>
+<dd><p>String value, owned by the size function; NULL if missing or of
+another type.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>key</strong> – Key</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_count">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_count</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_count" title="Link to this definition">#</a><br /></dt>
+<dd><p>Number of keys.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_size_function_meta_name">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_meta_name</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">vsf</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">index</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_meta_name" title="Link to this definition">#</a><br /></dt>
+<dd><p>Name of a key, in insertion order, owned by the size function; NULL
+past the end.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>vsf</strong> – Size function</p></li>
+<li><p><strong>index</strong> – Key index</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<p>&#64;}</p>
 </section>
 
         </article><button class="back-to-top" type="button">

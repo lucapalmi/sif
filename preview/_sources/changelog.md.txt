@@ -11,10 +11,13 @@ Current version: v0.7 release 0
   `regions_per_side`, `n_regions`, `region_counts`, `covariance`,
   `covariance_error`
 - Size function set I/O: `write_`/`read_size_function_set_hdf5()` and `_fits()`
+- Size functions as text: `write_`/`read_size_function_ascii()`,
+  `write_`/`read_size_function_set_ascii()`
 - `sif_size_function_survey_poisson()`, `sif_size_function_survey_covariance()`,
   `sif_size_function_set_survey_covariance()` /
   `measure.size_function_survey_poisson()`, `size_function_survey_covariance()`
 - `SizeFunction.effective_volume`
+- `sif_size_function_meta_*()` / `SizeFunction.metadata`, `set_metadata()`
 - `Catalogue.radii_errors`, `r_error` of `catalogue_from_numpy()`
 - `radii_errors` of `finders.exodus()`, `exodus_raw()`, `exodus_survey()` and
   `exodus_survey_raw()`, and of `finder` in sif-exodus configurations

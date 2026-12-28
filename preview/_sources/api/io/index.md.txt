@@ -17,4 +17,5 @@ gadget_io
 hdf5_io
 power_spectrum_io
 profiles_io
+size_function_io
 ```

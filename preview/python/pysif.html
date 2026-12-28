@@ -145,6 +145,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/io/hdf5_io.html"><code class="docutils literal notranslate"><span class="pre">hdf5_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/power_spectrum_io.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum_io.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/io/profiles_io.html"><code class="docutils literal notranslate"><span class="pre">profiles_io.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/io/size_function_io.html"><code class="docutils literal notranslate"><span class="pre">size_function_io.h</span></code></a></li>
 </ul>
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../api/utils/index.html">Utilities</a><ul>
@@ -286,6 +287,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.SizeFunction.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.effective_volume"><code class="docutils literal notranslate"><span class="pre">effective_volume</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.join"><code class="docutils literal notranslate"><span class="pre">join</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.method"><code class="docutils literal notranslate"><span class="pre">method</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.n_bins"><code class="docutils literal notranslate"><span class="pre">n_bins</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.n_boxes"><code class="docutils literal notranslate"><span class="pre">n_boxes</span></code></a></li>
@@ -295,6 +297,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.SizeFunction.r_edges"><code class="docutils literal notranslate"><span class="pre">r_edges</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.region_counts"><code class="docutils literal notranslate"><span class="pre">region_counts</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.regions_per_side"><code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.set_metadata"><code class="docutils literal notranslate"><span class="pre">set_metadata()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.source"><code class="docutils literal notranslate"><span class="pre">source</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.values"><code class="docutils literal notranslate"><span class="pre">values</span></code></a></li>
@@ -1339,6 +1342,17 @@ bin; None if not from a survey.</p>
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.SizeFunction.metadata">
+<span class="sig-name descname"><span class="pre">metadata</span></span><a class="headerlink" href="#pysif.SizeFunction.metadata" title="Link to this definition">#</a></dt>
+<dd><p>Named values describing the size function, a copy.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p><a class="reference external" href="https://docs.python.org/3/builtins/stdtypes.html#dict" title="(in Python v3.15)">dict</a></p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.SizeFunction.method">
 <span class="sig-name descname"><span class="pre">method</span></span><a class="headerlink" href="#pysif.SizeFunction.method" title="Link to this definition">#</a></dt>
 <dd><p>‘jackknife’; None without one.</p>
@@ -1398,6 +1412,21 @@ covariance.</p>
 <span class="sig-name descname"><span class="pre">regions_per_side</span></span><a class="headerlink" href="#pysif.SizeFunction.regions_per_side" title="Link to this definition">#</a></dt>
 <dd><p>Regions along each side of a box; None for a survey or without a
 covariance.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.SizeFunction.set_metadata">
+<span class="sig-name descname"><span class="pre">set_metadata</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">key</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.SizeFunction.set_metadata" title="Link to this definition">#</a></dt>
+<dd><p>Set a named value of the size function.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>key</strong> – Name, matched without regard to case.</p></li>
+<li><p><strong>value</strong> – An int, float, bool (kept as 1 or 0) or str, or the NumPy
+scalar of one; None removes the key.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py attribute">
