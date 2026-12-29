@@ -3,9 +3,10 @@
 Handling and computing power spectra
 
 The power spectrum is the input of many functions in **sif**, which however 
-cannot compute it by itself. The library offers a data structure to handle 
-power spectra (k, pk and metadata), with useful I/O and integration into the 
-library's ecosystem. 
+cannot compute it by itself from a cosmology. The library offers a data
+structure to handle power spectra (k, pk and metadata), with useful I/O and
+integration into the library's ecosystem, and can
+[measure](#measuring-the-power-spectrum) the power spectrum of a density field.
 
 **pysif** also has an exclusive module (`pysif.power`) that
 wraps some packages that compute the power spectrum into a single, uniform API
@@ -78,6 +79,101 @@ pysif.model.sigma(*ps, radii)
 ```
 are both valid and correctly parsed by LSPs.
 :::
+
+## Measuring the power spectrum
+
+`pysif.measure.power_spectrum()` (`sif_power_spectrum_grid()` in C) measures the
+power spectrum of a [grid](./fields.md#grids) over a periodic box. The grid can
+contain a density or a density contrast.
+
+::::{tab-set}
+
+:::{tab-item} Python
+```python
+import numpy as np
+import pysif
+
+grid = pysif.Grid(n_cells=512, box_length=box_length)
+grid.assign(field, "tsc", interlace=True)
+
+# bins one fundamental mode wide, up to Nyquist
+ps = pysif.measure.power_spectrum(grid, z=0.0, units="h")
+
+# or custom bins
+k_f = 2 * np.pi / box_length
+k_edges = np.geomspace(k_f, 200 * k_f, 21)
+ps = pysif.measure.power_spectrum(grid, k_edges, z=0.0, units="h")
+
+k, pk = ps
+error = pk * np.sqrt(2 / ps.n_modes)  # for a Gaussian field
+```
+:::
+
+:::{tab-item} C
+```c
+#include "sif/measure/power_spectrum.h"
+#include "sif/structures/grid.h"
+
+sif_grid_t* grid = sif_grid_alloc(512, (sif_real)box_length);
+if (!grid || sif_grid_assign(grid, field, SIF_ASSIGNMENT_TSC,
+               SIF_GRID_INTERLACE) != SIF_OK) {
+  // handle the error
+}
+
+// bins one fundamental mode wide, up to Nyquist
+sif_power_spectrum_t* ps =
+  sif_power_spectrum_grid(grid, NULL, 0, 0.0f, SIF_PK_UNITS_H, 0);
+if (!ps) {
+  // handle the error
+}
+
+sif_power_spectrum_free(ps);
+sif_grid_free(grid);
+```
+:::
+
+::::
+
+The result is a power spectrum object of kind `'measured'`. `k` is the mean
+wavenumber of the modes of each bin, and two more arrays describe the
+measurement:
+
+- `n_modes`: the modes averaged in each bin, with $\mathbf{k}$ and $-\mathbf{k}$
+    both counted.
+- `shot_noise`: the Poisson shot noise in each bin, in the units of `pk`. It is
+    `None` (`NULL` in C) if the grid does not know it, as when it is built from an
+    array without giving `shot_noise`.
+
+The redshift and the units of the box are not known to the grid, and are
+required.
+
+:::{admonition} The shot noise is not subtracted
+:class: warning
+`pk` contains the shot noise. If the particles are a Poisson sampling of the
+field, it can be removed with `pk - ps.shot_noise`.
+:::
+
+The assignment to the grid leaves two effects on the power spectrum:
+
+- The **window** of the scheme suppresses the power at small scales. It is
+    divided out by default, and kept with `deconvolution='none'`
+    (`SIF_POWER_SPECTRUM_KEEP_WINDOW` in C), which is the right choice for values
+    that were not assigned from particles.
+- The **aliasing** adds the power beyond the Nyquist wavenumber to the one below.
+    It is not corrected, and the measurement prints a warning with the range of
+    $k$ where it matters.
+
+`shot_noise` includes both, so it is not constant close to Nyquist. This is how
+much the aliasing raises the power in the last quarter of the wavenumbers below
+Nyquist, for a nonlinear matter power spectrum at $z=0$ on cells of 2 Mpc/h:
+
+| Scheme | Plain | Interlaced |
+| - | - | - |
+| CIC | 12% | 0.1% |
+| TSC | 6% | < 0.01% |
+
+A grid with interlacing is therefore recommended to measure the power spectrum,
+especially close to Nyquist.
 
 ## Computing spectra with **pysif**
 

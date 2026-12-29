@@ -39,6 +39,7 @@ set(SIF_TESTS
   test_survey_volume # footprint volumes against shapes of known volume
   test_hdf5         # the HDF5 catalogue file, or its text fallback
   test_power_spectrum # the struct, its parameters, text and HDF5 round trips
+  test_measure_power_spectrum # P(k) of a grid: plane waves, bins, shot noise
   test_clean        # sif_clean(): only its own files, only old ones
   test_gadget       # GADGET snapshots, all formats, from tests/data/gadget
   test_cosmology    # comoving distances, sky coordinates, and their refusals

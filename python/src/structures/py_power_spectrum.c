@@ -67,6 +67,33 @@ static PyObject* get_z(PyObject* self, void* closure) {
   return py_sif_wrap_borrowed(self, 1, dims, ps->z);
 }
 
+static PyObject* get_n_modes(PyObject* self, void* closure) {
+  (void)closure;
+  const sif_power_spectrum_t* ps = PS(self);
+  if (!ps->n_modes)
+    Py_RETURN_NONE;
+  npy_intp dims[1] = {ps->n_k};
+  PyObject* a =
+    PyArray_SimpleNewFromData(1, dims, NPY_UINT64, (void*)ps->n_modes);
+  if (!a)
+    return NULL;
+  PyArray_CLEARFLAGS((PyArrayObject*)a, NPY_ARRAY_WRITEABLE);
+  if (PyArray_SetBaseObject((PyArrayObject*)a, Py_NewRef(self)) < 0) {
+    Py_DECREF(a);
+    return NULL;
+  }
+  return a;
+}
+
+static PyObject* get_shot_noise(PyObject* self, void* closure) {
+  (void)closure;
+  const sif_power_spectrum_t* ps = PS(self);
+  if (!ps->shot_noise)
+    Py_RETURN_NONE;
+  npy_intp dims[1] = {ps->n_k};
+  return py_sif_wrap_borrowed(self, 1, dims, ps->shot_noise);
+}
+
 static PyObject* get_n_k(PyObject* self, void* closure) {
   (void)closure;
   return PyLong_FromUnsignedLong(PS(self)->n_k);
@@ -245,6 +272,14 @@ static PyGetSetDef sifPowerSpectrum_getset[] = {
     NULL},
   {"z", get_z, NULL,
     "float or ndarray: The redshift, or the redshifts of the rows of pk.",
+    NULL},
+  {"n_modes", get_n_modes, NULL,
+    "ndarray or None: Modes averaged in each bin of k, with k and -k both\n"
+    "counted; None if not measured. Read-only view.",
+    NULL},
+  {"shot_noise", get_shot_noise, NULL,
+    "ndarray or None: Poisson shot noise in each bin of k, not subtracted\n"
+    "from pk; None if not measured or unknown. Read-only view.",
     NULL},
   {"n_k", get_n_k, NULL, "int: Number of wavenumbers.", NULL},
   {"n_z", get_n_z, NULL, "int: Number of redshifts.", NULL},

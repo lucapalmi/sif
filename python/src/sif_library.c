@@ -274,7 +274,7 @@ static PyMethodDef sif_module_methods[] = {
   {"grid_from_numpy", (PyCFunction)pysif_grid_from_numpy,
     METH_VARARGS | METH_KEYWORDS,
     "grid_from_numpy(values, box_length, *, content, assignment=None, "
-    "interlaced=False)\n"
+    "interlaced=False, shot_noise=None)\n"
     "--\n\n"
     "New Grid from a NumPy array.\n\n"
     "Args:\n"
@@ -283,7 +283,9 @@ static PyMethodDef sif_module_methods[] = {
     "    content: What the cells hold: 'density' or 'density-contrast'.\n"
     "    assignment: Scheme the cells were assigned with: 'ngp', 'cic',\n"
     "        'tsc' or 'pcs'; None is treated as 'cic'.\n"
-    "    interlaced: Whether the assignment was interlaced.\n\n"
+    "    interlaced: Whether the assignment was interlaced.\n"
+    "    shot_noise: Poisson shot noise of the particles assigned, box volume\n"
+    "        * sum(w**2) / sum(w)**2; None if unknown.\n\n"
     "Returns:\n"
     "    Grid: The grid."},
   {"power_spectrum_from_numpy", (PyCFunction)pysif_power_spectrum_from_numpy,

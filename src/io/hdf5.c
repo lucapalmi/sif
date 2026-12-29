@@ -1707,6 +1707,12 @@ int sif_power_spectrum_write_hdf5(
                real_mem_type(), ps->z) == SIF_OK &&
              dataset_write(g, "pk", 2, dims_p, real_file_type(),
                real_mem_type(), ps->pk) == SIF_OK &&
+             (!ps->n_modes ||
+               dataset_write(g, "n_modes", 1, dims_k, H5T_STD_U64LE,
+                 H5T_NATIVE_UINT64, ps->n_modes) == SIF_OK) &&
+             (!ps->shot_noise ||
+               dataset_write(g, "shot_noise", 1, dims_k, real_file_type(),
+                 real_mem_type(), ps->shot_noise) == SIF_OK) &&
              meta_write(gp, &ps->_params) == SIF_OK;
     const char* const names[] = {"kind", "species", "backend",
       "backend_version"};
@@ -1802,6 +1808,18 @@ sif_power_spectrum_t* sif_power_spectrum_read_hdf5(const char* filepath) {
       pk_origin_read(g, filepath, "backend", &ps->backend) != SIF_OK ||
       pk_origin_read(g, filepath, "backend_version", &ps->backend_version) !=
         SIF_OK)
+    goto fail;
+
+  /* A measurement's, absent from a computed spectrum. */
+  if (link_exists(g, "n_modes") &&
+      (sif__power_spectrum_reserve_n_modes(ps) != SIF_OK ||
+        dataset_read(g, filepath, G_PK, "n_modes", 1, dims_k, H5T_NATIVE_UINT64,
+          ps->n_modes) != SIF_OK))
+    goto fail;
+  if (link_exists(g, "shot_noise") &&
+      (sif__power_spectrum_reserve_shot_noise(ps) != SIF_OK ||
+        dataset_read(g, filepath, G_PK, "shot_noise", 1, dims_k,
+          real_mem_type(), ps->shot_noise) != SIF_OK))
     goto fail;
 
   if (link_exists(g, G_PK_PARAMS)) {

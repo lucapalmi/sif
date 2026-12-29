@@ -20,6 +20,16 @@
 /** @brief The parameter store's owner, for the readers that fill it. */
 const sif__meta_owner_t* sif__power_spectrum_param_owner(void);
 
+/** @brief Allocates sif_power_spectrum_t::n_modes, zeroed, if there is none.
+ *
+ * @return SIF_OK, or SIF_ERR_ALLOC. */
+SIF_NODISCARD int sif__power_spectrum_reserve_n_modes(sif_power_spectrum_t* ps);
+
+/** @brief As sif__power_spectrum_reserve_n_modes(), for
+ * sif_power_spectrum_t::shot_noise. */
+SIF_NODISCARD int sif__power_spectrum_reserve_shot_noise(
+  sif_power_spectrum_t* ps);
+
 /** @brief "h" or "physical"; NULL for anything else. */
 const char* sif__pk_units_name(sif_pk_units_t units);
 

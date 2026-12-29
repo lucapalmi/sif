@@ -8,6 +8,7 @@
 #include "py_convert.h"
 #include "py_field.h"
 #include "py_tessellation.h"
+#include <math.h>
 #include <numpy/arrayobject.h>
 #include <stdio.h>
 #include <string.h>
@@ -144,6 +145,14 @@ static PyObject* sifGrid_get_interlaced(PyObject* self_obj, void* closure) {
   return PyBool_FromLong(((sifGridObject*)self_obj)->grid->interlaced != 0);
 }
 
+static PyObject* sifGrid_get_shot_noise(PyObject* self_obj, void* closure) {
+  (void)closure;
+  const sif_real noise = ((sifGridObject*)self_obj)->grid->shot_noise;
+  if (noise > 0.0f)
+    return PyFloat_FromDouble((double)noise);
+  Py_RETURN_NONE;
+}
+
 static PyObject* sifGrid_get_content(PyObject* self_obj, void* closure) {
   (void)closure;
   const sif_grid_content_t c = ((sifGridObject*)self_obj)->grid->content;
@@ -260,12 +269,25 @@ PyObject* pysif_grid_from_numpy(
   const char* content_name = NULL;
   const char* scheme_name = NULL;
   int interlaced = 0;
-  static char* kwlist[] = {
-    "values", "box_length", "content", "assignment", "interlaced", NULL};
+  PyObject* noise_obj = Py_None;
+  static char* kwlist[] = {"values", "box_length", "content", "assignment",
+    "interlaced", "shot_noise", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Od|$szp", kwlist, &values_obj,
-        &box_length, &content_name, &scheme_name, &interlaced))
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "Od|$szpO", kwlist, &values_obj,
+        &box_length, &content_name, &scheme_name, &interlaced, &noise_obj))
     return NULL;
+
+  double shot_noise = 0.0;
+  if (noise_obj != Py_None) {
+    shot_noise = PyFloat_AsDouble(noise_obj);
+    if (PyErr_Occurred())
+      return NULL;
+    if (!(shot_noise > 0.0) || !isfinite(shot_noise)) {
+      PyErr_SetString(
+        PyExc_ValueError, "shot_noise must be a positive number or None");
+      return NULL;
+    }
+  }
 
   /* What the cells hold cannot be told from their values, and the finders
    * check it, so it has no default. */
@@ -318,6 +340,7 @@ PyObject* pysif_grid_from_numpy(
   grid->content = content;
   grid->assignment = scheme;
   grid->interlaced = interlaced ? 1u : 0u;
+  grid->shot_noise = (sif_real)shot_noise;
 
   sifGridObject* obj = (sifGridObject*)sifGridType.tp_alloc(&sifGridType, 0);
   if (!obj) {
@@ -348,6 +371,10 @@ static PyGetSetDef sifGrid_getset[] = {
     NULL},
   {"interlaced", sifGrid_get_interlaced, NULL,
     "Whether the grid was assigned with interlace=True.", NULL},
+  {"shot_noise", sifGrid_get_shot_noise, NULL,
+    "Poisson shot noise of the particles assigned, box volume * sum(w**2) /\n"
+    "sum(w)**2, or None if unknown.",
+    NULL},
   {NULL, NULL, NULL, NULL, NULL}};
 
 static PyObject* sifGrid_assign_cic_tessellation(

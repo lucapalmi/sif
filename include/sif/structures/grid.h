@@ -60,6 +60,10 @@ typedef struct {
   /** 1 if interlaced. */
   uint32_t interlaced;
 
+  /** Poisson shot noise of the particles assigned, box volume * sum(w^2) /
+   * sum(w)^2; 0 if unknown. */
+  sif_real shot_noise;
+
   /** Cells per side. */
   uint32_t n_cells;
   /** Total number of cells. */

@@ -267,6 +267,7 @@ the following data:
 - What they are (`content`): a density or a density contrast
 - The number of cells per side, the box length and the cell length
 - The mass-assignment scheme, and whether the grid is interlaced
+- The Poisson shot noise of the particles assigned (`shot_noise`), if known
 
 In Python, `values` is a read-only view of the cells, with shape
 `(n_cells, n_cells, n_cells)` and indexed `[ix, iy, iz]`; `to_numpy()` returns a

@@ -18,7 +18,8 @@
 
 /**
  * @brief Writes a power spectrum to a text file: the metadata in a commented
- * header, then one row per k, with k and one P column per redshift.
+ * header, then one row per k, with k, one P column per redshift and, for a
+ * measurement, the modes and the shot noise.
  *
  * @param filepath Output file, overwritten if it exists
  * @param ps Power spectrum

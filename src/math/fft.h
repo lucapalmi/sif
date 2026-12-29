@@ -540,6 +540,38 @@ int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
   uint64_t n_tracers, double* sigma_sq, double* high_k_fraction);
 
 /**
+ * @brief Averages of the spectrum over bins of |k|, for its power spectrum.
+ *
+ * Bins are runs of the squared integer mode number m^2 = m_x^2 + m_y^2 + m_z^2,
+ * with k = 2 pi m / L: bin b takes first[b] <= m^2 < first[b + 1]. An empty one
+ * gets 0 modes and zeros.
+ *
+ * @p noise is what the assignment leaves of white noise, which is not flat once
+ * assigned: the images above Nyquist fold back onto the grid, so a mode holds
+ * S_p(k), the sum of W^2 over them (see sif__fft_deconvolve_window()), or
+ * (prod S + prod A) / 2 on an interlaced grid. Divided by W^2 with the rest of
+ * the power it is 1 at large scales and grows towards Nyquist; less 1, it is
+ * also the aliased part of white power.
+ *
+ * @param ws The fft workspace, after a forward transform; not modified
+ * @param order The window's order p, 1 to 4
+ * @param deconvolve Whether to divide the power by the window, W^2
+ * @param interlaced Non-zero for an interlaced grid
+ * @param first n_bins + 1 limits, not decreasing, the first positive: k = 0 is
+ * not a mode
+ * @param n_bins Number of bins
+ * @param n_modes Output, n_bins: modes in each, k and -k both counted
+ * @param mode Output, n_bins: mean m
+ * @param power Output, n_bins: mean |delta_k|^2, unnormalised
+ * @param noise Output, n_bins: mean share of white noise
+ *
+ * @return SIF_OK, or SIF_ERR_INVALID / SIF_ERR_ALLOC
+ */
+int sif__fft_binned_power(const sif_fft_workspace_t* ws, int order,
+  bool deconvolve, int interlaced, const uint64_t* first, uint32_t n_bins,
+  uint64_t* n_modes, double* mode, double* power, double* noise);
+
+/**
  * @brief Execute the complex-to-real fft, normalised and compacted
  *
  * The transform runs in place on the workspace's real-space buffer, which is

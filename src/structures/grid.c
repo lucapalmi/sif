@@ -101,6 +101,7 @@ sif_grid_t* sif_grid_alloc(uint32_t n_cells, sif_real box_length) {
   grid->content = SIF_GRID_EMPTY;
   grid->assignment = SIF_ASSIGNMENT_UNKNOWN;
   grid->interlaced = 0;
+  grid->shot_noise = 0.0f;
   grid->values = sif_calloc_aligned(grid->total_cells, sizeof(sif_real));
   if (!grid->values) {
     SIF_LOG_ERROR(TAG, "grid: cannot allocate %u^3 cells (%.2f GiB)",
@@ -836,6 +837,7 @@ static int grid_compute_interlaced(sif_grid_t* grid, const sif_field_t* field,
     grid->content = SIF_GRID_EMPTY;
     grid->assignment = SIF_ASSIGNMENT_UNKNOWN;
     grid->interlaced = 0;
+    grid->shot_noise = 0.0f;
     if (status == SIF_OK)
       status = SIF_ERR_ALLOC;
   }
@@ -856,6 +858,45 @@ static const char* scheme_name(sif_assignment_t scheme) {
   default:
     return "unknown";
   }
+}
+
+/* Blocks of the weight sums in grid_shot_noise(), fixed so that the result does
+ * not follow the thread count. */
+#define GRID_WEIGHT_BLOCKS 64
+
+/* V sum(w^2) / sum(w)^2, which is V / n for unit weights; 0 when the weights
+ * sum to nothing. */
+static double grid_shot_noise(
+  const sif_grid_t* grid, const sif_field_t* field) {
+  const double side = (double)grid->box_length;
+  const double volume = side * side * side;
+  const uint64_t n = field->n_particles;
+  const sif_real* w = field->weights;
+  if (!w)
+    return volume / (double)n;
+
+  double sums[GRID_WEIGHT_BLOCKS], squares[GRID_WEIGHT_BLOCKS];
+  const uint64_t block = (n + GRID_WEIGHT_BLOCKS - 1) / GRID_WEIGHT_BLOCKS;
+
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
+  for (int b = 0; b < GRID_WEIGHT_BLOCKS; b++) {
+    const uint64_t start = MIN((uint64_t)b * block, n);
+    const uint64_t end = MIN(start + block, n);
+    double sum = 0.0, square = 0.0;
+    for (uint64_t i = start; i < end; i++) {
+      sum += (double)w[i];
+      square += (double)w[i] * (double)w[i];
+    }
+    sums[b] = sum;
+    squares[b] = square;
+  }
+
+  double sum = 0.0, square = 0.0;
+  for (int b = 0; b < GRID_WEIGHT_BLOCKS; b++) {
+    sum += sums[b];
+    square += squares[b];
+  }
+  return sum != 0.0 ? volume * square / (sum * sum) : 0.0;
 }
 
 int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
@@ -906,6 +947,7 @@ int sif_grid_assign(sif_grid_t* grid, const sif_field_t* field,
   grid->content = SIF_GRID_DENSITY;
   grid->assignment = scheme;
   grid->interlaced = (uint32_t)interlace;
+  grid->shot_noise = (sif_real)grid_shot_noise(grid, field);
   SIF_LOG_DEBUG(TAG, "%u^3 grid: %" PRIu64 " particles, %s%s", grid->n_cells,
     field->n_particles, scheme_name(scheme), interlace ? ", interlaced" : "");
 
@@ -993,3 +1035,4 @@ int sif_grid_to_density_contrast(sif_grid_t* grid) {
 #undef MIN
 #undef GRID_CIC_VERSION
 #undef GRID_SUM_BLOCKS
+#undef GRID_WEIGHT_BLOCKS

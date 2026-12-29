@@ -364,5 +364,11 @@ int sif_grid_assign_cic_tessellation(
   /* The samples are a field, so this is the ordinary assignment: what makes
    * the result a tessellation density is the weights they carry, not the way
    * they are deposited. */
-  return sif_grid_assign_cic(grid, tess->samples);
+  const int status = sif_grid_assign_cic(grid, tess->samples);
+
+  /* The samples are not a Poisson sampling of the density, so their number and
+   * weights say nothing of its noise. */
+  if (status == SIF_OK)
+    grid->shot_noise = 0.0f;
+  return status;
 }

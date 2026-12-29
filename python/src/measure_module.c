@@ -6,6 +6,7 @@
 
 #define Py_MODULE_HEAD_UNIFIED
 #include "measure/py_delta.h"
+#include "measure/py_power_spectrum.h"
 #include "measure/py_profiles.h"
 #include "measure/py_radii_errors.h"
 #include "measure/py_size_function.h"
@@ -221,6 +222,25 @@ static PyMethodDef measure_methods[] = {
     "    n_particles: Number of tracers.\n\n"
     "Returns:\n"
     "    int: Cells per side."},
+
+  {"power_spectrum", (PyCFunction)py_sif_power_spectrum_grid,
+    METH_VARARGS | METH_KEYWORDS,
+    "power_spectrum(grid, k_edges=None, *, z, units, deconvolution='full')\n"
+    "--\n\n"
+    "Power spectrum of a density grid over a periodic box: the mean P of the\n"
+    "modes of each bin, at their mean k. The shot noise is not subtracted.\n\n"
+    "Args:\n"
+    "    grid: Density or density contrast grid.\n"
+    "    k_edges: Bin edges, increasing, up to the Nyquist wavenumber\n"
+    "        pi / cell_length, each bin with a mode in it. None for bins one\n"
+    "        fundamental mode wide, 2 pi / box_length, up to Nyquist.\n"
+    "    z: Redshift of the grid, kept with the result.\n"
+    "    units: Units of the box: 'h' for Mpc/h, 'physical' for Mpc.\n"
+    "    deconvolution: Assignment-window deconvolution: 'full' (default) or\n"
+    "        'none'.\n\n"
+    "Returns:\n"
+    "    PowerSpectrum: The power spectrum, of kind 'measured', with n_modes\n"
+    "    and shot_noise."},
 
   {"delta_distribution_grid", (PyCFunction)py_sif_delta_distribution_grid,
     METH_VARARGS | METH_KEYWORDS,

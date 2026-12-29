@@ -13,7 +13,7 @@ from typing import Literal, final, overload
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from . import (Catalogue, ChainMesh, Field, Grid, SizeFunction,
+from . import (Catalogue, ChainMesh, Field, Grid, PowerSpectrum, SizeFunction,
                SizeFunctionSet, _RealArray, _Vec3)
 
 _Units = Literal["ln_r", "r"]
@@ -305,6 +305,28 @@ def profiles_suggest_mesh_cells(n_particles: int) -> int:
 
     Returns:
         int: Cells per side.
+    """
+
+def power_spectrum(grid: Grid, k_edges: ArrayLike | None = None, *, z: float,
+                   units: Literal["h", "physical"],
+                   deconvolution: Literal["full", "none"] = "full"
+                   ) -> PowerSpectrum:
+    """Power spectrum of a density grid over a periodic box: the mean P of the
+    modes of each bin, at their mean k. The shot noise is not subtracted.
+
+    Args:
+        grid: Density or density contrast grid.
+        k_edges: Bin edges, increasing, up to the Nyquist wavenumber
+            pi / cell_length, each bin with a mode in it. None for bins one
+            fundamental mode wide, 2 pi / box_length, up to Nyquist.
+        z: Redshift of the grid, kept with the result.
+        units: Units of the box: 'h' for Mpc/h, 'physical' for Mpc.
+        deconvolution: Assignment-window deconvolution: 'full' (default) or
+            'none'.
+
+    Returns:
+        PowerSpectrum: The power spectrum, of kind 'measured', with n_modes
+        and shot_noise.
     """
 
 def delta_distribution_grid(grid: Grid, radii: ArrayLike, n_bins: int,

@@ -102,7 +102,8 @@ def grid_from_numpy(values: ArrayLike, box_length: float, *,
                     content: Literal["density", "density-contrast"],
                     assignment: Literal["ngp", "cic", "tsc", "pcs"] | None
                     = None,
-                    interlaced: bool = False) -> Grid:
+                    interlaced: bool = False,
+                    shot_noise: float | None = None) -> Grid:
     """New Grid from a NumPy array.
 
     Args:
@@ -112,6 +113,8 @@ def grid_from_numpy(values: ArrayLike, box_length: float, *,
         assignment: Scheme the cells were assigned with: 'ngp', 'cic',
             'tsc' or 'pcs'; None is treated as 'cic'.
         interlaced: Whether the assignment was interlaced.
+        shot_noise: Poisson shot noise of the particles assigned, box volume
+            * sum(w**2) / sum(w)**2; None if unknown.
 
     Returns:
         Grid: The grid.
@@ -567,6 +570,11 @@ class Grid:
     @property
     def interlaced(self) -> bool:
         """Whether the grid was assigned with interlace=True."""
+    @property
+    def shot_noise(self) -> float | None:
+        """Poisson shot noise of the particles assigned, box volume * sum(w**2) /
+        sum(w)**2, or None if unknown.
+        """
     def assign_cic(self, field: Field) -> None:
         """Deposit a particle field onto the grid with cloud-in-cell assignment.
 
@@ -617,6 +625,16 @@ class PowerSpectrum(tuple[_RealArray, _RealArray]):
     @property
     def z(self) -> float | _RealArray:
         """float or ndarray: The redshift, or the redshifts of the rows of pk."""
+    @property
+    def n_modes(self) -> NDArray[np.uint64] | None:
+        """ndarray or None: Modes averaged in each bin of k, with k and -k both
+        counted; None if not measured. Read-only view.
+        """
+    @property
+    def shot_noise(self) -> _RealArray | None:
+        """ndarray or None: Poisson shot noise in each bin of k, not subtracted
+        from pk; None if not measured or unknown. Read-only view.
+        """
     @property
     def n_k(self) -> int:
         """int: Number of wavenumbers."""

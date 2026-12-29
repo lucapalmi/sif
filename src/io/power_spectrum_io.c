@@ -30,12 +30,17 @@
 #define SIGNATURE "# sif power spectrum"
 
 /*
- * The text layout: the signature, a header of "#key=value" comments -- the counts, the
- * units, what the spectrum is, "#param name=value" for each parameter and
- * "#z=..." for the redshifts -- then one row per k, k first and one P column
- * per redshift. Everything is behind '#', so numpy.loadtxt reads the rows as
- * they are.
+ * The text layout: the signature, a header of "#key=value" comments -- the
+ * counts, the units, what the spectrum is, "#param name=value" for each
+ * parameter and "#z=..." for the redshifts -- then the names of the columns and
+ * one row per k: k first, one P column per redshift and, when the spectrum has
+ * them, n_modes and shot_noise. Everything is behind '#', so numpy.loadtxt
+ * reads the rows as they are.
  */
+
+/* The names of a measurement's columns. */
+#define COL_MODES "n_modes"
+#define COL_NOISE "shot_noise"
 
 /* --- writing --- */
 
@@ -81,12 +86,18 @@ int sif_power_spectrum_write_ascii(
   fputs("\n#k", f);
   for (uint32_t iz = 0; iz < ps->n_z; iz++)
     fputs(" pk", f);
+  fputs(ps->n_modes ? " " COL_MODES : "", f);
+  fputs(ps->shot_noise ? " " COL_NOISE : "", f);
   fputc('\n', f);
 
   for (uint32_t ik = 0; ik < ps->n_k; ik++) {
     fprintf(f, SIF_PRI_REAL, ps->k[ik]);
     for (uint32_t iz = 0; iz < ps->n_z; iz++)
       fprintf(f, " " SIF_PRI_REAL, ps->pk[(size_t)iz * ps->n_k + ik]);
+    if (ps->n_modes)
+      fprintf(f, " %" PRIu64, ps->n_modes[ik]);
+    if (ps->shot_noise)
+      fprintf(f, " " SIF_PRI_REAL, ps->shot_noise[ik]);
     fputc('\n', f);
   }
 
@@ -123,11 +134,14 @@ static char* next_line(FILE* f, char** line, size_t* cap, uint64_t* lineno) {
   return p + strspn(p, " \t");
 }
 
-/* The column layout: where k is, and where each pk is. */
+/* The column layout: where k is, and where each pk is; the modes and the shot
+ * noise, -1 for none. */
 typedef struct {
   int k;
   int* pk; /* n_pk */
   uint32_t n_pk;
+  int n_modes;
+  int shot_noise;
   int n_cols; /* columns a row needs */
 } layout_t;
 
@@ -188,6 +202,9 @@ typedef struct {
   char* origin[4]; /* kind, species, backend, backend_version */
   sif_real* z;
   uint32_t n_z;
+  /* Columns of a measurement, -1 for none. */
+  int n_modes;
+  int shot_noise;
   sif_meta_t params;
 } header_t;
 
@@ -238,6 +255,22 @@ static int parse_z(char* v, header_t* h, const char* path, uint64_t lineno) {
   return SIF_OK;
 }
 
+/* "#k pk n_modes shot_noise": where the columns after the pk are. */
+static void parse_columns(const char* text, header_t* h) {
+  int col = 0;
+  for (const char* p = text + strspn(text, SEPARATORS); *p;
+    p += strspn(p, SEPARATORS), col++) {
+    const size_t len = strcspn(p, SEPARATORS);
+    if (col == 0 && !(len == 1 && *p == 'k'))
+      return; /* a comment */
+    if (len == strlen(COL_MODES) && strncmp(p, COL_MODES, len) == 0)
+      h->n_modes = col;
+    else if (len == strlen(COL_NOISE) && strncmp(p, COL_NOISE, len) == 0)
+      h->shot_noise = col;
+    p += len;
+  }
+}
+
 /* One header comment, without its '#'. */
 static int parse_header_line(
   char* text, header_t* h, const char* path, uint64_t lineno) {
@@ -247,8 +280,10 @@ static int parse_header_line(
     return SIF_OK;
   }
   char* eq = strchr(text, '=');
-  if (!eq)
-    return SIF_OK; /* the column names, or a comment */
+  if (!eq) {
+    parse_columns(text, h);
+    return SIF_OK;
+  }
   *eq = '\0';
   char* key = text;
   char* end = eq;
@@ -306,6 +341,22 @@ static int parse_row(char* text, sif_real* v, int need, int* bad_col) {
   return n;
 }
 
+/* The whole number in column @p col of a row that has it: read apart from the
+ * reals, which are floats and lose a count past 2^24. */
+static bool parse_count(const char* text, int col, uint64_t* out) {
+  const char* p = text + strspn(text, SEPARATORS);
+  for (int i = 0; i < col; i++) {
+    p += strcspn(p, SEPARATORS);
+    p += strspn(p, SEPARATORS);
+  }
+  if (!isdigit((unsigned char)*p))
+    return false;
+  char* end;
+  errno = 0;
+  *out = strtoull(p, &end, 10);
+  return errno == 0 && (size_t)(end - p) == strcspn(p, SEPARATORS);
+}
+
 sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
   const char* fmt, sif_pk_units_t units, const sif_real* z, uint32_t n_z) {
 
@@ -314,7 +365,7 @@ sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
     return NULL;
   }
 
-  layout_t layout = {-1, NULL, 0, 0};
+  layout_t layout = {-1, NULL, 0, -1, -1, 0};
   if (fmt) {
     if (parse_format(fmt, &layout) != SIF_OK) {
       free(layout.pk);
@@ -347,7 +398,7 @@ sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
     return NULL;
   }
 
-  header_t h = {SIF_PK_UNITS_UNKNOWN, {NULL, NULL, NULL, NULL}, NULL, 0,
+  header_t h = {SIF_PK_UNITS_UNKNOWN, {NULL, NULL, NULL, NULL}, NULL, 0, -1, -1,
     sif__meta_empty()};
   sif_power_spectrum_t* ps = NULL;
   sif_real* v = NULL;
@@ -415,6 +466,12 @@ sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
     for (uint32_t i = 0; i < n_z; i++)
       layout.pk[i] = (int)i + 1;
     layout.n_cols = (int)n_z + 1;
+    layout.n_modes = h.n_modes;
+    layout.shot_noise = h.shot_noise;
+    if (layout.n_modes + 1 > layout.n_cols)
+      layout.n_cols = layout.n_modes + 1;
+    if (layout.shot_noise + 1 > layout.n_cols)
+      layout.n_cols = layout.shot_noise + 1;
   }
 
   if (n_rows < 2 || n_rows > UINT32_MAX) {
@@ -429,6 +486,11 @@ sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
     SIF_LOG_ERROR(TAG, "%s: out of memory", filepath);
     goto fail;
   }
+  if ((layout.n_modes >= 0 &&
+        sif__power_spectrum_reserve_n_modes(ps) != SIF_OK) ||
+      (layout.shot_noise >= 0 &&
+        sif__power_spectrum_reserve_shot_noise(ps) != SIF_OK))
+    goto fail;
   memcpy(ps->z, z, n_z * sizeof(sif_real));
   if (!fmt) {
     if (sif_power_spectrum_set_origin(ps, h.origin[0], h.origin[1],
@@ -460,6 +522,14 @@ sif_power_spectrum_t* sif_power_spectrum_read_ascii(const char* filepath,
     ps->k[row] = v[layout.k];
     for (uint32_t iz = 0; iz < n_z; iz++)
       ps->pk[(size_t)iz * ps->n_k + row] = v[layout.pk[iz]];
+    if (ps->n_modes && !parse_count(text, layout.n_modes, &ps->n_modes[row])) {
+      SIF_LOG_ERROR(TAG,
+        "%s:%" PRIu64 ": column %d (" COL_MODES "): not a whole number",
+        filepath, lineno, layout.n_modes + 1);
+      goto fail;
+    }
+    if (ps->shot_noise)
+      ps->shot_noise[row] = v[layout.shot_noise];
     row++;
   }
 

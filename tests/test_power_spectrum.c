@@ -23,6 +23,7 @@
 #include <string.h>
 #include <sys/stat.h>
 
+#include "structures/power_spectrum_internal.h"
 #include "test_util.h"
 
 static int failures = 0;
@@ -96,6 +97,12 @@ static int same(const sif_power_spectrum_t* a, const sif_power_spectrum_t* b) {
   for (int i = 0; i < 4; i++)
     if ((!sa[i]) != (!sb[i]) || (sa[i] && strcmp(sa[i], sb[i])))
       return 0;
+  if (!a->n_modes != !b->n_modes || !a->shot_noise != !b->shot_noise ||
+      (a->n_modes &&
+        memcmp(a->n_modes, b->n_modes, a->n_k * sizeof(uint64_t))) ||
+      (a->shot_noise &&
+        memcmp(a->shot_noise, b->shot_noise, a->n_k * sizeof(sif_real))))
+    return 0;
   if (sif_power_spectrum_param_count(a) != sif_power_spectrum_param_count(b))
     return 0;
   for (uint32_t m = 0; m < sif_power_spectrum_param_count(a); m++) {
@@ -113,6 +120,108 @@ static int same(const sif_power_spectrum_t* a, const sif_power_spectrum_t* b) {
       return 0;
   }
   return 1;
+}
+
+/* A measured spectrum: one redshift, with modes past what a float counts to. */
+static sif_power_spectrum_t* make_measured(int with_noise) {
+  sif_power_spectrum_t* ps = sif_power_spectrum_alloc(N_K, 1, SIF_PK_UNITS_H);
+  if (!ps || sif__power_spectrum_reserve_n_modes(ps) != SIF_OK ||
+      (with_noise && sif__power_spectrum_reserve_shot_noise(ps) != SIF_OK))
+    return NULL;
+  for (uint32_t i = 0; i < N_K; i++) {
+    ps->k[i] = (sif_real)(0.01234567 * (i + 1));
+    ps->pk[i] = (sif_real)(1234.5678 / (i + 1));
+    ps->n_modes[i] = 6 + (UINT64_C(1) << 25) * i + i;
+    if (with_noise)
+      ps->shot_noise[i] = (sif_real)(12.345678 * (1.0 + 0.01 * i));
+  }
+  (void)sif_power_spectrum_set_origin(ps, "measured", NULL, "sif", "0.8.0");
+  (void)sif_power_spectrum_param_real_set(ps, "h", 0.7);
+  return ps;
+}
+
+static void test_measured(void) {
+  printf("a measurement's modes and shot noise: copy, units, files, check\n");
+  remove_all();
+
+  for (int noise = 0; noise <= 1; noise++) {
+    sif_power_spectrum_t* ps = make_measured(noise);
+    CHECK(ps && sif_power_spectrum_check(ps) == SIF_OK,
+      "a measured spectrum should pass the check");
+    sif_power_spectrum_t* copy = sif_power_spectrum_copy(ps);
+    CHECK(same(ps, copy), "a copy should carry them");
+    CHECK(
+      sif_power_spectrum_convert_units(copy, SIF_PK_UNITS_PHYSICAL) == SIF_OK &&
+        copy->n_modes[3] == ps->n_modes[3] &&
+        (!noise || fabs((double)copy->shot_noise[3] * (double)ps->pk[3] /
+                          ((double)ps->shot_noise[3] * (double)copy->pk[3]) -
+                        1.0) < 1e-6),
+      "shot noise should convert as P, the modes not at all");
+    sif_power_spectrum_free(copy);
+
+    CHECK(sif_power_spectrum_write_ascii(TXT, ps) == SIF_OK, "not written");
+    sif_power_spectrum_t* back =
+      sif_power_spectrum_read_ascii(TXT, NULL, SIF_PK_UNITS_UNKNOWN, NULL, 0);
+    CHECK(same(ps, back), "text should keep them: %s", sif_error_message());
+    sif_power_spectrum_free(back);
+    /* Read as another code's table, only what the format names. */
+    const sif_real z = 0.0f;
+    back = sif_power_spectrum_read_ascii(TXT, "k pk", SIF_PK_UNITS_H, &z, 1);
+    CHECK(
+      back && !back->n_modes && !back->shot_noise && back->pk[4] == ps->pk[4],
+      "a format should read its own columns only");
+    sif_power_spectrum_free(back);
+
+#ifdef SIF_HAVE_HDF5
+    CHECK(sif_power_spectrum_write_hdf5(H5, ps) == SIF_OK, "not written");
+    back = sif_power_spectrum_read_hdf5(H5);
+    CHECK(same(ps, back), "HDF5 should keep them: %s", sif_error_message());
+    sif_power_spectrum_free(back);
+#endif
+    remove_all();
+
+    ps->n_modes[2] = 0;
+    sif_error_clear();
+    CHECK(sif_power_spectrum_check(ps) == SIF_ERR_INVALID &&
+            error_has("n_modes[2]"),
+      "a bin without modes should be refused: %s", sif_error_message());
+    ps->n_modes[2] = 1;
+    if (noise) {
+      ps->shot_noise[5] = -1.0f;
+      sif_error_clear();
+      CHECK(sif_power_spectrum_check(ps) == SIF_ERR_INVALID &&
+              error_has("shot_noise[5]"),
+        "a negative shot noise should be refused: %s", sif_error_message());
+    }
+    sif_power_spectrum_free(ps);
+  }
+
+  /* A measurement is of one redshift. */
+  sif_power_spectrum_t* ps = make_ps();
+  CHECK(sif__power_spectrum_reserve_n_modes(ps) == SIF_OK, "out of memory");
+  sif_error_clear();
+  CHECK(sif_power_spectrum_check(ps) == SIF_ERR_INVALID &&
+          error_has("n_modes at 3 redshifts"),
+    "modes at three redshifts should be refused: %s", sif_error_message());
+  sif_power_spectrum_free(ps);
+
+  /* A count that is none, and a row that stops short of it. */
+  const char* const rows[] = {"0.1 5 7.5", "0.1 5 -3", "0.1 5"};
+  for (int r = 0; r < 3; r++) {
+    FILE* f = fopen(TXT, "w");
+    fprintf(f,
+      "# sif power spectrum\n#units=h\n#z=0\n#k pk n_modes\n"
+      "0.05 4 2\n%s\n",
+      rows[r]);
+    fclose(f);
+    sif_error_clear();
+    CHECK(!sif_power_spectrum_read_ascii(
+            TXT, NULL, SIF_PK_UNITS_UNKNOWN, NULL, 0) &&
+            error_has(":6:"),
+      "'%s' should be refused with its line: %s", rows[r], sif_error_message());
+  }
+  remove_all();
+  printf("  ok\n");
 }
 
 /* Assigning copies good values, and refuses bad ones without a trace. */
@@ -344,6 +453,7 @@ int main(void) {
 
   test_struct();
   test_assign();
+  test_measured();
   test_ascii();
   test_hdf5();
 

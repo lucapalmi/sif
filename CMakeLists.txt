@@ -328,6 +328,7 @@ set(SOURCES
     src/finder/utils.c
 
   # measure
+    src/measure/power_spectrum.c
     src/measure/profiles.c
     src/measure/radii_errors.c
     src/measure/size_function.c

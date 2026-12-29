@@ -78,12 +78,34 @@ void sif_power_spectrum_free(sif_power_spectrum_t* ps) {
   free(ps->k);
   free(ps->z);
   free(ps->pk);
+  free(ps->n_modes);
+  free(ps->shot_noise);
   free(ps->kind);
   free(ps->species);
   free(ps->backend);
   free(ps->backend_version);
   sif__meta_clear(&ps->_params);
   free(ps);
+}
+
+int sif__power_spectrum_reserve_n_modes(sif_power_spectrum_t* ps) {
+  if (!ps->n_modes)
+    ps->n_modes = calloc(ps->n_k, sizeof(uint64_t));
+  if (!ps->n_modes) {
+    SIF_LOG_ERROR(TAG, "power spectrum: n_modes: out of memory");
+    return SIF_ERR_ALLOC;
+  }
+  return SIF_OK;
+}
+
+int sif__power_spectrum_reserve_shot_noise(sif_power_spectrum_t* ps) {
+  if (!ps->shot_noise)
+    ps->shot_noise = calloc(ps->n_k, sizeof(sif_real));
+  if (!ps->shot_noise) {
+    SIF_LOG_ERROR(TAG, "power spectrum: shot_noise: out of memory");
+    return SIF_ERR_ALLOC;
+  }
+  return SIF_OK;
 }
 
 /* A copy of an origin string, into *slot; NULL stays NULL. */
@@ -160,6 +182,23 @@ int sif_power_spectrum_check(const sif_power_spectrum_t* ps) {
         i / ps->n_k, i % ps->n_k, (double)ps->pk[i]);
       return SIF_ERR_INVALID;
     }
+  if ((ps->n_modes || ps->shot_noise) && ps->n_z != 1) {
+    SIF_LOG_ERROR(TAG,
+      "power spectrum: %s at %u redshifts (expected 1 for a measurement)",
+      ps->n_modes ? "n_modes" : "shot_noise", ps->n_z);
+    return SIF_ERR_INVALID;
+  }
+  for (uint32_t i = 0; ps->n_modes && i < ps->n_k; i++)
+    if (ps->n_modes[i] == 0) {
+      SIF_LOG_ERROR(TAG, "power spectrum: n_modes[%u]: 0 (expected > 0)", i);
+      return SIF_ERR_INVALID;
+    }
+  for (uint32_t i = 0; ps->shot_noise && i < ps->n_k; i++)
+    if (!(ps->shot_noise[i] >= 0.0f) || !isfinite((double)ps->shot_noise[i])) {
+      SIF_LOG_ERROR(TAG, "power spectrum: shot_noise[%u]: %g (expected >= 0)",
+        i, (double)ps->shot_noise[i]);
+      return SIF_ERR_INVALID;
+    }
   return SIF_OK;
 }
 
@@ -199,6 +238,16 @@ sif_power_spectrum_t* sif_power_spectrum_copy(const sif_power_spectrum_t* ps) {
   memcpy(out->k, ps->k, ps->n_k * sizeof(sif_real));
   memcpy(out->z, ps->z, ps->n_z * sizeof(sif_real));
   memcpy(out->pk, ps->pk, (size_t)ps->n_k * ps->n_z * sizeof(sif_real));
+  if ((ps->n_modes && sif__power_spectrum_reserve_n_modes(out) != SIF_OK) ||
+      (ps->shot_noise &&
+        sif__power_spectrum_reserve_shot_noise(out) != SIF_OK)) {
+    sif_power_spectrum_free(out);
+    return NULL;
+  }
+  if (ps->n_modes)
+    memcpy(out->n_modes, ps->n_modes, ps->n_k * sizeof(uint64_t));
+  if (ps->shot_noise)
+    memcpy(out->shot_noise, ps->shot_noise, ps->n_k * sizeof(sif_real));
   if (sif_power_spectrum_set_origin(out, ps->kind, ps->species, ps->backend,
         ps->backend_version) != SIF_OK ||
       sif__meta_copy(&out->_params, &OWNER, &ps->_params) != SIF_OK) {
@@ -235,6 +284,8 @@ int sif_power_spectrum_convert_units(
     ps->k[i] = (sif_real)((double)ps->k[i] * fk);
   for (size_t i = 0; i < (size_t)ps->n_k * ps->n_z; i++)
     ps->pk[i] = (sif_real)((double)ps->pk[i] * fp);
+  for (uint32_t i = 0; ps->shot_noise && i < ps->n_k; i++)
+    ps->shot_noise[i] = (sif_real)((double)ps->shot_noise[i] * fp);
   ps->units = units;
   return SIF_OK;
 }

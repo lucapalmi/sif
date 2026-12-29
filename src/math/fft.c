@@ -36,10 +36,10 @@ static inline uint64_t fft_complex_count(uint32_t n) {
  * then simply fail to open, which is the right outcome: no wisdom, no crash. */
 #define PATH_CAP 512
 
-/* Blocks of x planes the spectral moments are summed over. Fixed rather than
- * taken from the thread count, so the order of summation -- and with it the
- * last bits of every moment -- is a property of the grid alone; see
- * sif__fft_spectral_moments(). */
+/* Blocks of x planes the spectral moments and the binned power are summed
+ * over. Fixed rather than taken from the thread count, so the order of
+ * summation -- and with it the last bits of every sum -- is a property of the
+ * grid alone; see sif__fft_spectral_moments(). */
 #define SPECTRAL_MOMENT_BLOCKS 64u
 
 /*
@@ -1686,5 +1686,135 @@ int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
 
   sif_free_aligned(scratch);
 
+  return SIF_OK;
+}
+
+/* --- Power in bins of |k| --- */
+
+/* The last bin that starts at or below @p m2; 0 if none does. */
+static uint32_t fft_bin_of(
+  const uint64_t* first, uint32_t n_bins, uint64_t m2) {
+  uint32_t lo = 0, hi = n_bins;
+  while (hi - lo > 1) {
+    const uint32_t mid = lo + (hi - lo) / 2;
+    if (first[mid] <= m2)
+      lo = mid;
+    else
+      hi = mid;
+  }
+  return lo;
+}
+
+/* One bin's sums over a block of planes. The count is a double with the rest:
+ * exact to 2^53. */
+typedef struct {
+  double modes, mode, power, noise;
+} fft_bin_sums_t;
+
+int sif__fft_binned_power(const sif_fft_workspace_t* ws, int order,
+  bool deconvolve, int interlaced, const uint64_t* first, uint32_t n_bins,
+  uint64_t* n_modes, double* mode, double* power, double* noise) {
+
+  if (!ws || !ws->delta_k) {
+    SIF_LOG_ERROR(TAG, "no spectrum to bin");
+    return SIF_ERR_INVALID;
+  }
+  if (order < 1 || order > 4) {
+    SIF_LOG_ERROR(TAG, "window order %d (expected 1 to 4)", order);
+    return SIF_ERR_INVALID;
+  }
+
+  const uint32_t N = ws->n_cells;
+  const uint32_t N_half = N >> 1;
+  const uint32_t z_dim = N / 2 + 1;
+  const uint32_t n_blocks =
+    N < SPECTRAL_MOMENT_BLOCKS ? N : SPECTRAL_MOMENT_BLOCKS;
+
+  /* The power's factor and the two image sums, per axis: all separable. */
+  double* axis = malloc((size_t)3 * N * sizeof(double));
+  fft_bin_sums_t* sums =
+    sif_calloc_aligned((size_t)n_blocks * n_bins, sizeof(fft_bin_sums_t));
+  if (!axis || !sums) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the sums of %u bins", n_bins);
+    free(axis);
+    sif_free_aligned(sums);
+    return SIF_ERR_ALLOC;
+  }
+  double *fp = axis, *fs = axis + N, *fa = axis + 2 * (uint64_t)N;
+  for (uint32_t i = 0; i < N; i++) {
+    const double x = fft_axis_x(i, N);
+    const double w = fft_window_w(x, order);
+    fp[i] = deconvolve ? 1.0 / (w * w) : 1.0;
+    fs[i] = fft_window_s(x, order) * fp[i];
+    fa[i] = fft_window_a(x, order) * fp[i];
+  }
+
+#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
+  for (uint32_t b = 0; b < n_blocks; b++) {
+    fft_bin_sums_t* local = sums + (size_t)b * n_bins;
+    const uint32_t ix_lo = (uint32_t)((uint64_t)b * N / n_blocks);
+    const uint32_t ix_hi = (uint32_t)((uint64_t)(b + 1) * N / n_blocks);
+
+    for (uint32_t ix = ix_lo; ix < ix_hi; ix++) {
+      const uint64_t kx = (ix > N_half) ? N - ix : ix;
+
+      for (uint32_t iy = 0; iy < N; iy++) {
+        const uint64_t ky = (iy > N_half) ? N - iy : iy;
+        const uint64_t kxy2 = kx * kx + ky * ky;
+        if (kxy2 >= first[n_bins])
+          continue;
+
+        const double pxy = fp[ix] * fp[iy];
+        const double sxy = fs[ix] * fs[iy];
+        const double axy = fa[ix] * fa[iy];
+        const sif_real_complex* row =
+          ws->delta_k + get_flat_complex_index(ix, iy, 0, N);
+
+        /* m^2 only grows along the row, so the bin only moves forward. */
+        uint32_t bin = fft_bin_of(first, n_bins, kxy2);
+        for (uint32_t iz = 0; iz < z_dim; iz++) {
+          const uint64_t m2 = kxy2 + (uint64_t)iz * iz;
+          if (m2 < first[0])
+            continue;
+          while (bin < n_bins && m2 >= first[bin + 1])
+            bin++;
+          if (bin == n_bins)
+            break;
+
+          /* The self-redundant planes store both k and -k, the rest only one
+           * of the two. */
+          const double weight = ((2 * iz) % N == 0) ? 1.0 : 2.0;
+          const double re = (double)row[iz][0];
+          const double im = (double)row[iz][1];
+          const double images =
+            interlaced ? 0.5 * (sxy * fs[iz] + axy * fa[iz]) : sxy * fs[iz];
+
+          local[bin].modes += weight;
+          local[bin].mode += weight * sqrt((double)m2);
+          local[bin].power += weight * (re * re + im * im) * pxy * fp[iz];
+          local[bin].noise += weight * images;
+        }
+      }
+    }
+  }
+
+  for (uint32_t i = 0; i < n_bins; i++) {
+    fft_bin_sums_t total = {0.0, 0.0, 0.0, 0.0};
+    for (uint32_t b = 0; b < n_blocks; b++) {
+      const fft_bin_sums_t* local = sums + (size_t)b * n_bins + i;
+      total.modes += local->modes;
+      total.mode += local->mode;
+      total.power += local->power;
+      total.noise += local->noise;
+    }
+    const double inv = total.modes > 0.0 ? 1.0 / total.modes : 0.0;
+    n_modes[i] = (uint64_t)total.modes;
+    mode[i] = total.mode * inv;
+    power[i] = total.power * inv;
+    noise[i] = total.noise * inv;
+  }
+
+  free(axis);
+  sif_free_aligned(sums);
   return SIF_OK;
 }

@@ -6,6 +6,9 @@ Current version: v0.7 release 0
 
 ### Added
 
+- `sif_power_spectrum_grid()` / `measure.power_spectrum()`
+- `PowerSpectrum`: `n_modes`, `shot_noise`
+- `Grid.shot_noise`, `shot_noise` of `grid_from_numpy()`
 - `sif_size_function_set_t` / `pysif.SizeFunctionSet`
 - `SizeFunction`: `units`, `source`, `join`, `n_boxes`, `volume`, `method`,
   `regions_per_side`, `n_regions`, `region_counts`, `covariance`,

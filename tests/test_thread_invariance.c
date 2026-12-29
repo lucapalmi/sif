@@ -47,6 +47,7 @@
 #include "sif/finder/spherical_finder.h"
 #include "sif/measure/delta_distribution.h"
 #include "sif/measure/delta_moments.h"
+#include "sif/measure/power_spectrum.h"
 #include "sif/measure/profiles.h"
 #include "sif/measure/size_function.h"
 #include "sif/measure/survey_volume.h"
@@ -61,6 +62,7 @@
 #include "sif/structures/delta_moments.h"
 #include "sif/structures/field.h"
 #include "sif/structures/grid.h"
+#include "sif/structures/power_spectrum.h"
 #include "sif/structures/size_function.h"
 #include "sif/structures/tessellation.h"
 #include "sif/utils/align.h"
@@ -480,6 +482,25 @@ static void stage_mesh(products_t* p) {
   sif_chain_mesh_free(m);
 }
 
+static void stage_power_spectrum(products_t* p) {
+  for (size_t i = 0; i < N_GRIDS; i++) {
+    const uint32_t n = grid_sizes[i];
+    sif_grid_t* g = grid_of(&box_pts, n, 1);
+    PUT_REALS(p, &g->shot_noise, 1, "weighted shot noise %u^3", n);
+    sif_power_spectrum_t* ps =
+      sif_power_spectrum_grid(g, NULL, 0, 0.0f, SIF_PK_UNITS_H, 0);
+    CHECK(ps != NULL, "power spectrum failed");
+    if (ps) {
+      PUT_REALS(p, ps->k, ps->n_k, "power spectrum k %u^3", n);
+      PUT_REALS(p, ps->pk, ps->n_k, "power spectrum %u^3", n);
+      PUT_REALS(p, ps->shot_noise, ps->n_k, "binned shot noise %u^3", n);
+      PUT_U64S(p, ps->n_modes, ps->n_k, "power spectrum modes %u^3", n);
+    }
+    sif_power_spectrum_free(ps);
+    sif_grid_free(g);
+  }
+}
+
 static void stage_delta_stats(products_t* p) {
   sif_grid_t* g = grid_of(&box_pts, 64, 0);
   CHECK(sif_grid_to_density_contrast(g) == SIF_OK, "density contrast failed");
@@ -848,6 +869,7 @@ static void compute(products_t* p, uint64_t n_found[3]) {
   stage_field(p);
   stage_grids(p);
   stage_mesh(p);
+  stage_power_spectrum(p);
   stage_delta_stats(p);
   stage_models(p);
   stage_finders(p, n_found);

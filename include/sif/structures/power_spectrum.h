@@ -6,9 +6,9 @@
 
 /**
  * @file power_spectrum.h
- * @brief A tabulated power spectrum, at one or more redshifts, with the
- * metadata that says what it is: units, kind, the code that computed it and
- * the parameters it was computed with.
+ * @brief A tabulated power spectrum, computed at one or more redshifts or
+ * measured at one, with the metadata that says what it is: units, kind, the
+ * code that computed it and the parameters it was computed with.
  */
 
 #ifndef SIF_STRUCTURES_POWER_SPECTRUM_H
@@ -44,6 +44,13 @@ typedef struct {
 
   /** P(k), n_z * n_k: pk[iz * n_k + ik]. */
   sif_real* pk;
+
+  /** Number of modes averaged in each bin of k, n_k, with k and -k both
+   * counted; NULL if not measured. */
+  uint64_t* n_modes;
+  /** Poisson shot noise in each bin of k, n_k, not subtracted from #pk; NULL
+   * if not measured or unknown. */
+  sif_real* shot_noise;
 
   sif_pk_units_t units;
 
@@ -109,7 +116,8 @@ int sif_power_spectrum_set_origin(sif_power_spectrum_t* ps, const char* kind,
   const char* species, const char* backend, const char* backend_version);
 
 /**
- * @brief Checks the values: k positive and ascending, z above -1, P finite.
+ * @brief Checks the values: k positive and ascending, z above -1, P finite;
+ * modes and shot noise only at one redshift, positive and non-negative.
  *
  * @param ps Power spectrum
  *

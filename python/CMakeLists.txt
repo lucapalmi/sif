@@ -30,6 +30,7 @@ set(PYTHON_SOURCES
 
     # Measure Submodule
     ${CMAKE_CURRENT_SOURCE_DIR}/src/measure/py_size_function.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/measure/py_power_spectrum.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/measure/py_profiles.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/measure/py_delta.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/measure/py_radii_errors.c
