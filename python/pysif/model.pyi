@@ -11,7 +11,7 @@
 Size functions from the BBKS peak statistics, the SvdW and Vdn
 excursion-set models, and the excursion-set first-crossing
 problem in both its Monte Carlo and emulated forms. Also the
-spectral moments and covariance of a model power spectrum, the
+variance and covariance of a model power spectrum, the
 variance kernel the emulator takes its walk from, and
 the spherical-evolution map between linear and non-linear
 density contrast.
@@ -26,7 +26,6 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from . import SizeFunction, _RealArray
-from .measure import DeltaMoments
 
 _Window = Literal["top_hat", "gaussian"]
 _G = Literal["fitted", "exact"]
@@ -133,21 +132,6 @@ def growth_rate(z: float, cosmology: dict[str, Any]) -> float:
 @overload
 def growth_rate(z: ArrayLike, cosmology: dict[str, Any]) -> NDArray[np.float64]: ...
 
-def delta_moments_pk(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
-                     order: int, window: _Window = "top_hat") -> DeltaMoments:
-    """Spectral moments from a tabulated power spectrum.
-
-    Args:
-        k: Wavenumbers, positive, ascending.
-        pk: Power spectrum at k.
-        radii: Smoothing radii, positive.
-        order: Highest moment order.
-        window: 'top_hat' (default) or 'gaussian'.
-
-    Returns:
-        DeltaMoments: The moments sigma_0 to sigma_order.
-    """
-
 @overload
 def sigma(k: ArrayLike, pk: ArrayLike, radii: float,
           window: _Window = "top_hat") -> float:
@@ -191,61 +175,52 @@ def radius_from_peak_height(k: ArrayLike, pk: ArrayLike, delta_linear: float,
                             window: _Window = "top_hat",
                             radii: ArrayLike | None = None) -> _RealArray: ...
 
-@overload
-def bbks_g(gamma: float, w: float, g: _G = "fitted") -> float:
-    """The BBKS G function.
-
-    Args:
-        gamma: Spectral parameter, in (0, 1); a number or an array.
-        w: Peak-height variable, gamma * nu; a number or an array,
-            broadcast against gamma.
-        g: 'fitted' (default) or 'exact'.
-
-    Returns:
-        float or ndarray: G(gamma, w), shaped like gamma and w broadcast.
-    """
-@overload
-def bbks_g(gamma: ArrayLike, w: ArrayLike,
-           g: _G = "fitted") -> NDArray[np.float64]: ...
-
-def bbks_number_density_differential(nu: ArrayLike, gamma: ArrayLike,
-                                     r_star: ArrayLike,
+def bbks_number_density_differential(k: ArrayLike, pk: ArrayLike,
+                                     radius: float, nu: ArrayLike,
                                      g: _G = "fitted") -> _RealArray:
-    """Differential number density of maxima, per unit volume and unit nu.
+    """Differential number density of maxima, per unit volume and unit nu, of
+    the field smoothed with a Gaussian.
 
     Args:
-        nu: Peak heights, in units of sigma_0.
-        gamma: Spectral parameter, one per nu, in (0, 1).
-        r_star: Coherence scale, one per nu, positive.
-        g: 'fitted' (default) or 'exact'.
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        radius: Gaussian smoothing radius, positive.
+        nu: Peak heights, in units of sigma(radius, window='gaussian').
+        g: BBKS G function: 'fitted' (default) or 'exact'.
 
     Returns:
         ndarray: One value per nu.
     """
 
-def bbks_number_density_cumulative(moments: DeltaMoments, delta: float,
+def bbks_number_density_cumulative(k: ArrayLike, pk: ArrayLike,
+                                   radii: ArrayLike, delta: float,
                                    g: _G = "fitted") -> _RealArray:
-    """Number density of maxima above a threshold, per radius.
+    """Number density of maxima above a threshold, per radius, of the field
+    smoothed with a Gaussian.
 
     Args:
-        moments: DeltaMoments of order >= 2.
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        radii: Gaussian smoothing radii, positive.
         delta: Density-contrast threshold; only its magnitude is used.
-        g: 'fitted' (default) or 'exact'.
+        g: BBKS G function: 'fitted' (default) or 'exact'.
 
     Returns:
-        ndarray: One value per radius of moments.
+        ndarray: One value per radius.
     """
 
-def size_function_bbks(moments: DeltaMoments, delta: float,
-                       units: _Units = "ln_r",
+def size_function_bbks(k: ArrayLike, pk: ArrayLike, radii: ArrayLike,
+                       delta: float, units: _Units = "ln_r",
                        g: _G = "fitted") -> SizeFunction:
-    """BBKS size function, at the radii of the moments.
+    """BBKS size function, of the field smoothed with a Gaussian.
 
     Args:
-        moments: DeltaMoments of order >= 2, radii strictly increasing.
+        k: Wavenumbers, positive, ascending.
+        pk: Linear power spectrum at k.
+        radii: Gaussian smoothing radii, positive, ascending, at least 2.
         delta: Density-contrast threshold; only its magnitude is used.
         units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.
-        g: 'fitted' (default) or 'exact'.
+        g: BBKS G function: 'fitted' (default) or 'exact'.
 
     Returns:
         SizeFunction: One bin per radius.

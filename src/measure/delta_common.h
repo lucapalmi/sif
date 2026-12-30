@@ -9,19 +9,15 @@
 
 /**
  * @file delta_common.h
- * @brief Internals shared by the delta distribution and delta moment
- * estimators. Private to the library.
- *
- * Both estimators start from the same prepared spectrum, and duplicating that
- * preparation is how the two would drift apart -- at which point a PDF and a
- * set of moments that are supposed to describe one field quietly describe two.
+ * @brief What the density-field estimators check and prepare: radii, options
+ * and the spectrum. Private to the library.
  */
 
 #include "math/fft.h"
 #include "sif/core/macros.h"
 #include "sif/structures/grid.h"
 
-/** @brief Log tag shared by both estimators. */
+/** @brief Log tag of the density-field estimators. */
 #define SIF__DELTA_TAG "measure.delta"
 
 /** @brief Below this many cells per radius the k-space window is aliased badly
@@ -46,23 +42,21 @@ int sif__delta_validate_radii(
 sif_filter_type_t sif__delta_filter(sif_option opt);
 
 /**
- * @brief Validates the parts of the options bitmask both estimators share.
+ * @brief Validates the options bitmask.
  *
  * @return SIF_OK or SIF_ERR_INVALID
  */
 int sif__delta_validate_options(sif_option opt);
 
 /**
- * @brief Builds the spectrum both estimators work from.
+ * @brief Builds the spectrum the estimators work from.
  *
  * Allocates a workspace, runs the forward transform, deconvolves the CIC
  * assignment window unless asked not to, and applies the phase shuffle. The
- * shuffle is a pure function of (seed, n_cells), so calling this twice with
- * the same seed -- once from each estimator -- yields the identical surrogate,
- * which is what lets the PDF and the moments describe the same field.
+ * shuffle is a pure function of (seed, n_cells), so the same seed always yields
+ * the same surrogate.
  *
- * The backward stage is *not* initialised: a caller that only needs the
- * moments never pays for it.
+ * The backward stage is *not* initialised.
  *
  * @return The workspace, owned by the caller, or NULL on failure.
  */

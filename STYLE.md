@@ -67,9 +67,9 @@ Where a physical quantity is defined by a particular formalism, **the formalism
 is the domain**, and the quantity is the thing:
 
 ```c
-sif_bbks_gamma            sif_ep_multiplicity_function
-sif_bbks_r_star           sif_ep_first_crossing_counts
-sif_bbks_size_function    sif_ep_barrier_smt
+sif_bbks_number_density_cumulative      sif_ep_multiplicity_function
+sif_bbks_number_density_differential    sif_ep_first_crossing_counts
+sif_svdw_multiplicity_function          sif_ep_barrier_smt
 ```
 
 **`thing`** is the noun the function is about. **`qualifier`**, when present,
@@ -78,7 +78,7 @@ operation:
 
 ```c
 sif_size_function_survey_poisson /* built from a survey         */
-sif_delta_moments_pk          /* built from a power spectrum */
+sif_delta_covariance_pk       /* built from a power spectrum */
 sif_chain_mesh_find_nearest_pbc   /* periodic variant        */
 sif_bitmask_set_atomic            /* atomic variant          */
 ```
@@ -230,8 +230,8 @@ expects; what C sees follows the object it implements.
 `snake_case` (`sort_morton`, `box_length`, `max_per_leaf`). Names mirror the C
 API with the `sif_` prefix dropped, so `sif_grid_to_density_contrast()` is
 `Grid.to_density_contrast()`. Where the C name carries its domain, the Python
-one keeps it -- `pysif.model.bbks_g` -- so the two APIs remain searchable
-against each other.
+one keeps it -- `pysif.model.ep_barrier_smt` -- so the two APIs remain
+searchable against each other.
 
 **Binding-internal C identifiers are named for the Python object**, in
 `sif<Type>` form:

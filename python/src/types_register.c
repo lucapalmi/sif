@@ -11,8 +11,8 @@
  * other submodule takes and returns, and a type is a noun rather than an
  * operation, so they belong beside the package rather than one level down:
  * pysif.Field, not pysif.structures.Field. The containers of one submodule's
- * results only -- Profiles, DeltaMoments, DeltaDistribution -- are that
- * submodule's (measure_module.c).
+ * results only -- Profiles, DeltaDistribution -- are that submodule's
+ * (measure_module.c).
  */
 
 #define Py_MODULE_HEAD_UNIFIED

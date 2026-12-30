@@ -36,11 +36,10 @@ static inline uint64_t fft_complex_count(uint32_t n) {
  * then simply fail to open, which is the right outcome: no wisdom, no crash. */
 #define PATH_CAP 512
 
-/* Blocks of x planes the spectral moments and the binned power are summed
- * over. Fixed rather than taken from the thread count, so the order of
- * summation -- and with it the last bits of every sum -- is a property of the
- * grid alone; see sif__fft_spectral_moments(). */
-#define SPECTRAL_MOMENT_BLOCKS 64u
+/* Blocks of x planes the binned power is summed over. Fixed rather than taken
+ * from the thread count, so the order of summation -- and with it the last
+ * bits of every sum -- is a property of the grid alone. */
+#define BINNED_POWER_BLOCKS 64u
 
 /*
  * FFTW's planner is one process-wide state: only executing a plan is
@@ -1521,174 +1520,6 @@ int sif__fft_randomise_phases(
   return SIF_OK;
 }
 
-/* --- Fourier-space spectral moments --- */
-
-int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
-  sif_filter_type_t filter, sif_real r, sif_real box_length, uint8_t max_order,
-  uint64_t n_tracers, double* sigma_sq, double* high_k_fraction) {
-
-  if (!ws || !ws->delta_k || !sigma_sq) {
-    SIF_LOG_ERROR(TAG, "no spectrum to evaluate");
-    return SIF_ERR_INVALID;
-  }
-
-  if (max_order > SIF__FFT_MAX_MOMENT_ORDER) {
-    SIF_LOG_ERROR(TAG, "moment order %u exceeds the maximum of %d",
-      max_order, SIF__FFT_MAX_MOMENT_ORDER);
-    return SIF_ERR_INVALID;
-  }
-
-  const uint32_t N = ws->n_cells;
-  const uint32_t N_half = N >> 1;
-  const uint32_t z_dim = N / 2 + 1;
-  const int n_moments = (int)max_order + 1;
-
-  sif_real* lut = NULL;
-  if (filter != SIF__FILTER_NONE) {
-    lut = fft_build_filter_lut(filter, r, 0.0f, box_length, N);
-    if (!lut)
-      return SIF_ERR_ALLOC;
-  }
-
-  /*
-   * Three accumulators per order -- the measured sum, the window sum behind
-   * the shot-noise term, and the part of the measured sum above half Nyquist.
-   *
-   * One row of scratch per fixed block of x planes, rather than per thread or
-   * an OpenMP reduction: either of those sums in an order that follows the
-   * thread count, and the moments -- and every BBKS or excursion-set model fed
-   * from them -- would then differ in their last bits from one machine to the
-   * next. The blocks are summed in index order at the end.
-   *
-   * The padding below matters too. Each block's row is updated once per mode,
-   * and at order 4 three rows of doubles come to 120 bytes -- two neighbouring
-   * blocks' rows would share a cache line and bounce it between cores for the
-   * whole triple loop. Rounding the stride up to a whole line is the same
-   * trick SIF__EP_ROW_PAD plays in the excursion-set walker.
-   */
-  const uint32_t n_blocks =
-    N < SPECTRAL_MOMENT_BLOCKS ? N : SPECTRAL_MOMENT_BLOCKS;
-
-  const size_t row = 3 * (size_t)n_moments;
-  const size_t per_line = SIF_CACHE_LINE / sizeof(double);
-  const size_t stride = ((row + per_line - 1) / per_line) * per_line;
-
-  /* Aligned, so that the padded stride actually starts each row on a line
-   * boundary rather than merely spacing the rows apart. */
-  double* scratch =
-    sif_calloc_aligned((size_t)n_blocks * stride, sizeof(double));
-  if (!scratch) {
-    SIF_LOG_ERROR(TAG, "failed to allocate the moment scratch");
-    free(lut);
-    return SIF_ERR_ALLOC;
-  }
-
-  /* Isotropic cut at half the Nyquist frequency, in integer mode units. */
-  const double high_k2 = (double)N * (double)N / 16.0;
-
-#pragma omp parallel for SIF_OMP_TEAM schedule(static, 1)
-  for (uint32_t b = 0; b < n_blocks; b++) {
-    double* local = scratch + (size_t)b * stride;
-    double* l_sum = local;
-    double* l_win = local + n_moments;
-    double* l_high = local + 2 * n_moments;
-
-    const uint32_t ix_lo = (uint32_t)((uint64_t)b * N / n_blocks);
-    const uint32_t ix_hi = (uint32_t)((uint64_t)(b + 1) * N / n_blocks);
-
-    for (uint32_t ix = ix_lo; ix < ix_hi; ix++) {
-      int32_t kx = (ix > N_half) ? (int32_t)ix - (int32_t)N : (int32_t)ix;
-      uint32_t kx2 = (uint32_t)(kx * kx);
-
-      for (uint32_t iy = 0; iy < N; iy++) {
-        int32_t ky = (iy > N_half) ? (int32_t)iy - (int32_t)N : (int32_t)iy;
-        uint32_t kxy2 = kx2 + (uint32_t)(ky * ky);
-
-        for (uint32_t iz = 0; iz < z_dim; iz++) {
-          const uint32_t k2i = kxy2 + iz * iz;
-
-          /* Excluding k = 0 is what makes the j = 0 sum a variance rather
-           * than a mean square: the k = 0 term is exactly N^6 <delta>^2. */
-          if (k2i == 0)
-            continue;
-
-          uint64_t idx = get_flat_complex_index(ix, iy, iz, N);
-
-          double w = lut ? (double)lut[k2i] : 1.0;
-          double re = (double)ws->delta_k[idx][0];
-          double im = (double)ws->delta_k[idx][1];
-
-          /* The half-complex layout stores both k and -k on the
-           * self-redundant planes but only one of the pair elsewhere, so the
-           * interior planes stand in for two physical modes each. */
-          double weight = ((2 * iz) % N == 0) ? 1.0 : 2.0;
-
-          const double k2 = (double)k2i;
-          const double windowed = weight * w * w;
-          const double power = windowed * (re * re + im * im);
-          const bool high = k2 > high_k2;
-
-          double k2j = 1.0;
-          for (int j = 0; j < n_moments; j++) {
-            l_sum[j] += k2j * power;
-            l_win[j] += k2j * windowed;
-            if (high)
-              l_high[j] += k2j * power;
-            k2j *= k2;
-          }
-        }
-      }
-    }
-  }
-
-  free(lut);
-
-  const double total = (double)N * (double)N * (double)N;
-
-  /* k_physical = (2*pi/L) * sqrt(k2_integer), so the k^2j weight carries
-   * (2*pi/L)^2j once the integer sum is done. */
-  const double k_unit2 =
-    (2.0 * SIF_PI / (double)box_length) * (2.0 * SIF_PI / (double)box_length);
-
-  double k_scale = 1.0;
-
-  for (int j = 0; j < n_moments; j++) {
-    double sum = 0.0, win = 0.0, high = 0.0;
-
-    for (uint32_t b = 0; b < n_blocks; b++) {
-      const double* local = scratch + (size_t)b * stride;
-      sum += local[j];
-      win += local[n_moments + j];
-      high += local[2 * n_moments + j];
-    }
-
-    const double norm = k_scale / (total * total);
-    const double raw = sum * norm;
-
-    /* Poisson noise contributes a flat |delta_k|^2 = N^6 / n_tracers to every
-     * mode, so after the 1/N^6 normalisation the subtraction is simply the
-     * window sum over n_tracers. Left out of `raw` so that high_k_fraction
-     * still describes where the measured power actually sits.
-     *
-     * k_scale rather than norm: the 1/(total*total) in norm cancels the
-     * |delta_k|^2 that `sum` carries, and `win` accumulates k2j * windowed
-     * with no |delta_k|^2 in it. Applying norm here divided the subtraction
-     * by a spurious N^6 -- 6.4e19 at N = 2000 -- which made n_tracers a
-     * silent no-op at every grid size worth using. */
-    const double shot = n_tracers > 0 ? win * k_scale / (double)n_tracers : 0.0;
-
-    sigma_sq[j] = raw - shot;
-    if (high_k_fraction)
-      high_k_fraction[j] = raw > 0.0 ? high * norm / raw : 0.0;
-
-    k_scale *= k_unit2;
-  }
-
-  sif_free_aligned(scratch);
-
-  return SIF_OK;
-}
-
 /* --- Power in bins of |k| --- */
 
 /* The last bin that starts at or below @p m2; 0 if none does. */
@@ -1727,8 +1558,7 @@ int sif__fft_binned_power(const sif_fft_workspace_t* ws, int order,
   const uint32_t N = ws->n_cells;
   const uint32_t N_half = N >> 1;
   const uint32_t z_dim = N / 2 + 1;
-  const uint32_t n_blocks =
-    N < SPECTRAL_MOMENT_BLOCKS ? N : SPECTRAL_MOMENT_BLOCKS;
+  const uint32_t n_blocks = N < BINNED_POWER_BLOCKS ? N : BINNED_POWER_BLOCKS;
 
   /* The power's factor and the two image sums, per axis: all separable. */
   double* axis = malloc((size_t)3 * N * sizeof(double));

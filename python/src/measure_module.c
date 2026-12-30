@@ -12,7 +12,6 @@
 #include "measure/py_size_function.h"
 #include "measure/py_survey_volume.h"
 #include "structures/py_delta_distribution.h"
-#include "structures/py_delta_moments.h"
 
 static PyMethodDef measure_methods[] = {
   {"size_function_bins", (PyCFunction)py_sif_size_function_bins,
@@ -265,28 +264,6 @@ static PyMethodDef measure_methods[] = {
     "Returns:\n"
     "    DeltaDistribution: One PDF per radius."},
 
-  {"delta_moments_grid", (PyCFunction)py_sif_delta_moments_grid,
-    METH_VARARGS | METH_KEYWORDS,
-    "delta_moments_grid(grid, radii, order, shuffle='none', "
-    "window='top_hat', n_tracers=0, seed=0, keep_cic_window=False, *, "
-    "deconvolution='full')\n"
-    "--\n\n"
-    "Spectral moments of a density contrast grid.\n\n"
-    "Args:\n"
-    "    grid: Density contrast grid.\n"
-    "    radii: Smoothing radii, from 2 cell lengths to half the box.\n"
-    "    order: Highest moment order.\n"
-    "    shuffle: Phase shuffle: 'none' (default), 'phases' or 'gaussian'.\n"
-    "    window: 'top_hat' (default) or 'gaussian'.\n"
-    "    n_tracers: Tracer count, for the shot-noise subtraction; 0 for none.\n"
-    "    seed: Seed of the phase shuffle.\n"
-    "    keep_cic_window: Skip the assignment-window deconvolution; same as\n"
-    "        deconvolution='none'.\n"
-    "    deconvolution: Assignment-window deconvolution: 'full' (default),\n"
-    "        'aliasing' or 'none'.\n\n"
-    "Returns:\n"
-    "    DeltaMoments: The moments at every radius."},
-
   {NULL, NULL, 0, NULL}};
 
 static struct PyModuleDef measure_module = {PyModuleDef_HEAD_INIT,
@@ -295,14 +272,12 @@ static struct PyModuleDef measure_module = {PyModuleDef_HEAD_INIT,
     "Measurements from catalogues and density fields.",
   .m_size = -1, .m_methods = measure_methods};
 
-/* The containers measure's functions return; pysif.model's
- * delta_moments_pk() returns a DeltaMoments too. */
+/* The containers measure's functions return. */
 static const struct {
   const char* name;
   PyTypeObject* type;
 } MEASURE_TYPES[] = {
   {"DeltaDistribution", &sifDeltaDistributionType},
-  {"DeltaMoments", &sifDeltaMomentsType},
   {"Profiles", &sifProfilesType},
 };
 

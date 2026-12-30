@@ -8,7 +8,7 @@
 #include "sif/core/settings.h"
 #include "sif/core/system.h"
 #include "sif/finder/spherical_finder.h"
-#include "sif/measure/delta_moments.h"
+#include "sif/measure/delta_distribution.h"
 #include "sif/structures/bitmask.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/cell_linked_list.h"
@@ -749,6 +749,7 @@ static void test_first_use(void) {
     g->values[i] = (sif_real)(i % 7) * 0.1f - 0.3f;
   g->content = SIF_GRID_DENSITY_CONTRAST;
   const sif_real radii[] = {20.0f, 15.0f};
+  const sif_real bounds[2] = {-1.0f, 1.0f};
 
   /* What the file and environment give, which the override hides and
    * finalise brings back; the test home's file may hold another test's. */
@@ -762,10 +763,10 @@ static void test_first_use(void) {
       round);
     sif_catalogue_free(cat);
 
-    sif_delta_moments_t* m = sif_delta_moments_grid(g, radii, 2, 2, 0, 1, 0);
-    CHECK(m != NULL, "round %d: delta moments should start FFTW and run",
-      round);
-    sif_delta_moments_free(m);
+    sif_delta_distribution_t* d =
+      sif_delta_distribution_grid(g, radii, 2, 10, bounds, 1, 0);
+    CHECK(d != NULL, "round %d: a delta PDF should start FFTW and run", round);
+    sif_delta_distribution_free(d);
 
     CHECK(sif_setting_set("fft_tuning_max_gib", "3.5") == SIF_OK,
       "round %d: a set should load the settings and apply", round);

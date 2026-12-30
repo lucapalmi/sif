@@ -315,7 +315,6 @@ set(SOURCES
     src/structures/field.c
     src/structures/bitmask.c
     src/structures/delta_distribution.c
-    src/structures/delta_moments.c
     src/structures/size_function.c
 
   # finder
@@ -337,10 +336,9 @@ set(SOURCES
     src/measure/survey_effective_volume.c
     src/measure/delta_common.c
     src/measure/delta_distribution.c
-    src/measure/delta_moments.c
 
   # model
-    src/model/delta_moments.c
+    src/model/sigma.c
     src/model/variance_kernel.c
     src/model/bbks.c
     src/model/size_function.c

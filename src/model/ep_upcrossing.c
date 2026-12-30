@@ -37,7 +37,7 @@
 
 #include "model/ep_internal.h"
 
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 

@@ -9,7 +9,6 @@
 
 #include "py_delta_common.h"
 #include "sif/model/bbks.h"
-#include "structures/py_delta_moments.h"
 #include "structures/py_size_function.h"
 #include <numpy/arrayobject.h>
 #include <string.h>
@@ -28,139 +27,67 @@ static int py_sif_bbks_g_option(const char* g, sif_option* opt) {
   return -1;
 }
 
-PyObject* py_sif_bbks_g(PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject *gamma_obj, *w_obj;
-  const char* g_mode = NULL;
-  static char* kwlist[] = {"gamma", "w", "g", NULL};
+/* The P(k) table and one array more, as every function here takes them. */
+typedef struct {
+  PyArrayObject* k;
+  PyArrayObject* pk;
+  PyArrayObject* other;
+} bbks_arrays_t;
 
-  if (!PyArg_ParseTupleAndKeywords(
-        args, kwds, "OO|z", kwlist, &gamma_obj, &w_obj, &g_mode))
-    return NULL;
+static void bbks_arrays_release(bbks_arrays_t* a) {
+  Py_CLEAR(a->k);
+  Py_CLEAR(a->pk);
+  Py_CLEAR(a->other);
+}
 
-  sif_option options;
-  if (py_sif_bbks_g_option(g_mode, &options) != 0)
-    return NULL;
-
-  PyArrayObject* gamma = py_sif_as_array(gamma_obj, NPY_DOUBLE, "gamma");
-  if (!gamma)
-    return NULL;
-  PyArrayObject* w = py_sif_as_array(w_obj, NPY_DOUBLE, "w");
-  if (!w) {
-    Py_DECREF(gamma);
-    return NULL;
+/* 0, or -1 with the exception set and nothing held. */
+static int bbks_arrays_get(bbks_arrays_t* a, PyObject* k_obj, PyObject* pk_obj,
+  PyObject* other_obj, const char* other_name) {
+  a->k = py_sif_as_real_array(k_obj, "k");
+  a->pk = a->k ? py_sif_as_real_array(pk_obj, "pk") : NULL;
+  a->other = a->pk ? py_sif_as_real_array(other_obj, other_name) : NULL;
+  if (a->other && PyArray_SIZE(a->k) != PyArray_SIZE(a->pk)) {
+    PyErr_SetString(PyExc_ValueError, "k and pk must have the same length");
+    Py_CLEAR(a->other);
   }
-
-  /* gamma and w broadcast against each other, as in any NumPy expression. */
-  PyArrayMultiIterObject* it =
-    (PyArrayMultiIterObject*)PyArray_MultiIterNew(2, gamma, w);
-  Py_DECREF(gamma);
-  Py_DECREF(w);
-  if (!it)
-    return NULL;
-
-  PyArrayObject* out =
-    (PyArrayObject*)PyArray_SimpleNew(it->nd, it->dimensions, NPY_DOUBLE);
-  if (!out) {
-    Py_DECREF(it);
-    return NULL;
+  if (!a->other) {
+    bbks_arrays_release(a);
+    return -1;
   }
-  double* y = (double*)PyArray_DATA(out);
-
-  for (npy_intp i = 0; PyArray_MultiIter_NOTDONE(it); i++) {
-    const double g = *(const double*)PyArray_MultiIter_DATA(it, 0);
-    const double wi = *(const double*)PyArray_MultiIter_DATA(it, 1);
-    if (!(g > 0.0 && g < 1.0)) {
-      char index[96], message[160];
-      py_sif_format_index(PyArray_NDIM(out), PyArray_SHAPE(out), i, index,
-        sizeof index);
-      snprintf(message, sizeof message,
-        "gamma%s: %g (expected 0 < gamma < 1)", index, g);
-      PyErr_SetString(PyExc_ValueError, message);
-      Py_DECREF(it);
-      Py_DECREF(out);
-      return NULL;
-    }
-    /* The range check above makes this unreachable today. Checked anyway, so
-     * that a change to the C domain surfaces as an exception rather than as
-     * a value that was never written. */
-    sif_real value;
-    if (sif_bbks_g((sif_real)g, (sif_real)wi, options, &value) != SIF_OK) {
-      PyErr_SetString(PyExc_ValueError, "bbks_g rejected its arguments");
-      Py_DECREF(it);
-      Py_DECREF(out);
-      return NULL;
-    }
-    y[i] = (double)value;
-    PyArray_MultiIter_NEXT(it);
-  }
-  Py_DECREF(it);
-
-  if (PyArray_NDIM(out) == 0) {
-    const double v = y[0];
-    Py_DECREF(out);
-    return PyFloat_FromDouble(v);
-  }
-  return (PyObject*)out;
+  return 0;
 }
 
 PyObject* py_sif_bbks_number_density_differential(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* nu_obj;
-  PyObject* gamma_obj;
-  PyObject* r_star_obj;
+  PyObject *k_obj, *pk_obj, *nu_obj;
+  double radius;
   const char* g_mode = NULL;
 
-  static char* kwlist[] = {"nu", "gamma", "r_star", "g", NULL};
+  static char* kwlist[] = {"k", "pk", "radius", "nu", "g", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOO|z", kwlist, &nu_obj,
-        &gamma_obj, &r_star_obj, &g_mode)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOdO|z", kwlist, &k_obj,
+        &pk_obj, &radius, &nu_obj, &g_mode))
     return NULL;
-  }
 
   sif_option options;
   if (py_sif_bbks_g_option(g_mode, &options) != 0)
     return NULL;
 
-  PyArrayObject* nu_arr = py_sif_as_real_array(nu_obj, "nu");
-  if (!nu_arr)
+  bbks_arrays_t a = {0};
+  if (bbks_arrays_get(&a, k_obj, pk_obj, nu_obj, "nu") != 0)
     return NULL;
 
-  PyArrayObject* gamma_arr = py_sif_as_real_array(gamma_obj, "gamma");
-  if (!gamma_arr) {
-    Py_DECREF(nu_arr);
-    return NULL;
-  }
-
-  PyArrayObject* r_star_arr = py_sif_as_real_array(r_star_obj, "r_star");
-  if (!r_star_arr) {
-    Py_DECREF(nu_arr);
-    Py_DECREF(gamma_arr);
-    return NULL;
-  }
-
-  const npy_intp size = PyArray_SIZE(nu_arr);
-
-  if (PyArray_SIZE(gamma_arr) != size || PyArray_SIZE(r_star_arr) != size) {
-    Py_DECREF(nu_arr);
-    Py_DECREF(gamma_arr);
-    Py_DECREF(r_star_arr);
-    PyErr_SetString(
-      PyExc_ValueError, "nu, gamma and r_star must have the same length");
-    return NULL;
-  }
-
+  const npy_intp size = PyArray_SIZE(a.other);
   sif_real* values = NULL;
 
   sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS values =
-    sif_bbks_number_density_differential((const sif_real*)PyArray_DATA(nu_arr),
-      (const sif_real*)PyArray_DATA(gamma_arr),
-      (const sif_real*)PyArray_DATA(r_star_arr), (uint32_t)size, options);
+  PY_SIF_BEGIN_ALLOW_THREADS values = sif_bbks_number_density_differential(
+    (const sif_real*)PyArray_DATA(a.k), (const sif_real*)PyArray_DATA(a.pk),
+    (uint32_t)PyArray_SIZE(a.k), (sif_real)radius,
+    (const sif_real*)PyArray_DATA(a.other), (uint32_t)size, options);
   PY_SIF_END_ALLOW_THREADS
 
-    Py_DECREF(nu_arr);
-  Py_DECREF(gamma_arr);
-  Py_DECREF(r_star_arr);
+  bbks_arrays_release(&a);
 
   if (!values) {
     py_sif_raise_failed(PyExc_ValueError, "bbks_number_density_differential");
@@ -172,64 +99,56 @@ PyObject* py_sif_bbks_number_density_differential(
 
 PyObject* py_sif_bbks_number_density_cumulative(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* moments_obj;
+  PyObject *k_obj, *pk_obj, *radii_obj;
   double delta;
   const char* g_mode = NULL;
 
-  static char* kwlist[] = {"moments", "delta", "g", NULL};
+  static char* kwlist[] = {"k", "pk", "radii", "delta", "g", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!d|z", kwlist,
-        &sifDeltaMomentsType, &moments_obj, &delta, &g_mode)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOOd|z", kwlist, &k_obj,
+        &pk_obj, &radii_obj, &delta, &g_mode))
     return NULL;
-  }
-
-  const sif_delta_moments_t* moments =
-    ((sifDeltaMomentsObject*)moments_obj)->moments;
-
-  if (!moments) {
-    PyErr_SetString(PyExc_ValueError, "these moments are empty");
-    return NULL;
-  }
-
-  if (moments->order < 2) {
-    PyErr_Format(PyExc_ValueError,
-      "the cumulative density needs sigma_0 through sigma_2, but these "
-      "moments only reach order %u",
-      moments->order);
-    return NULL;
-  }
 
   sif_option options;
   if (py_sif_bbks_g_option(g_mode, &options) != 0)
     return NULL;
+
+  bbks_arrays_t a = {0};
+  if (bbks_arrays_get(&a, k_obj, pk_obj, radii_obj, "radii") != 0)
+    return NULL;
+
+  const npy_intp size = PyArray_SIZE(a.other);
   sif_real* values = NULL;
 
   sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS values =
-    sif_bbks_number_density_cumulative((sif_real)delta, moments, options);
+  PY_SIF_BEGIN_ALLOW_THREADS values = sif_bbks_number_density_cumulative(
+    (const sif_real*)PyArray_DATA(a.k), (const sif_real*)PyArray_DATA(a.pk),
+    (uint32_t)PyArray_SIZE(a.k), (const sif_real*)PyArray_DATA(a.other),
+    (uint32_t)size, (sif_real)delta, options);
   PY_SIF_END_ALLOW_THREADS
 
-    if (!values) {
-    py_sif_raise_failed(PyExc_RuntimeError, "bbks_number_density_cumulative");
+  bbks_arrays_release(&a);
+
+  if (!values) {
+    py_sif_raise_failed(PyExc_ValueError, "bbks_number_density_cumulative");
     return NULL;
   }
 
-  return py_sif_owned_array(values, moments->n_radii);
+  return py_sif_owned_array(values, size);
 }
 
 PyObject* py_sif_size_function_bbks(
   PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* moments_obj;
+  PyObject *k_obj, *pk_obj, *radii_obj;
   double delta;
   const char* units = NULL;
   const char* g_mode = NULL;
 
-  static char* kwlist[] = {"moments", "delta", "units", "g", NULL};
+  static char* kwlist[] = {"k", "pk", "radii", "delta", "units", "g", NULL};
 
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!d|zz", kwlist,
-        &sifDeltaMomentsType, &moments_obj, &delta, &units, &g_mode)) {
+  if (!PyArg_ParseTupleAndKeywords(args, kwds, "OOOd|zz", kwlist, &k_obj,
+        &pk_obj, &radii_obj, &delta, &units, &g_mode))
     return NULL;
-  }
 
   sif_option options;
   if (py_sif_bbks_g_option(g_mode, &options) != 0)
@@ -245,37 +164,23 @@ PyObject* py_sif_size_function_bbks(
     return NULL;
   }
 
-  const sif_delta_moments_t* moments =
-    ((sifDeltaMomentsObject*)moments_obj)->moments;
-
-  if (!moments) {
-    PyErr_SetString(PyExc_ValueError, "these moments are empty");
+  bbks_arrays_t a = {0};
+  if (bbks_arrays_get(&a, k_obj, pk_obj, radii_obj, "radii") != 0)
     return NULL;
-  }
-
-  if (moments->order < 2) {
-    PyErr_Format(PyExc_ValueError,
-      "the size function needs sigma_0 through sigma_2, but these moments "
-      "only reach order %u",
-      moments->order);
-    return NULL;
-  }
-
-  if (moments->n_radii < 2) {
-    PyErr_SetString(PyExc_ValueError,
-      "the size function is a derivative in R and needs at least two radii");
-    return NULL;
-  }
 
   sif_size_function_t* vsf = NULL;
 
   sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS vsf =
-    sif_size_function_bbks((sif_real)delta, moments, options);
+  PY_SIF_BEGIN_ALLOW_THREADS vsf = sif_size_function_bbks(
+    (const sif_real*)PyArray_DATA(a.k), (const sif_real*)PyArray_DATA(a.pk),
+    (uint32_t)PyArray_SIZE(a.k), (const sif_real*)PyArray_DATA(a.other),
+    (uint32_t)PyArray_SIZE(a.other), (sif_real)delta, options);
   PY_SIF_END_ALLOW_THREADS
 
-    if (!vsf) {
-    py_sif_raise_failed(PyExc_RuntimeError, "size_function_bbks");
+  bbks_arrays_release(&a);
+
+  if (!vsf) {
+    py_sif_raise_failed(PyExc_ValueError, "size_function_bbks");
     return NULL;
   }
 

@@ -21,9 +21,8 @@
  */
 #include "model/ep_internal.h"
 #include "sif/core/system.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
-#include "sif/structures/delta_moments.h"
 #include "sif/utils/align.h"
 #include "sif/utils/random.h"
 #include "test_util.h"
@@ -1277,14 +1276,14 @@ static int deriv_from_table(uint32_t nk, double khi, const sif_real* radii,
  * The check the whole covariance design rests on.
  *
  * S(R, R) is the definition of sigma_0^2(R), so the diagonal has to reproduce
- * what sif_delta_moments_pk already computes. Because both use the same window
+ * what sif_sigma_pk already computes. Because both use the same window
  * and the same trapezoid in log k, that agreement is to rounding rather than to
  * quadrature accuracy -- which turns a vague "roughly consistent" into an
  * assertion sharp enough to catch a real defect, and validates the new code
  * against a module that is already independently tested.
  */
 static void test_covariance_diagonal(void) {
-  printf("covariance diagonal vs sigma_0 from the moments\n");
+  printf("covariance diagonal vs sigma\n");
 
   sif_real* k = malloc(N_K * sizeof(sif_real));
   sif_real* pk = malloc(N_K * sizeof(sif_real));
@@ -1293,6 +1292,7 @@ static void test_covariance_diagonal(void) {
   const uint32_t n = 24;
   sif_real* radii = log_radii(n, 1.0, 40.0);
   sif_real* sigma = malloc(n * sizeof(sif_real));
+  sif_real* s0 = malloc(n * sizeof(sif_real));
 
   const sif_option windows[2] = {
     SIF_DELTA_FILTER_TOP_HAT, SIF_DELTA_FILTER_GAUSSIAN};
@@ -1301,13 +1301,12 @@ static void test_covariance_diagonal(void) {
   for (int w = 0; w < 2; w++) {
     double* cov = sif_delta_covariance_pk(
       k, pk, N_K, radii, n, sigma, NULL, NULL, windows[w]);
-    sif_delta_moments_t* m =
-      sif_delta_moments_pk(k, pk, N_K, radii, n, 0, windows[w]);
+    const int status =
+      sif_sigma_pk(k, pk, N_K, radii, n, s0, windows[w]);
 
-    CHECK(cov && m, "%s: covariance or moments returned NULL", names[w]);
+    CHECK(cov && status == SIF_OK, "%s: covariance or sigma failed", names[w]);
 
-    if (cov && m) {
-      const sif_real* s0 = sif_delta_moments_sigma(m, 0);
+    if (cov && status == SIF_OK) {
       double worst = 0.0, worst_sigma = 0.0;
 
       for (uint32_t i = 0; i < n; i++) {
@@ -1337,10 +1336,10 @@ static void test_covariance_diagonal(void) {
     }
 
     sif_free_aligned(cov);
-    sif_delta_moments_free(m);
   }
 
   free(sigma);
+  free(s0);
   free(radii);
   free(k);
   free(pk);

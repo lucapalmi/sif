@@ -10,8 +10,7 @@
 from collections.abc import Sequence
 from typing import Literal, final, overload
 
-import numpy as np
-from numpy.typing import ArrayLike, NDArray
+from numpy.typing import ArrayLike
 
 from . import (Catalogue, ChainMesh, Field, Grid, PowerSpectrum, SizeFunction,
                SizeFunctionSet, _RealArray, _Vec3)
@@ -356,31 +355,6 @@ def delta_distribution_grid(grid: Grid, radii: ArrayLike, n_bins: int,
         DeltaDistribution: One PDF per radius.
     """
 
-def delta_moments_grid(grid: Grid, radii: ArrayLike, order: int,
-                       shuffle: _Shuffle = "none",
-                       window: _Window = "top_hat", n_tracers: int = 0,
-                       seed: int = 0, keep_cic_window: bool = False, *,
-                       deconvolution: _Deconvolution = "full"
-                       ) -> DeltaMoments:
-    """Spectral moments of a density contrast grid.
-
-    Args:
-        grid: Density contrast grid.
-        radii: Smoothing radii, from 2 cell lengths to half the box.
-        order: Highest moment order.
-        shuffle: Phase shuffle: 'none' (default), 'phases' or 'gaussian'.
-        window: 'top_hat' (default) or 'gaussian'.
-        n_tracers: Tracer count, for the shot-noise subtraction; 0 for none.
-        seed: Seed of the phase shuffle.
-        keep_cic_window: Skip the assignment-window deconvolution; same as
-            deconvolution='none'.
-        deconvolution: Assignment-window deconvolution: 'full' (default),
-            'aliasing' or 'none'.
-
-    Returns:
-        DeltaMoments: The moments at every radius.
-    """
-
 @final
 class Profiles:
     """Stacked radial profiles of voids, one row per void. Returned by
@@ -452,48 +426,3 @@ class DeltaDistribution:
     @property
     def distributions(self) -> _RealArray:
         """2D array of delta PDFs, one row per radius"""
-
-
-@final
-class DeltaMoments:
-    """Spectral moments sigma_0..sigma_order at several smoothing radii."""
-
-    def __init__(self) -> None: ...
-    @property
-    def n_radii(self) -> int:
-        """Number of smoothing radii"""
-    @property
-    def order(self) -> int:
-        """Highest moment order computed"""
-    @property
-    def n_moments(self) -> int:
-        """order + 1"""
-    @property
-    def radii(self) -> _RealArray:
-        """1D array of smoothing radii"""
-    @property
-    def sigma(self) -> _RealArray:
-        """(n_moments, n_radii) array; sigma[j] is sigma_j across radii."""
-    @property
-    def high_k_fraction(self) -> _RealArray:
-        """(n_moments, n_radii) fraction of each moment from the top half
-        of the k range.
-        """
-    @property
-    def offsets(self) -> NDArray[np.uint32]:
-        """n_moments + 1 offsets into the flat C arrays."""
-    @property
-    def gamma(self) -> _RealArray:
-        """Spectral parameter sigma_1^2 / (sigma_0 sigma_2); order >= 2."""
-    @property
-    def r_star(self) -> _RealArray:
-        """Coherence scale sqrt(3) sigma_1 / sigma_2; order >= 2."""
-    def moment(self, order: int, /) -> _RealArray:
-        """sigma_order across radii, a read-only view.
-
-        Args:
-            order: Moment order, at most the highest computed.
-
-        Returns:
-            ndarray: sigma_order at each radius.
-        """

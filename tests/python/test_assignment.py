@@ -85,14 +85,19 @@ def test_finders_take_deconvolution(field, mesh, deconvolution):
 
 def test_deconvolution_changes_the_field(field):
     g = contrast(field)
-    full = pysif.measure.delta_moments_grid(g, RADII, 0)
-    alias = pysif.measure.delta_moments_grid(g, RADII, 0, deconvolution="aliasing")
-    none = pysif.measure.delta_moments_grid(g, RADII, 0, deconvolution="none")
-    kept = pysif.measure.delta_moments_grid(g, RADII, 0, keep_cic_window=True)
-    s = [np.asarray(m.sigma)[0] for m in (full, alias, none, kept)]
+    def variance(**kwargs):
+        d = pysif.measure.delta_distribution_grid(g, RADII, 400, -2.0, 10.0,
+                                                  **kwargs)
+        c, p = np.asarray(d.delta_centres), np.asarray(d.distributions)
+        p = p / p.sum(axis=1, keepdims=True)
+        return (p * c**2).sum(axis=1) - (p * c).sum(axis=1)**2
+
+    full, alias, none, kept = (
+        variance(), variance(deconvolution="aliasing"),
+        variance(deconvolution="none"), variance(keep_cic_window=True))
     # Each correction boosts the small scales less than the last.
-    assert np.all(s[0] > s[1]) and np.all(s[1] > s[2])
-    assert np.array_equal(s[2], s[3])
+    assert np.all(full > alias) and np.all(alias > none)
+    assert np.array_equal(none, kept)
 
 
 def test_deconvolution_refusals(field, mesh):
@@ -100,10 +105,12 @@ def test_deconvolution_refusals(field, mesh):
     with pytest.raises(ValueError, match="'full', 'aliasing' or 'none'"):
         pysif.finders.spherical(g, RADII, -0.7, deconvolution="partial")
     with pytest.raises(ValueError, match="'full', 'aliasing' or 'none'"):
-        pysif.measure.delta_moments_grid(g, RADII, 0, deconvolution="partial")
+        pysif.measure.delta_distribution_grid(g, RADII, 10, -1.0, 1.0,
+                                              deconvolution="partial")
     with pytest.raises(ValueError, match="keep_cic_window=True"):
-        pysif.measure.delta_moments_grid(g, RADII, 0, keep_cic_window=True,
-                                         deconvolution="aliasing")
+        pysif.measure.delta_distribution_grid(g, RADII, 10, -1.0, 1.0,
+                                              keep_cic_window=True,
+                                              deconvolution="aliasing")
 
 
 

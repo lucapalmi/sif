@@ -29,7 +29,7 @@
 
 #include "sif/model/variance_kernel.h"
 
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
 #include "utils/logger_internal.h"
@@ -71,7 +71,7 @@ static const double GL_W[4] = {0.3478548451374538, 0.6521451548625461,
 
 /*
  * W(x) and dW/dx at x = kR together, from one sine and one cosine. The
- * series below the crossovers are the ones delta_moments.c uses: the closed
+ * series below the crossovers are the ones sigma.c uses: the closed
  * forms cancel to nothing at small x.
  */
 static inline void window_pair(bool gaussian, double x, double* w, double* wp) {

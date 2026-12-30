@@ -52,12 +52,11 @@ set(PYTHON_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_cell_linked_list.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_bitmask.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_delta_distribution.c
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_delta_moments.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_size_function.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/structures/py_power_spectrum.c
 
     # Model Submodule
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_delta_moments.c
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_sigma.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_bbks.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_size_function.c
     ${CMAKE_CURRENT_SOURCE_DIR}/src/model/py_excursion_set.c

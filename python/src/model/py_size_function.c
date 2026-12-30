@@ -9,7 +9,7 @@
 
 #include "py_delta_common.h"
 #include "py_variance_kernel.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/size_function.h"
 #include "structures/py_size_function.h"

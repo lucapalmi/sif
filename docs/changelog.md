@@ -42,6 +42,13 @@ Current version: v0.7 release 0
 - `sif_survey_effective_volume()` / `measure.survey_effective_volume()`:
   `n_centres` instead of `subcell` (breaking)
 - New layout of size function files; those of v0.7 are still read (breaking)
+- `sif_size_function_bbks()` / `model.size_function_bbks()`,
+  `sif_bbks_number_density_cumulative()` /
+  `model.bbks_number_density_cumulative()`,
+  `sif_bbks_number_density_differential()` /
+  `model.bbks_number_density_differential()`: take the power spectrum,
+  Gaussian window only (breaking)
+- `sif/model/delta_moments.h` is now `sif/model/sigma.h` (breaking)
 
 ### Removed
 
@@ -50,6 +57,11 @@ Current version: v0.7 release 0
 - `sif_size_function_catalogue()` / `measure.size_function_catalogue()`
   (breaking)
 - `sif_size_function_combine()` / `measure.size_function_combine()` (breaking)
+- `sif_delta_moments_t` / `measure.DeltaMoments` (breaking)
+- `sif_delta_moments_grid()` / `measure.delta_moments_grid()` (breaking)
+- `sif_delta_moments_pk()` / `model.delta_moments_pk()` (breaking)
+- `sif_bbks_gamma()`, `sif_bbks_r_star()` (breaking)
+- `sif_bbks_g()` / `model.bbks_g()` (breaking)
 
 ## v0.7.0 -- 24/12/2026
 

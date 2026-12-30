@@ -45,15 +45,10 @@ PyObject* py_sif_growth_factor(PyObject* self, PyObject* args, PyObject* kwds);
 
 PyObject* py_sif_growth_rate(PyObject* self, PyObject* args, PyObject* kwds);
 
-PyObject* py_sif_delta_moments_pk(
-  PyObject* self, PyObject* args, PyObject* kwds);
-
 PyObject* py_sif_sigma_pk(PyObject* self, PyObject* args, PyObject* kwds);
 
 PyObject* py_sif_radius_from_peak_height(
   PyObject* self, PyObject* args, PyObject* kwds);
-
-PyObject* py_sif_bbks_g(PyObject* self, PyObject* args, PyObject* kwds);
 
 PyObject* py_sif_bbks_number_density_differential(
   PyObject* self, PyObject* args, PyObject* kwds);

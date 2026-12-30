@@ -94,8 +94,8 @@ sif_fft_workspace_t* sif__delta_prepare_spectrum(
   }
 
   /* Checked, not assumed: planning can fail, and it leaves delta_k holding
-   * whatever the allocator returned. Every moment and every PDF downstream is
-   * computed from that buffer, so an unchecked failure here does not surface
+   * whatever the allocator returned. Every PDF downstream is computed
+   * from that buffer, so an unchecked failure here does not surface
    * as an error anywhere -- it surfaces as a result. */
   if (sif__fft_grid_forward(ws, grid) != SIF_OK) {
     SIF_LOG_ERROR(SIF__DELTA_TAG, "the forward transform failed");

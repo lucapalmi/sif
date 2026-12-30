@@ -223,7 +223,7 @@ typedef uint32_t sif_option;
 
 /**
  * @defgroup opt_delta_filter Smoothing window
- * @brief Top-hat or Gaussian window for PDFs and spectral moments.
+ * @brief Top-hat or Gaussian window for density PDFs and sigma(R).
  * @{
  */
 #define SIF_DELTA_FILTER_TOP_HAT  (0u << 11)

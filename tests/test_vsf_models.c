@@ -14,11 +14,10 @@
  * changes between them is which radius goes into the volume.
  */
 #include "sif/core/system.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/size_function.h"
 #include "sif/model/variance_kernel.h"
-#include "sif/structures/delta_moments.h"
 #include "sif/structures/size_function.h"
 #include "sif/utils/align.h"
 #include "test_util.h"
@@ -111,18 +110,13 @@ static void test_sigma_slope_closed_form(void) {
  */
 static void normalise(sif_real* k, sif_real* pk, double target) {
   const sif_real eight[1] = {8.0f};
-  sif_delta_moments_t* m =
-    sif_delta_moments_pk(k, pk, N_K, eight, 1, 0, SIF_DELTA_FILTER_TOP_HAT);
-  if (!m)
+  sif_real s8 = 0.0f;
+  if (sif_sigma_pk(k, pk, N_K, eight, 1, &s8, SIF_DELTA_FILTER_TOP_HAT) !=
+        SIF_OK ||
+      !(s8 > 0.0f))
     return;
 
-  const double s8 = (double)sif_delta_moments_sigma(m, 0)[0];
-  sif_delta_moments_free(m);
-
-  if (!(s8 > 0.0))
-    return;
-
-  const double scale = (target / s8) * (target / s8);
+  const double scale = (target / (double)s8) * (target / (double)s8);
   for (uint32_t i = 0; i < N_K; i++)
     pk[i] = (sif_real)((double)pk[i] * scale);
 }
@@ -139,15 +133,15 @@ static void test_sigma_slope_vs_finite_difference(void) {
   const sif_real probe[3] = {
     (sif_real)(r0 * exp(-h)), (sif_real)r0, (sif_real)(r0 * exp(h))};
 
-  sif_delta_moments_t* m =
-    sif_delta_moments_pk(k, pk, N_K, probe, 3, 0, SIF_DELTA_FILTER_TOP_HAT);
+  sif_real sigma[3];
+  const int status =
+    sif_sigma_pk(k, pk, N_K, probe, 3, sigma, SIF_DELTA_FILTER_TOP_HAT);
   sif_real* slope =
     sif_delta_sigma_slope_pk(k, pk, N_K, probe, 3, SIF_DELTA_FILTER_TOP_HAT);
 
-  CHECK(m && slope, "setup returned NULL");
+  CHECK(status == SIF_OK && slope, "setup failed");
 
-  if (m && slope) {
-    const sif_real* sigma = sif_delta_moments_sigma(m, 0);
+  if (status == SIF_OK && slope) {
     const double fd =
       (log((double)sigma[2]) - log((double)sigma[0])) / (2.0 * h);
     const double rel = fabs(fd - (double)slope[1]) / fabs(fd);
@@ -159,7 +153,6 @@ static void test_sigma_slope_vs_finite_difference(void) {
       (double)slope[1], fd, rel);
   }
 
-  sif_delta_moments_free(m);
   sif_free_aligned(slope);
   free(k);
   free(pk);
@@ -818,12 +811,11 @@ static void test_radius_from_peak_height(void) {
     SIF_DELTA_FILTER_TOP_HAT, SIF_DELTA_FILTER_GAUSSIAN};
 
   for (int w = 0; w < 2; w++) {
-    sif_delta_moments_t* m =
-      sif_delta_moments_pk(k, pk, N_K, &r0, 1, 0, windows[w]);
-    CHECK(m != NULL, "no moments");
-    if (!m)
+    sif_real s0 = 0.0f;
+    CHECK(sif_sigma_pk(k, pk, N_K, &r0, 1, &s0, windows[w]) == SIF_OK,
+      "refused a valid radius");
+    if (!(s0 > 0.0f))
       continue;
-    const double s0 = sif_delta_moments_sigma(m, 0)[0];
 
     const double want[4] = {0.5, 8.0, 31.0, 150.0};
     sif_real nu[4], got[4];
@@ -836,8 +828,6 @@ static void test_radius_from_peak_height(void) {
     for (int i = 0; i < 4; i++)
       CHECK(fabs(got[i] / want[i] - 1.0) < 2e-3, "window %d: R = %g, not %g", w,
         (double)got[i], want[i]);
-
-    sif_delta_moments_free(m);
   }
 
   const sif_real zero = 0.0f, huge = 1e6f, one = 1.0f;
@@ -853,21 +843,7 @@ static void test_radius_from_peak_height(void) {
     "accepted a radius below the range");
   CHECK(r == -1.0f, "wrote a radius on failure");
 
-  /* sif_sigma_pk is sigma_0 of the moments, to the last bit. */
-  const sif_real rs[3] = {2.0f, 8.0f, 40.0f}, negative = -1.0f;
-  for (int w = 0; w < 2; w++) {
-    sif_real got[3];
-    sif_delta_moments_t* mm =
-      sif_delta_moments_pk(k, pk, N_K, rs, 3, 0, windows[w]);
-    CHECK(mm != NULL, "no moments");
-    CHECK(sif_sigma_pk(k, pk, N_K, rs, 3, got, windows[w]) == SIF_OK,
-      "refused valid radii");
-    for (int i = 0; mm && i < 3; i++)
-      CHECK(got[i] == sif_delta_moments_sigma(mm, 0)[i],
-        "window %d: sigma %g differs from the moments' %g", w, (double)got[i],
-        (double)sif_delta_moments_sigma(mm, 0)[i]);
-    sif_delta_moments_free(mm);
-  }
+  const sif_real negative = -1.0f;
   sif_real unused = -1.0f;
   CHECK(sif_sigma_pk(k, pk, N_K, &negative, 1, &unused, SIF_DEFAULT) ==
             SIF_ERR_INVALID &&
@@ -877,11 +853,11 @@ static void test_radius_from_peak_height(void) {
   /* A caller's grid bounds the search. */
   const sif_real grid[3] = {1.0f, 10.0f, 50.0f}, bad[2] = {10.0f, 1.0f};
   sif_real nu_in, a = 0.0f, b = 0.0f;
-  sif_delta_moments_t* m =
-    sif_delta_moments_pk(k, pk, N_K, &r0, 1, 0, SIF_DEFAULT);
-  CHECK(m != NULL, "no moments");
-  if (m) {
-    nu_in = (sif_real)(fabs(delta) / sif_delta_moments_sigma(m, 0)[0]);
+  sif_real s0 = 0.0f;
+  CHECK(sif_sigma_pk(k, pk, N_K, &r0, 1, &s0, SIF_DEFAULT) == SIF_OK,
+    "refused a valid radius");
+  if (s0 > 0.0f) {
+    nu_in = (sif_real)(fabs(delta) / s0);
     CHECK(sif_radius_from_peak_height(
             k, pk, N_K, delta, &nu_in, 1, grid, 3, &a, SIF_DEFAULT) == SIF_OK &&
             fabs(a / r0 - 1.0) < 1e-5,
@@ -892,7 +868,6 @@ static void test_radius_from_peak_height(void) {
     CHECK(sif_radius_from_peak_height(k, pk, N_K, delta, &nu_in, 1, bad, 2, &b,
             SIF_DEFAULT) == SIF_ERR_INVALID,
       "accepted a descending grid");
-    sif_delta_moments_free(m);
   }
 
   free(k);

@@ -18,7 +18,7 @@
 
 #include "model/ep_internal.h"
 
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 
 #include "sif/utils/logger.h"
 #include "core/threads_internal.h"

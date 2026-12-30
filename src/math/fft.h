@@ -485,60 +485,6 @@ int sif__fft_set_window_correction(sif_fft_workspace_t* ws, int order,
 int sif__fft_randomise_phases(
   sif_fft_workspace_t* ws, uint64_t seed, bool resample_amplitudes);
 
-/** @brief Highest order sif__fft_spectral_moments will accept. Past this the
- * k^(2j) weighting is so steep that the sum is entirely a statement about the
- * smallest scale on the grid, whatever that happens to be.
- *
- * @note Must not be below SIF_MAX_MOMENT_ORDER in
- * `sif/structures/delta_moments.h`, which is what the public API advertises and
- * what the result containers are sized for. This header is not the place to
- * include that one, so the two are kept equal by hand. */
-#define SIF__FFT_MAX_MOMENT_ORDER 4
-
-/**
- * @brief Spectral moments of the filtered field, evaluated in Fourier space
- *
- * Computes sigma_j^2(R) = sum_{k != 0} k^(2j) |delta_k|^2 W^2(kR) for every
- * j from 0 to max_order in a single pass, normalised so that j = 0 reproduces
- * the variance of the real-space smoothed field. Pinning the convention on
- * that identity is what makes the whole family unambiguous: it is the discrete
- * Parseval relation, exact rather than a continuum approximation, so
- * real-space measurements of <delta_R^2> and of the gradient and Laplacian
- * variances must reproduce j = 0, 1, 2 to round-off.
- *
- * sigma_1 and sigma_2 are the RMS of |grad delta_R| and of the Laplacian, so
- * they carry units of 1/length and 1/length^2 respectively. The k = 0 mode is
- * excluded, which is exactly what turns the j = 0 sum into a variance rather
- * than a mean square.
- *
- * @note The k^(2j) weighting puts all the numerical risk at high k. With a
- * top-hat window W^2 falls only as k^-4, so the j = 2 sum is dominated by the
- * modes just below Nyquist and its value is set by the grid resolution rather
- * than by the field. Use SIF__FILTER_GAUSSIAN when sigma_2 has to mean
- * something, and read high_k_fraction before trusting any moment.
- *
- * @param ws The fft workspace, after a forward transform
- * @param filter The filter to evaluate the moments under
- * @param r The smoothing radius
- * @param box_length The physical side length of the box
- * @param max_order The highest moment order, at most SIF__FFT_MAX_MOMENT_ORDER
- * @param n_tracers Number of tracers behind the density field. The Poisson
- * term is then subtracted mode by mode, which matters for j >= 1 because the
- * flat shot-noise floor is amplified by k^(2j). Pass 0 to leave it in.
- * @param sigma_sq Output, max_order + 1 entries. A shot-noise subtraction can
- * drive an entry negative, which is reported as-is rather than clamped: it
- * means that moment is noise-dominated.
- * @param high_k_fraction Output, max_order + 1 entries, or NULL. The fraction
- * of each sum contributed by modes above half the Nyquist frequency. Anything
- * that is not small means the moment is a statement about the grid rather than
- * about the field.
- *
- * @return SIF_OK, or SIF_ERR_INVALID / SIF_ERR_ALLOC
- */
-int sif__fft_spectral_moments(const sif_fft_workspace_t* ws,
-  sif_filter_type_t filter, sif_real r, sif_real box_length, uint8_t max_order,
-  uint64_t n_tracers, double* sigma_sq, double* high_k_fraction);
-
 /**
  * @brief Averages of the spectrum over bins of |k|, for its power spectrum.
  *

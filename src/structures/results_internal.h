@@ -13,22 +13,17 @@
  *
  * Not a public header. The containers are only meaningful once an estimator
  * has filled them in, so the public API exposes the struct and its free and
- * nothing else. But several of them have more than one producer -- a moment
- * set can come from a grid or from a model spectrum -- sitting in different
- * modules, and duplicating the allocator in each is how the two drift apart
- * when a field is added. They live here instead, next to the free that has to
- * match them.
+ * nothing else. But a size function has more than one producer -- it can come
+ * from a catalogue or from a model spectrum -- sitting in different modules,
+ * and duplicating the allocator in each is how the two drift apart when a field
+ * is added. They live here instead, next to the free that has to match them.
  */
 
 #include "sif/structures/delta_distribution.h"
-#include "sif/structures/delta_moments.h"
 #include "sif/structures/size_function.h"
 #include "utils/meta.h"
 
 #include <stdbool.h>
-
-SIF_NODISCARD sif_delta_moments_t* sif__delta_moments_alloc(
-  uint32_t n_radii, uint8_t order);
 
 SIF_NODISCARD sif_delta_distribution_t* sif__delta_distribution_alloc(
   uint32_t n_radii, uint32_t n_bins);

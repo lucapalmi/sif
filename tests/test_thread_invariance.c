@@ -46,20 +46,18 @@
 #include "sif/finder/exodus_finder.h"
 #include "sif/finder/spherical_finder.h"
 #include "sif/measure/delta_distribution.h"
-#include "sif/measure/delta_moments.h"
 #include "sif/measure/power_spectrum.h"
 #include "sif/measure/profiles.h"
 #include "sif/measure/size_function.h"
 #include "sif/measure/survey_volume.h"
 #include "sif/model/bbks.h"
 #include "sif/model/cosmology.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/variance_kernel.h"
 #include "sif/structures/catalogue.h"
 #include "sif/structures/chain_mesh.h"
 #include "sif/structures/delta_distribution.h"
-#include "sif/structures/delta_moments.h"
 #include "sif/structures/field.h"
 #include "sif/structures/grid.h"
 #include "sif/structures/power_spectrum.h"
@@ -519,24 +517,6 @@ static void stage_delta_stats(products_t* p) {
       PUT_REALS(p, d->distributions, (uint64_t)d->n_radii * d->n_bins,
         "delta distribution%s", names[s]);
     sif_delta_distribution_free(d);
-
-    sif_delta_moments_t* m =
-      sif_delta_moments_grid(g, r, 3, 2, N_P, SEED, shuffles[s]);
-    CHECK(m != NULL, "delta moments failed");
-    if (m) {
-      PUT_REALS(p, m->sigma, (uint64_t)m->n_moments * m->n_radii,
-        "spectral moments%s", names[s]);
-      PUT_REALS(p, m->high_k_fraction, (uint64_t)m->n_moments * m->n_radii,
-        "high-k fractions%s", names[s]);
-
-      if (s == 0) {
-        sif_real* nb = sif_bbks_number_density_cumulative(-0.5f, m, 0);
-        CHECK(nb != NULL, "BBKS cumulative density failed");
-        PUT_REALS(p, nb, nb ? m->n_radii : 0, "BBKS cumulative density");
-        sif_free_aligned(nb);
-      }
-    }
-    sif_delta_moments_free(m);
   }
   sif_grid_free(g);
 }
@@ -565,6 +545,23 @@ static void stage_models(products_t* p) {
     sif_free_aligned(barrier);
     sif_free_aligned(cov);
   }
+
+  /* sigma and the BBKS densities, parallel over radii or peak heights. */
+  sif_real sig[N_EMU];
+  CHECK(sif_sigma_pk(pk_k, pk_p, N_K, emu_radii, N_EMU, sig, SIF_DEFAULT) ==
+          SIF_OK,
+    "sigma failed");
+  PUT_REALS(p, sig, N_EMU, "sigma");
+  sif_real* nb = sif_bbks_number_density_cumulative(
+    pk_k, pk_p, N_K, emu_radii, N_EMU, -0.5f, SIF_DEFAULT);
+  CHECK(nb != NULL, "BBKS cumulative density failed");
+  PUT_REALS(p, nb, nb ? N_EMU : 0, "BBKS cumulative density");
+  sif_free_aligned(nb);
+  nb = sif_bbks_number_density_differential(
+    pk_k, pk_p, N_K, emu_radii[0], emu_radii, N_EMU, SIF_DEFAULT);
+  CHECK(nb != NULL, "BBKS differential density failed");
+  PUT_REALS(p, nb, nb ? N_EMU : 0, "BBKS differential density");
+  sif_free_aligned(nb);
 
   /* The covariance at enough radii to go parallel. */
   cov = sif_delta_covariance_pk(

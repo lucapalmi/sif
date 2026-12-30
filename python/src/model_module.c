@@ -83,21 +83,6 @@ static PyMethodDef model_methods[] = {
     "Returns:\n"
     "    float or ndarray: f, shaped like z."},
 
-  {"delta_moments_pk", (PyCFunction)py_sif_delta_moments_pk,
-    METH_VARARGS | METH_KEYWORDS,
-    "delta_moments_pk(k, pk, radii, order, window='top_hat')"
-    "\n"
-    "--\n\n"
-    "Spectral moments from a tabulated power spectrum.\n\n"
-    "Args:\n"
-    "    k: Wavenumbers, positive, ascending.\n"
-    "    pk: Power spectrum at k.\n"
-    "    radii: Smoothing radii, positive.\n"
-    "    order: Highest moment order.\n"
-    "    window: 'top_hat' (default) or 'gaussian'.\n\n"
-    "Returns:\n"
-    "    DeltaMoments: The moments sigma_0 to sigma_order."},
-
   {"sigma", (PyCFunction)py_sif_sigma_pk, METH_VARARGS | METH_KEYWORDS,
     "sigma(k, pk, radii, window='top_hat')"
     "\n"
@@ -130,59 +115,53 @@ static PyMethodDef model_methods[] = {
     "Returns:\n"
     "    float or ndarray: Radius, shaped like nu, in the inverse units of k."},
 
-  {"bbks_g", (PyCFunction)py_sif_bbks_g, METH_VARARGS | METH_KEYWORDS,
-    "bbks_g(gamma, w, g='fitted')"
-    "\n"
-    "--\n\n"
-    "The BBKS G function.\n\n"
-    "Args:\n"
-    "    gamma: Spectral parameter, in (0, 1); a number or an array.\n"
-    "    w: Peak-height variable, gamma * nu; a number or an array,\n"
-    "        broadcast against gamma.\n"
-    "    g: 'fitted' (default) or 'exact'.\n\n"
-    "Returns:\n"
-    "    float or ndarray: G(gamma, w), shaped like gamma and w broadcast."},
-
   {"bbks_number_density_differential",
     (PyCFunction)py_sif_bbks_number_density_differential,
     METH_VARARGS | METH_KEYWORDS,
-    "bbks_number_density_differential(nu, gamma, r_star, g='fitted')"
+    "bbks_number_density_differential(k, pk, radius, nu, g='fitted')"
     "\n"
     "--\n\n"
-    "Differential number density of maxima, per unit volume and unit nu.\n\n"
+    "Differential number density of maxima, per unit volume and unit nu, of\n"
+    "the field smoothed with a Gaussian.\n\n"
     "Args:\n"
-    "    nu: Peak heights, in units of sigma_0.\n"
-    "    gamma: Spectral parameter, one per nu, in (0, 1).\n"
-    "    r_star: Coherence scale, one per nu, positive.\n"
-    "    g: 'fitted' (default) or 'exact'.\n\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: Linear power spectrum at k.\n"
+    "    radius: Gaussian smoothing radius, positive.\n"
+    "    nu: Peak heights, in units of sigma(radius, window='gaussian').\n"
+    "    g: BBKS G function: 'fitted' (default) or 'exact'.\n\n"
     "Returns:\n"
     "    ndarray: One value per nu."},
 
   {"bbks_number_density_cumulative",
     (PyCFunction)py_sif_bbks_number_density_cumulative,
     METH_VARARGS | METH_KEYWORDS,
-    "bbks_number_density_cumulative(moments, delta, g='fitted')"
+    "bbks_number_density_cumulative(k, pk, radii, delta, g='fitted')"
     "\n"
     "--\n\n"
-    "Number density of maxima above a threshold, per radius.\n\n"
+    "Number density of maxima above a threshold, per radius, of the field\n"
+    "smoothed with a Gaussian.\n\n"
     "Args:\n"
-    "    moments: DeltaMoments of order >= 2.\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: Linear power spectrum at k.\n"
+    "    radii: Gaussian smoothing radii, positive.\n"
     "    delta: Density-contrast threshold; only its magnitude is used.\n"
-    "    g: 'fitted' (default) or 'exact'.\n\n"
+    "    g: BBKS G function: 'fitted' (default) or 'exact'.\n\n"
     "Returns:\n"
-    "    ndarray: One value per radius of moments."},
+    "    ndarray: One value per radius."},
 
   {"size_function_bbks", (PyCFunction)py_sif_size_function_bbks,
     METH_VARARGS | METH_KEYWORDS,
-    "size_function_bbks(moments, delta, units='ln_r', g='fitted')"
+    "size_function_bbks(k, pk, radii, delta, units='ln_r', g='fitted')"
     "\n"
     "--\n\n"
-    "BBKS size function, at the radii of the moments.\n\n"
+    "BBKS size function, of the field smoothed with a Gaussian.\n\n"
     "Args:\n"
-    "    moments: DeltaMoments of order >= 2, radii strictly increasing.\n"
+    "    k: Wavenumbers, positive, ascending.\n"
+    "    pk: Linear power spectrum at k.\n"
+    "    radii: Gaussian smoothing radii, positive, ascending, at least 2.\n"
     "    delta: Density-contrast threshold; only its magnitude is used.\n"
     "    units: 'ln_r' (default) for dn/dlnR, 'r' for dn/dR.\n"
-    "    g: 'fitted' (default) or 'exact'.\n\n"
+    "    g: BBKS G function: 'fitted' (default) or 'exact'.\n\n"
     "Returns:\n"
     "    SizeFunction: One bin per radius."},
 
@@ -486,7 +465,7 @@ static struct PyModuleDef model_module = {PyModuleDef_HEAD_INIT,
            "Size functions from the BBKS peak statistics, the SvdW and Vdn\n"
            "excursion-set models, and the excursion-set first-crossing\n"
            "problem in both its Monte Carlo and emulated forms. Also the\n"
-           "spectral moments and covariance of a model power spectrum, the\n"
+           "variance and covariance of a model power spectrum, the\n"
            "variance kernel the emulator takes its walk from, and\n"
            "the spherical-evolution map between linear and non-linear\n"
            "density contrast.\n\n"

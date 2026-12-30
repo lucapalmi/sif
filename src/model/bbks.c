@@ -20,6 +20,7 @@
 
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
+#include "sigma_internal.h"
 #include "structures/results_internal.h"
 #include "utils/log_tally.h"
 #include "core/threads_internal.h"
@@ -129,95 +130,139 @@ static double g_exact(double g, double w) {
   return norm * sum * h / 3.0;
 }
 
+/* --- The spectral parameters --- */
+
+/* What the peak statistics need of the smoothed field at one radius. gamma is
+ * 0 where the table does not define it. */
+typedef struct {
+  double sigma_0;
+  double gamma;  /* sigma_1^2 / (sigma_0 sigma_2) */
+  double r_star; /* sqrt(3) sigma_1 / sigma_2 */
+  double high;   /* fraction of sigma_2^2 from the top half of the table */
+} bbks_params_t;
+
 /*
- * The two forms share one entry point rather than two, so that swapping
- * between them is a flag on the call rather than a different symbol -- which
- * is what lets the number-density routines below thread the choice straight
- * through from their own options.
+ * The parameters at every radius, or NULL, logged. The window is a Gaussian
+ * and not the caller's to choose: a top-hat's W^2 falls only as k^-4, so its
+ * sigma_2 grows with the last k of the table for any CDM-like spectrum, and
+ * the density with it.
  */
-int sif_bbks_g(sif_real gamma, sif_real w, sif_option opt, sif_real* out) {
+static bbks_params_t* bbks_parameters(const sif_real* k, const sif_real* pk,
+  uint32_t n_points, const sif_real* radii, uint32_t n_radii, bool exact) {
+
+  if (!radii || n_radii == 0) {
+    SIF_LOG_ERROR(TAG, "no smoothing radii");
+    return NULL;
+  }
+  if (sif__pk_validate(k, pk, n_points) != SIF_OK)
+    return NULL;
+  for (uint32_t r = 0; r < n_radii; r++) {
+    if (!(radii[r] > 0.0f) || !isfinite(radii[r])) {
+      SIF_LOG_ERROR(TAG, "radii[%u]: %g (expected finite and positive)", r,
+        (double)radii[r]);
+      return NULL;
+    }
+  }
+
+  bbks_params_t* out = calloc(n_radii, sizeof(bbks_params_t));
   if (!out) {
-    SIF_LOG_ERROR(TAG, "sif_bbks_g needs somewhere to put the result");
-    return SIF_ERR_INVALID;
+    SIF_LOG_ERROR(TAG, "failed to allocate the spectral parameters");
+    return NULL;
   }
 
-  const double g = (double)gamma;
+#pragma omp parallel for SIF_OMP_TEAM schedule(static) if (n_radii > 1)
+  for (uint32_t r = 0; r < n_radii; r++) {
+    double s[3], high[3];
+    sif__pk_integrals(k, pk, n_points, true, (double)radii[r], 3, s, high);
+    if (!(s[0] > 0.0) || !(s[1] > 0.0) || !(s[2] > 0.0))
+      continue;
 
-  if (!(g > 0.0) || !(g < 1.0)) {
-    SIF_LOG_ERROR(TAG, "gamma is %g, must lie strictly in (0, 1)", g);
-    return SIF_ERR_INVALID;
+    /* Below 1 by Cauchy-Schwarz, and 1 only for power at a single k. */
+    const double gamma = s[1] / sqrt(s[0] * s[2]);
+    if (!(gamma < 1.0))
+      continue;
+
+    out[r].sigma_0 = sqrt(s[0] / (2.0 * SIF_PI * SIF_PI));
+    out[r].gamma = gamma;
+    out[r].r_star = sqrt(3.0 * s[1] / s[2]);
+    out[r].high = high[2] / s[2];
   }
 
-  /* Through an out-parameter rather than the return value, which is the one
-   * entry point here that cannot use a sentinel: G is legitimately zero where
-   * the exact form underflows at very negative w, and the fitted form dips
-   * slightly below zero there, so no value in the reals is free to mean
-   * "invalid". The spherical maps two files over keep returning their value
-   * precisely because 0 is unreachable for them. */
-  *out = (sif_real)(((opt & SIF__BBKS_G_MASK) == SIF_BBKS_G_EXACT)
-                      ? g_exact(g, (double)w)
-                      : g_fitted(g, (double)w));
+  sif_log_tally_t undefined = {0}, high_k = {0}, band = {0};
+  for (uint32_t r = 0; r < n_radii; r++) {
+    const double R = (double)radii[r];
+    if (!(out[r].gamma > 0.0)) {
+      sif__log_tally_add(&undefined, R, 0.0);
+      continue;
+    }
+    if (out[r].high > SIF__PK_HIGH_K_WARN_LEVEL)
+      sif__log_tally_add(&high_k, R, out[r].high);
+    if (!exact &&
+        (out[r].gamma < BBKS_GAMMA_MIN || out[r].gamma > BBKS_GAMMA_MAX))
+      sif__log_tally_add(&band, R, 0.0);
+  }
 
-  return SIF_OK;
+  if (undefined.n)
+    SIF_LOG_WARNING(TAG,
+      "gamma: P(k) table misses the scales of R from %g to %g (%u of %u "
+      "radii), the density is zero there. Extend the table to cover them.",
+      undefined.r_min, undefined.r_max, undefined.n, n_radii);
+  if (high_k.n)
+    SIF_LOG_WARNING(TAG,
+      "sigma_2: P(k) table too short for R from %g to %g (%u of %u radii), "
+      "gamma and R_star are wrong there. Extend the table to k = %g (10/R) or "
+      "drop these radii.",
+      high_k.r_min, high_k.r_max, high_k.n, n_radii, 10.0 / high_k.r_min);
+  if (band.n)
+    SIF_LOG_WARNING(TAG,
+      "gamma: outside [%g, %g] for R from %g to %g (%u of %u radii), the "
+      "fitted G is less accurate there. Use the exact G.",
+      BBKS_GAMMA_MIN, BBKS_GAMMA_MAX, band.r_min, band.r_max, band.n, n_radii);
+
+  return out;
 }
 
 /* --- The differential number density of maxima --- */
 
-sif_real* sif_bbks_number_density_differential(const sif_real* nu,
-  const sif_real* gamma, const sif_real* r_star, uint32_t size,
-  sif_option opt) {
+sif_real* sif_bbks_number_density_differential(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, sif_real radius, const sif_real* nu,
+  uint32_t n_nu, sif_option opt) {
 
-  if (!nu || !gamma || !r_star || size == 0) {
-    SIF_LOG_ERROR(
-      TAG, "invalid arguments to sif_bbks_number_density_differential");
+  if (!nu || n_nu == 0) {
+    SIF_LOG_ERROR(TAG, "no peak heights");
     return NULL;
   }
-
-  for (uint32_t i = 0; i < size; i++) {
-    if (!(r_star[i] > 0.0f)) {
-      SIF_LOG_ERROR(TAG, "r_star[%u] is %g, must be strictly positive", i,
-        (double)r_star[i]);
-      return NULL;
-    }
-    if (!(gamma[i] > 0.0f) || !(gamma[i] < 1.0f)) {
-      SIF_LOG_ERROR(TAG, "gamma[%u] is %g, must lie strictly in (0, 1)", i,
-        (double)gamma[i]);
+  for (uint32_t i = 0; i < n_nu; i++) {
+    if (!isfinite(nu[i])) {
+      SIF_LOG_ERROR(TAG, "nu[%u]: %g (expected finite)", i, (double)nu[i]);
       return NULL;
     }
   }
 
   const bool exact = (opt & SIF__BBKS_G_MASK) == SIF_BBKS_G_EXACT;
 
-  /* Only the fit has a calibration band to fall outside of. One warning for
-   * the whole array rather than one per entry: a caller sweeping R will
-   * usually cross the band somewhere. */
-  if (!exact) {
-    uint32_t n_outside = 0;
-    for (uint32_t i = 0; i < size; i++) {
-      if (gamma[i] < BBKS_GAMMA_MIN || gamma[i] > BBKS_GAMMA_MAX)
-        n_outside++;
-    }
-    if (n_outside > 0) {
-      SIF_LOG_WARNING(TAG,
-        "%u of %u entries have gamma outside [%g, %g], where the BBKS fit to G "
-        "is less accurate; SIF_BBKS_G_EXACT has no such restriction",
-        n_outside, size, BBKS_GAMMA_MIN, BBKS_GAMMA_MAX);
-    }
-  }
+  bbks_params_t* p = bbks_parameters(k, pk, n_points, &radius, 1, exact);
+  if (!p)
+    return NULL;
+  const double gm = p->gamma;
+  const double rs = p->r_star;
+  free(p);
 
-  sif_real* out = sif_calloc_aligned((size_t)size, sizeof(sif_real));
+  sif_real* out = sif_calloc_aligned((size_t)n_nu, sizeof(sif_real));
   if (!out) {
     SIF_LOG_ERROR(TAG, "failed to allocate the number density array");
     return NULL;
   }
 
+  /* Undefined parameters, already reported: no density. */
+  if (!(gm > 0.0))
+    return out;
+
   const double four_pi_sq = 4.0 * SIF_PI * SIF_PI; /* (2 pi)^2 */
 
 #pragma omp parallel for SIF_OMP_TEAM schedule(static)
-  for (uint32_t i = 0; i < size; i++) {
+  for (uint32_t i = 0; i < n_nu; i++) {
     const double n = (double)nu[i];
-    const double rs = (double)r_star[i];
-    const double gm = (double)gamma[i];
 
     /* w = gamma * nu, kept in double throughout. Rounding it to sif_real on
      * the way in would put a float's worth of error into the argument of an
@@ -253,142 +298,39 @@ static inline double bbks_nu_span(double nu_t) {
   return span > 12.0 ? span : 12.0;
 }
 
-/*
- * gamma and R_star both need sigma_0..sigma_2 together, so they share the same
- * precondition and the same "not enough orders" failure.
- */
-static const sif_real* require_order_2(
-  const sif_delta_moments_t* moments, const char* what) {
+sif_real* sif_bbks_number_density_cumulative(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, const sif_real* radii,
+  uint32_t n_radii, sif_real delta, sif_option opt) {
 
-  if (!moments || !moments->sigma) {
-    SIF_LOG_ERROR(TAG, "cannot compute %s from an empty moment set", what);
-    return NULL;
-  }
-
-  if (moments->order < 2) {
-    SIF_LOG_ERROR(TAG,
-      "%s needs sigma_0 through sigma_2, but the moment set only reaches "
-      "order %u",
-      what, moments->order);
-    return NULL;
-  }
-
-  return moments->sigma;
-}
-
-sif_real* sif_bbks_gamma(const sif_delta_moments_t* moments) {
-
-  if (!require_order_2(moments, "gamma"))
-    return NULL;
-
-  const sif_real* s0 = sif_delta_moments_sigma(moments, 0);
-  const sif_real* s1 = sif_delta_moments_sigma(moments, 1);
-  const sif_real* s2 = sif_delta_moments_sigma(moments, 2);
-
-  sif_real* out =
-    sif_calloc_aligned((size_t)moments->n_radii, sizeof(sif_real));
-  if (!out) {
-    SIF_LOG_ERROR(TAG, "failed to allocate the gamma array");
-    return NULL;
-  }
-
-  sif_log_tally_t undefined = {0};
-  for (uint32_t r = 0; r < moments->n_radii; r++) {
-    if (s0[r] > 0.0f && s2[r] > 0.0f)
-      out[r] = (sif_real)((double)s1[r] * s1[r] / ((double)s0[r] * s2[r]));
-    else
-      sif__log_tally_add(&undefined, (double)moments->radii[r], 0.0);
-  }
-  if (undefined.n)
-    SIF_LOG_WARNING(TAG,
-      "gamma: undefined (sigma_0 or sigma_2 not positive) at %u of %u radii, "
-      "R from %g to %g; left at 0",
-      undefined.n, moments->n_radii, undefined.r_min, undefined.r_max);
-
-  return out;
-}
-
-sif_real* sif_bbks_r_star(const sif_delta_moments_t* moments) {
-
-  if (!require_order_2(moments, "R_star"))
-    return NULL;
-
-  const sif_real* s1 = sif_delta_moments_sigma(moments, 1);
-  const sif_real* s2 = sif_delta_moments_sigma(moments, 2);
-
-  sif_real* out =
-    sif_calloc_aligned((size_t)moments->n_radii, sizeof(sif_real));
-  if (!out) {
-    SIF_LOG_ERROR(TAG, "failed to allocate the R_star array");
-    return NULL;
-  }
-
-  const double root3 = sqrt(3.0);
-
-  sif_log_tally_t undefined = {0};
-  for (uint32_t r = 0; r < moments->n_radii; r++) {
-    if (s2[r] > 0.0f)
-      out[r] = (sif_real)(root3 * (double)s1[r] / s2[r]);
-    else
-      sif__log_tally_add(&undefined, (double)moments->radii[r], 0.0);
-  }
-  if (undefined.n)
-    SIF_LOG_WARNING(TAG,
-      "R_star: undefined (sigma_2 not positive) at %u of %u radii, R from %g "
-      "to %g; left at 0",
-      undefined.n, moments->n_radii, undefined.r_min, undefined.r_max);
-
-  return out;
-}
-
-sif_real* sif_bbks_number_density_cumulative(
-  sif_real delta, const sif_delta_moments_t* moments, sif_option opt) {
-
-  if (!moments || !moments->sigma || moments->n_radii == 0) {
-    SIF_LOG_ERROR(TAG, "invalid moment set");
-    return NULL;
-  }
-
-  if (moments->order < 2) {
-    SIF_LOG_ERROR(TAG,
-      "the cumulative density needs sigma_0 through sigma_2, but the moment "
-      "set only reaches order %u",
-      moments->order);
-    return NULL;
-  }
-
-  const sif_real* sigma_0 = sif_delta_moments_sigma(moments, 0);
-
-  sif_real* gamma = sif_bbks_gamma(moments);
-  sif_real* r_star = sif_bbks_r_star(moments);
-  sif_real* out =
-    sif_calloc_aligned((size_t)moments->n_radii, sizeof(sif_real));
-
-  if (!gamma || !r_star || !out) {
-    SIF_LOG_ERROR(TAG, "failed to allocate the cumulative density arrays");
-    sif_free_aligned(gamma);
-    sif_free_aligned(r_star);
-    sif_free_aligned(out);
+  if (!isfinite(delta)) {
+    SIF_LOG_ERROR(TAG, "delta: %g (expected finite)", (double)delta);
     return NULL;
   }
 
   const bool exact = (opt & SIF__BBKS_G_MASK) == SIF_BBKS_G_EXACT;
+
+  bbks_params_t* p = bbks_parameters(k, pk, n_points, radii, n_radii, exact);
+  if (!p)
+    return NULL;
+
+  sif_real* out = sif_calloc_aligned((size_t)n_radii, sizeof(sif_real));
+  if (!out) {
+    SIF_LOG_ERROR(TAG, "failed to allocate the cumulative density array");
+    free(p);
+    return NULL;
+  }
+
   const double four_pi_sq = 4.0 * SIF_PI * SIF_PI; /* (2 pi)^2 */
 
-  uint32_t n_outside = 0;
+#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic)
+  for (uint32_t r = 0; r < n_radii; r++) {
+    const double s0 = p[r].sigma_0;
+    const double g = p[r].gamma;
+    const double rs = p[r].r_star;
 
-#pragma omp parallel for SIF_OMP_TEAM schedule(dynamic) reduction(+ : n_outside)
-  for (uint32_t r = 0; r < moments->n_radii; r++) {
-    const double s0 = (double)sigma_0[r];
-    const double g = (double)gamma[r];
-    const double rs = (double)r_star[r];
-
-    /* A radius whose moments collapsed -- shot-noise subtraction can do that
-     * -- has no threshold to speak of. Reported as zero and flagged below. */
-    if (!(s0 > 0.0) || !(g > 0.0) || !(g < 1.0) || !(rs > 0.0)) {
-      n_outside++;
+    /* Undefined parameters, already reported: the density stays zero. */
+    if (!(g > 0.0))
       continue;
-    }
 
     /*
      * The threshold enters through its magnitude. BBKS counts maxima, and for
@@ -429,29 +371,7 @@ sif_real* sif_bbks_number_density_cumulative(
     out[r] = (sif_real)(density > 0.0 ? density : 0.0);
   }
 
-  if (n_outside > 0) {
-    SIF_LOG_WARNING(TAG,
-      "%u of %u radii had a non-positive sigma_0, gamma or R_star and were "
-      "reported as zero density",
-      n_outside, moments->n_radii);
-  }
-
-  if (!exact) {
-    uint32_t n_band = 0;
-    for (uint32_t r = 0; r < moments->n_radii; r++) {
-      if (gamma[r] < BBKS_GAMMA_MIN || gamma[r] > BBKS_GAMMA_MAX)
-        n_band++;
-    }
-    if (n_band > 0) {
-      SIF_LOG_WARNING(TAG,
-        "%u of %u radii have gamma outside [%g, %g], where the BBKS fit to G "
-        "is less accurate; SIF_BBKS_G_EXACT has no such restriction",
-        n_band, moments->n_radii, BBKS_GAMMA_MIN, BBKS_GAMMA_MAX);
-    }
-  }
-
-  sif_free_aligned(gamma);
-  sif_free_aligned(r_star);
+  free(p);
 
   return out;
 }
@@ -500,23 +420,24 @@ static void derivative(
   }
 }
 
-sif_size_function_t* sif_size_function_bbks(
-  sif_real delta, const sif_delta_moments_t* moments, sif_option opt) {
+sif_size_function_t* sif_size_function_bbks(const sif_real* k,
+  const sif_real* pk, uint32_t n_points, const sif_real* radii,
+  uint32_t n_radii, sif_real delta, sif_option opt) {
 
-  if (!moments || moments->n_radii < 2) {
+  if (!radii || n_radii < 2) {
     SIF_LOG_ERROR(TAG,
       "the size function is a derivative in R and needs at least two radii");
     return NULL;
   }
 
-  const uint32_t n = moments->n_radii;
+  const uint32_t n = n_radii;
 
   for (uint32_t r = 1; r < n; r++) {
-    if (!(moments->radii[r] > moments->radii[r - 1])) {
+    if (!(radii[r] > radii[r - 1])) {
       SIF_LOG_ERROR(TAG,
         "radii must be strictly increasing to differentiate in R; index %u is "
         "%g after %g",
-        r, (double)moments->radii[r], (double)moments->radii[r - 1]);
+        r, (double)radii[r], (double)radii[r - 1]);
       return NULL;
     }
   }
@@ -528,8 +449,8 @@ sif_size_function_t* sif_size_function_bbks(
       n);
   }
 
-  sif_real* cumulative =
-    sif_bbks_number_density_cumulative(delta, moments, opt);
+  sif_real* cumulative = sif_bbks_number_density_cumulative(
+    k, pk, n_points, radii, n_radii, delta, opt);
   if (!cumulative)
     return NULL;
 
@@ -553,8 +474,8 @@ sif_size_function_t* sif_size_function_bbks(
                  ? SIF_VSF_UNITS_R
                  : SIF_VSF_UNITS_LN_R;
 
-  memcpy(out->r_centres, moments->radii, (size_t)n * sizeof(sif_real));
-  sif__edges_from_centres(moments->radii, n, out->r_edges);
+  memcpy(out->r_centres, radii, (size_t)n * sizeof(sif_real));
+  sif__edges_from_centres(radii, n, out->r_edges);
 
   /*
    * Differentiated as C * dlnC/dlnR rather than by differencing C directly.
@@ -567,7 +488,7 @@ sif_size_function_t* sif_size_function_bbks(
    */
   uint32_t n_dead = 0;
   for (uint32_t r = 0; r < n; r++) {
-    ln_r[r] = log((double)moments->radii[r]);
+    ln_r[r] = log((double)radii[r]);
     if (cumulative[r] > 0.0f) {
       ln_c[r] = log((double)cumulative[r]);
     } else {
@@ -606,7 +527,7 @@ sif_size_function_t* sif_size_function_bbks(
      * so the result is a positive number density: C decreases with R. */
     double value = -(double)cumulative[r] * slope[r];
     if (per_radius)
-      value /= (double)moments->radii[r];
+      value /= (double)radii[r];
 
     out->values[r] = (sif_real)(value > 0.0 ? value : 0.0);
   }

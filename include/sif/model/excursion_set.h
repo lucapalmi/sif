@@ -17,7 +17,7 @@
 #include <stdint.h>
 
 #include "sif/core/macros.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/variance_kernel.h"
 #include "sif/structures/size_function.h"
 

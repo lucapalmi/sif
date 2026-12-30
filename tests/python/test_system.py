@@ -32,7 +32,7 @@ FIRST_USE = textwrap.dedent("""
         grid.assign_cic(field=tracers)
         grid.to_density_contrast()
         pysif.finders.spherical(grid, radii, -0.2)
-        pysif.measure.delta_moments_grid(grid, radii, 2)
+        pysif.measure.delta_distribution_grid(grid, radii, 10, -1.0, 1.0)
         pysif.set_setting("fft_tuning_max_gib", "3")
         print(round, pysif.get_setting("fft_tuning_max_gib"))
         pysif.system_finalise()

@@ -5,19 +5,18 @@
  */
 
 /**
- * @file delta_moments.h
- * @brief Spectral moments and covariance of the smoothed field from a
- * tabulated power spectrum.
+ * @file sigma.h
+ * @brief Variance and covariance of the smoothed field from a tabulated power
+ * spectrum.
  */
 
-#ifndef SIF_MODEL_DELTA_MOMENTS_H
-#define SIF_MODEL_DELTA_MOMENTS_H
+#ifndef SIF_MODEL_SIGMA_H
+#define SIF_MODEL_SIGMA_H
 
 #include <stddef.h>
 #include <stdint.h>
 
 #include "sif/core/macros.h"
-#include "sif/structures/delta_moments.h"
 
 /* Largest number of radii a covariance is built over. */
 #define SIF_COV_MAX_RADII 4096
@@ -31,23 +30,6 @@
  * @brief Number of entries in a packed lower triangle of n rows.
  */
 #define SIF_COV_SIZE(n) ((size_t)(n) * ((size_t)(n) + 1) / 2)
-
-/**
- * @brief Spectral moments from a tabulated power spectrum.
- *
- * @param k Wavenumbers, positive, strictly increasing
- * @param pk Power spectrum at k
- * @param n_points Length of k and pk, at least 2
- * @param radii Smoothing radii, positive
- * @param n_radii Number of radii
- * @param order Highest moment order, at most SIF_MAX_MOMENT_ORDER
- * @param opt SIF_DELTA_FILTER_*
- *
- * @return Moment set, or NULL on invalid input or failure.
- */
-SIF_NODISCARD sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k,
-  const sif_real* pk, uint32_t n_points, const sif_real* radii,
-  uint32_t n_radii, uint8_t order, sif_option opt);
 
 /**
  * @brief R.m.s. density contrast sigma(R) of a tabulated power spectrum.
@@ -133,4 +115,4 @@ SIF_NODISCARD double* sif_delta_covariance_pk(const sif_real* k,
   uint32_t n_radii, sif_real* sigma, sif_real* high_k_fraction,
   double* deriv_variance, sif_option opt);
 
-#endif /* SIF_MODEL_DELTA_MOMENTS_H */
+#endif /* SIF_MODEL_SIGMA_H */

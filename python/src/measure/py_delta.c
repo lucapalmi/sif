@@ -9,13 +9,10 @@
 
 #include "py_delta_common.h"
 #include "sif/measure/delta_distribution.h"
-#include "sif/measure/delta_moments.h"
 #include "structures/py_delta_distribution.h"
-#include "structures/py_delta_moments.h"
 #include "structures/py_grid.h"
 #include <numpy/arrayobject.h>
 
-/* Both entry points take a grid, so they share the unwrapping. */
 static const sif_grid_t* grid_of(PyObject* grid_obj) {
   const sif_grid_t* grid = ((sifGridObject*)grid_obj)->grid;
   if (!grid || !grid->values) {
@@ -93,64 +90,4 @@ PyObject* py_sif_delta_distribution_grid(
   }
 
   return py_sif_wrap_distribution(tmp);
-}
-
-PyObject* py_sif_delta_moments_grid(
-  PyObject* self, PyObject* args, PyObject* kwds) {
-  PyObject* grid_obj;
-  PyObject* radii_obj;
-  unsigned char order = 2;
-
-  const char* shuffle = NULL;
-  const char* window = NULL;
-  unsigned long long n_tracers = 0;
-  unsigned long long seed = 42;
-  int keep_cic_window = 0;
-  const char* deconvolution = NULL;
-
-  static char* kwlist[] = {"grid", "radii", "order", "shuffle", "window",
-    "n_tracers", "seed", "keep_cic_window",
-    "deconvolution", NULL};
-
-  if (!PyArg_ParseTupleAndKeywords(args, kwds, "O!O|bzzO&O&p$z", kwlist,
-        &sifGridType, &grid_obj, &radii_obj, &order, &shuffle, &window,
-        py_sif_u64_arg, &n_tracers, py_sif_u64_arg, &seed, &keep_cic_window,
-        &deconvolution)) {
-    return NULL;
-  }
-
-  sif_option options = SIF_DEFAULT;
-  if (py_sif_delta_parse_options(
-        shuffle, window, keep_cic_window, deconvolution, &options) < 0)
-    return NULL;
-
-  PyArrayObject* radii_arr = py_sif_as_real_array(radii_obj, "radii");
-  if (!radii_arr)
-    return NULL;
-
-  const sif_grid_t* c_grid = grid_of(grid_obj);
-  if (!c_grid) {
-    Py_DECREF(radii_arr);
-    return NULL;
-  }
-
-  const npy_intp n_radii = PyArray_SHAPE(radii_arr)[0];
-  const sif_real* c_radii = (const sif_real*)PyArray_DATA(radii_arr);
-
-  sif_delta_moments_t* tmp = NULL;
-
-  sif_error_clear();
-  PY_SIF_BEGIN_ALLOW_THREADS tmp =
-    sif_delta_moments_grid(c_grid, c_radii, (uint32_t)n_radii, (uint8_t)order,
-      (uint64_t)n_tracers, (uint64_t)seed, options);
-  PY_SIF_END_ALLOW_THREADS
-
-    Py_DECREF(radii_arr);
-
-  if (!tmp) {
-    py_sif_raise_failed(PyExc_RuntimeError, "delta_moments_grid");
-    return NULL;
-  }
-
-  return py_sif_wrap_moments(tmp);
 }

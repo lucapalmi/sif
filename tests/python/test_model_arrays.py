@@ -46,14 +46,42 @@ def test_spherical_map_array_errors():
         M.spherical_map_nonlinear(0.2)
 
 
-def test_bbks_g_broadcasts():
-    assert isinstance(M.bbks_g(0.5, 1.0), float)
-    gamma, w = [[0.4], [0.6]], [1.0, 2.0, 3.0]
-    out = M.bbks_g(gamma, w, g="exact")
-    assert out.shape == (2, 3)
-    assert out.tolist() == [[M.bbks_g(g, x, g="exact") for x in w]
-                            for g in (0.4, 0.6)]
-    with pytest.raises(ValueError, match=r"gamma\[1\]: 1.2 \(expected 0 <"):
-        M.bbks_g([0.5, 1.2], 2.0)
-    with pytest.raises(ValueError, match="broadcast"):
-        M.bbks_g([0.4, 0.5], [1.0, 2.0, 3.0])
+BBKS_K = np.logspace(-4, 1, 500)
+BBKS_PK = 200.0 * BBKS_K ** -2.0
+
+
+def test_bbks_shapes():
+    radii = [5.0, 10.0, 20.0]
+    n = M.bbks_number_density_cumulative(BBKS_K, BBKS_PK, radii, -1.0)
+    assert n.shape == (3,) and np.all(n > 0)
+    d = M.bbks_number_density_differential(BBKS_K, BBKS_PK, 5.0, [1.0, 2.0],
+                                           g="exact")
+    assert d.shape == (2,) and np.all(d > 0)
+    vsf = M.size_function_bbks(BBKS_K, BBKS_PK, radii, -1.0)
+    per_r = M.size_function_bbks(BBKS_K, BBKS_PK, radii, -1.0, units="r")
+    np.testing.assert_allclose(per_r.values * radii, vsf.values, rtol=1e-5)
+
+
+@pytest.mark.parametrize("args, message", [
+    ((BBKS_K, BBKS_PK[:-1], [5.0, 10.0], -1.0), "same length"),
+    ((BBKS_K, BBKS_PK, [10.0, 5.0], -1.0), "strictly increasing"),
+    ((BBKS_K, BBKS_PK, [5.0], -1.0), "at least two radii"),
+    ((BBKS_K, BBKS_PK, [-5.0, 5.0], -1.0), "positive"),
+    ((BBKS_K[::-1], BBKS_PK, [5.0, 10.0], -1.0), "strictly increasing"),
+])
+def test_bbks_refusals(args, message):
+    with pytest.raises(ValueError, match=message):
+        M.size_function_bbks(*args)
+
+
+def test_bbks_short_table_warning(caplog):
+    short = BBKS_K < 0.2
+    M.bbks_number_density_cumulative(BBKS_K[short], BBKS_PK[short],
+                                     [5.0, 100.0], -1.0)
+    assert caplog.text.count("P(k) table too short") == 1
+    assert "1 of 2 radii" in caplog.text and "k = 2 (10/R)" in caplog.text
+    caplog.clear()
+    enough = BBKS_K < 2.05
+    M.bbks_number_density_cumulative(BBKS_K[enough], BBKS_PK[enough],
+                                     [5.0, 100.0], -1.0)
+    assert not caplog.records

@@ -12,7 +12,4 @@
 PyObject* py_sif_delta_distribution_grid(
   PyObject* self, PyObject* args, PyObject* kwds);
 
-PyObject* py_sif_delta_moments_grid(
-  PyObject* self, PyObject* args, PyObject* kwds);
-
 #endif /* SIF_PY_MEASURE_PY_DELTA_H */

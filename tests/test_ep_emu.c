@@ -28,7 +28,7 @@
  */
 
 #include "sif/core/system.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/variance_kernel.h"
 #include "sif/utils/align.h"

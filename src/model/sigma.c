@@ -5,30 +5,25 @@
  */
 
 /*
- * Spectral moments evaluated from a model power spectrum: the continuum
- * counterpart of the grid estimator in measure/. No box, no realisation, no
- * cosmic variance -- and no FFT, which is why this side of the split carries
- * its own window rather than borrowing the filter machinery.
+ * The smoothed field's variance, its slope and its covariance, from a model
+ * power spectrum. No box, no realisation, no cosmic variance -- and no FFT,
+ * which is why this file carries its own window rather than borrowing the
+ * filter machinery.
  */
 
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 
 #include "sif/utils/align.h"
 #include "sif/utils/logger.h"
-#include "structures/results_internal.h"
+#include "sigma_internal.h"
 #include "utils/log_tally.h"
 #include "core/threads_internal.h"
 
 #include <math.h>
 #include <stdbool.h>
 #include <stdlib.h>
-#include <string.h>
 
-#define TAG "model.delta"
-
-/* high_k_fraction above this is reported: past it the moment is dominated by
- * the far end of the tabulated k range rather than by the spectrum. */
-#define HIGH_K_WARN_LEVEL 0.1
+#define TAG "model.sigma"
 
 /*
  * The sin^2(kR) in the derivative-variance integrand has period pi / R in k,
@@ -64,15 +59,6 @@
 #define PEAK_TOL      1e-7
 #define PEAK_MAX_ITER 60
 
-static int validate_order(uint8_t order) {
-  if (order > SIF_MAX_MOMENT_ORDER) {
-    SIF_LOG_ERROR(TAG, "moment order %u exceeds the maximum of %d", order,
-      SIF_MAX_MOMENT_ORDER);
-    return SIF_ERR_INVALID;
-  }
-  return SIF_OK;
-}
-
 /* Fourier transform of the smoothing window, as a function of x = kR. */
 static inline double window(bool gaussian, double x) {
   if (gaussian)
@@ -85,8 +71,7 @@ static inline double window(bool gaussian, double x) {
   return 3.0 * (sin(x) - x * cos(x)) / (x * x * x);
 }
 
-static int validate_pk_table(
-  const sif_real* k, const sif_real* pk, uint32_t n_points) {
+int sif__pk_validate(const sif_real* k, const sif_real* pk, uint32_t n_points) {
 
   if (!k || !pk || n_points < 2) {
     SIF_LOG_ERROR(TAG, "the P(k) table needs at least two samples");
@@ -110,19 +95,13 @@ static int validate_pk_table(
   return SIF_OK;
 }
 
-/*
- * Integrals of k^(2j+2) P(k) W^2(kR) for j < n_moments, as a trapezoid in log k
- * (the factor k of the change of variable included, 1 / 2 pi^2 not). high gets
- * the part from above half the last tabulated k.
- */
-static void moment_integrals(const sif_real* k, const sif_real* pk,
-  uint32_t n_points, bool gaussian, double R, uint8_t n_moments, double* total,
-  double* high) {
+void sif__pk_integrals(const sif_real* k, const sif_real* pk, uint32_t n_points,
+  bool gaussian, double R, uint8_t n_integrals, double* total, double* high) {
 
   const double k_high = 0.5 * (double)k[n_points - 1];
-  double prev[SIF_MAX_MOMENT_ORDER + 1] = {0.0};
+  double prev[SIF__PK_MAX_INTEGRALS] = {0.0};
 
-  for (uint8_t j = 0; j < n_moments; j++)
+  for (uint8_t j = 0; j < n_integrals; j++)
     total[j] = high[j] = 0.0;
 
   for (uint32_t i = 0; i < n_points; i++) {
@@ -135,7 +114,7 @@ static void moment_integrals(const sif_real* k, const sif_real* pk,
     const double dlnk = i > 0 ? log(ki) - log((double)k[i - 1]) : 0.0;
 
     double k2j = 1.0;
-    for (uint8_t j = 0; j < n_moments; j++) {
+    for (uint8_t j = 0; j < n_integrals; j++) {
       const double f = base * k2j;
 
       if (i > 0) {
@@ -152,9 +131,9 @@ static void moment_integrals(const sif_real* k, const sif_real* pk,
 }
 
 /* The warning for a P(k) table that stops short: at the radii in @p t, more
- * than HIGH_K_WARN_LEVEL of the integral came from the top half of the table.
- * @p slow marks the derivative variance, whose tail falls off far more slowly
- * than sigma's. */
+ * than SIF__PK_HIGH_K_WARN_LEVEL of the integral came from the top half of the
+ * table. @p slow marks the derivative variance, whose tail falls off far more
+ * slowly than sigma's. */
 static void warn_truncated(const char* what, const char* effect,
   const sif_log_tally_t* t, uint32_t n_radii, bool slow) {
   if (!t->n)
@@ -166,104 +145,12 @@ static void warn_truncated(const char* what, const char* effect,
     10.0 / t->r_min);
 }
 
-sif_delta_moments_t* sif_delta_moments_pk(const sif_real* k, const sif_real* pk,
-  uint32_t n_points, const sif_real* radii, uint32_t n_radii, uint8_t order,
-  sif_option opt) {
-
-  if (!radii || n_radii == 0) {
-    SIF_LOG_ERROR(TAG, "invalid arguments to sif_delta_moments_pk");
-    return NULL;
-  }
-
-  if (validate_order(order) != SIF_OK)
-    return NULL;
-
-  if (validate_pk_table(k, pk, n_points) != SIF_OK)
-    return NULL;
-
-  for (uint32_t i = 0; i < n_radii; i++) {
-    if (!(radii[i] > 0.0f)) {
-      SIF_LOG_ERROR(
-        TAG, "radius %u is %g, must be strictly positive", i, (double)radii[i]);
-      return NULL;
-    }
-  }
-
-  const bool gaussian =
-    (opt & SIF__DELTA_FILTER_MASK) == SIF_DELTA_FILTER_GAUSSIAN;
-
-  sif_delta_moments_t* m = sif__delta_moments_alloc(n_radii, order);
-  if (!m)
-    return NULL;
-
-  memcpy(m->radii, radii, (size_t)n_radii * sizeof(sif_real));
-
-  SIF_LOG_INFO(TAG,
-    "sigma_0..sigma_%u: %u radii from a %u-point P(k) (%s window)", order,
-    n_radii, n_points, gaussian ? "Gaussian" : "top-hat");
-
-  /* sigma_j^2 = (1 / 2 pi^2) integral dk k^(2j+2) P(k) W^2(kR).
-   *
-   * Quadratured as a trapezoid in log k, since P(k) tables are sampled that
-   * way and a linear-k trapezoid would badly under-resolve the low-k decade.
-   * The change of variable contributes the extra factor of k. */
-  const double prefactor = 1.0 / (2.0 * SIF_PI * SIF_PI);
-  const uint8_t n_moments = m->n_moments;
-
-#pragma omp parallel for SIF_OMP_TEAM schedule(static)
-  for (uint32_t r = 0; r < n_radii; r++) {
-    const double R = (double)radii[r];
-
-    double total[SIF_MAX_MOMENT_ORDER + 1];
-    double high[SIF_MAX_MOMENT_ORDER + 1];
-    moment_integrals(k, pk, n_points, gaussian, R, n_moments, total, high);
-
-    for (uint8_t j = 0; j < n_moments; j++) {
-      const double s = total[j] * prefactor;
-      const size_t at = m->offsets[j] + r;
-
-      m->sigma[at] = (sif_real)(s > 0.0 ? sqrt(s) : 0.0);
-      m->high_k_fraction[at] =
-        (sif_real)(total[j] > 0.0 ? high[j] / total[j] : 0.0);
-    }
-  }
-
-  /* The diagnostics run outside the parallel region, so a caller comparing two
-   * runs sees the same warnings in the same order rather than in whatever
-   * order the threads happened to finish. */
-  for (uint8_t j = 0; j < n_moments; j++) {
-    sif_log_tally_t zero = {0}, high_k = {0};
-    for (uint32_t r = 0; r < n_radii; r++) {
-      const size_t at = m->offsets[j] + r;
-      if (m->sigma[at] <= 0.0f)
-        sif__log_tally_add(&zero, (double)radii[r], 0.0);
-      if (m->high_k_fraction[at] > HIGH_K_WARN_LEVEL)
-        sif__log_tally_add(
-          &high_k, (double)radii[r], (double)m->high_k_fraction[at]);
-    }
-    if (zero.n)
-      SIF_LOG_WARNING(TAG,
-        "sigma_%u: P(k) table misses the scales of R from %g to %g (%u of %u "
-        "radii), it is zero there. Extend the table to cover them.",
-        j, zero.r_min, zero.r_max, zero.n, n_radii);
-    char what[16];
-    snprintf(what, sizeof what, "sigma_%u", j);
-    char effect[48];
-    snprintf(effect, sizeof effect, "%s is underestimated", what);
-    warn_truncated(what, effect, &high_k, n_radii, false);
-  }
-
-  return m;
-}
-
-/* --- Radius of a peak height --- */
-
-/* sigma_0(R), as sif_delta_moments_pk computes it before rounding. */
+/* sigma(R), before rounding to sif_real. */
 static double sigma_at(const sif_real* k, const sif_real* pk, uint32_t n_points,
   bool gaussian, double R, double* high_k_fraction) {
 
   double total, high;
-  moment_integrals(k, pk, n_points, gaussian, R, 1, &total, &high);
+  sif__pk_integrals(k, pk, n_points, gaussian, R, 1, &total, &high);
 
   if (high_k_fraction)
     *high_k_fraction = total > 0.0 ? high / total : 0.0;
@@ -280,7 +167,7 @@ int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
     return SIF_ERR_INVALID;
   }
 
-  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+  if (sif__pk_validate(k, pk, n_points) != SIF_OK)
     return SIF_ERR_INVALID;
 
   for (uint32_t i = 0; i < n_radii; i++) {
@@ -305,7 +192,7 @@ int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
       sigma_at(k, pk, n_points, gaussian, (double)radii[r], &fraction);
     sigma_out[r] = (sif_real)s;
 
-    if (!(s > 0.0) || fraction > HIGH_K_WARN_LEVEL) {
+    if (!(s > 0.0) || fraction > SIF__PK_HIGH_K_WARN_LEVEL) {
 #pragma omp critical(sif_sigma_pk_tally)
       sif__log_tally_add(
         s > 0.0 ? &high_k : &zero, (double)radii[r], fraction);
@@ -322,6 +209,8 @@ int sif_sigma_pk(const sif_real* k, const sif_real* pk, uint32_t n_points,
 
   return SIF_OK;
 }
+
+/* --- Radius of a peak height --- */
 
 /* Root of ln sigma(R) = ln target in [lo, hi] (in ln R), by the Illinois
  * variant of regula falsi. f_lo >= 0 >= f_hi are the values at the ends. */
@@ -371,7 +260,7 @@ int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
     return SIF_ERR_INVALID;
   }
 
-  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+  if (sif__pk_validate(k, pk, n_points) != SIF_OK)
     return SIF_ERR_INVALID;
 
   const double delta = fabs((double)delta_linear);
@@ -461,7 +350,7 @@ int sif_radius_from_peak_height(const sif_real* k, const sif_real* pk,
   for (uint32_t i = 0; i < n_nu; i++) {
     double fraction;
     sigma_at(k, pk, n_points, gaussian, (double)r_out[i], &fraction);
-    if (fraction > HIGH_K_WARN_LEVEL)
+    if (fraction > SIF__PK_HIGH_K_WARN_LEVEL)
       sif__log_tally_add(&high_k, (double)r_out[i], fraction);
   }
   warn_truncated("radius from peak height",
@@ -499,7 +388,7 @@ sif_real* sif_delta_sigma_slope_pk(const sif_real* k, const sif_real* pk,
     return NULL;
   }
 
-  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+  if (sif__pk_validate(k, pk, n_points) != SIF_OK)
     return NULL;
 
   for (uint32_t i = 0; i < n_radii; i++) {
@@ -600,7 +489,7 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
     return NULL;
   }
 
-  if (validate_pk_table(k, pk, n_points) != SIF_OK)
+  if (sif__pk_validate(k, pk, n_points) != SIF_OK)
     return NULL;
 
   for (uint32_t i = 0; i < n_radii; i++) {
@@ -611,8 +500,8 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
     }
   }
 
-  /* Stricter than sif_delta_moments_pk, which only ever squares the
-   * spectrum: the Gram accumulation takes a square root. */
+  /* Stricter than sif_sigma_pk, which only ever integrates the spectrum: the
+   * Gram accumulation takes its square root. */
   for (uint32_t i = 0; i < n_points; i++) {
     if (!(pk[i] >= 0.0f)) {
       SIF_LOG_ERROR(TAG,
@@ -812,7 +701,7 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
        * a table that stops too early moves the multiplicity function while the
        * sigma diagnostic below stays perfectly quiet.
        */
-      if (dd_dr2[i] > 0.0 && high_d[i] / dd_dr2[i] > HIGH_K_WARN_LEVEL)
+      if (dd_dr2[i] > 0.0 && high_d[i] / dd_dr2[i] > SIF__PK_HIGH_K_WARN_LEVEL)
         sif__log_tally_add(&d_high_k, (double)radii[i], high_d[i] / dd_dr2[i]);
 
       /*
@@ -831,7 +720,7 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
 
     if (!(diag > 0.0))
       sif__log_tally_add(&zero, (double)radii[i], 0.0);
-    else if (high[i] / diag > HIGH_K_WARN_LEVEL)
+    else if (high[i] / diag > SIF__PK_HIGH_K_WARN_LEVEL)
       sif__log_tally_add(&high_k, (double)radii[i], high[i] / diag);
   }
 
@@ -866,7 +755,6 @@ double* sif_delta_covariance_pk(const sif_real* k, const sif_real* pk,
 }
 
 #undef TAG
-#undef HIGH_K_WARN_LEVEL
 #undef ALIAS_MIN_SAMPLES
 #undef ALIAS_WARN_LEVEL
 #undef PEAK_R_MIN

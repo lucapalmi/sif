@@ -26,7 +26,7 @@ def test_scalar_in_scalar_out_and_shape_kept():
 def test_inverts_sigma():
     nu = np.array([1.0, 2.0, 4.0])
     r = radius(nu)
-    sigma = pysif.model.delta_moments_pk(K, PK, r, order=0).sigma[0]
+    sigma = pysif.model.sigma(K, PK, r)
     np.testing.assert_allclose(2.7 / sigma, nu, rtol=1e-5)
 
 
@@ -43,8 +43,9 @@ def test_sigma():
     r = np.array([[2.0, 8.0]])
     got = pysif.model.sigma(K, PK, r)
     assert got.shape == r.shape and np.ndim(pysif.model.sigma(K, PK, 8.0)) == 0
-    moments = pysif.model.delta_moments_pk(K, PK, r[0], order=0)
-    np.testing.assert_array_equal(got[0], moments.sigma[0])
+    # P = A / k^2 under a top-hat: sigma^2 = (3 / 5) A / (2 pi R).
+    np.testing.assert_allclose(got[0], np.sqrt(0.6 * 20.0 / (2 * np.pi * r[0])),
+                               rtol=2e-3)
     with pytest.raises(ValueError, match="positive"):
         pysif.model.sigma(K, PK, -1.0)
 

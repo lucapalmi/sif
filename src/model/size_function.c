@@ -22,7 +22,7 @@
 #include "sif/model/size_function.h"
 
 #include "model/cosmology_internal.h"
-#include "sif/model/delta_moments.h"
+#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
 #include "sif/model/variance_kernel.h"
 #include "sif/utils/align.h"
@@ -580,19 +580,21 @@ static double* dfdlnr_analytic_pk(const sif_real* k, const sif_real* pk,
 
   /* The barriers are calibrated against top-hat smoothing, so the window is
    * not the caller's to choose here. */
-  const sif_option moment_opt = SIF_DELTA_FILTER_TOP_HAT;
+  const sif_option window = SIF_DELTA_FILTER_TOP_HAT;
 
-  sif_delta_moments_t* moments =
-    sif_delta_moments_pk(k, pk, n_points, lagrangian, n, 0, moment_opt);
-  sif_real* slope =
-    sif_delta_sigma_slope_pk(k, pk, n_points, lagrangian, n, moment_opt);
+  sif_real* sigma = sif_malloc_aligned((size_t)n * sizeof(sif_real));
+  sif_real* slope = NULL;
   sif_real* f = NULL;
   double* out = NULL;
 
-  if (moments && slope) {
-    const sif_real* sigma = sif_delta_moments_sigma(moments, 0);
+  if (!sigma)
+    SIF_LOG_ERROR(TAG, "failed to allocate sigma");
+  else if (sif_sigma_pk(k, pk, n_points, lagrangian, n, sigma, window) ==
+           SIF_OK)
+    slope = sif_delta_sigma_slope_pk(k, pk, n_points, lagrangian, n, window);
+
+  if (slope)
     f = sif_svdw_multiplicity_function(sigma, n, delta_v, delta_c);
-  }
   if (f && (out = alloc_doubles(n))) {
     /* dln(sigma^-1)/dln r_L = -dln(sigma)/dln r_L, positive since sigma
      * falls with scale. */
@@ -600,7 +602,7 @@ static double* dfdlnr_analytic_pk(const sif_real* k, const sif_real* pk,
       out[i] = (double)f[i] * -(double)slope[i];
   }
 
-  sif_delta_moments_free(moments);
+  sif_free_aligned(sigma);
   sif_free_aligned(slope);
   sif_free_aligned(f);
   return out;
@@ -694,11 +696,11 @@ static double* dfdlnr_emulator(const sif_walk_t* walk, const barrier_t* b,
 static double sigma_pk_at(
   const sif_real* k, const sif_real* pk, uint32_t n_points, double radius) {
   const sif_real r = (sif_real)radius;
-  sif_delta_moments_t* m =
-    sif_delta_moments_pk(k, pk, n_points, &r, 1, 0, SIF_DELTA_FILTER_TOP_HAT);
-  const double sigma = m ? (double)sif_delta_moments_sigma(m, 0)[0] : 0.0;
-  sif_delta_moments_free(m);
-  return sigma;
+  sif_real sigma = (sif_real)0.0;
+  if (sif_sigma_pk(k, pk, n_points, &r, 1, &sigma, SIF_DELTA_FILTER_TOP_HAT) !=
+      SIF_OK)
+    return 0.0;
+  return (double)sigma;
 }
 
 /* Monte Carlo, from the spectrum, on its own lattice: from just inside the
