@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2 current"><a class="reference internal" href="index.html">Models</a><ul class="current">
 <li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -173,9 +172,6 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#c.SIF_MODEL_BBKS_H"><code class="docutils literal notranslate"><span class="pre">SIF_MODEL_BBKS_H</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_bbks_gamma"><code class="docutils literal notranslate"><span class="pre">sif_bbks_gamma()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_bbks_r_star"><code class="docutils literal notranslate"><span class="pre">sif_bbks_r_star()</span></code></a></li>
-<li><a class="reference internal" href="#c.sif_bbks_g"><code class="docutils literal notranslate"><span class="pre">sif_bbks_g()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_bbks_number_density_differential"><code class="docutils literal notranslate"><span class="pre">sif_bbks_number_density_differential()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_bbks_number_density_cumulative"><code class="docutils literal notranslate"><span class="pre">sif_bbks_number_density_cumulative()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_size_function_bbks"><code class="docutils literal notranslate"><span class="pre">sif_size_function_bbks()</span></code></a></li>
@@ -227,78 +223,29 @@ data-aria-dark="Switch to auto color mode">
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.SIF_MODEL_BBKS_H">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_MODEL_BBKS_H</span></span></span><a class="headerlink" href="#c.SIF_MODEL_BBKS_H" title="Link to this definition">#</a><br /></dt>
-<dd><p>BBKS peak statistics of a Gaussian random field.</p>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_bbks_gamma">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_gamma</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/delta_moments.html#c.sif_delta_moments_t" title="sif_delta_moments_t"><span class="n"><span class="pre">sif_delta_moments_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">moments</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_gamma" title="Link to this definition">#</a><br /></dt>
-<dd><p>Spectral parameter gamma = sigma_1^2 / (sigma_0 sigma_2), per radius.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>moments</strong> – Spectral moments, order &gt;= 2</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>n_radii values, released with sif_free_aligned, or NULL on invalid
-input. Radii where sigma_0 or sigma_2 vanish hold zero.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_bbks_r_star">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_r_star</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/delta_moments.html#c.sif_delta_moments_t" title="sif_delta_moments_t"><span class="n"><span class="pre">sif_delta_moments_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">moments</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_r_star" title="Link to this definition">#</a><br /></dt>
-<dd><p>Coherence scale R_star = sqrt(3) sigma_1 / sigma_2, per radius.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>moments</strong> – Spectral moments, order &gt;= 2</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>n_radii values, released with sif_free_aligned, or NULL on invalid
-input. Radii where sigma_2 vanishes hold zero.</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="c function">
-<dt class="sig sig-object c" id="c.sif_bbks_g">
-<span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_g</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">gamma</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">w</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">out</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_g" title="Link to this definition">#</a><br /></dt>
-<dd><p>The BBKS G function.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><ul class="simple">
-<li><p><strong>gamma</strong> – Spectral parameter, in (0, 1)</p></li>
-<li><p><strong>w</strong> – Peak-height variable, gamma * nu</p></li>
-<li><p><strong>opt</strong> – SIF_BBKS_G_FITTED or SIF_BBKS_G_EXACT</p></li>
-<li><p><strong>out</strong> – <strong>[out]</strong> G(gamma, w); untouched on error</p></li>
-</ul>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>SIF_OK, or SIF_ERR_INVALID on invalid input.</p>
-</dd>
-</dl>
+<dd><p>BBKS peak statistics of a Gaussian random field, from its power
+spectrum.</p>
 </dd></dl>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_bbks_number_density_differential">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_number_density_differential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">nu</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">gamma</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">r_star</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">size</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_number_density_differential" title="Link to this definition">#</a><br /></dt>
-<dd><p>Differential number density of maxima, per unit volume and unit nu.</p>
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_number_density_differential</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">radius</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">nu</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_nu</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_number_density_differential" title="Link to this definition">#</a><br /></dt>
+<dd><p>Differential number density of maxima, per unit volume and unit nu,
+of the field smoothed with a Gaussian.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>nu</strong> – Peak heights, in units of sigma_0</p></li>
-<li><p><strong>gamma</strong> – Spectral parameter per entry, in (0, 1)</p></li>
-<li><p><strong>r_star</strong> – Coherence scale per entry, positive</p></li>
-<li><p><strong>size</strong> – Length of the three arrays</p></li>
-<li><p><strong>opt</strong> – SIF_BBKS_G_FITTED or SIF_BBKS_G_EXACT</p></li>
+<li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
+<li><p><strong>radius</strong> – Gaussian smoothing radius, positive</p></li>
+<li><p><strong>nu</strong> – Peak heights, in units of sigma(radius)</p></li>
+<li><p><strong>n_nu</strong> – Length of nu</p></li>
+<li><p><strong>opt</strong> – SIF_BBKS_G_FITTED (default) or SIF_BBKS_G_EXACT</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>size values, released with sif_free_aligned, or NULL on invalid
+<dd class="field-even"><p>n_nu values, released with sif_free_aligned, or NULL on invalid
 input.</p>
 </dd>
 </dl>
@@ -306,14 +253,19 @@ input.</p>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_bbks_number_density_cumulative">
-<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_number_density_cumulative</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/delta_moments.html#c.sif_delta_moments_t" title="sif_delta_moments_t"><span class="n"><span class="pre">sif_delta_moments_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">moments</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_number_density_cumulative" title="Link to this definition">#</a><br /></dt>
-<dd><p>Number density of maxima above a threshold, per radius.</p>
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_bbks_number_density_cumulative</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_bbks_number_density_cumulative" title="Link to this definition">#</a><br /></dt>
+<dd><p>Number density of maxima above a threshold, per radius, of the field
+smoothed with a Gaussian.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
+<li><p><strong>radii</strong> – Gaussian smoothing radii, positive</p></li>
+<li><p><strong>n_radii</strong> – Number of radii</p></li>
 <li><p><strong>delta</strong> – Density-contrast threshold; only its magnitude is used</p></li>
-<li><p><strong>moments</strong> – Spectral moments, order &gt;= 2</p></li>
-<li><p><strong>opt</strong> – SIF_BBKS_G_FITTED or SIF_BBKS_G_EXACT</p></li>
+<li><p><strong>opt</strong> – SIF_BBKS_G_FITTED (default) or SIF_BBKS_G_EXACT</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
@@ -325,16 +277,19 @@ input.</p>
 
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_size_function_bbks">
-<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_bbks</span></span></span><span class="sig-paren">(</span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../structures/delta_moments.html#c.sif_delta_moments_t" title="sif_delta_moments_t"><span class="n"><span class="pre">sif_delta_moments_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">moments</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_bbks" title="Link to this definition">#</a><br /></dt>
-<dd><p>BBKS size function, evaluated at the moment radii.</p>
+<a class="reference internal" href="../structures/size_function.html#c.sif_size_function_t" title="sif_size_function_t"><span class="n"><span class="pre">sif_size_function_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_size_function_bbks</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">k</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">pk</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_points</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="n"><span class="pre">delta</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_size_function_bbks" title="Link to this definition">#</a><br /></dt>
+<dd><p>BBKS size function, of the field smoothed with a Gaussian.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
+<li><p><strong>k</strong> – Wavenumbers, positive, strictly increasing</p></li>
+<li><p><strong>pk</strong> – Linear power spectrum at k</p></li>
+<li><p><strong>n_points</strong> – Length of k and pk, at least 2</p></li>
+<li><p><strong>radii</strong> – Gaussian smoothing radii, positive, strictly increasing</p></li>
+<li><p><strong>n_radii</strong> – Number of radii, at least 2</p></li>
 <li><p><strong>delta</strong> – Density-contrast threshold; only its magnitude is used</p></li>
-<li><p><strong>moments</strong> – Spectral moments, order &gt;= 2, at least 2 strictly increasing
-radii</p></li>
 <li><p><strong>opt</strong> – SIF_VSF_BIN_LN (default) or SIF_VSF_BIN_LINEAR, combined with
-SIF_BBKS_G_FITTED or SIF_BBKS_G_EXACT</p></li>
+SIF_BBKS_G_FITTED (default) or SIF_BBKS_G_EXACT</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

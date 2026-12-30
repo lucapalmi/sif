@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="api/measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="api/model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -281,10 +280,16 @@ data-aria-dark="Switch to auto color mode">
 <section id="added">
 <h3>Added<a class="headerlink" href="#added" title="Link to this heading">#</a></h3>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_grid()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.power_spectrum()</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">PowerSpectrum</span></code>: <code class="docutils literal notranslate"><span class="pre">n_modes</span></code>, <code class="docutils literal notranslate"><span class="pre">shot_noise</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">Grid.shot_noise</span></code>, <code class="docutils literal notranslate"><span class="pre">shot_noise</span></code> of <code class="docutils literal notranslate"><span class="pre">grid_from_numpy()</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_set_t</span></code> / <code class="docutils literal notranslate"><span class="pre">pysif.SizeFunctionSet</span></code></p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code>: <code class="docutils literal notranslate"><span class="pre">units</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code>, <code class="docutils literal notranslate"><span class="pre">join</span></code>, <code class="docutils literal notranslate"><span class="pre">n_boxes</span></code>, <code class="docutils literal notranslate"><span class="pre">volume</span></code>, <code class="docutils literal notranslate"><span class="pre">method</span></code>,
 <code class="docutils literal notranslate"><span class="pre">regions_per_side</span></code>, <code class="docutils literal notranslate"><span class="pre">n_regions</span></code>, <code class="docutils literal notranslate"><span class="pre">region_counts</span></code>, <code class="docutils literal notranslate"><span class="pre">covariance</span></code>,
 <code class="docutils literal notranslate"><span class="pre">covariance_error</span></code></p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_inverse_covariance()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sif_size_function_set_inverse_covariance()</span></code> /
+<code class="docutils literal notranslate"><span class="pre">inverse_covariance()</span></code> of <code class="docutils literal notranslate"><span class="pre">SizeFunction</span></code> and <code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code></p></li>
 <li><p>Size function set I/O: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_set_hdf5()</span></code> and <code class="docutils literal notranslate"><span class="pre">_fits()</span></code></p></li>
 <li><p>Size functions as text: <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_ascii()</span></code>,
 <code class="docutils literal notranslate"><span class="pre">write_</span></code>/<code class="docutils literal notranslate"><span class="pre">read_size_function_set_ascii()</span></code></p></li>
@@ -316,6 +321,13 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_survey_effective_volume()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.survey_effective_volume()</span></code>:
 <code class="docutils literal notranslate"><span class="pre">n_centres</span></code> instead of <code class="docutils literal notranslate"><span class="pre">subcell</span></code> (breaking)</p></li>
 <li><p>New layout of size function files; those of v0.7 are still read (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_bbks()</span></code> / <code class="docutils literal notranslate"><span class="pre">model.size_function_bbks()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sif_bbks_number_density_cumulative()</span></code> /
+<code class="docutils literal notranslate"><span class="pre">model.bbks_number_density_cumulative()</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sif_bbks_number_density_differential()</span></code> /
+<code class="docutils literal notranslate"><span class="pre">model.bbks_number_density_differential()</span></code>: take the power spectrum,
+Gaussian window only (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif/model/delta_moments.h</span></code> is now <code class="docutils literal notranslate"><span class="pre">sif/model/sigma.h</span></code> (breaking)</p></li>
 </ul>
 </section>
 <section id="removed">
@@ -326,6 +338,11 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_catalogue()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_catalogue()</span></code>
 (breaking)</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sif_size_function_combine()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.size_function_combine()</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_delta_moments_t</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.DeltaMoments</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_delta_moments_grid()</span></code> / <code class="docutils literal notranslate"><span class="pre">measure.delta_moments_grid()</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_delta_moments_pk()</span></code> / <code class="docutils literal notranslate"><span class="pre">model.delta_moments_pk()</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_bbks_gamma()</span></code>, <code class="docutils literal notranslate"><span class="pre">sif_bbks_r_star()</span></code> (breaking)</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sif_bbks_g()</span></code> / <code class="docutils literal notranslate"><span class="pre">model.bbks_g()</span></code> (breaking)</p></li>
 </ul>
 </section>
 </section>

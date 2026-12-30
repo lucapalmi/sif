@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -183,6 +182,8 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.n_k"><code class="docutils literal notranslate"><span class="pre">n_k</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.n_z"><code class="docutils literal notranslate"><span class="pre">n_z</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.pk"><code class="docutils literal notranslate"><span class="pre">pk</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_power_spectrum_t.n_modes"><code class="docutils literal notranslate"><span class="pre">n_modes</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_power_spectrum_t.shot_noise"><code class="docutils literal notranslate"><span class="pre">shot_noise</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.kind"><code class="docutils literal notranslate"><span class="pre">kind</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.species"><code class="docutils literal notranslate"><span class="pre">species</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_power_spectrum_t.backend"><code class="docutils literal notranslate"><span class="pre">backend</span></code></a></li>
@@ -255,9 +256,9 @@ data-aria-dark="Switch to auto color mode">
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.SIF_STRUCTURES_POWER_SPECTRUM_H">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_STRUCTURES_POWER_SPECTRUM_H</span></span></span><a class="headerlink" href="#c.SIF_STRUCTURES_POWER_SPECTRUM_H" title="Link to this definition">#</a><br /></dt>
-<dd><p>A tabulated power spectrum, at one or more redshifts, with the
-metadata that says what it is: units, kind, the code that computed it and
-the parameters it was computed with.</p>
+<dd><p>A tabulated power spectrum, computed at one or more redshifts or
+measured at one, with the metadata that says what it is: units, kind, the
+code that computed it and the parameters it was computed with.</p>
 </dd></dl>
 
 <dl class="c enum">
@@ -304,6 +305,28 @@ the parameters it was computed with.</p>
 <dt class="sig sig-object c" id="c.sif_power_spectrum_t.pk">
 <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">pk</span></span></span><a class="headerlink" href="#c.sif_power_spectrum_t.pk" title="Link to this definition">#</a><br /></dt>
 <dd><p>P(k), n_z * n_k: pk[iz * n_k + ik].</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_power_spectrum_t.n_modes">
+<span class="n"><span class="pre">uint64_t</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">n_modes</span></span></span><a class="headerlink" href="#c.sif_power_spectrum_t.n_modes" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Number of modes averaged in each bin of k, n_k, with k and -k both</dt><dd><ul class="simple">
+<li><p>counted; NULL if not measured.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_power_spectrum_t.shot_noise">
+<a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">shot_noise</span></span></span><a class="headerlink" href="#c.sif_power_spectrum_t.shot_noise" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Poisson shot noise in each bin of k, n_k, not subtracted from #pk; NULL</dt><dd><ul class="simple">
+<li><p>if not measured or unknown.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="c member">
@@ -408,7 +431,8 @@ allocation.</p>
 <dl class="c function">
 <dt class="sig sig-object c" id="c.sif_power_spectrum_check">
 <span class="kt"><span class="pre">int</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_power_spectrum_check</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="#c.sif_power_spectrum_t" title="sif_power_spectrum_t"><span class="n"><span class="pre">sif_power_spectrum_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">ps</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_power_spectrum_check" title="Link to this definition">#</a><br /></dt>
-<dd><p>Checks the values: k positive and ascending, z above -1, P finite.</p>
+<dd><p>Checks the values: k positive and ascending, z above -1, P finite;
+modes and shot noise only at one redshift, positive and non-negative.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">

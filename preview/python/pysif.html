@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -260,6 +259,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.Grid.content"><code class="docutils literal notranslate"><span class="pre">content</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.interlaced"><code class="docutils literal notranslate"><span class="pre">interlaced</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.n_cells"><code class="docutils literal notranslate"><span class="pre">n_cells</span></code></a></li>
+<li><a class="reference internal" href="#pysif.Grid.shot_noise"><code class="docutils literal notranslate"><span class="pre">shot_noise</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.to_density_contrast"><code class="docutils literal notranslate"><span class="pre">to_density_contrast()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.to_numpy"><code class="docutils literal notranslate"><span class="pre">to_numpy()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.Grid.total_cells"><code class="docutils literal notranslate"><span class="pre">total_cells</span></code></a></li>
@@ -272,9 +272,11 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.PowerSpectrum.k"><code class="docutils literal notranslate"><span class="pre">k</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.kind"><code class="docutils literal notranslate"><span class="pre">kind</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.n_k"><code class="docutils literal notranslate"><span class="pre">n_k</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.n_modes"><code class="docutils literal notranslate"><span class="pre">n_modes</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.n_z"><code class="docutils literal notranslate"><span class="pre">n_z</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.params"><code class="docutils literal notranslate"><span class="pre">params</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.pk"><code class="docutils literal notranslate"><span class="pre">pk</span></code></a></li>
+<li><a class="reference internal" href="#pysif.PowerSpectrum.shot_noise"><code class="docutils literal notranslate"><span class="pre">shot_noise</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.species"><code class="docutils literal notranslate"><span class="pre">species</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.units"><code class="docutils literal notranslate"><span class="pre">units</span></code></a></li>
 <li><a class="reference internal" href="#pysif.PowerSpectrum.z"><code class="docutils literal notranslate"><span class="pre">z</span></code></a></li>
@@ -286,6 +288,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.SizeFunction.covariance_error"><code class="docutils literal notranslate"><span class="pre">covariance_error</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.domain"><code class="docutils literal notranslate"><span class="pre">domain</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.effective_volume"><code class="docutils literal notranslate"><span class="pre">effective_volume</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunction.inverse_covariance"><code class="docutils literal notranslate"><span class="pre">inverse_covariance()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.join"><code class="docutils literal notranslate"><span class="pre">join</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.metadata"><code class="docutils literal notranslate"><span class="pre">metadata</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunction.method"><code class="docutils literal notranslate"><span class="pre">method</span></code></a></li>
@@ -307,6 +310,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.SizeFunctionSet"><code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.SizeFunctionSet.covariance"><code class="docutils literal notranslate"><span class="pre">covariance</span></code></a></li>
 <li><a class="reference internal" href="#pysif.SizeFunctionSet.cross_covariance"><code class="docutils literal notranslate"><span class="pre">cross_covariance()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.SizeFunctionSet.inverse_covariance"><code class="docutils literal notranslate"><span class="pre">inverse_covariance()</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#pysif.Tessellation"><code class="docutils literal notranslate"><span class="pre">Tessellation</span></code></a><ul>
@@ -1130,6 +1134,13 @@ nothing was assigned.</p>
 <dd><p>Cells per side.</p>
 </dd></dl>
 
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.Grid.shot_noise">
+<span class="sig-name descname"><span class="pre">shot_noise</span></span><a class="headerlink" href="#pysif.Grid.shot_noise" title="Link to this definition">#</a></dt>
+<dd><p>Poisson shot noise of the particles assigned, box volume * sum(w**2) /
+sum(w)**2, or None if unknown.</p>
+</dd></dl>
+
 <dl class="py method">
 <dt class="sig sig-object py" id="pysif.Grid.to_density_contrast">
 <span class="sig-name descname"><span class="pre">to_density_contrast</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span><a class="headerlink" href="#pysif.Grid.to_density_contrast" title="Link to this definition">#</a></dt>
@@ -1227,6 +1238,18 @@ is False and tuple methods are missing.</p>
 </dd></dl>
 
 <dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.n_modes">
+<span class="sig-name descname"><span class="pre">n_modes</span></span><a class="headerlink" href="#pysif.PowerSpectrum.n_modes" title="Link to this definition">#</a></dt>
+<dd><p>Modes averaged in each bin of k, with k and -k both
+counted; None if not measured. Read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
 <dt class="sig sig-object py" id="pysif.PowerSpectrum.n_z">
 <span class="sig-name descname"><span class="pre">n_z</span></span><a class="headerlink" href="#pysif.PowerSpectrum.n_z" title="Link to this definition">#</a></dt>
 <dd><p>Number of redshifts.</p>
@@ -1256,6 +1279,18 @@ argument takes.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py attribute">
+<dt class="sig sig-object py" id="pysif.PowerSpectrum.shot_noise">
+<span class="sig-name descname"><span class="pre">shot_noise</span></span><a class="headerlink" href="#pysif.PowerSpectrum.shot_noise" title="Link to this definition">#</a></dt>
+<dd><p>Poisson shot noise in each bin of k, not subtracted
+from pk; None if not measured or unknown. Read-only view.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray or None</p>
 </dd>
 </dl>
 </dd></dl>
@@ -1332,6 +1367,29 @@ measured or modelled.</p>
 <span class="sig-name descname"><span class="pre">effective_volume</span></span><a class="headerlink" href="#pysif.SizeFunction.effective_volume" title="Link to this definition">#</a></dt>
 <dd><p>Survey volume a void of each bin could be centred in, averaged over the
 bin; None if not from a survey.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.SizeFunction.inverse_covariance">
+<span class="sig-name descname"><span class="pre">inverse_covariance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hartlap</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.SizeFunction.inverse_covariance" title="Link to this definition">#</a></dt>
+<dd><p>Inverse of the covariance between the chosen bins.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>bins</strong> – Bins to keep: indices, a slice or a boolean mask, each bin at
+most once; None for all.</p></li>
+<li><p><strong>hartlap</strong> – Whether to multiply the inverse by the correction of
+Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for
+n bins.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One row and one column per chosen bin, in their order.</p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
 </dd></dl>
 
 <dl class="py attribute">
@@ -1485,6 +1543,29 @@ SizeFunction.</p>
 </dd>
 </dl>
 </p>
+</dd>
+<dt class="field-odd">Return type<span class="colon">:</span></dt>
+<dd class="field-odd"><p>ndarray</p>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="pysif.SizeFunctionSet.inverse_covariance">
+<span class="sig-name descname"><span class="pre">inverse_covariance</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">bins</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">hartlap</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.SizeFunctionSet.inverse_covariance" title="Link to this definition">#</a></dt>
+<dd><p>Inverse of the covariance between the chosen bins.</p>
+<dl class="field-list simple">
+<dt class="field-odd">Parameters<span class="colon">:</span></dt>
+<dd class="field-odd"><ul class="simple">
+<li><p><strong>bins</strong> – Rows of covariance to keep: indices, a slice or a boolean
+mask, each at most once; None for all.</p></li>
+<li><p><strong>hartlap</strong> – Whether to multiply the inverse by the correction of
+Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for
+n bins.</p></li>
+</ul>
+</dd>
+<dt class="field-even">Returns<span class="colon">:</span></dt>
+<dd class="field-even"><p>One row and one column per chosen bin, in their order.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
 <dd class="field-odd"><p>ndarray</p>
@@ -1674,7 +1755,7 @@ be loaded.</p></li>
 
 <dl class="py function">
 <dt class="sig sig-object py" id="pysif.grid_from_numpy">
-<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">grid_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">content</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assignment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interlaced</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.grid_from_numpy" title="Link to this definition">#</a></dt>
+<span class="sig-prename descclassname"><span class="pre">pysif.</span></span><span class="sig-name descname"><span class="pre">grid_from_numpy</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">values</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">box_length</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">content</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">assignment</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">interlaced</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shot_noise</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.grid_from_numpy" title="Link to this definition">#</a></dt>
 <dd><p>New Grid from a NumPy array.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
@@ -1685,6 +1766,8 @@ be loaded.</p></li>
 <li><p><strong>assignment</strong> – Scheme the cells were assigned with: ‘ngp’, ‘cic’,
 ‘tsc’ or ‘pcs’; None is treated as ‘cic’.</p></li>
 <li><p><strong>interlaced</strong> – Whether the assignment was interlaced.</p></li>
+<li><p><strong>shot_noise</strong> – Poisson shot noise of the particles assigned, box volume
+* sum(w**2) / sum(w)**2; None if unknown.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>

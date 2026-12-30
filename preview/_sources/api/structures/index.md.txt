@@ -13,7 +13,6 @@ catalogue
 cell_linked_list
 chain_mesh
 delta_distribution
-delta_moments
 field
 grid
 power_spectrum

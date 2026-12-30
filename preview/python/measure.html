@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -182,19 +181,6 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#pysif.measure.DeltaDistribution.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments"><code class="docutils literal notranslate"><span class="pre">DeltaMoments</span></code></a><ul>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.gamma"><code class="docutils literal notranslate"><span class="pre">gamma</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.high_k_fraction"><code class="docutils literal notranslate"><span class="pre">high_k_fraction</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.moment"><code class="docutils literal notranslate"><span class="pre">moment()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.n_moments"><code class="docutils literal notranslate"><span class="pre">n_moments</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.n_radii"><code class="docutils literal notranslate"><span class="pre">n_radii</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.offsets"><code class="docutils literal notranslate"><span class="pre">offsets</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.order"><code class="docutils literal notranslate"><span class="pre">order</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.r_star"><code class="docutils literal notranslate"><span class="pre">r_star</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.radii"><code class="docutils literal notranslate"><span class="pre">radii</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.DeltaMoments.sigma"><code class="docutils literal notranslate"><span class="pre">sigma</span></code></a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#pysif.measure.Profiles"><code class="docutils literal notranslate"><span class="pre">Profiles</span></code></a><ul>
 <li><a class="reference internal" href="#pysif.measure.Profiles.density"><code class="docutils literal notranslate"><span class="pre">density</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.Profiles.differential"><code class="docutils literal notranslate"><span class="pre">differential</span></code></a></li>
@@ -209,7 +195,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#pysif.measure.delta_distribution_grid"><code class="docutils literal notranslate"><span class="pre">delta_distribution_grid()</span></code></a></li>
-<li><a class="reference internal" href="#pysif.measure.delta_moments_grid"><code class="docutils literal notranslate"><span class="pre">delta_moments_grid()</span></code></a></li>
+<li><a class="reference internal" href="#pysif.measure.power_spectrum"><code class="docutils literal notranslate"><span class="pre">power_spectrum()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.profiles"><code class="docutils literal notranslate"><span class="pre">profiles()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.profiles_suggest_mesh_cells"><code class="docutils literal notranslate"><span class="pre">profiles_suggest_mesh_cells()</span></code></a></li>
 <li><a class="reference internal" href="#pysif.measure.radii_errors"><code class="docutils literal notranslate"><span class="pre">radii_errors()</span></code></a></li>
@@ -306,84 +292,6 @@ radius.</p>
 <dt class="sig sig-object py" id="pysif.measure.DeltaDistribution.radii">
 <span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.measure.DeltaDistribution.radii" title="Link to this definition">#</a></dt>
 <dd><p>1D array of smoothing radii</p>
-</dd></dl>
-
-</dd></dl>
-
-<dl class="py class">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments">
-<span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">DeltaMoments</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments" title="Link to this definition">#</a></dt>
-<dd><p>Spectral moments sigma_0..sigma_order at several smoothing radii.</p>
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.gamma">
-<span class="sig-name descname"><span class="pre">gamma</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.gamma" title="Link to this definition">#</a></dt>
-<dd><p>Spectral parameter sigma_1^2 / (sigma_0 sigma_2); order &gt;= 2.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.high_k_fraction">
-<span class="sig-name descname"><span class="pre">high_k_fraction</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.high_k_fraction" title="Link to this definition">#</a></dt>
-<dd><p>(n_moments, n_radii) fraction of each moment from the top half
-of the k range.</p>
-</dd></dl>
-
-<dl class="py method">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.moment">
-<span class="sig-name descname"><span class="pre">moment</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="positional-only-separator o"><abbr title="Positional-only parameter separator (PEP 570)"><span class="pre">/</span></abbr></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.DeltaMoments.moment" title="Link to this definition">#</a></dt>
-<dd><p>sigma_order across radii, a read-only view.</p>
-<dl class="field-list simple">
-<dt class="field-odd">Parameters<span class="colon">:</span></dt>
-<dd class="field-odd"><p><strong>order</strong> – Moment order, at most the highest computed.</p>
-</dd>
-<dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>sigma_order at each radius.</p>
-</dd>
-<dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p>ndarray</p>
-</dd>
-</dl>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.n_moments">
-<span class="sig-name descname"><span class="pre">n_moments</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.n_moments" title="Link to this definition">#</a></dt>
-<dd><p>order + 1</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.n_radii">
-<span class="sig-name descname"><span class="pre">n_radii</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.n_radii" title="Link to this definition">#</a></dt>
-<dd><p>Number of smoothing radii</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.offsets">
-<span class="sig-name descname"><span class="pre">offsets</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.offsets" title="Link to this definition">#</a></dt>
-<dd><p>n_moments + 1 offsets into the flat C arrays.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.order">
-<span class="sig-name descname"><span class="pre">order</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.order" title="Link to this definition">#</a></dt>
-<dd><p>Highest moment order computed</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.r_star">
-<span class="sig-name descname"><span class="pre">r_star</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.r_star" title="Link to this definition">#</a></dt>
-<dd><p>Coherence scale sqrt(3) sigma_1 / sigma_2; order &gt;= 2.</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.radii">
-<span class="sig-name descname"><span class="pre">radii</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.radii" title="Link to this definition">#</a></dt>
-<dd><p>1D array of smoothing radii</p>
-</dd></dl>
-
-<dl class="py attribute">
-<dt class="sig sig-object py" id="pysif.measure.DeltaMoments.sigma">
-<span class="sig-name descname"><span class="pre">sigma</span></span><a class="headerlink" href="#pysif.measure.DeltaMoments.sigma" title="Link to this definition">#</a></dt>
-<dd><p>(n_moments, n_radii) array; sigma[j] is sigma_j across radii.</p>
 </dd></dl>
 
 </dd></dl>
@@ -493,30 +401,29 @@ deconvolution=’none’.</p></li>
 </dd></dl>
 
 <dl class="py function">
-<dt class="sig sig-object py" id="pysif.measure.delta_moments_grid">
-<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">delta_moments_grid</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">radii</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">order</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">shuffle</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'none'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'top_hat'</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">n_tracers</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seed</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">0</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">keep_cic_window</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">False</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.delta_moments_grid" title="Link to this definition">#</a></dt>
-<dd><p>Spectral moments of a density contrast grid.</p>
+<dt class="sig sig-object py" id="pysif.measure.power_spectrum">
+<span class="sig-prename descclassname"><span class="pre">pysif.measure.</span></span><span class="sig-name descname"><span class="pre">power_spectrum</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">grid</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">k_edges</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em>, <em class="sig-param"><span class="keyword-only-separator o"><abbr title="Keyword-only parameters separator (PEP 3102)"><span class="pre">*</span></abbr></span></em>, <em class="sig-param"><span class="n"><span class="pre">z</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">units</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">deconvolution</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">'full'</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#pysif.measure.power_spectrum" title="Link to this definition">#</a></dt>
+<dd><p>Power spectrum of a density grid over a periodic box: the mean P of the
+modes of each bin, at their mean k. The shot noise is not subtracted.</p>
 <dl class="field-list simple">
 <dt class="field-odd">Parameters<span class="colon">:</span></dt>
 <dd class="field-odd"><ul class="simple">
-<li><p><strong>grid</strong> – Density contrast grid.</p></li>
-<li><p><strong>radii</strong> – Smoothing radii, from 2 cell lengths to half the box.</p></li>
-<li><p><strong>order</strong> – Highest moment order.</p></li>
-<li><p><strong>shuffle</strong> – Phase shuffle: ‘none’ (default), ‘phases’ or ‘gaussian’.</p></li>
-<li><p><strong>window</strong> – ‘top_hat’ (default) or ‘gaussian’.</p></li>
-<li><p><strong>n_tracers</strong> – Tracer count, for the shot-noise subtraction; 0 for none.</p></li>
-<li><p><strong>seed</strong> – Seed of the phase shuffle.</p></li>
-<li><p><strong>keep_cic_window</strong> – Skip the assignment-window deconvolution; same as
-deconvolution=’none’.</p></li>
-<li><p><strong>deconvolution</strong> – Assignment-window deconvolution: ‘full’ (default),
-‘aliasing’ or ‘none’.</p></li>
+<li><p><strong>grid</strong> – Density or density contrast grid.</p></li>
+<li><p><strong>k_edges</strong> – Bin edges, increasing, up to the Nyquist wavenumber
+pi / cell_length, each bin with a mode in it. None for bins one
+fundamental mode wide, 2 pi / box_length, up to Nyquist.</p></li>
+<li><p><strong>z</strong> – Redshift of the grid, kept with the result.</p></li>
+<li><p><strong>units</strong> – Units of the box: ‘h’ for Mpc/h, ‘physical’ for Mpc.</p></li>
+<li><p><strong>deconvolution</strong> – Assignment-window deconvolution: ‘full’ (default) or
+‘none’.</p></li>
 </ul>
 </dd>
 <dt class="field-even">Returns<span class="colon">:</span></dt>
-<dd class="field-even"><p>The moments at every radius.</p>
+<dd class="field-even"><p>The power spectrum, of kind ‘measured’, with n_modes
+and shot_noise.</p>
 </dd>
 <dt class="field-odd">Return type<span class="colon">:</span></dt>
-<dd class="field-odd"><p><a class="reference internal" href="#pysif.measure.DeltaMoments" title="pysif.measure.DeltaMoments">DeltaMoments</a></p>
+<dd class="field-odd"><p><a class="reference internal" href="pysif.html#pysif.PowerSpectrum" title="pysif.PowerSpectrum">PowerSpectrum</a></p>
 </dd>
 </dl>
 </dd></dl>

@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -173,7 +172,10 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#bins-units-and-boxes">Bins, units and boxes</a></li>
-<li><a class="reference internal" href="#poisson-errors-or-covariance">Poisson errors or covariance</a></li>
+<li><a class="reference internal" href="#poisson-errors-or-covariance">Poisson errors or covariance</a><ul>
+<li><a class="reference internal" href="#inverse-covariance">Inverse covariance</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#surveys">Surveys</a></li>
 <li><a class="reference internal" href="#saving-and-loading">Saving and loading</a></li>
 </ul>
@@ -212,6 +214,7 @@ data-aria-dark="Switch to auto color mode">
   <article class="yue" role="main">
           <section class="tex2jax_ignore mathjax_ignore" id="size-function-measurements">
 <h1>Size function measurements<a class="headerlink" href="#size-function-measurements" title="Link to this heading">#</a></h1>
+<p>Measuring the void size function</p>
 <p>The library offers two functions to measure the void size function from a
 <a class="reference internal" href="catalogues.html"><span class="std std-doc">catalogue</span></a>:</p>
 <ul class="simple">
@@ -261,9 +264,9 @@ C</label><div class="sd-tab-content docutils">
 gives <span class="math notranslate nohighlight">\(\mathrm{d}n/\mathrm{d}R\)</span>. The bin centres follow the units, halfway
 between the edges in <span class="math notranslate nohighlight">\(\ln R\)</span> or in <span class="math notranslate nohighlight">\(R\)</span>.</p>
 <p>Multiple boxes of the same size can be measured as a single volume, by passing
-one catalogue for each and saying how the boxes are related with <code class="docutils literal notranslate"><span class="pre">join</span></code>:
-<code class="docutils literal notranslate"><span class="pre">&quot;independent&quot;</span></code> for independent realisations, <code class="docutils literal notranslate"><span class="pre">&quot;inverted_phases&quot;</span></code> for a pair
-with inverted phases.</p>
+one catalogue for each (in a list) and saying how the boxes are related with
+<code class="docutils literal notranslate"><span class="pre">join</span></code>: <code class="docutils literal notranslate"><span class="pre">&quot;independent&quot;</span></code> for independent realisations, <code class="docutils literal notranslate"><span class="pre">&quot;inverted_phases&quot;</span></code> for a
+pair with inverted phases.</p>
 <div class="sd-tab-set docutils">
 <input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
 <label class="sd-tab-label" for="sd-tab-item-2">
@@ -320,7 +323,7 @@ C</label><div class="sd-tab-content docutils">
 <p>Use many more regions than bins, or the covariance cannot be inverted.</p>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">size_function_covariance</span></code> can also measure several size functions of the same
-box at once: voids found at different thresholds, for example.
+box at once, for example voids found at different thresholds.
 Given a list of catalogues without <code class="docutils literal notranslate"><span class="pre">join</span></code>, the function returns a
 <code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code>, which also contains the covariance between their size
 functions. <code class="docutils literal notranslate"><span class="pre">r_edges</span></code> can be a list too, with one array for each catalogue.</p>
@@ -353,7 +356,76 @@ C</label><div class="sd-tab-content docutils">
 </div>
 </div>
 </div>
-<p>With <code class="docutils literal notranslate"><span class="pre">join</span></code>, each catalogue of the list becomes a list of boxes.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">join</span></code>, each catalogue of the list becomes a list of boxes. For two
+thresholds, each measured in the same two boxes:</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-8">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsfs</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">size_function_covariance</span><span class="p">(</span>
+</span><span data-line="2">    <span class="p">[[</span><span class="n">voids_05_a</span><span class="p">,</span> <span class="n">voids_05_b</span><span class="p">],</span>     <span class="c1"># first threshold, boxes a and b</span>
+</span><span data-line="3">     <span class="p">[</span><span class="n">voids_07_a</span><span class="p">,</span> <span class="n">voids_07_b</span><span class="p">]],</span>    <span class="c1"># second threshold, same boxes</span>
+</span><span data-line="4">    <span class="n">box_length</span><span class="p">,</span> <span class="n">r_edges</span><span class="p">,</span> <span class="n">regions_per_side</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"ln_r"</span><span class="p">,</span>
+</span><span data-line="5">    <span class="n">join</span><span class="o">=</span><span class="s2">"inverted_phases"</span><span class="p">)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="n">vsfs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">values</span>                 <span class="c1"># first threshold, both boxes as one volume</span>
+</span><span data-line="8"><span class="n">vsfs</span><span class="o">.</span><span class="n">cross_covariance</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>    <span class="c1"># between the two thresholds</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-9">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cm">/* Every box of the first threshold, then of the second. */</span>
+</span><span data-line="2"><span class="k">const</span><span class="w"> </span><span class="n">sif_catalogue_t</span><span class="o">*</span><span class="w"> </span><span class="n">catalogues</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="3"><span class="w">  </span><span class="n">voids_05_a</span><span class="p">,</span><span class="w"> </span><span class="n">voids_05_b</span><span class="p">,</span><span class="w"> </span><span class="n">voids_07_a</span><span class="p">,</span><span class="w"> </span><span class="n">voids_07_b</span><span class="p">};</span>
+</span><span data-line="4"><span class="k">const</span><span class="w"> </span><span class="n">sif_real</span><span class="o">*</span><span class="w"> </span><span class="n">edges</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">r_edges</span><span class="p">,</span><span class="w"> </span><span class="n">r_edges</span><span class="p">};</span>
+</span><span data-line="5"><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">bins</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">n_bins</span><span class="p">,</span><span class="w"> </span><span class="n">n_bins</span><span class="p">};</span>
+</span><span data-line="6"><span class="n">sif_size_function_set_t</span><span class="o">*</span><span class="w"> </span><span class="n">vsfs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_size_function_set_covariance</span><span class="p">(</span><span class="n">catalogues</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span>
+</span><span data-line="7"><span class="w">  </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">box_length</span><span class="p">,</span><span class="w"> </span><span class="n">edges</span><span class="p">,</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_VSF_UNITS_LN_R</span><span class="p">,</span>
+</span><span data-line="8"><span class="w">  </span><span class="n">SIF_VSF_JOIN_INVERTED_PHASES</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The boxes must be in the same order for every threshold.</p>
+<section id="inverse-covariance">
+<h3>Inverse covariance<a class="headerlink" href="#inverse-covariance" title="Link to this heading">#</a></h3>
+<p>To obtain the inverse covariance, <code class="docutils literal notranslate"><span class="pre">inverse_covariance</span></code> cuts the matrix to the
+chosen bins and inverts it. A <code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code> has it too, and there <code class="docutils literal notranslate"><span class="pre">bins</span></code> are
+rows of its <code class="docutils literal notranslate"><span class="pre">covariance</span></code>.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-10" name="sd-tab-set-5" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-10">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">bins</span> <span class="o">=</span> <span class="n">vsf</span><span class="o">.</span><span class="n">r_centres</span> <span class="o">&gt;</span> <span class="mi">10</span>    <span class="c1"># indices or a slice also work; None for all</span>
+</span><span data-line="2"><span class="n">inverse</span> <span class="o">=</span> <span class="n">vsf</span><span class="o">.</span><span class="n">inverse_covariance</span><span class="p">(</span><span class="n">bins</span><span class="p">,</span> <span class="n">hartlap</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">residual</span> <span class="o">=</span> <span class="n">vsf</span><span class="o">.</span><span class="n">values</span><span class="p">[</span><span class="n">bins</span><span class="p">]</span> <span class="o">-</span> <span class="n">model</span><span class="p">[</span><span class="n">bins</span><span class="p">]</span>
+</span><span data-line="5"><span class="n">chi2</span> <span class="o">=</span> <span class="n">residual</span> <span class="o">@</span> <span class="n">inverse</span> <span class="o">@</span> <span class="n">residual</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-11" name="sd-tab-set-5" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-11">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">const</span><span class="w"> </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">bins</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">};</span>
+</span><span data-line="2"><span class="kt">double</span><span class="w"> </span><span class="n">inverse</span><span class="p">[</span><span class="mi">4</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span>
+</span><span data-line="3"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_size_function_inverse_covariance</span><span class="p">(</span><span class="n">vsf</span><span class="p">,</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="nb">true</span><span class="p">,</span><span class="w"> </span><span class="n">inverse</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>
+</span><span data-line="4"><span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>With the <code class="docutils literal notranslate"><span class="pre">hartlap</span></code> option, the inverse is multiplied by the correction of Hartlap
+et al. (2007) for <span class="math notranslate nohighlight">\(N\)</span> regions and the <span class="math notranslate nohighlight">\(p\)</span> bins chosen,</p>
+<div class="math-wrapper docutils container">
+<div class="math notranslate nohighlight">
+\[\frac{N - p - 2}{N - 1}.\]</div>
+</div>
+<p>The correction needs more than <span class="math notranslate nohighlight">\(p + 2\)</span> regions. <code class="docutils literal notranslate"><span class="pre">covariance</span></code> and
+<code class="docutils literal notranslate"><span class="pre">covariance_error</span></code> are not corrected.</p>
+</section>
 </section>
 <section id="surveys">
 <h2>Surveys<a class="headerlink" href="#surveys" title="Link to this heading">#</a></h2>
@@ -364,8 +436,8 @@ the survey at each radius, computed from the randoms.</p>
 <p>The randoms, the box and the grid must be the same exodus ran on. The data are
 only needed to build the box:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-8" name="sd-tab-set-4" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-8">
+<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-6" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-12">
 Python</label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
@@ -405,8 +477,8 @@ Python</label><div class="sd-tab-content docutils">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-9" name="sd-tab-set-4" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-9">
+<input id="sd-tab-item-13" name="sd-tab-set-6" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-13">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/finder/exodus_finder.h"</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
@@ -509,8 +581,8 @@ deep as the survey. Several footprints can only be joined as <code class="docuti
 catalogue, and to text files. A <code class="docutils literal notranslate"><span class="pre">SizeFunctionSet</span></code> has its own functions, and is
 saved whole:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-10" name="sd-tab-set-5" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-10">
+<input checked="checked" id="sd-tab-item-14" name="sd-tab-set-7" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-14">
 Python</label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># HDF5</span>
 </span><span data-line="2"><span class="n">pysif</span><span class="o">.</span><span class="n">io</span><span class="o">.</span><span class="n">write_size_function_hdf5</span><span class="p">(</span><span class="s2">"voids.h5"</span><span class="p">,</span> <span class="n">vsf</span><span class="p">)</span>
@@ -535,8 +607,8 @@ Python</label><div class="sd-tab-content docutils">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-11" name="sd-tab-set-5" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-11">
+<input id="sd-tab-item-15" name="sd-tab-set-7" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-15">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/fits_io.h"</span>
 </span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/io/hdf5_io.h"</span>
@@ -588,8 +660,8 @@ before the covariance.</p>
 record their <code class="docutils literal notranslate"><span class="pre">min_footprint</span></code> there, while other fields need to be manually
 recorded. In a set, each size function has its own metadata table:</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-12" name="sd-tab-set-6" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-12">
+<input checked="checked" id="sd-tab-item-16" name="sd-tab-set-8" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-16">
 Python</label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">vsfs</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">)</span>
 </span><span data-line="2"><span class="n">vsfs</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">set_metadata</span><span class="p">(</span><span class="s2">"threshold"</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7</span><span class="p">)</span>
@@ -598,8 +670,8 @@ Python</label><div class="sd-tab-content docutils">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-13" name="sd-tab-set-6" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-13">
+<input id="sd-tab-item-17" name="sd-tab-set-8" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-17">
 C</label><div class="sd-tab-content docutils">
 <div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">sif_size_function_meta_real_set</span><span class="p">(</span>
 </span><span data-line="2"><span class="w">      </span><span class="n">vsfs</span><span class="o">-&gt;</span><span class="n">size_functions</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"threshold"</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.5</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span>

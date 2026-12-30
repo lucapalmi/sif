@@ -10,8 +10,8 @@ Analytic and semi-analytic predictions.
 
 bbks
 cosmology
-delta_moments
 excursion_set
+sigma
 size_function
 variance_kernel
 ```

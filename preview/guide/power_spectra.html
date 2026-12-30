@@ -104,7 +104,6 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/cell_linked_list.html"><code class="docutils literal notranslate"><span class="pre">cell_linked_list.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/chain_mesh.html"><code class="docutils literal notranslate"><span class="pre">chain_mesh.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/structures/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/field.html"><code class="docutils literal notranslate"><span class="pre">field.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/grid.html"><code class="docutils literal notranslate"><span class="pre">grid.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/structures/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
@@ -119,7 +118,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li class="toctree-l2"><a class="reference internal" href="../api/measure/index.html">Measurements</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_distribution.html"><code class="docutils literal notranslate"><span class="pre">delta_distribution.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/measure/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/measure/power_spectrum.html"><code class="docutils literal notranslate"><span class="pre">power_spectrum.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/profiles.html"><code class="docutils literal notranslate"><span class="pre">profiles.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/radii_errors.html"><code class="docutils literal notranslate"><span class="pre">radii_errors.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/measure/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
@@ -129,8 +128,8 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l2"><a class="reference internal" href="../api/model/index.html">Models</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/bbks.html"><code class="docutils literal notranslate"><span class="pre">bbks.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/cosmology.html"><code class="docutils literal notranslate"><span class="pre">cosmology.h</span></code></a></li>
-<li class="toctree-l3"><a class="reference internal" href="../api/model/delta_moments.html"><code class="docutils literal notranslate"><span class="pre">delta_moments.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/excursion_set.html"><code class="docutils literal notranslate"><span class="pre">excursion_set.h</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api/model/sigma.html"><code class="docutils literal notranslate"><span class="pre">sigma.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/size_function.html"><code class="docutils literal notranslate"><span class="pre">size_function.h</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api/model/variance_kernel.html"><code class="docutils literal notranslate"><span class="pre">variance_kernel.h</span></code></a></li>
 </ul>
@@ -173,6 +172,7 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#data-structure-and-i-o">Data structure and I/O</a></li>
+<li><a class="reference internal" href="#measuring-the-power-spectrum">Measuring the power spectrum</a></li>
 <li><a class="reference internal" href="#computing-spectra-with-pysif">Computing spectra with <strong>pysif</strong></a><ul>
 <li><a class="reference internal" href="#extra-functionalities">Extra functionalities</a></li>
 <li><a class="reference internal" href="#supported-backends">Supported backends</a></li>
@@ -216,9 +216,10 @@ data-aria-dark="Switch to auto color mode">
 <h1>Power spectra<a class="headerlink" href="#power-spectra" title="Link to this heading">#</a></h1>
 <p>Handling and computing power spectra</p>
 <p>The power spectrum is the input of many functions in <strong>sif</strong>, which however
-cannot compute it by itself. The library offers a data structure to handle
-power spectra (k, pk and metadata), with useful I/O and integration into the
-library’s ecosystem.</p>
+cannot compute it by itself from a cosmology. The library offers a data
+structure to handle power spectra (k, pk and metadata), with useful I/O and
+integration into the library’s ecosystem, and can
+<a class="reference internal" href="#measuring-the-power-spectrum">measure</a> the power spectrum of a density field.</p>
 <p><strong>pysif</strong> also has an exclusive module (<code class="docutils literal notranslate"><span class="pre">pysif.power</span></code>) that
 wraps some packages that compute the power spectrum into a single, uniform API
 and adds some useful features. The goal of <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> is not to replace the
@@ -287,6 +288,83 @@ so that</p>
 </div>
 <p>are both valid and correctly parsed by LSPs.</p>
 </div>
+</section>
+<section id="measuring-the-power-spectrum">
+<h2>Measuring the power spectrum<a class="headerlink" href="#measuring-the-power-spectrum" title="Link to this heading">#</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">pysif.measure.power_spectrum()</span></code> (<code class="docutils literal notranslate"><span class="pre">sif_power_spectrum_grid()</span></code> in C) measures the
+power spectrum of a <a class="reference internal" href="fields.html#grids"><span class="std std-ref">grid</span></a> over a periodic box. The grid can
+contain a density or a density contrast.</p>
+<div class="sd-tab-set docutils">
+<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-2">
+Python</label><div class="sd-tab-content docutils">
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">grid</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">Grid</span><span class="p">(</span><span class="n">n_cells</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">box_length</span><span class="o">=</span><span class="n">box_length</span><span class="p">)</span>
+</span><span data-line="5"><span class="n">grid</span><span class="o">.</span><span class="n">assign</span><span class="p">(</span><span class="n">field</span><span class="p">,</span> <span class="s2">"tsc"</span><span class="p">,</span> <span class="n">interlace</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="6">
+</span><span data-line="7"><span class="c1"># bins one fundamental mode wide, up to Nyquist</span>
+</span><span data-line="8"><span class="n">ps</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">power_spectrum</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"h"</span><span class="p">)</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="c1"># or custom bins</span>
+</span><span data-line="11"><span class="n">k_f</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">/</span> <span class="n">box_length</span>
+</span><span data-line="12"><span class="n">k_edges</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">geomspace</span><span class="p">(</span><span class="n">k_f</span><span class="p">,</span> <span class="mi">200</span> <span class="o">*</span> <span class="n">k_f</span><span class="p">,</span> <span class="mi">21</span><span class="p">)</span>
+</span><span data-line="13"><span class="n">ps</span> <span class="o">=</span> <span class="n">pysif</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">power_spectrum</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">k_edges</span><span class="p">,</span> <span class="n">z</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">units</span><span class="o">=</span><span class="s2">"h"</span><span class="p">)</span>
+</span><span data-line="14">
+</span><span data-line="15"><span class="n">k</span><span class="p">,</span> <span class="n">pk</span> <span class="o">=</span> <span class="n">ps</span>
+</span></pre></div>
+</div>
+</div>
+<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-3">
+C</label><div class="sd-tab-content docutils">
+<div class="highlight-c notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/measure/power_spectrum.h"</span>
+</span><span data-line="2"><span class="cp">#include</span><span class="w"> </span><span class="cpf">"sif/structures/grid.h"</span>
+</span><span data-line="3">
+</span><span data-line="4"><span class="n">sif_grid_t</span><span class="o">*</span><span class="w"> </span><span class="n">grid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sif_grid_alloc</span><span class="p">(</span><span class="mi">512</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">sif_real</span><span class="p">)</span><span class="n">box_length</span><span class="p">);</span>
+</span><span data-line="5"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">grid</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">sif_grid_assign</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="n">field</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_ASSIGNMENT_TSC</span><span class="p">,</span>
+</span><span data-line="6"><span class="w">               </span><span class="n">SIF_GRID_INTERLACE</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">SIF_OK</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="7"><span class="w">  </span><span class="c1">// handle the error</span>
+</span><span data-line="8"><span class="p">}</span>
+</span><span data-line="9">
+</span><span data-line="10"><span class="c1">// bins one fundamental mode wide, up to Nyquist</span>
+</span><span data-line="11"><span class="n">sif_power_spectrum_t</span><span class="o">*</span><span class="w"> </span><span class="n">ps</span><span class="w"> </span><span class="o">=</span>
+</span><span data-line="12"><span class="w">  </span><span class="n">sif_power_spectrum_grid</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0f</span><span class="p">,</span><span class="w"> </span><span class="n">SIF_PK_UNITS_H</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span data-line="13"><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">ps</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span data-line="14"><span class="w">  </span><span class="c1">// handle the error</span>
+</span><span data-line="15"><span class="p">}</span>
+</span><span data-line="16">
+</span><span data-line="17"><span class="n">sif_power_spectrum_free</span><span class="p">(</span><span class="n">ps</span><span class="p">);</span>
+</span><span data-line="18"><span class="n">sif_grid_free</span><span class="p">(</span><span class="n">grid</span><span class="p">);</span>
+</span></pre></div>
+</div>
+</div>
+</div>
+<p>The result is a power spectrum object where <code class="docutils literal notranslate"><span class="pre">k</span></code> is the mean wavenumber of the
+modes of each bin. The measurement also populates the <code class="docutils literal notranslate"><span class="pre">n_modes</span></code> array, which
+contains the number of modes averaged in each bin (with <span class="math notranslate nohighlight">\(\mathbf{k}\)</span> and
+<span class="math notranslate nohighlight">\(-\mathbf{k}\)</span> both counted), and <code class="docutils literal notranslate"><span class="pre">shot_noise</span></code>, which contains the Poisson shot
+noise in each bin, in the units of <code class="docutils literal notranslate"><span class="pre">pk</span></code>.</p>
+<p>The redshift and the units of the box are not known to the grid, and are
+required.</p>
+<div class="warning admonition">
+<p class="admonition-title">The shot noise is not subtracted</p>
+<p><code class="docutils literal notranslate"><span class="pre">pk</span></code> contains the shot noise, which can be removed with <code class="docutils literal notranslate"><span class="pre">pk</span> <span class="pre">-</span> <span class="pre">ps.shot_noise</span></code>.</p>
+</div>
+<p>The window of the assignment scheme is divided out by default; use
+<code class="docutils literal notranslate"><span class="pre">deconvolution=&quot;none&quot;</span></code> (<code class="docutils literal notranslate"><span class="pre">SIF_POWER_SPECTRUM_KEEP_WINDOW</span></code> in C) for values that
+were not assigned from particles.</p>
+<p>The <strong>aliasing</strong> due to the grid assignment can have an effect on the measured
+power spectrum, and it is not corrected by the function. The measurement prints
+a warning with the range of <span class="math notranslate nohighlight">\(k\)</span> where its effects matter.</p>
+<p><code class="docutils literal notranslate"><span class="pre">shot_noise</span></code> includes the same effects as <code class="docutils literal notranslate"><span class="pre">pk</span></code>, so it is not constant close to
+Nyquist.</p>
+<p>A grid with interlacing is recommended to measure the power spectrum, especially
+close to Nyquist. For a nonlinear matter power spectrum at <span class="math notranslate nohighlight">\(z=0\)</span> on cells of
+2 Mpc/h, the aliasing raises the power in the last quarter of the wavenumbers
+below Nyquist by 12% with CIC and 6% with TSC; with interlacing, by 0.1% and less
+than 0.01%.</p>
 </section>
 <section id="computing-spectra-with-pysif">
 <h2>Computing spectra with <strong>pysif</strong><a class="headerlink" href="#computing-spectra-with-pysif" title="Link to this heading">#</a></h2>
@@ -459,8 +537,8 @@ object and can be easily converted using the helper functions</p>
 <p>This is a comparison between the raw <code class="docutils literal notranslate"><span class="pre">camb</span></code> API and the <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code> wrapper
 on the same task of computing a power spectrum in physical units</p>
 <div class="sd-tab-set docutils">
-<input checked="checked" id="sd-tab-item-2" name="sd-tab-set-1" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-2">
+<input checked="checked" id="sd-tab-item-4" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-4">
 CAMB</label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">camb</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
@@ -491,8 +569,8 @@ CAMB</label><div class="sd-tab-content docutils">
 </span></pre></div>
 </div>
 </div>
-<input id="sd-tab-item-3" name="sd-tab-set-1" type="radio">
-<label class="sd-tab-label" for="sd-tab-item-3">
+<input id="sd-tab-item-5" name="sd-tab-set-2" type="radio">
+<label class="sd-tab-label" for="sd-tab-item-5">
 <code class="docutils literal notranslate"><span class="pre">pysif.power</span></code></label><div class="sd-tab-content docutils">
 <div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">import</span><span class="w"> </span><span class="nn">pysif</span>
 </span><span data-line="2"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>

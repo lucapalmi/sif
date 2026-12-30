@@ -9,7 +9,7 @@ Quantities computed from a catalogue or a field.
 :maxdepth: 1
 
 delta_distribution
-delta_moments
+power_spectrum
 profiles
 radii_errors
 size_function
