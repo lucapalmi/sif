@@ -750,6 +750,20 @@ class SizeFunction:
             value: An int, float, bool (kept as 1 or 0) or str, or the NumPy
                 scalar of one; None removes the key.
         """
+    def inverse_covariance(self, bins: ArrayLike | slice | None,
+                           hartlap: bool) -> NDArray[np.float64]:
+        """Inverse of the covariance between the chosen bins.
+
+        Args:
+            bins: Bins to keep: indices, a slice or a boolean mask, each bin at
+                most once; None for all.
+            hartlap: Whether to multiply the inverse by the correction of
+                Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for
+                n bins.
+
+        Returns:
+            ndarray: One row and one column per chosen bin, in their order.
+        """
 
 @final
 class SizeFunctionSet:
@@ -775,6 +789,20 @@ class SizeFunctionSet:
         Returns:
             ndarray: One row per bin of the first, one column per bin of the
                 second.
+        """
+    def inverse_covariance(self, bins: ArrayLike | slice | None,
+                           hartlap: bool) -> NDArray[np.float64]:
+        """Inverse of the covariance between the chosen bins.
+
+        Args:
+            bins: Rows of covariance to keep: indices, a slice or a boolean
+                mask, each at most once; None for all.
+            hartlap: Whether to multiply the inverse by the correction of
+                Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for
+                n bins.
+
+        Returns:
+            ndarray: One row and one column per chosen bin, in their order.
         """
 
 @final

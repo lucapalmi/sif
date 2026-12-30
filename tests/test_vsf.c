@@ -497,6 +497,107 @@ static void test_set(void) {
   printf("  ok\n");
 }
 
+/* The inverse of a matrix with a known one: variances d_i^2 over many decades,
+ * and a correlation rho^|i - j|, whose inverse is tridiagonal. */
+static void test_inverse_covariance(void) {
+  printf("inverse covariance\n");
+  const double rho = 0.6, d[N_TOTAL] = {1e-3, 1e-5, 1.0, 1e-8, 1e2};
+  const double det = 1.0 - rho * rho;
+
+  sif_size_function_set_t* set = make_set();
+  if (!set)
+    return;
+  for (uint32_t i = 0; i < N_TOTAL; i++)
+    for (uint32_t j = 0; j < N_TOTAL; j++)
+      set->covariance[i * N_TOTAL + j] =
+        d[i] * d[j] * pow(rho, fabs((double)i - (double)j));
+  set->size_functions[0]->n_regions = 20;
+
+  double inverse[N_TOTAL * N_TOTAL];
+  for (int hartlap = 0; hartlap < 2; hartlap++) {
+    const double factor = hartlap ? (20.0 - 5.0 - 2.0) / 19.0 : 1.0;
+    CHECK(sif_size_function_set_inverse_covariance(
+            set, NULL, N_TOTAL, hartlap, inverse) == SIF_OK,
+      "the matrix was refused");
+    double worst = 0.0;
+    for (int i = 0; i < N_TOTAL; i++) {
+      for (int j = 0; j < N_TOTAL; j++) {
+        const double end = i == 0 || i == N_TOTAL - 1 ? 1.0 : 1.0 + rho * rho;
+        const double c = i == j ? end : abs(i - j) == 1 ? -rho : 0.0;
+        const double got = inverse[i * N_TOTAL + j] * d[i] * d[j];
+        worst = fmax(worst, fabs(got - factor * c / det));
+      }
+    }
+    CHECK(worst < 1e-12, "hartlap %d: off by %g", hartlap, worst);
+  }
+
+  /* Cut to two bins before the inversion, in the order asked for. */
+  const uint32_t two[] = {3, 1};
+  const double r = rho * rho;
+  CHECK(sif_size_function_set_inverse_covariance(set, two, 2, true, inverse) ==
+          SIF_OK,
+    "two bins were refused");
+  const double f = (20.0 - 2.0 - 2.0) / 19.0 / (1.0 - r * r);
+  CHECK(fabs(inverse[0] * d[3] * d[3] / f - 1.0) < 1e-12 &&
+          fabs(inverse[3] * d[1] * d[1] / f - 1.0) < 1e-12 &&
+          fabs(inverse[1] * d[1] * d[3] / f + r) < 1e-12 &&
+          inverse[1] == inverse[2],
+    "wrong inverse of two bins");
+
+  /* Too few regions: 5 bins need 8 with the correction, 6 without. */
+  const struct {
+    uint32_t n_regions;
+    bool hartlap;
+    int status;
+  } regions[] = {{8, true, SIF_OK}, {7, true, SIF_ERR_INVALID},
+    {6, false, SIF_OK}, {5, false, SIF_ERR_INVALID}};
+  for (size_t i = 0; i < sizeof regions / sizeof *regions; i++) {
+    set->size_functions[0]->n_regions = regions[i].n_regions;
+    CHECK(sif_size_function_set_inverse_covariance(set, NULL, N_TOTAL,
+            regions[i].hartlap, inverse) == regions[i].status,
+      "%u regions: wrong status", regions[i].n_regions);
+  }
+
+  const uint32_t repeated[] = {1, 1}, outside[] = {0, N_TOTAL};
+  CHECK(sif_size_function_set_inverse_covariance(
+          set, repeated, 2, false, inverse) == SIF_ERR_INVALID &&
+          sif_size_function_set_inverse_covariance(
+            set, outside, 2, false, inverse) == SIF_ERR_INVALID &&
+          sif_size_function_set_inverse_covariance(
+            set, repeated, 0, false, inverse) == SIF_ERR_INVALID &&
+          sif_size_function_set_inverse_covariance(
+            set, NULL, 2, false, inverse) == SIF_ERR_INVALID &&
+          sif_size_function_set_inverse_covariance(
+            set, NULL, N_TOTAL, false, NULL) == SIF_ERR_INVALID &&
+          sif_size_function_set_inverse_covariance(
+            NULL, NULL, N_TOTAL, false, inverse) == SIF_ERR_INVALID,
+    "bad input was accepted");
+
+  /* make_set()'s own matrix has rank one; then a bin that never varies. */
+  sif_size_function_t* b = set->size_functions[1];
+  b->n_regions = 20;
+  CHECK(sif_size_function_inverse_covariance(b, NULL, 3, false, inverse) ==
+          SIF_ERR_RANGE,
+    "a singular matrix was inverted");
+  const uint32_t last = 2;
+  CHECK(sif_size_function_inverse_covariance(b, &last, 1, false, inverse) ==
+            SIF_OK &&
+          fabs(inverse[0] - 1.0 / 25.0) < 1e-15,
+    "one bin is not the inverse of its variance");
+  b->covariance[2 * 3 + 2] = 0.0;
+  CHECK(sif_size_function_inverse_covariance(b, &last, 1, false, inverse) ==
+          SIF_ERR_RANGE,
+    "a bin without variance was inverted");
+  free(b->covariance);
+  b->covariance = NULL;
+  CHECK(sif_size_function_inverse_covariance(b, NULL, 3, false, inverse) ==
+          SIF_ERR_INVALID,
+    "a size function without a covariance was accepted");
+
+  sif_size_function_set_free(set);
+  printf("  ok\n");
+}
+
 int main(void) {
   test_no_voids_dropped("linear bins", SIF_VSF_BIN_LINEAR, SIF_VSF_UNITS_R);
   test_no_voids_dropped("log bins", SIF_VSF_BIN_LN, SIF_VSF_UNITS_LN_R);
@@ -508,6 +609,7 @@ int main(void) {
   test_guards();
   test_bins();
   test_set();
+  test_inverse_covariance();
 
   printf("\n%s (%d failure%s)\n", failures ? "FAILED" : "PASSED", failures,
     failures == 1 ? "" : "s");

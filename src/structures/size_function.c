@@ -16,6 +16,132 @@
 
 #define TAG "structures.size_function"
 
+/* --- inverse covariance --- */
+
+/* Smallest pivot, 1 - R^2 of a bin on those before it, told from rounding. */
+#define MIN_PIVOT 1e-10
+
+/* The inverse of a correlation matrix, in place, through its Cholesky factor.
+ * Returns the row that depends on those before it, or n. */
+static size_t invert_correlation(double* a, size_t n) {
+  /* The factor L, in the lower triangle. */
+  for (size_t i = 0; i < n; i++) {
+    for (size_t j = 0; j <= i; j++) {
+      double s = a[i * n + j];
+      for (size_t k = 0; k < j; k++)
+        s -= a[i * n + k] * a[j * n + k];
+      if (j < i)
+        a[i * n + j] = s / a[j * n + j];
+      else if (s > MIN_PIVOT)
+        a[i * n + i] = sqrt(s);
+      else
+        return i;
+    }
+  }
+  /* L^-1 over L, a column at a time: rows below still hold L. */
+  for (size_t j = 0; j < n; j++) {
+    a[j * n + j] = 1.0 / a[j * n + j];
+    for (size_t i = j + 1; i < n; i++) {
+      double s = 0.0;
+      for (size_t k = j; k < i; k++)
+        s -= a[i * n + k] * a[k * n + j];
+      a[i * n + j] = s / a[i * n + i];
+    }
+  }
+  /* L^-T L^-1: an element needs only the rows from its own down. */
+  for (size_t i = 0; i < n; i++) {
+    for (size_t j = 0; j <= i; j++) {
+      double s = 0.0;
+      for (size_t k = i; k < n; k++)
+        s += a[k * n + i] * a[k * n + j];
+      a[i * n + j] = a[j * n + i] = s;
+    }
+  }
+  return n;
+}
+
+/* The bins' block of a covariance of n_total bins, inverted. */
+static int invert_covariance(const double* covariance, uint32_t n_total,
+  uint32_t n_regions, const uint32_t* bins, uint32_t n_bins, bool hartlap,
+  double* inverse) {
+
+  if (n_bins == 0 || n_bins > n_total || (!bins && n_bins != n_total)) {
+    SIF_LOG_ERROR(TAG, "inverse covariance: %u bins chosen of %u%s", n_bins,
+      n_total, bins ? "" : " (without a list of bins, all of them)");
+    return SIF_ERR_INVALID;
+  }
+  for (uint32_t i = 0; bins && i < n_bins; i++) {
+    if (bins[i] >= n_total) {
+      SIF_LOG_ERROR(
+        TAG, "inverse covariance: bin %u (there are %u)", bins[i], n_total);
+      return SIF_ERR_INVALID;
+    }
+    for (uint32_t j = 0; j < i; j++) {
+      if (bins[i] == bins[j]) {
+        SIF_LOG_ERROR(TAG, "inverse covariance: bin %u: repeated", bins[i]);
+        return SIF_ERR_INVALID;
+      }
+    }
+  }
+  /* The covariance has rank n_regions - 1 at most, and the correction is
+   * positive above n_bins + 2 regions. */
+  const uint64_t needed = (uint64_t)n_bins + (hartlap ? 3 : 1);
+  if (n_regions < needed) {
+    SIF_LOG_ERROR(TAG,
+      "inverse covariance: %u regions for %u bins (expected at least %llu%s)",
+      n_regions, n_bins, (unsigned long long)needed,
+      hartlap ? " with the Hartlap correction" : "");
+    return SIF_ERR_INVALID;
+  }
+
+  const size_t n = n_bins, stride = n_total;
+  double* error = malloc(n * sizeof(double));
+  if (!error) {
+    SIF_LOG_ERROR(TAG, "inverse covariance: out of memory");
+    return SIF_ERR_ALLOC;
+  }
+  for (size_t i = 0; i < n; i++) {
+    const size_t b = bins ? bins[i] : i;
+    const double variance = covariance[b * stride + b];
+    if (!(variance > 0.0) || !isfinite(variance)) {
+      SIF_LOG_ERROR(TAG,
+        "inverse covariance: bin %zu: variance %g, the same count in every "
+        "region",
+        b, variance);
+      free(error);
+      return SIF_ERR_RANGE;
+    }
+    error[i] = sqrt(variance);
+  }
+
+  /* The correlation is inverted instead: the variances of a size function
+   * span many decades, and a pivot of it means the same for any of them. */
+  for (size_t i = 0; i < n; i++) {
+    const size_t row = (bins ? bins[i] : i) * stride;
+    for (size_t j = 0; j < n; j++)
+      inverse[i * n + j] =
+        covariance[row + (bins ? bins[j] : j)] / error[i] / error[j];
+  }
+  const size_t bad = invert_correlation(inverse, n);
+  if (bad < n) {
+    SIF_LOG_ERROR(TAG,
+      "inverse covariance: bin %zu: a combination of the bins before it",
+      bins ? (size_t)bins[bad] : bad);
+    free(error);
+    return SIF_ERR_RANGE;
+  }
+
+  const double factor =
+    hartlap ? ((double)n_regions - n_bins - 2.0) / ((double)n_regions - 1.0)
+            : 1.0;
+  for (size_t i = 0; i < n; i++)
+    for (size_t j = 0; j <= i; j++)
+      inverse[i * n + j] = inverse[j * n + i] =
+        factor * inverse[i * n + j] / error[i] / error[j];
+  free(error);
+  return SIF_OK;
+}
+
 /* --- one size function --- */
 
 /*
@@ -130,6 +256,19 @@ int sif_size_function_covariance_error(
   for (size_t i = 0; i < b; i++)
     error[i] = (sif_real)sqrt(vsf->covariance[i * b + i]);
   return SIF_OK;
+}
+
+int sif_size_function_inverse_covariance(const sif_size_function_t* vsf,
+  const uint32_t* bins, uint32_t n_bins, bool hartlap, double* inverse) {
+  if (!vsf || !inverse || !vsf->covariance) {
+    SIF_LOG_ERROR(TAG, "%s",
+      !vsf || !inverse
+        ? "inverse covariance: NULL argument"
+        : "inverse covariance: the size function has no covariance");
+    return SIF_ERR_INVALID;
+  }
+  return invert_covariance(vsf->covariance, vsf->n_bins, vsf->n_regions, bins,
+    n_bins, hartlap, inverse);
 }
 
 /* --- metadata --- */
@@ -304,6 +443,16 @@ int sif_size_function_set_cross_covariance(const sif_size_function_set_t* set,
     covariance += nc;
   }
   return SIF_OK;
+}
+
+int sif_size_function_set_inverse_covariance(const sif_size_function_set_t* set,
+  const uint32_t* bins, uint32_t n_bins, bool hartlap, double* inverse) {
+  if (!set || !inverse) {
+    SIF_LOG_ERROR(TAG, "inverse covariance: NULL argument");
+    return SIF_ERR_INVALID;
+  }
+  return invert_covariance(set->covariance, set->offsets[set->n_vsfs],
+    set->size_functions[0]->n_regions, bins, n_bins, hartlap, inverse);
 }
 
 sif_size_function_t* sif__size_function_joined_alloc(

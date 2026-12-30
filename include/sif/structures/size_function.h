@@ -13,6 +13,7 @@
 #ifndef SIF_STRUCTURES_SIZE_FUNCTION_H
 #define SIF_STRUCTURES_SIZE_FUNCTION_H
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "sif/core/macros.h"
@@ -152,6 +153,24 @@ SIF_NODISCARD int sif_size_function_covariance_error(
   const sif_size_function_t* vsf, sif_real* error);
 
 /**
+ * @brief Inverse of the covariance between the chosen bins.
+ *
+ * @param vsf Size function with a covariance
+ * @param bins Indices of the bins, each at most once; NULL for all of them
+ * @param n_bins Number of bins chosen; vsf->n_bins if bins is NULL
+ * @param hartlap Whether to multiply the inverse by the correction of Hartlap
+ * et al. (2007), (n_regions - n_bins - 2) / (n_regions - 1)
+ * @param[out] inverse n_bins x n_bins, in the order of bins
+ *
+ * @return SIF_OK, SIF_ERR_INVALID on invalid input or too few regions,
+ * SIF_ERR_RANGE if the covariance cannot be inverted, SIF_ERR_ALLOC on a
+ * failed allocation.
+ */
+SIF_NODISCARD int sif_size_function_inverse_covariance(
+  const sif_size_function_t* vsf, const uint32_t* bins, uint32_t n_bins,
+  bool hartlap, double* inverse);
+
+/**
  * @brief Covariance between the bins of two size functions of a set.
  *
  * @param set Set
@@ -164,6 +183,23 @@ SIF_NODISCARD int sif_size_function_covariance_error(
 SIF_NODISCARD int sif_size_function_set_cross_covariance(
   const sif_size_function_set_t* set, uint32_t row, uint32_t column,
   double* covariance);
+
+/**
+ * @brief sif_size_function_inverse_covariance() for the bins of a set.
+ *
+ * @param set Set
+ * @param bins Rows of the set's covariance, each at most once; NULL for all of
+ * them
+ * @param n_bins Number of bins chosen; the number of rows if bins is NULL
+ * @param hartlap Whether to multiply the inverse by the correction of Hartlap
+ * et al. (2007), (n_regions - n_bins - 2) / (n_regions - 1)
+ * @param[out] inverse n_bins x n_bins, in the order of bins
+ *
+ * @return As sif_size_function_inverse_covariance().
+ */
+SIF_NODISCARD int sif_size_function_set_inverse_covariance(
+  const sif_size_function_set_t* set, const uint32_t* bins, uint32_t n_bins,
+  bool hartlap, double* inverse);
 
 /**
  * @brief Number density in a bin.

@@ -13,6 +13,9 @@ Current version: v0.7 release 0
 - `SizeFunction`: `units`, `source`, `join`, `n_boxes`, `volume`, `method`,
   `regions_per_side`, `n_regions`, `region_counts`, `covariance`,
   `covariance_error`
+- `sif_size_function_inverse_covariance()`,
+  `sif_size_function_set_inverse_covariance()` /
+  `inverse_covariance()` of `SizeFunction` and `SizeFunctionSet`
 - Size function set I/O: `write_`/`read_size_function_set_hdf5()` and `_fits()`
 - Size functions as text: `write_`/`read_size_function_ascii()`,
   `write_`/`read_size_function_set_ascii()`

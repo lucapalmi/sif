@@ -149,6 +149,46 @@ sif_size_function_set_t* vsfs = sif_size_function_set_covariance(catalogues, 2,
 
 :::::
 
+### Inverse covariance
+
+A $\chi^2$ or a Gaussian likelihood needs the inverse of the covariance between
+the bins that are fitted. `inverse_covariance` cuts the matrix to those bins
+and inverts it. A `SizeFunctionSet` has it too, and there `bins` are rows of its
+`covariance`.
+
+:::::{tab-set}
+
+::::{tab-item} Python
+```python
+bins = vsf.r_centres > 10    # indices or a slice also work; None for all
+inverse = vsf.inverse_covariance(bins, hartlap=True)
+
+residual = vsf.values[bins] - model[bins]
+chi2 = residual @ inverse @ residual
+```
+::::
+
+::::{tab-item} C
+```c
+const uint32_t bins[] = {2, 3, 4, 5};
+double inverse[4 * 4];
+if (sif_size_function_inverse_covariance(vsf, bins, 4, true, inverse) != SIF_OK)
+  return 1;
+```
+::::
+
+:::::
+
+The inverse of a covariance estimated from $N$ regions is too large on average.
+With `hartlap=True` it is multiplied by the correction of Hartlap et al. (2007)
+for the $p$ bins chosen,
+
+$$\frac{N - p - 2}{N - 1}.$$
+
+The correction needs more than $p + 2$ regions. It assumes independent, Gaussian
+regions, so for a jackknife it is an approximation. `covariance` and
+`covariance_error` are not corrected.
+
 With `join`, each catalogue of the list becomes a list of boxes.
 
 ## Surveys

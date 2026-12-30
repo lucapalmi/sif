@@ -247,6 +247,57 @@ def test_covariance(join):
     assert len(covariance(thresholds[:1], BOX, R_EDGES, side, **kw)) == 1
 
 
+def test_inverse_covariance():
+    cats = [catalogue(1), catalogue(2, 500)]
+    vsfs = pysif.measure.size_function_covariance(cats, BOX, R_EDGES, 3,
+                                                  units="ln_r")
+    n_regions = 27
+    n = len(vsfs.covariance)
+    mask = np.arange(n) % 2 == 0
+    for obj in (vsfs, vsfs[0]):
+        cov = obj.covariance
+        m = len(cov)
+        for bins in (None, [2, 0], (0, 1), np.array([-1, 0]), slice(None, None, 2),
+                     mask[:m]):
+            rows = np.arange(m)[list(bins) if isinstance(bins, tuple)
+                                else slice(None) if bins is None else bins]
+            expected = np.linalg.inv(cov[np.ix_(rows, rows)])
+            scale = np.sqrt(np.outer(np.diag(expected), np.diag(expected)))
+            p = len(rows)
+            for hartlap, factor in ((False, 1),
+                                    (True, (n_regions - p - 2) / (n_regions - 1))):
+                got = obj.inverse_covariance(bins, hartlap)
+                np.testing.assert_allclose(got / scale, factor * expected / scale,
+                                           atol=1e-9)
+                np.testing.assert_array_equal(got, got.T)
+
+    vsf = vsfs[0]
+    few = pysif.measure.size_function_covariance(
+        cats[0], BOX, np.linspace(5, 20, 7), 2, units="r")
+    poisson = pysif.measure.size_function_poisson(cats[0], BOX, R_EDGES,
+                                                  units="r")
+    cases = [
+        (TypeError, "bins", lambda: vsf.inverse_covariance(hartlap=True)),
+        (TypeError, "hartlap", lambda: vsf.inverse_covariance(None)),
+        (ValueError, "1D", lambda: vsf.inverse_covariance(1, True)),
+        (ValueError, "0 bins", lambda: vsf.inverse_covariance([], True)),
+        (ValueError, "repeated", lambda: vsf.inverse_covariance([0, 0], True)),
+        (IndexError, "bounds", lambda: vsf.inverse_covariance([99], True)),
+        (IndexError, "boolean", lambda: vsf.inverse_covariance([True], True)),
+        (ValueError, "8 regions for 6 bins",
+         lambda: few.inverse_covariance(None, True)),
+        (ValueError, "no covariance",
+         lambda: poisson.inverse_covariance(None, True)),
+        (ValueError, "NULL",
+         lambda: pysif.SizeFunction().inverse_covariance(None, True)),
+        (ValueError, "NULL",
+         lambda: pysif.SizeFunctionSet().inverse_covariance(None, True)),
+    ]
+    for error, message, call in cases:
+        with pytest.raises(error, match=message):
+            call()
+
+
 def test_poisson_joined():
     boxes = [catalogue(1), catalogue(2)]
     vsf = pysif.measure.size_function_poisson(boxes, BOX, R_EDGES, units="r",

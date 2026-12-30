@@ -52,6 +52,67 @@ static PyObject* count_or_none(uint32_t n) {
   return PyLong_FromUnsignedLong(n);
 }
 
+/* The indices NumPy's own indexing picks out of n bins, as a uint32 array. */
+static PyArrayObject* chosen_bins(PyObject* bins, uint32_t n) {
+  PyObject* all = PyArray_Arange(0, n, 1, NPY_UINT32);
+  if (!all || bins == Py_None)
+    return (PyArrayObject*)all;
+  /* NumPy reads a tuple as one index per axis. */
+  PyObject* index =
+    PyTuple_Check(bins) ? PySequence_List(bins) : Py_NewRef(bins);
+  PyObject* chosen = index ? PyObject_GetItem(all, index) : NULL;
+  Py_XDECREF(index);
+  Py_DECREF(all);
+  if (!chosen)
+    return NULL;
+  if (!PyArray_Check(chosen) || PyArray_NDIM((PyArrayObject*)chosen) != 1) {
+    PyErr_SetString(PyExc_ValueError,
+      "bins: expected 1D indices, a slice, a boolean mask or None");
+    Py_DECREF(chosen);
+    return NULL;
+  }
+  /* A slice with a step is not contiguous. */
+  PyObject* packed = PyArray_FROM_OTF(chosen, NPY_UINT32, NPY_ARRAY_IN_ARRAY);
+  Py_DECREF(chosen);
+  return (PyArrayObject*)packed;
+}
+
+/* inverse_covariance() of a size function, or of a set if it is given. */
+static PyObject* inverse_covariance(const sif_size_function_t* vsf,
+  const sif_size_function_set_t* set, PyObject* args, PyObject* kwds) {
+  static char* kwlist[] = {"bins", "hartlap", NULL};
+  PyObject* bins_obj;
+  int hartlap;
+  if (!PyArg_ParseTupleAndKeywords(
+        args, kwds, "Op", kwlist, &bins_obj, &hartlap))
+    return NULL;
+
+  PyArrayObject* bins = chosen_bins(bins_obj, set   ? set->offsets[set->n_vsfs]
+                                              : vsf ? vsf->n_bins
+                                                    : 0);
+  if (!bins)
+    return NULL;
+  npy_intp dims[2] = {PyArray_DIM(bins, 0), PyArray_DIM(bins, 0)};
+  PyObject* array = PyArray_SimpleNew(2, dims, NPY_FLOAT64);
+  if (!array) {
+    Py_DECREF(bins);
+    return NULL;
+  }
+  const uint32_t* b = PyArray_DATA(bins);
+  double* inverse = PyArray_DATA((PyArrayObject*)array);
+  sif_error_clear();
+  const int status = set ? sif_size_function_set_inverse_covariance(
+                             set, b, (uint32_t)dims[0], hartlap, inverse)
+                         : sif_size_function_inverse_covariance(
+                             vsf, b, (uint32_t)dims[0], hartlap, inverse);
+  Py_DECREF(bins);
+  if (status != SIF_OK) {
+    Py_DECREF(array);
+    return py_sif_raise(status, "inverse_covariance");
+  }
+  return array;
+}
+
 /* --- SizeFunction --- */
 
 #define VSF(obj) (((sifSizeFunctionObject*)(obj))->vsf)
@@ -279,7 +340,25 @@ static PyObject* sifSizeFunction_set_metadata(
   Py_RETURN_NONE;
 }
 
+static PyObject* sifSizeFunction_inverse_covariance(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return inverse_covariance(VSF(self), NULL, args, kwds);
+}
+
 static PyMethodDef sifSizeFunction_methods[] = {
+  {"inverse_covariance", (PyCFunction)sifSizeFunction_inverse_covariance,
+    METH_VARARGS | METH_KEYWORDS,
+    "inverse_covariance($self, bins, hartlap)\n"
+    "--\n\n"
+    "Inverse of the covariance between the chosen bins.\n\n"
+    "Args:\n"
+    "    bins: Bins to keep: indices, a slice or a boolean mask, each bin at\n"
+    "        most once; None for all.\n"
+    "    hartlap: Whether to multiply the inverse by the correction of\n"
+    "        Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for\n"
+    "        n bins.\n\n"
+    "Returns:\n"
+    "    ndarray: One row and one column per chosen bin, in their order."},
   {"set_metadata", (PyCFunction)sifSizeFunction_set_metadata,
     METH_VARARGS | METH_KEYWORDS,
     "set_metadata($self, key, value)\n"
@@ -449,6 +528,11 @@ static PyObject* sifSizeFunctionSet_cross_covariance(
   return array;
 }
 
+static PyObject* sifSizeFunctionSet_inverse_covariance(
+  PyObject* self, PyObject* args, PyObject* kwds) {
+  return inverse_covariance(NULL, SET(self), args, kwds);
+}
+
 static PySequenceMethods sifSizeFunctionSet_sequence = {
   .sq_length = sifSizeFunctionSet_length,
   .sq_item = sifSizeFunctionSet_item,
@@ -466,6 +550,19 @@ static PyMethodDef sifSizeFunctionSet_methods[] = {
     "Returns:\n"
     "    ndarray: One row per bin of the first, one column per bin of the\n"
     "        second."},
+  {"inverse_covariance", (PyCFunction)sifSizeFunctionSet_inverse_covariance,
+    METH_VARARGS | METH_KEYWORDS,
+    "inverse_covariance($self, bins, hartlap)\n"
+    "--\n\n"
+    "Inverse of the covariance between the chosen bins.\n\n"
+    "Args:\n"
+    "    bins: Rows of covariance to keep: indices, a slice or a boolean\n"
+    "        mask, each at most once; None for all.\n"
+    "    hartlap: Whether to multiply the inverse by the correction of\n"
+    "        Hartlap et al. (2007), (n_regions - n - 2) / (n_regions - 1) for\n"
+    "        n bins.\n\n"
+    "Returns:\n"
+    "    ndarray: One row and one column per chosen bin, in their order."},
   {NULL}};
 
 static PyGetSetDef sifSizeFunctionSet_getset[] = {
