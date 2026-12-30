@@ -1,5 +1,7 @@
 # Size function measurements
 
+Measuring the void size function
+
 The library offers two functions to measure the void size function from a
 [catalogue](./catalogues.md):
 
@@ -53,9 +55,9 @@ gives $\mathrm{d}n/\mathrm{d}R$. The bin centres follow the units, halfway
 between the edges in $\ln R$ or in $R$.
 
 Multiple boxes of the same size can be measured as a single volume, by passing
-one catalogue for each and saying how the boxes are related with `join`:
-`"independent"` for independent realisations, `"inverted_phases"` for a pair
-with inverted phases.
+one catalogue for each (in a list) and saying how the boxes are related with 
+`join`: `"independent"` for independent realisations, `"inverted_phases"` for a
+pair with inverted phases.
 
 :::::{tab-set}
 
@@ -115,7 +117,7 @@ Use many more regions than bins, or the covariance cannot be inverted.
 :::
 
 `size_function_covariance` can also measure several size functions of the same
-box at once: voids found at different thresholds, for example.
+box at once, for example voids found at different thresholds.
 Given a list of catalogues without `join`, the function returns a
 `SizeFunctionSet`, which also contains the covariance between their size
 functions. `r_edges` can be a list too, with one array for each catalogue.
@@ -149,12 +151,46 @@ sif_size_function_set_t* vsfs = sif_size_function_set_covariance(catalogues, 2,
 
 :::::
 
+With `join`, each catalogue of the list becomes a list of boxes. For two
+thresholds, each measured in the same two boxes:
+
+:::::{tab-set}
+
+::::{tab-item} Python
+```python
+vsfs = pysif.measure.size_function_covariance(
+    [[voids_05_a, voids_05_b],     # first threshold, boxes a and b
+     [voids_07_a, voids_07_b]],    # second threshold, same boxes
+    box_length, r_edges, regions_per_side=5, units="ln_r",
+    join="inverted_phases")
+
+vsfs[0].values                 # first threshold, both boxes as one volume
+vsfs.cross_covariance(0, 1)    # between the two thresholds
+```
+::::
+
+::::{tab-item} C
+```c
+/* Every box of the first threshold, then of the second. */
+const sif_catalogue_t* catalogues[] = {
+  voids_05_a, voids_05_b, voids_07_a, voids_07_b};
+const sif_real* edges[] = {r_edges, r_edges};
+const uint32_t bins[] = {n_bins, n_bins};
+sif_size_function_set_t* vsfs = sif_size_function_set_covariance(catalogues, 2,
+  2, box_length, edges, bins, 5, SIF_VSF_UNITS_LN_R,
+  SIF_VSF_JOIN_INVERTED_PHASES);
+```
+::::
+
+:::::
+
+The boxes must be in the same order for every threshold.
+
 ### Inverse covariance
 
-A $\chi^2$ or a Gaussian likelihood needs the inverse of the covariance between
-the bins that are fitted. `inverse_covariance` cuts the matrix to those bins
-and inverts it. A `SizeFunctionSet` has it too, and there `bins` are rows of its
-`covariance`.
+To obtain the inverse covariance, `inverse_covariance` cuts the matrix to the
+chosen bins and inverts it. A `SizeFunctionSet` has it too, and there `bins` are
+rows of its `covariance`.
 
 :::::{tab-set}
 
@@ -179,17 +215,13 @@ if (sif_size_function_inverse_covariance(vsf, bins, 4, true, inverse) != SIF_OK)
 
 :::::
 
-The inverse of a covariance estimated from $N$ regions is too large on average.
-With `hartlap=True` it is multiplied by the correction of Hartlap et al. (2007)
-for the $p$ bins chosen,
+With the `hartlap` option, the inverse is multiplied by the correction of Hartlap
+et al. (2007) for $N$ regions and the $p$ bins chosen,
 
 $$\frac{N - p - 2}{N - 1}.$$
 
-The correction needs more than $p + 2$ regions. It assumes independent, Gaussian
-regions, so for a jackknife it is an approximation. `covariance` and
+The correction needs more than $p + 2$ regions. `covariance` and
 `covariance_error` are not corrected.
-
-With `join`, each catalogue of the list becomes a list of boxes.
 
 ## Surveys
 

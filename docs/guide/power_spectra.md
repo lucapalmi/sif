@@ -105,7 +105,6 @@ k_edges = np.geomspace(k_f, 200 * k_f, 21)
 ps = pysif.measure.power_spectrum(grid, k_edges, z=0.0, units="h")
 
 k, pk = ps
-error = pk * np.sqrt(2 / ps.n_modes)  # for a Gaussian field
 ```
 :::
 
@@ -134,46 +133,36 @@ sif_grid_free(grid);
 
 ::::
 
-The result is a power spectrum object of kind `'measured'`. `k` is the mean
-wavenumber of the modes of each bin, and two more arrays describe the
-measurement:
-
-- `n_modes`: the modes averaged in each bin, with $\mathbf{k}$ and $-\mathbf{k}$
-    both counted.
-- `shot_noise`: the Poisson shot noise in each bin, in the units of `pk`. It is
-    `None` (`NULL` in C) if the grid does not know it, as when it is built from an
-    array without giving `shot_noise`.
+The result is a power spectrum object where `k` is the mean wavenumber of the
+modes of each bin. The measurement also populates the `n_modes` array, which
+contains the number of modes averaged in each bin (with $\mathbf{k}$ and
+$-\mathbf{k}$ both counted), and `shot_noise`, which contains the Poisson shot
+noise in each bin, in the units of `pk`.
 
 The redshift and the units of the box are not known to the grid, and are
 required.
 
 :::{admonition} The shot noise is not subtracted
 :class: warning
-`pk` contains the shot noise. If the particles are a Poisson sampling of the
-field, it can be removed with `pk - ps.shot_noise`.
+`pk` contains the shot noise, which can be removed with `pk - ps.shot_noise`.
 :::
 
-The assignment to the grid leaves two effects on the power spectrum:
+The window of the assignment scheme is divided out by default; use
+`deconvolution="none"` (`SIF_POWER_SPECTRUM_KEEP_WINDOW` in C) for values that
+were not assigned from particles.
 
-- The **window** of the scheme suppresses the power at small scales. It is
-    divided out by default, and kept with `deconvolution='none'`
-    (`SIF_POWER_SPECTRUM_KEEP_WINDOW` in C), which is the right choice for values
-    that were not assigned from particles.
-- The **aliasing** adds the power beyond the Nyquist wavenumber to the one below.
-    It is not corrected, and the measurement prints a warning with the range of
-    $k$ where it matters.
+The **aliasing** due to the grid assignment can have an effect on the measured
+power spectrum, and it is not corrected by the function. The measurement prints
+a warning with the range of $k$ where its effects matter.
 
-`shot_noise` includes both, so it is not constant close to Nyquist. This is how
-much the aliasing raises the power in the last quarter of the wavenumbers below
-Nyquist, for a nonlinear matter power spectrum at $z=0$ on cells of 2 Mpc/h:
+`shot_noise` includes the same effects as `pk`, so it is not constant close to
+Nyquist.
 
-| Scheme | Plain | Interlaced |
-| - | - | - |
-| CIC | 12% | 0.1% |
-| TSC | 6% | < 0.01% |
-
-A grid with interlacing is therefore recommended to measure the power spectrum,
-especially close to Nyquist.
+A grid with interlacing is recommended to measure the power spectrum, especially
+close to Nyquist. For a nonlinear matter power spectrum at $z=0$ on cells of
+2 Mpc/h, the aliasing raises the power in the last quarter of the wavenumbers
+below Nyquist by 12% with CIC and 6% with TSC; with interlacing, by 0.1% and less
+than 0.01%.
 
 ## Computing spectra with **pysif**
 
