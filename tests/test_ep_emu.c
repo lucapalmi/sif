@@ -911,6 +911,51 @@ static void test_walk_emulator(void) {
   }
 
   /*
+   * A barrier that rises toward small sigma: B / sigma is above 4.5 at the
+   * requested radii but dips to about 1 further out, where most walks cross.
+   * The walk must start beyond the dip, so the answer at small radii cannot
+   * depend on how far out the request reaches.
+   */
+  {
+    const uint32_t u_lo = 40, n_narrow = 5, n_wide = 121;
+    const double s0 = (double)walk->sigma[u_lo];
+    sif_real* ub = malloc(n * sizeof(sif_real));
+    for (uint32_t j = 0; j < n; j++) {
+      const double x = log((double)walk->sigma[j] / s0) + 2.8;
+      ub[j] = (sif_real)(0.1 * s0 * exp(0.5 * x * x));
+    }
+    CHECK((double)ub[u_lo + n_narrow] / (double)walk->sigma[u_lo + n_narrow] >
+            4.5,
+      "the rising barrier does not start above 4.5");
+
+    sif_emu_domain_t narrow_dom, wide_dom;
+    sif_real* narrow = sif_ep_multiplicity_function_emu(walk, ub, NULL,
+      walk->radii + u_lo, n_narrow, &narrow_dom, SIF_DEFAULT);
+    sif_real* wide = sif_ep_multiplicity_function_emu(walk, ub, NULL,
+      walk->radii + u_lo, n_wide, &wide_dom, SIF_DEFAULT);
+    CHECK(narrow && wide, "a rising barrier returned NULL");
+    if (narrow && wide) {
+      double worst = 0.0;
+      for (uint32_t i = 0; i < n_narrow; i++) {
+        CHECK(wide[i] > 0.0f, "no crossings at %g on a rising barrier",
+          (double)walk->radii[u_lo + i]);
+        const double e = fabs((double)narrow[i] / (double)wide[i] - 1.0);
+        worst = e > worst ? e : worst;
+      }
+      CHECK(worst < 1e-5,
+        "on a rising barrier the answer moves by %.2e with the largest radius",
+        worst);
+      CHECK(narrow_dom.nu_origin == wide_dom.nu_origin,
+        "the walk starts at nu %.2f or %.2f with the largest radius",
+        (double)narrow_dom.nu_origin, (double)wide_dom.nu_origin);
+      printf("  rising barrier, short against long request: %.1e\n", worst);
+    }
+    sif_free_aligned(narrow);
+    sif_free_aligned(wide);
+    free(ub);
+  }
+
+  /*
    * Void-in-cloud through the walk: the covariance is rebuilt from the walk's
    * spectrum, so compare against the model given one quadratured from the
    * analytic shape directly, on the same grid. At 2 to 10 Mpc/h with a

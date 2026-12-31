@@ -1101,6 +1101,25 @@ static double rf_at(
   return exp(v);
 }
 
+/*
+ * The smallest lattice index, at or beyond `hi`, from which `barrier` / sigma
+ * stays at or above EP_EMU_NU_START all the way out; the last index if there
+ * is none. Searched from the outer end inward: a barrier that rises toward
+ * small sigma can have B / sigma high at `hi` and dip below the start again
+ * further out, where walks still cross.
+ */
+static int64_t slice_end(
+  const sif_walk_t* walk, const sif_real* barrier, int64_t hi) {
+
+  int64_t end = (int64_t)walk->n_radii;
+  while (end > hi && (double)barrier[end - 1] / (double)walk->sigma[end - 1] >=
+                       EP_EMU_NU_START)
+    end--;
+  if (end > (int64_t)walk->n_radii - 1)
+    end = (int64_t)walk->n_radii - 1;
+  return end;
+}
+
 sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
   const sif_real* barrier, const sif_real* collapse, const sif_real* radii,
   uint32_t n_radii, sif_emu_domain_t* domain, sif_option opt) {
@@ -1140,19 +1159,12 @@ sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
    * the taller slice only supplies the factor K <= 1. Applying a K measured on
    * one grid to a hazard computed on another is what would otherwise let
    * f_vic exceed f_single by up to 0.25% for deep barriers. */
-  int64_t hi_one = hi;
-  for (; hi_one < (int64_t)n - 1; hi_one++) {
-    const double s = (double)walk->sigma[hi_one];
-    if ((double)barrier[hi_one] / s >= EP_EMU_NU_START)
-      break;
-  }
+  int64_t hi_one = slice_end(walk, barrier, hi);
   int64_t hi_vic = hi_one;
   if (collapse) {
-    for (; hi_vic < (int64_t)n - 1; hi_vic++) {
-      const double s = (double)walk->sigma[hi_vic];
-      if ((double)collapse[hi_vic] / s >= EP_EMU_NU_START)
-        break;
-    }
+    const int64_t end = slice_end(walk, collapse, hi);
+    if (end > hi_vic)
+      hi_vic = end;
   }
 
   int64_t lo_one = lo;
