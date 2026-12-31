@@ -11,7 +11,7 @@
  * GENERATED FILE -- do not edit.
  *
  * Emitted by tools/ep_export_c.py --vic from ep_emulator_vic_v3.npz
- * (sha256 f8db49e2cf145f29) on 2026-12-07.
+ * (sha256 f8db49e2cf145f29) on 2026-12-31.
  *
  * The void-in-cloud factor: a 13-input, 3-layer network of
  * 3073 parameters whose output z gives ln K = -Lambda_cond exp(z) per bin.
@@ -23,23 +23,23 @@
 
 #include "math/nn.h"
 
-#define SIF_EP_VIC_N_CAND 16u
+#define SIF_EP_VIC_N_CAND 23u
 #define SIF_EP_VIC_N_IN 13u
 
 /*   0  nu (candidate 0) */
-/*   1  nu_c (candidate 9) */
+/*   1  nu_c (candidate 16) */
 /*   2  gamma2 (candidate 1) */
-/*   3  log_lam_cond (candidate 15) */
-/*   4  nu_c_back (candidate 10) */
+/*   3  log_lam_cond (candidate 22) */
+/*   4  nu_c_back (candidate 17) */
 /*   5  gamma2_back (candidate 8) */
 /*   6  nu_back (candidate 4) */
-/*   7  log_cum_lam_c (candidate 13) */
+/*   7  log_cum_lam_c (candidate 20) */
 /*   8  dlnnu_dlnS (candidate 3) */
-/*   9  dlnnuc_dlnS (candidate 11) */
+/*   9  dlnnuc_dlnS (candidate 18) */
 /*   10  cum_lam (candidate 6) */
 /*   11  y (candidate 2) */
-/*   12  y_c (candidate 12) */
-static const uint32_t SIF_EP_VIC_INPUTS[13] = {0u, 9u, 1u, 15u, 10u, 8u, 4u, 13u, 3u, 11u, 6u, 2u, 12u};
+/*   12  y_c (candidate 19) */
+static const uint32_t SIF_EP_VIC_INPUTS[13] = {0u, 16u, 1u, 22u, 17u, 8u, 4u, 20u, 3u, 18u, 6u, 2u, 19u};
 
 static const double SIF_EP_VIC_MU[13] = {
   1.1535399973593787, 10.20202813518751, 0.22085812270772581, -45.181505093220494,

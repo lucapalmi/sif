@@ -8,8 +8,8 @@
  * The emulated multiplicity function: the semi-analytic up-crossing baseline,
  * corrected per bin by a small trained network.
  *
- * The baseline and the nine candidate features below are shared verbatim
- * with the code the network was fitted against (tools/ep_model.py), which
+ * The baseline and the candidate features below are shared verbatim with
+ * the code the network was fitted against (tools/ep_model.py), which
  * picks its inputs from them (SIF_EP_EMU_INPUTS). That is the whole
  * correctness argument for this file: a feature computed a little differently
  * here is not an approximation of the trained model, it is a different model.
@@ -38,7 +38,7 @@
 
 /* Column order of the feature matrix: the candidates, in the order of
  * FEATURE_NAMES in tools/ep_model.py. The trained network takes the ones
- * SIF_EP_EMU_INPUTS lists (v3: all but lag and nu_origin). */
+ * SIF_EP_EMU_INPUTS lists. */
 enum {
   F_NU = 0,
   F_GAMMA2,
@@ -49,6 +49,13 @@ enum {
   F_CUM_LAM,
   F_NU_ORIGIN,
   F_GAMMA2_BACK,
+  F_NU_MIN,
+  F_NU_BACK25,
+  F_NU_BACK80,
+  F_GAMMA2_BACK25,
+  F_Y_BACK,
+  F_CUM_LAM_BACK,
+  F_HIST_NU,
   F_COUNT
 };
 
@@ -57,7 +64,7 @@ _Static_assert(F_COUNT == SIF_EP_EMU_N_CAND,
   "generated weights index; regenerate ep_emu_weights.h with "
   "tools/ep_export_c.py");
 
-/* The void-in-cloud candidates: the nine above, then the collapse side, in the
+/* The void-in-cloud candidates: those above, then the collapse side, in the
  * order of VIC_CANDIDATES in tools/ep_model.py. The trained network takes the
  * ones SIF_EP_VIC_INPUTS lists. */
 enum {
@@ -73,9 +80,10 @@ enum {
 
 /* The candidates' names, for warnings. */
 static const char* const FEATURE_NAMES[V_COUNT] = {"nu", "gamma2", "y",
-  "dlnnu_dlnS", "nu_back", "lag", "cum_lam", "nu_origin", "gamma2_back", "nu_c",
-  "nu_c_back", "dlnnuc_dlnS", "y_c", "log_cum_lam_c", "log_lam_value",
-  "log_lam_cond"};
+  "dlnnu_dlnS", "nu_back", "lag", "cum_lam", "nu_origin", "gamma2_back",
+  "nu_min", "nu_back25", "nu_back80", "gamma2_back25", "y_back", "cum_lam_back",
+  "hist_nu", "nu_c", "nu_c_back", "dlnnuc_dlnS", "y_c", "log_cum_lam_c",
+  "log_lam_value", "log_lam_cond"};
 
 _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
   "ep_emu.c computes a different list of void-in-cloud candidates than the "
@@ -105,6 +113,10 @@ _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
  * value. */
 #define EP_EMU_LOOKBACK 0.5
 
+/* The other two lookbacks, for a barrier with a minimum in nu. */
+#define EP_EMU_LOOKBACK_FAR  0.25
+#define EP_EMU_LOOKBACK_NEAR 0.8
+
 /* Ceiling on the log-correction before it is exponentiated. The trained
  * correction lives within a factor of a few of one; e^40 is far outside
  * anything the network produces on real input and still nowhere near
@@ -120,6 +132,22 @@ static int emu_input(uint32_t cand) {
     if (SIF_EP_EMU_INPUTS[k] == cand)
       return (int)k;
   return -1;
+}
+
+/* Inputs whose upper edge is where training walks started, not a limit of the
+ * physics: they pass it only in bins at nu > 4, where under 3e-5 of the walks
+ * cross. NO_UPPER and NO_LOWER in tools/ep_model.py. */
+static int no_upper_edge(uint32_t cand) {
+  return cand == F_NU_BACK || cand == F_NU_BACK25 || cand == F_NU_BACK80 ||
+         cand == F_HIST_NU;
+}
+
+/* Inputs whose lower edge is the walk's origin, where nothing has crossed yet:
+ * training kept no bin there (its noise cut drops bins with a hazard under
+ * ~1e-6), so a finer grid's first bins fall below it without being anything
+ * the network does not know. */
+static int no_lower_edge(uint32_t cand) {
+  return cand == F_CUM_LAM || cand == F_CUM_LAM_BACK;
 }
 
 /* The trained maximum of nu. Above it nothing crosses (under 1e-8 of the
@@ -310,7 +338,7 @@ static double interp_desc(
 }
 
 /*
- * The nine inputs, on the n - 1 bin centres, row-major.
+ * The candidate inputs, on the n - 1 bin centres, row-major.
  *
  * Every one of these is a property of the walk rather than of the grid, which
  * is what lets the result be read on any radius sampling. Two first versions
@@ -331,8 +359,9 @@ static int features(
   double* ln_S = malloc((size_t)n_bins * sizeof(double));
   double* cum_lam = malloc((size_t)n_bins * sizeof(double));
   double* g2_mid = malloc((size_t)n_bins * sizeof(double));
+  double* y_mid = malloc((size_t)n_bins * sizeof(double));
 
-  if (!S_mid || !nu_mid || !ln_nu || !ln_S || !cum_lam || !g2_mid) {
+  if (!S_mid || !nu_mid || !ln_nu || !ln_S || !cum_lam || !g2_mid || !y_mid) {
     SIF_LOG_ERROR(TAG, "failed to allocate the feature workspace");
     free(S_mid);
     free(nu_mid);
@@ -340,6 +369,7 @@ static int features(
     free(ln_S);
     free(cum_lam);
     free(g2_mid);
+    free(y_mid);
     return SIF_ERR_ALLOC;
   }
 
@@ -347,6 +377,7 @@ static int features(
     S_mid[i] = 0.5 * (f->S[i] + f->S[i + 1]);
     nu_mid[i] = 0.5 * (f->nu[i] + f->nu[i + 1]);
     g2_mid[i] = 0.5 * (f->gamma2[i] + f->gamma2[i + 1]);
+    y_mid[i] = 0.5 * (f->y[i] + f->y[i + 1]);
     ln_nu[i] = log(nu_mid[i]);
     ln_S[i] = log(S_mid[i]);
   }
@@ -356,10 +387,20 @@ static int features(
    * works down, so this is a reverse cumulative sum. Measured at the centre,
    * where the other features are; stopping at the bin's upper edge made it,
    * and through it the answer, depend on the bin width. */
-  double cum = 0.0;
+  /* In the same pass, the lowest nu so far and the hazard-weighted mean nu:
+   * with a barrier whose nu has a minimum, nu alone does not say what the walk
+   * went through. */
+  double cum = 0.0, cum_nu = 0.0, nu_min = INFINITY;
   for (int32_t i = (int32_t)n_bins - 1; i >= 0; i--) {
+    double* row = X + (size_t)i * F_COUNT;
     cum_lam[i] = cum + 0.5 * lam[i];
     cum += lam[i];
+    const double w_nu = lam[i] * nu_mid[i];
+    row[F_HIST_NU] =
+      cum_lam[i] > 0.0 ? (cum_nu + 0.5 * w_nu) / cum_lam[i] : nu_mid[i];
+    cum_nu += w_nu;
+    nu_min = nu_mid[i] < nu_min ? nu_mid[i] : nu_min;
+    row[F_NU_MIN] = nu_min;
   }
 
   /* The lookback is clamped at the walk's origin, the largest radius. */
@@ -372,13 +413,13 @@ static int features(
   for (uint32_t i = 0; i < n_bins; i++) {
     double* row = X + (size_t)i * F_COUNT;
 
-    double target = EP_EMU_LOOKBACK * S_mid[i];
-    if (target < S_origin)
-      target = S_origin;
+    const double target = fmax(EP_EMU_LOOKBACK * S_mid[i], S_origin);
+    const double far = fmax(EP_EMU_LOOKBACK_FAR * S_mid[i], S_origin);
+    const double near = fmax(EP_EMU_LOOKBACK_NEAR * S_mid[i], S_origin);
 
     row[F_NU] = nu_mid[i];
     row[F_GAMMA2] = g2_mid[i];
-    row[F_Y] = 0.5 * (f->y[i] + f->y[i + 1]);
+    row[F_Y] = y_mid[i];
     row[F_DLNNU_DLNS] = grad(ln_nu, ln_S, n_bins, i);
     row[F_NU_BACK] = interp_desc(S_mid, nu_mid, n_bins, target);
     row[F_LAG] = log(S_mid[i] / target);
@@ -388,8 +429,14 @@ static int features(
      * sides; where it was half a variance ago says which side the walk came
      * from. */
     row[F_GAMMA2_BACK] = interp_desc(S_mid, g2_mid, n_bins, target);
+    row[F_NU_BACK25] = interp_desc(S_mid, nu_mid, n_bins, far);
+    row[F_NU_BACK80] = interp_desc(S_mid, nu_mid, n_bins, near);
+    row[F_GAMMA2_BACK25] = interp_desc(S_mid, g2_mid, n_bins, far);
+    row[F_Y_BACK] = interp_desc(S_mid, y_mid, n_bins, target);
+    row[F_CUM_LAM_BACK] = interp_desc(S_mid, cum_lam, n_bins, target);
   }
 
+  free(y_mid);
   free(g2_mid);
   free(cum_lam);
   free(S_mid);
@@ -429,19 +476,13 @@ static void report_domain(const double* X, const sif_real* radii,
     int out = 0;
     for (uint32_t k = 0; k < SIF_EP_EMU_N_IN; k++) {
       const uint32_t j = SIF_EP_EMU_INPUTS[k];
-      /* The upper edges of nu_back and nu_origin are where training walks
-       * started, not a limit of the physics: nu_origin is held at it before
-       * the network (see the caller), and nu_back passes it only in bins at
-       * nu > 4, where under 3e-5 of the walks cross. The low end of
-       * nu_origin is the origin check below, reported once, there. */
+      /* nu_origin is held at its trained maximum before the network (see the
+       * caller), and its low end is the origin check below, reported once,
+       * there. */
       if (j == F_NU_ORIGIN)
-        continue; /* its own check below; held at the maximum above */
-      /* The low end of cum_lam is the walk's origin, where nothing has
-       * crossed yet: training kept no bin there (its noise cut drops bins
-       * with a hazard under ~1e-6), so a finer grid's first bins fall below
-       * it without being anything the network does not know. */
-      const int no_upper = (j == F_NU_BACK);
-      const int no_lower = (j == F_CUM_LAM);
+        continue;
+      const int no_upper = no_upper_edge(j);
+      const int no_lower = no_lower_edge(j);
       const double span = (hi[k] - lo[k]) > 0.0 ? (hi[k] - lo[k]) : 1.0;
       const double excess =
         (row[j] < lo[k] && !no_lower)
@@ -591,7 +632,7 @@ static int density_at_radii(const sif_ep_features_t* f, const sif_real* radii,
  * ln K per bin: the fraction of voids whose walk was not inside a cloud at a
  * larger radius, emulated as -Lambda_cond exp(z), with Lambda_cond the
  * slope-conditioned collapse hazard (ep_vic.c) and z the network's output.
- * X holds the nine single-barrier features, as computed -- before the
+ * X holds the single-barrier features, as computed -- before the
  * nu_origin hold, as the trainer saw them. Counts the bins whose inputs fall
  * outside the trained region into *n_outside and names the furthest.
  */
@@ -720,11 +761,9 @@ static int vic_ln_k(const sif_real* radii, uint32_t n, const double* S,
       const double v = Xv[(size_t)i * SIF_EP_VIC_N_IN + k];
       const double lo = SIF_EP_VIC_BOX_LO[k], hi = SIF_EP_VIC_BOX_HI[k];
       const double span = hi - lo > 0.0 ? hi - lo : 1.0;
-      /* The same two edges as the single barrier's: nu_back's top is where
-       * training walks started, cum_lam's bottom is the walk's origin. */
       const uint32_t cand = SIF_EP_VIC_INPUTS[k];
-      const int no_upper = (cand == F_NU_BACK);
-      const int no_lower = (cand == F_CUM_LAM);
+      const int no_upper = no_upper_edge(cand);
+      const int no_lower = no_lower_edge(cand);
       const double ex = (v < lo && !no_lower)
                           ? (lo - v) / span
                           : ((v > hi && !no_upper) ? (v - hi) / span : 0.0);

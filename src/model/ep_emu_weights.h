@@ -11,7 +11,7 @@
  * GENERATED FILE -- do not edit.
  *
  * Emitted by tools/ep_export_c.py from ep_emulator_v3.npz
- * (sha256 51ce0d85906e2b27) on 2026-12-07.
+ * (sha256 51ce0d85906e2b27) on 2026-12-31.
  *
  * The trained correction for the excursion-set multiplicity function: a
  * 7-input, 3-layer network of 2785 parameters
@@ -36,7 +36,7 @@
 /*   4  nu_back (candidate 4) */
 /*   5  cum_lam (candidate 6) */
 /*   6  gamma2_back (candidate 8) */
-#define SIF_EP_EMU_N_CAND 9u
+#define SIF_EP_EMU_N_CAND 16u
 #define SIF_EP_EMU_N_IN 7u
 
 static const uint32_t SIF_EP_EMU_INPUTS[7] = {0u, 1u, 2u, 3u, 4u, 6u, 8u};

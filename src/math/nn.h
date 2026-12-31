@@ -44,7 +44,7 @@
  * few hundred parameters are already resident after the first row -- so this is
  * chosen for the stack budget rather than for the cache. Two scratch buffers
  * of SIF__NN_BLOCK * SIF__NN_MAX_WIDTH doubles live in sif__nn_eval's frame,
- * which at 16 x 64 is 16 KiB in total: comfortable even on the small stacks
+ * which at 16 x 96 is 24 KiB in total: comfortable even on the small stacks
  * OpenMP hands its workers. */
 #define SIF__NN_BLOCK 16
 
@@ -105,6 +105,6 @@ int sif__nn_eval(
 
 /** @brief Widest layer the stack buffer in sif__nn_eval can hold. Exceeding it
  * is reported rather than overflowing; raise it if a future model needs it. */
-#define SIF__NN_MAX_WIDTH 64
+#define SIF__NN_MAX_WIDTH 96
 
 #endif /* SIF__MATH_NN_H */
