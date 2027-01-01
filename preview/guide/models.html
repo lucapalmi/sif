@@ -358,8 +358,10 @@ same answer in ~0.2 ms.</p>
 </span><span data-line="5">    <span class="nb">print</span><span class="p">(</span><span class="s2">"outside the trained domain, expect"</span><span class="p">,</span> <span class="n">vsf</span><span class="o">.</span><span class="n">domain</span><span class="p">[</span><span class="s2">"expected_error"</span><span class="p">])</span>
 </span></pre></div>
 </div>
-<p><strong>Accuracy</strong>, against <span class="math notranslate nohighlight">\(10^{10}\)</span>-path Monte Carlo: 0.04% median, 0.10% rms
-(0.13% for SvdW and Vdn).</p>
+<p><strong>Accuracy</strong>, against <span class="math notranslate nohighlight">\(10^{10}\)</span>-path Monte Carlo: 0.03% median, 0.10% rms
+(0.12% with a collapse barrier, as in SvdW and Vdn).</p>
+<p>Single curves can be off by up to 2%, mostly irregular barriers and walks that
+cross only at large <span class="math notranslate nohighlight">\(R\)</span>, and up to 4% below <span class="math notranslate nohighlight">\(R\)</span> = 1 Mpc/h with void in cloud.</p>
 <p>Any call outside the trained domain is flagged: <code class="docutils literal notranslate"><span class="pre">SizeFunction.domain</span></code> reports
 <code class="docutils literal notranslate"><span class="pre">in_domain</span></code>, <code class="docutils literal notranslate"><span class="pre">n_bins_outside</span></code> and the <code class="docutils literal notranslate"><span class="pre">expected_error</span></code>. It is <code class="docutils literal notranslate"><span class="pre">None</span></code> when the
 emulator was not used.</p>

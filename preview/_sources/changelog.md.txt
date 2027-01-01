@@ -41,6 +41,8 @@ Current version: v0.7 release 0
 
 - `SizeFunction.vsf` is now `values`, `err` is `poisson_error` (breaking)
 - Models have no `counts` or `poisson_error`, instead of zeros (breaking)
+- Excursion-set emulator v4 (0.03% median, 0.10% rms): rising and U-shaped
+  barriers
 - `SizeFunction` arrays are read-only
 - `sif_survey_effective_volume()` / `measure.survey_effective_volume()`:
   `n_centres` instead of `subcell` (breaking)
