@@ -28,8 +28,8 @@
  */
 
 #include "sif/core/system.h"
-#include "sif/model/sigma.h"
 #include "sif/model/excursion_set.h"
+#include "sif/model/sigma.h"
 #include "sif/model/variance_kernel.h"
 #include "sif/utils/align.h"
 #include "test_util.h"
@@ -854,6 +854,30 @@ static void test_walk_emulator(void) {
   sif_free_aligned(g);
 
   /*
+   * A barrier with a deep minimum in nu, A exp(k ln^2(sigma / sigma_min)): at
+   * the smallest radii it rises so steeply that its slope passes the trained
+   * edge, in bins that hold under 1e-6 of the walks. Not flagged.
+   */
+  {
+    const float s12 = 0.59f;
+    sif_real small[81];
+    for (uint32_t j = 0; j < 81; j++)
+      small[j] = walk->radii[j + 1];
+    sif_real* deep = malloc((size_t)n * sizeof(sif_real));
+    for (uint32_t i = 0; i < n; i++) {
+      const float x = logf((float)walk->sigma[i] / (0.2f * s12));
+      deep[i] = 0.3f * s12 * expf(0.6f * x * x);
+    }
+    sif_real* h = sif_ep_multiplicity_function_emu(
+      walk, deep, NULL, small, 81, &dom, SIF_DEFAULT);
+    CHECK(h && dom.in_domain == 1,
+      "bins where nothing crosses were flagged (%u bins)", dom.n_bins_outside);
+    printf("  barrier with a deep minimum: in_domain %d\n", dom.in_domain);
+    sif_free_aligned(h);
+    free(deep);
+  }
+
+  /*
    * Between lattice radii, against a lattice twice as fine: the interpolation
    * and the coarser grid together, on radii neither lattice contains.
    */
@@ -924,15 +948,15 @@ static void test_walk_emulator(void) {
       const double x = log((double)walk->sigma[j] / s0) + 2.8;
       ub[j] = (sif_real)(0.1 * s0 * exp(0.5 * x * x));
     }
-    CHECK((double)ub[u_lo + n_narrow] / (double)walk->sigma[u_lo + n_narrow] >
-            4.5,
+    CHECK(
+      (double)ub[u_lo + n_narrow] / (double)walk->sigma[u_lo + n_narrow] > 4.5,
       "the rising barrier does not start above 4.5");
 
     sif_emu_domain_t narrow_dom, wide_dom;
-    sif_real* narrow = sif_ep_multiplicity_function_emu(walk, ub, NULL,
-      walk->radii + u_lo, n_narrow, &narrow_dom, SIF_DEFAULT);
-    sif_real* wide = sif_ep_multiplicity_function_emu(walk, ub, NULL,
-      walk->radii + u_lo, n_wide, &wide_dom, SIF_DEFAULT);
+    sif_real* narrow = sif_ep_multiplicity_function_emu(
+      walk, ub, NULL, walk->radii + u_lo, n_narrow, &narrow_dom, SIF_DEFAULT);
+    sif_real* wide = sif_ep_multiplicity_function_emu(
+      walk, ub, NULL, walk->radii + u_lo, n_wide, &wide_dom, SIF_DEFAULT);
     CHECK(narrow && wide, "a rising barrier returned NULL");
     if (narrow && wide) {
       double worst = 0.0;
@@ -1076,8 +1100,7 @@ static void test_walk_emulator(void) {
         free(col);
       }
     }
-    CHECK(!bad, "void-in-cloud raised f on deep barriers: K up to %.6f",
-      k_max);
+    CHECK(!bad, "void-in-cloud raised f on deep barriers: K up to %.6f", k_max);
     printf("  deep barriers: K at most %.6f\n", k_max);
   }
 

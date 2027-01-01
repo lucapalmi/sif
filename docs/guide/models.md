@@ -134,8 +134,11 @@ if not vsf.domain["in_domain"]:
     print("outside the trained domain, expect", vsf.domain["expected_error"])
 ```
 
-**Accuracy**, against $10^{10}$-path Monte Carlo: 0.04% median, 0.10% rms
-(0.13% for SvdW and Vdn).
+**Accuracy**, against $10^{10}$-path Monte Carlo: 0.03% median, 0.10% rms
+(0.12% with a collapse barrier, as in SvdW and Vdn).
+
+Single curves can be off by up to 2%, mostly irregular barriers and walks that
+cross only at large $R$, and up to 4% below $R$ = 1 Mpc/h with void in cloud.
 
 Any call outside the trained domain is flagged: `SizeFunction.domain` reports
 `in_domain`, `n_bins_outside` and the `expected_error`. It is `None` when the

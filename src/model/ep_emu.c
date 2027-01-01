@@ -101,6 +101,12 @@ _Static_assert(V_COUNT == SIF_EP_VIC_N_CAND,
  * range and K is 1 to 1e-9 -- flagged sound calls. */
 #define VIC_GUARD_LAMBDA 1e-6
 
+/* The same for the single barrier: bins whose up-crossing hazard is below this
+ * hold under 1e-6 of the walks and are not checked. It is training's own noise
+ * cut. Where a barrier rises steeply inward its slope passes the trained edge
+ * only there, which flagged sound calls. */
+#define EMU_GUARD_LAMBDA 1e-6
+
 /* An input counts as outside only beyond this fraction of its trained span,
  * for both networks: a hair past the edge is nothing the network can resolve.
  * For a constant collapse barrier d ln nu_c / d ln S is exactly -1/2, the
@@ -449,8 +455,9 @@ static int features(
 
 /* --- The domain report --- */
 
-static void report_domain(const double* X, const sif_real* radii,
-  uint32_t n_bins, double nu_large, sif_emu_domain_t* domain) {
+static void report_domain(const double* X, const double* lam,
+  const sif_real* radii, uint32_t n_bins, double nu_large,
+  sif_emu_domain_t* domain) {
 
   const double* lo = SIF_EP_EMU_BOX_LO;
   const double* hi = SIF_EP_EMU_BOX_HI;
@@ -471,7 +478,7 @@ static void report_domain(const double* X, const sif_real* radii,
      * was measured to stay within a few per cent of one out to nu = 50. Such
      * bins are where a grid started further out than training walks; they are
      * not a gap in what the model knows. */
-    if (row[F_NU] > nu_hi)
+    if (row[F_NU] > nu_hi || lam[i] < EMU_GUARD_LAMBDA)
       continue;
     int out = 0;
     for (uint32_t k = 0; k < SIF_EP_EMU_N_IN; k++) {
@@ -872,7 +879,7 @@ sif_real* sif__ep_multiplicity_function_emu_grid(const sif_real* radii,
     goto fail;
 
   const double nu_large = f.nu[n - 1];
-  report_domain(X, radii, n_bins, nu_large, domain);
+  report_domain(X, lam, radii, n_bins, nu_large, domain);
 
   uint32_t vic_outside = 0;
   if (collapse && vic_ln_k(radii, n, S, barrier, collapse, deriv_variance, cov,
