@@ -36,6 +36,10 @@ typedef struct {
 
   /** Expected relative error. */
   sif_real expected_error;
+
+  /** sif_emulator_version() of the library that made the call; 0 if read from
+   * a file that does not say. */
+  uint32_t emulator_version;
 } sif_emu_domain_t;
 
 /** @brief What the values of a size function are per unit of. */

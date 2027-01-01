@@ -1329,7 +1329,9 @@ static int vsf_group_write(hid_t g, const sif_size_function_t* vsf,
       attr_write_f64(
         g, "emulator_first_step_mass", (double)d->first_step_mass) == SIF_OK &&
       attr_write_f64(g, "emulator_expected_error", (double)d->expected_error) ==
-        SIF_OK;
+        SIF_OK &&
+      (!d->emulator_version ||
+        attr_write_u32(g, "emulator_version", d->emulator_version) == SIF_OK);
   }
   return ok ? meta_write(g, &vsf->_meta) : SIF_ERR_IO;
 }
@@ -1485,7 +1487,7 @@ static sif_size_function_t* vsf_group_read(hid_t g, const char* path,
     goto fail;
 
   if (H5Aexists(g, "emulator_in_domain") > 0) {
-    uint32_t in_domain = 0, n_outside = 0;
+    uint32_t in_domain = 0, n_outside = 0, version = 0;
     double nu = 0.0, mass = 0.0, error = 0.0;
     if (attr_need(g, path, group, "emulator_in_domain", H5T_NATIVE_UINT32,
           &in_domain) != SIF_OK ||
@@ -1496,10 +1498,14 @@ static sif_size_function_t* vsf_group_read(hid_t g, const char* path,
         attr_need(g, path, group, "emulator_first_step_mass", H5T_NATIVE_DOUBLE,
           &mass) != SIF_OK ||
         attr_need(g, path, group, "emulator_expected_error", H5T_NATIVE_DOUBLE,
-          &error) != SIF_OK)
+          &error) != SIF_OK ||
+        (H5Aexists(g, "emulator_version") > 0 &&
+          attr_need(g, path, group, "emulator_version", H5T_NATIVE_UINT32,
+            &version) != SIF_OK))
       goto fail;
     const sif_emu_domain_t domain = {
-      (int)in_domain, n_outside, (sif_real)nu, (sif_real)mass, (sif_real)error};
+      (int)in_domain, n_outside, (sif_real)nu, (sif_real)mass, (sif_real)error,
+      version};
     if (sif__size_function_domain_set(vsf, &domain) != SIF_OK)
       goto fail;
   }

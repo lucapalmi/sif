@@ -43,6 +43,8 @@
 /*   11  y_back (candidate 13) */
 /*   12  cum_lam_back (candidate 14) */
 /*   13  hist_nu (candidate 15) */
+/* sif_emulator_version(): raised with every new set of weights. */
+#define SIF_EP_EMU_VERSION 4u
 #define SIF_EP_EMU_N_CAND 16u
 #define SIF_EP_EMU_N_IN 14u
 

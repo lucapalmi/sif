@@ -58,7 +58,7 @@ function(sif_add_program name)
   add_executable(${name} ${ARGN})
   target_link_libraries(${name} PRIVATE sif sif_lua)
   target_compile_definitions(${name} PRIVATE
-    SIF_VERSION_STRING="${PROJECT_VERSION}")
+    SIF_VERSION_STRING="${SIF_VERSION}")
   # Whether the library can write HDF5, which the programs refuse to promise
   # otherwise. The library's own definition is private.
   if(SIF_WITH_HDF5)

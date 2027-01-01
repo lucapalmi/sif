@@ -9,9 +9,11 @@ config file cannot hold."""
 
 import logging
 import os
+import re
 import subprocess
 import sys
 import textwrap
+from pathlib import Path
 
 import pysif
 import pytest
@@ -150,3 +152,30 @@ def test_log_level_is_pythons():
 def test_no_init():
     assert not any(hasattr(pysif, name)
                    for name in ("system_init", "init", "finalise"))
+
+
+def test_version():
+    cmake = Path(__file__).resolve().parents[2] / "CMakeLists.txt"
+    text = cmake.read_text()
+    version = re.search(r"project\(sif VERSION ([0-9.]+)", text)[1]
+    suffix = re.search(r'set\(SIF_VERSION_SUFFIX "(.*)"\)', text)[1]
+    assert pysif.__version__ == version + suffix
+
+
+def test_build_flags():
+    """The flags against what the readers themselves do."""
+    data = Path(__file__).resolve().parents[1] / "data"
+
+    def works(read, path, **kwargs):
+        try:
+            read(str(path), **kwargs)
+        except RuntimeError:
+            return False
+        return True
+
+    assert pysif.HAS_HDF5 is works(
+        pysif.io.gadget_header,
+        data / "gadget" / "hdf5_legacy" / "snap_005.hdf5")
+    assert pysif.HAS_FITS is works(
+        pysif.io.read_fits, data / "fits" / "catalogue.fits",
+        x="RA", y="DEC", z="Z")

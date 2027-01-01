@@ -600,13 +600,9 @@ PyObject* py_sif_ep_multiplicity_function_emu(
   if (!return_domain)
     return mult_arr;
 
-  /* A dict rather than a tuple: these are five unrelated numbers, and a
+  /* A dict rather than a tuple: these are unrelated numbers, and a
    * caller reading domain["in_domain"] cannot get the order wrong. */
-  PyObject* d = Py_BuildValue("{s:O,s:I,s:d,s:d,s:d}", "in_domain",
-    domain.in_domain ? Py_True : Py_False, "n_bins_outside",
-    (unsigned int)domain.n_bins_outside, "nu_origin", (double)domain.nu_origin,
-    "first_step_mass", (double)domain.first_step_mass, "expected_error",
-    (double)domain.expected_error);
+  PyObject* d = py_sif_emu_domain_dict(&domain);
 
   if (!d) {
     Py_DECREF(mult_arr);

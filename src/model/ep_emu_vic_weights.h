@@ -23,6 +23,7 @@
 
 #include "math/nn.h"
 
+#define SIF_EP_VIC_VERSION 4u
 #define SIF_EP_VIC_N_CAND 23u
 #define SIF_EP_VIC_N_IN 18u
 

@@ -34,12 +34,15 @@ _Units = Literal["ln_r", "r"]
 _Multiplicity = Literal["analytic", "montecarlo", "emulator"]
 _Counts = NDArray[np.uint64]
 
+EMULATOR_VERSION: int
+
 class _Domain(TypedDict):
     in_domain: bool
     n_bins_outside: int
     nu_origin: float
     first_step_mass: float
     expected_error: float
+    emulator_version: int | None
 
 @overload
 def comoving_distance(z: float, cosmology: dict[str, Any]) -> float:

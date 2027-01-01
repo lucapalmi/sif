@@ -140,6 +140,10 @@ SIF_NODISCARD sif_real* sif_ep_multiplicity_function(const sif_real* radii,
   const sif_real* collapse, uint64_t n_paths, uint64_t seed, uint64_t* counts,
   sif_option opt);
 
+/** @brief Version of the trained emulator; counted apart from the library's
+ * and raised with every new set of weights. */
+uint32_t sif_emulator_version(void);
+
 /* sif_emu_domain_t, the emulator's domain report, is in
  * sif/structures/size_function.h. */
 

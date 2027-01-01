@@ -10,6 +10,7 @@ submodules io, finders, measure and model, and power spectra from
 Boltzmann codes in pysif.power.
 
 pysif.real is the NumPy scalar type matching the library's precision.
+pysif.HAS_HDF5 and pysif.HAS_FITS say which file formats it was built with.
 """
 
 # Everything is compiled into _pysif, which also registers the submodules
@@ -25,6 +26,9 @@ from . import power
 # What sif logs goes to the logging module from here on, under pysif.<tag>.
 _pysif._log_install(_log.emit, _log.c_level)
 _log.follow_levels(_pysif._log_sync)
+
+# Names with underscores are not part of the import * above.
+__version__ = _pysif.__version__
 
 # The functions defined at the root report _pysif as their module, which
 # autodoc reads as "imported from elsewhere" and leaves out of the pysif page.

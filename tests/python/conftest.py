@@ -40,25 +40,6 @@ def pytest_unconfigure(config):
     pysif.system_finalise()
 
 
-def _has_hdf5():
-    try:
-        pysif.io.gadget_header(str(GADGET / "hdf5_legacy" / "snap_005.hdf5"))
-    except RuntimeError:
-        return False
-    return True
-
-
-HAS_HDF5 = _has_hdf5()
-
-
-def _has_fits():
-    try:
-        pysif.io.read_fits(str(FITS / "catalogue.fits"), x="RA", y="DEC", z="Z")
-    except RuntimeError:
-        return False
-    return True
-
-
-HAS_FITS = _has_fits()
+HAS_HDF5, HAS_FITS = pysif.HAS_HDF5, pysif.HAS_FITS
 requires_hdf5 = pytest.mark.skipif(not HAS_HDF5, reason="pysif built without HDF5")
 requires_fits = pytest.mark.skipif(not HAS_FITS, reason="pysif built without cfitsio")

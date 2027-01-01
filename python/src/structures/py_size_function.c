@@ -264,11 +264,7 @@ static PyObject* sifSizeFunction_get_domain(PyObject* self, void* closure) {
   const sif_emu_domain_t* d = vsf->domain;
   if (!d)
     Py_RETURN_NONE;
-  return Py_BuildValue("{s:O,s:I,s:d,s:d,s:d}", "in_domain",
-    d->in_domain ? Py_True : Py_False, "n_bins_outside",
-    (unsigned int)d->n_bins_outside, "nu_origin", (double)d->nu_origin,
-    "first_step_mass", (double)d->first_step_mass, "expected_error",
-    (double)d->expected_error);
+  return py_sif_emu_domain_dict(d);
 }
 
 /* The metadata, as a new dict in the order keys were set. */

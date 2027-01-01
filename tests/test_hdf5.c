@@ -1007,6 +1007,7 @@ int main(void) {
   }
 
 #ifdef SIF_HAVE_HDF5
+  CHECK(sif_has_hdf5(), "sif_has_hdf5() denies HDF5");
   test_round_trips();
   test_size_functions();
   test_groups();

@@ -12,6 +12,24 @@
 #include "core/threads_internal.h"
 #include "math/fft.h"
 
+const char* sif_version(void) { return SIF_VERSION_STRING; }
+
+bool sif_has_hdf5(void) {
+#ifdef SIF_HAVE_HDF5
+  return true;
+#else
+  return false;
+#endif
+}
+
+bool sif_has_fits(void) {
+#ifdef SIF_HAVE_FITS
+  return true;
+#else
+  return false;
+#endif
+}
+
 void sif_system_finalise(void) {
   /* Flush before tearing anything down: the teardown below can abort the
    * process on a broken FFTW state, and a buffered log line would be lost. */

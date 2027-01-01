@@ -11,6 +11,7 @@
 #include <Python.h>
 
 #include "sif/core/macros.h"
+#include "sif/structures/size_function.h"
 #include "sif/utils/logger.h"
 #include <inttypes.h>
 #include <stdio.h>
@@ -49,6 +50,19 @@ PyObject* py_sif_log_from_threads(PyObject* module, PyObject* args);
 #else
 #  define NPY_REAL_T NPY_FLOAT32
 #endif
+
+/* The emulator's domain report as a new dict; its emulator_version is None if
+ * not known. NULL with an exception set on failure. */
+static inline PyObject* py_sif_emu_domain_dict(const sif_emu_domain_t* d) {
+  PyObject* version = d->emulator_version
+                        ? PyLong_FromUnsignedLong(d->emulator_version)
+                        : Py_NewRef(Py_None);
+  return Py_BuildValue("{s:O,s:I,s:d,s:d,s:d,s:N}", "in_domain",
+    d->in_domain ? Py_True : Py_False, "n_bins_outside",
+    (unsigned int)d->n_bins_outside, "nu_origin", (double)d->nu_origin,
+    "first_step_mass", (double)d->first_step_mass, "expected_error",
+    (double)d->expected_error, "emulator_version", version);
+}
 
 /*
  * @brief Wraps a buffer owned by a C struct as a NumPy array, without copying.

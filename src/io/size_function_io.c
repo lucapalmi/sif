@@ -76,6 +76,8 @@ static int write_table(const char* path, const sif_size_function_t* vsf,
       vsf->domain->in_domain ? 1 : 0, vsf->domain->n_bins_outside,
       vsf->domain->nu_origin, vsf->domain->first_step_mass,
       vsf->domain->expected_error);
+  if (vsf->domain && vsf->domain->emulator_version)
+    fprintf(f, "#emulator_version=%u\n", vsf->domain->emulator_version);
 
   for (uint32_t m = 0; m < sif__meta_count(&vsf->_meta); m++) {
     const sif__meta_entry_t* e = sif__meta_entry(&vsf->_meta, m);
@@ -277,7 +279,8 @@ static int read_header(
       count_of(h, "emulator_n_bins_outside"),
       (sif_real)sif__meta_real_get(h, "emulator_nu_origin"),
       (sif_real)sif__meta_real_get(h, "emulator_first_step_mass"),
-      (sif_real)sif__meta_real_get(h, "emulator_expected_error")};
+      (sif_real)sif__meta_real_get(h, "emulator_expected_error"),
+      count_of(h, "emulator_version")};
     const int status = sif__size_function_domain_set(vsf, &domain);
     if (status != SIF_OK)
       return status;

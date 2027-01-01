@@ -399,6 +399,10 @@ static void test_domain(void) {
     (double)dom.first_step_mass);
   CHECK(dom.expected_error > 0.0f && dom.expected_error < 0.01f,
     "the in-domain accuracy is reported as %g", (double)dom.expected_error);
+  CHECK(sif_emulator_version() > 0 &&
+          dom.emulator_version == sif_emulator_version(),
+    "the report is of emulator version %u, expected %u", dom.emulator_version,
+    sif_emulator_version());
   sif_free_aligned(f);
 
   /*

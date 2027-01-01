@@ -2266,6 +2266,8 @@ static int vsf_table_write(fitsfile* f, const char* extname,
     update_real(
       f, "EMU_MASS", (double)d->first_step_mass, "first step mass", &st);
     update_real(f, "EMU_ERR", (double)d->expected_error, "expected error", &st);
+    if (d->emulator_version)
+      update_int(f, "EMU_VER", d->emulator_version, "emulator version", &st);
   }
 
   /* The edges of each size function, one more than its bins. */
@@ -2472,7 +2474,7 @@ static sif_size_function_t* vsf_table_read(fitsfile* f, const char* path,
     fits_read_key(f, TDOUBLE, "EMU_MASS", &mass, NULL, st);
     fits_read_key(f, TDOUBLE, "EMU_ERR", &error, NULL, st);
     const sif_emu_domain_t domain = {in_domain, key_count(f, "EMU_NOUT"),
-      (sif_real)nu, (sif_real)mass, (sif_real)error};
+      (sif_real)nu, (sif_real)mass, (sif_real)error, key_count(f, "EMU_VER")};
     ok = ok && sif__size_function_domain_set(vsf, &domain) == SIF_OK;
   }
   if (ok && !*st) {

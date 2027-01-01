@@ -126,7 +126,8 @@ def test_emulator_domain(walk):
     f, dom = M.ep_multiplicity_function_emu(walk, smt(walk), [10.0, 20.0],
                                             return_domain=True)
     assert set(dom) == {"in_domain", "n_bins_outside", "nu_origin",
-                        "first_step_mass", "expected_error"}
+                        "first_step_mass", "expected_error", "emulator_version"}
+    assert dom["emulator_version"] == M.EMULATOR_VERSION >= 4
     assert dom["nu_origin"] >= 4.5
 
 
@@ -324,7 +325,9 @@ def test_excursion_set_multiplicity_sources(evm_kernel, model):
         model(pk=pk, kernel=evm_kernel, multiplicity="emulator", **kw).values,
         emulator.values)
     assert set(emulator.domain) == {"in_domain", "n_bins_outside", "nu_origin",
-                                    "first_step_mass", "expected_error"}
+                                    "first_step_mass", "expected_error",
+                                    "emulator_version"}
+    assert emulator.domain["emulator_version"] == M.EMULATOR_VERSION
     assert emulator.domain["expected_error"] > 0.0
 
     mc = model(walk=walk, multiplicity="montecarlo", n_paths=200_000, seed=7,
@@ -409,3 +412,19 @@ def test_size_function_exact(evm_kernel):
     assert not np.array_equal(lcdm, eds)
     # the epoch reaches the mapping
     assert not np.array_equal(vsf(0.31858, z=2.0, linearisation="exact"), lcdm)
+
+
+def test_emulator_version_in_files(walk, tmp_path):
+    vsf = M.size_function_vdn(radii=[10.0, 20.0], delta_nl=-0.7, walk=walk,
+                              multiplicity="emulator")
+    path = tmp_path / "vsf.txt"
+    pysif.io.write_size_function_ascii(path, vsf)
+    assert pysif.io.read_size_function_ascii(path).domain == vsf.domain
+
+    # A file from before the version was written.
+    line = f"#emulator_version={M.EMULATOR_VERSION}\n"
+    text = path.read_text()
+    assert text.count(line) == 1
+    path.write_text(text.replace(line, ""))
+    domain = pysif.io.read_size_function_ascii(path).domain
+    assert domain == {**vsf.domain, "emulator_version": None}

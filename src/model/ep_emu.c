@@ -36,6 +36,12 @@
 
 #define TAG "model.ep"
 
+#if SIF_EP_EMU_VERSION != SIF_EP_VIC_VERSION
+#  error "the single-barrier and void-in-cloud weights differ in version"
+#endif
+
+uint32_t sif_emulator_version(void) { return SIF_EP_EMU_VERSION; }
+
 /* Column order of the feature matrix: the candidates, in the order of
  * FEATURE_NAMES in tools/ep_model.py. The trained network takes the ones
  * SIF_EP_EMU_INPUTS lists. */
@@ -834,6 +840,7 @@ sif_real* sif__ep_multiplicity_function_emu_grid(const sif_real* radii,
     domain->nu_origin = 0.0f;
     domain->first_step_mass = 0.0f;
     domain->expected_error = 0.0f;
+    domain->emulator_version = SIF_EP_EMU_VERSION;
   }
 
   if (validate(radii, n_radii, sigma, barrier, deriv_variance) != SIF_OK ||
@@ -1178,6 +1185,7 @@ sif_real* sif_ep_multiplicity_function_emu(const sif_walk_t* walk,
     domain->nu_origin = 0.0f;
     domain->first_step_mass = 0.0f;
     domain->expected_error = 0.0f;
+    domain->emulator_version = SIF_EP_EMU_VERSION;
   }
 
   if (validate_request(walk, barrier, radii, n_radii, binned) != SIF_OK) {

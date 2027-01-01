@@ -42,7 +42,8 @@ static const char* const VELOCITY_KEYS[] = {"n_voids", "n_bins", "ext", NULL};
 static const char* const VSF_KEYS[] = {"n_bins", "n_vsfs", "units", "source",
   "join", "n_boxes", "volume", "method", "regions_per_side", "n_regions",
   "emulator_in_domain", "emulator_n_bins_outside", "emulator_nu_origin",
-  "emulator_first_step_mass", "emulator_expected_error", "r_min", "r_max",
+  "emulator_first_step_mass", "emulator_expected_error", "emulator_version",
+  "r_min", "r_max",
   "options", "binning", NULL};
 
 static const char* const PK_KEYS[] = {"n_k", "n_z", "units", "kind",

@@ -278,9 +278,10 @@ int sif_size_function_inverse_covariance(const sif_size_function_t* vsf,
 static const char* const RESERVED[] = {"n_bins", "n_vsfs", "units", "source",
   "join", "n_boxes", "volume", "method", "regions_per_side", "n_regions",
   "emulator_in_domain", "emulator_n_bins_outside", "emulator_nu_origin",
-  "emulator_first_step_mass", "emulator_expected_error", "r_min", "r_max",
+  "emulator_first_step_mass", "emulator_expected_error", "emulator_version",
+  "r_min", "r_max",
   "options", "binning", "reg_side", "n_region", "emu_in", "emu_nout", "emu_nu",
-  "emu_mass", "emu_err", NULL};
+  "emu_mass", "emu_err", "emu_ver", NULL};
 
 static bool meta_reserved(const char* key) {
   for (const char* const* r = RESERVED; *r; r++)

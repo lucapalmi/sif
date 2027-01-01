@@ -36,6 +36,10 @@ Current version: v0.7 release 0
 - `sif_size_function_poisson()` / `measure.size_function_poisson()`
 - `sif_size_function_covariance()`, `sif_size_function_set_covariance()` /
   `measure.size_function_covariance()`
+- `sif_version()` / `pysif.__version__`
+- `sif_has_hdf5()`, `sif_has_fits()` / `pysif.HAS_HDF5`, `HAS_FITS`
+- `sif_emulator_version()` / `model.EMULATOR_VERSION`; `emulator_version` in the
+  emulator's domain report and in size function files
 
 ### Changed
 

@@ -13,7 +13,14 @@ if(SIF_CONDA)
   include(${CMAKE_CURRENT_LIST_DIR}/cmake/conda.cmake)
 endif()
 
-project(sif VERSION 0.7.0 LANGUAGES C)
+project(sif VERSION 0.8.0 LANGUAGES C)
+
+# The version everything reads is the two together. Between releases it is the
+# next one's with ".dev0", which pip sorts before it: 0.7.0 < 0.8.0.dev0 < 0.8.0.
+# For a release, empty the suffix and tag; then raise the version above and put
+# ".dev0" back.
+set(SIF_VERSION_SUFFIX ".dev0")
+set(SIF_VERSION "${PROJECT_VERSION}${SIF_VERSION_SUFFIX}")
 
 # Configuration
 set(CMAKE_C_STANDARD 99)
@@ -405,10 +412,10 @@ list(APPEND SOURCES src/io/text_fallback.c)
 # Create library
 add_library(sif STATIC ${SOURCES})
 
-# The project version, for the library to stamp into the files it writes.
+# The version, for the library to stamp into the files it writes.
 # PRIVATE: it is the build's own idea of itself, not something a caller
 # compiles against.
-target_compile_definitions(sif PRIVATE SIF_VERSION_STRING="${PROJECT_VERSION}")
+target_compile_definitions(sif PRIVATE SIF_VERSION_STRING="${SIF_VERSION}")
 
 # Internal assertions. PUBLIC because the guarded macros live in headers that
 # callers (and the tests) include, so both sides must agree.

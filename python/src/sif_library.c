@@ -401,6 +401,16 @@ PyMODINIT_FUNC PyInit__pysif(void) {
     return NULL;
   }
 
+  /* Of the compiled library, so they cannot disagree with it. */
+  if (PyModule_AddStringConstant(m, "__version__", sif_version()) < 0 ||
+      PyModule_AddObjectRef(
+        m, "HAS_HDF5", sif_has_hdf5() ? Py_True : Py_False) < 0 ||
+      PyModule_AddObjectRef(
+        m, "HAS_FITS", sif_has_fits() ? Py_True : Py_False) < 0) {
+    Py_DECREF(m);
+    return NULL;
+  }
+
   PyObject* sys_modules = PyImport_GetModuleDict();
 
   /* 2. The data structures live in the package root rather than a submodule.

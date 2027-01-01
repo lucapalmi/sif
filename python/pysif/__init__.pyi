@@ -16,6 +16,7 @@ submodules io, finders, measure and model, and power spectra from
 Boltzmann codes in pysif.power.
 
 pysif.real is the NumPy scalar type matching the library's precision.
+pysif.HAS_HDF5 and pysif.HAS_FITS say which file formats it was built with.
 """
 
 from collections.abc import Iterator, Sequence
@@ -38,7 +39,10 @@ _Vec3 = Sequence[float] | NDArray[np.floating[Any]]
 _Units = Literal["cartesian", "sky"]
 _T = TypeVar("_T")
 
+__version__: str
 real: type[_Real]
+HAS_HDF5: bool
+HAS_FITS: bool
 
 def system_finalise() -> None:
     """Releases sif's FFT state and the settings, saving changed settings;
@@ -736,7 +740,7 @@ class SizeFunction:
     def covariance_error(self) -> _RealArray | None:
         """Square root of the diagonal of covariance; None if not computed."""
     @property
-    def domain(self) -> dict[str, bool | int | float] | None:
+    def domain(self) -> dict[str, bool | int | float | None] | None:
         """The emulator's domain report, or None if the emulator was not used."""
     @property
     def metadata(self) -> dict[str, int | float | str]:

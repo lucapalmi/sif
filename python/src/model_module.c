@@ -6,6 +6,7 @@
 
 #define Py_MODULE_HEAD_UNIFIED
 #include "model/py_model.h"
+#include "sif/model/excursion_set.h"
 #include "model/py_variance_kernel.h"
 
 static PyMethodDef model_methods[] = {
@@ -499,6 +500,11 @@ PyObject* py_sif_init_model(void) {
       Py_DECREF(m);
       return NULL;
     }
+  }
+  if (PyModule_AddIntConstant(
+        m, "EMULATOR_VERSION", (long)sif_emulator_version()) < 0) {
+    Py_DECREF(m);
+    return NULL;
   }
   return m;
 }

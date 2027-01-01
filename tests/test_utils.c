@@ -1008,11 +1008,21 @@ static void test_settings_threads(void) {
   printf("  ok\n");
 }
 
+static void test_version(void) {
+  int major, minor, patch, end = 0;
+  CHECK(sscanf(sif_version(), "%d.%d.%d%n", &major, &minor, &patch, &end) ==
+            3 &&
+          (sif_version()[end] == '\0' ||
+            strncmp(sif_version() + end, ".dev", 4) == 0),
+    "the version reads '%s'", sif_version());
+}
+
 int main(void) {
   if (test_configure("warning", false) != 0) {
     return 1;
   }
 
+  test_version();
   test_align();
   test_array_construction();
   test_array_arange();

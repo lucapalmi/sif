@@ -10,8 +10,8 @@
 #   git tag v0.2.0 && git push origin v0.2.0
 #
 # The tag has to match the version in CMakeLists.txt, which is the version
-# everything else reads; a mismatch stops the release before anything is
-# built. A PyPI version can be uploaded once and never replaced, which is why
+# everything else reads, with SIF_VERSION_SUFFIX (".dev0" between releases)
+# emptied; a mismatch stops the release before anything is built. A PyPI version can be uploaded once and never replaced, which is why
 # releases hang off tags, one per version, and not off a branch.
 #
 # Run by hand from the Actions tab (workflow_dispatch) it is a rehearsal:
@@ -48,6 +48,8 @@ jobs:
         if: github.event_name == 'push'
         run: |
           version=$(sed -n 's/^project(sif VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)
+          suffix=$(sed -n 's/^set(SIF_VERSION_SUFFIX "\(.*\)")$/\1/p' CMakeLists.txt)
+          version=$version$suffix
           if [ "${GITHUB_REF_NAME#v}" != "$version" ]; then
             echo "::error::tag $GITHUB_REF_NAME, but CMakeLists.txt says $version"
             exit 1

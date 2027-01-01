@@ -72,7 +72,8 @@ sdist.exclude = [
 [tool.scikit-build.metadata.version]
 provider = "scikit_build_core.metadata.regex"
 input = "CMakeLists.txt"
-regex = 'project\(sif VERSION (?P<value>[0-9][0-9.]*)'
+regex = 'project\(sif VERSION (?P<value>[0-9][0-9.]*)[\s\S]*?set\(SIF_VERSION_SUFFIX "(?P<suffix>[^"]*)"\)'
+result = "{value}{suffix}"
 
 [tool.scikit-build.cmake.define]
 # Stated rather than inherited, so that what a pysif build does about HDF5

@@ -69,7 +69,8 @@ static inline bool same_vsf(
              a->domain->n_bins_outside == b->domain->n_bins_outside &&
              a->domain->nu_origin == b->domain->nu_origin &&
              a->domain->first_step_mass == b->domain->first_step_mass &&
-             a->domain->expected_error == b->domain->expected_error));
+             a->domain->expected_error == b->domain->expected_error &&
+             a->domain->emulator_version == b->domain->emulator_version));
 }
 
 static inline bool same_set(
@@ -142,7 +143,7 @@ static inline sif_size_function_t* case_model(uint32_t n) {
   }
   sif__edges_from_centres(m->r_centres, n, m->r_edges);
   const sif_emu_domain_t domain = {
-    1, 3, (sif_real)4.567891, (sif_real)1.234e-5, (sif_real)0.00061};
+    1, 3, (sif_real)4.567891, (sif_real)1.234e-5, (sif_real)0.00061, 7};
   if (sif__size_function_domain_set(m, &domain) != SIF_OK ||
       sif_size_function_meta_string_set(m, "model", "Vdn") != SIF_OK) {
     sif_size_function_free(m);

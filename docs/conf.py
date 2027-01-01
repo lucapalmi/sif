@@ -52,12 +52,13 @@ copyright = "2026, Luca Palmieri"
 # The version is the C library's, read from CMakeLists.txt with the same regex
 # pyproject.toml uses, so the docs, the wheel and the library cannot drift.
 _match = re.search(
-    r"project\(sif VERSION (?P<value>[0-9][0-9.]*)",
+    r"project\(sif VERSION (?P<value>[0-9][0-9.]*)[\s\S]*?"
+    r'set\(SIF_VERSION_SUFFIX "(?P<suffix>[^"]*)"\)',
     (REPO / "CMakeLists.txt").read_text(encoding="utf-8"),
 )
 if not _match:
-    raise RuntimeError("no 'project(sif VERSION ...)' in CMakeLists.txt")
-release = _match.group("value")
+    raise RuntimeError("no version in CMakeLists.txt")
+release = _match["value"] + _match["suffix"]
 version = ".".join(release.split(".")[:2])
 
 # --- Sources ---------------------------------------------------------------

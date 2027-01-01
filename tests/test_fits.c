@@ -1014,6 +1014,7 @@ int main(void) {
     remove_fixtures();
     return 1;
   }
+  CHECK(sif_has_fits(), "sif_has_fits() denies FITS");
   test_plain();
   test_hdus();
   test_velocities_and_weights();

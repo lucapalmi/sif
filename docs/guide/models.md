@@ -144,6 +144,10 @@ Any call outside the trained domain is flagged: `SizeFunction.domain` reports
 `in_domain`, `n_bins_outside` and the `expected_error`. It is `None` when the
 emulator was not used.
 
+The emulator has a version of its own, `pysif.model.EMULATOR_VERSION`. The
+report of a size function, `domain["emulator_version"]`, keeps the one that made
+it, also in files.
+
 ## Repeated evaluations for MCMC
 
 For inference, where the model runs once per step of a chain, build a
