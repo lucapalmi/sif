@@ -177,6 +177,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#c.sif_emu_domain_t.n_bins_outside"><code class="docutils literal notranslate"><span class="pre">n_bins_outside</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_emu_domain_t.nu_origin"><code class="docutils literal notranslate"><span class="pre">nu_origin</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_emu_domain_t.expected_error"><code class="docutils literal notranslate"><span class="pre">expected_error</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emu_domain_t.emulator_version"><code class="docutils literal notranslate"><span class="pre">emulator_version</span></code></a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#c.sif_vsf_units_t"><code class="docutils literal notranslate"><span class="pre">sif_vsf_units_t</span></code></a><ul>
@@ -322,6 +323,17 @@ or modelled.</p>
 <dt class="sig sig-object c" id="c.sif_emu_domain_t.expected_error">
 <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">expected_error</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.expected_error" title="Link to this definition">#</a><br /></dt>
 <dd><p>Expected relative error.</p>
+</dd></dl>
+
+<dl class="c member">
+<dt class="sig sig-object c" id="c.sif_emu_domain_t.emulator_version">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">emulator_version</span></span></span><a class="headerlink" href="#c.sif_emu_domain_t.emulator_version" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>sif_emulator_version() of the library that made the call; 0 if read from</dt><dd><ul class="simple">
+<li><p>a file that does not say.</p></li>
+</ul>
+</dd>
+</dl>
 </dd></dl>
 
 </dd></dl>
@@ -851,7 +863,7 @@ past the end.</p>
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../../_static/documentation_options.js?v=ba145e45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

@@ -172,6 +172,9 @@ data-aria-dark="Switch to auto color mode">
     </button>
     <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
 <li><a class="reference internal" href="#c.SIF_CORE_SYSTEM_H"><code class="docutils literal notranslate"><span class="pre">SIF_CORE_SYSTEM_H</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_version"><code class="docutils literal notranslate"><span class="pre">sif_version()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_has_hdf5"><code class="docutils literal notranslate"><span class="pre">sif_has_hdf5()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_has_fits"><code class="docutils literal notranslate"><span class="pre">sif_has_fits()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_system_finalise"><code class="docutils literal notranslate"><span class="pre">sif_system_finalise()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -221,8 +224,31 @@ data-aria-dark="Switch to auto color mode">
 <dl class="c macro">
 <dt class="sig sig-object c" id="c.SIF_CORE_SYSTEM_H">
 <span class="sig-name descname"><span class="n"><span class="pre">SIF_CORE_SYSTEM_H</span></span></span><a class="headerlink" href="#c.SIF_CORE_SYSTEM_H" title="Link to this definition">#</a><br /></dt>
-<dd><p>Releasing the library’s process-global state – the FFT state and
-the settings – which starts on first use.</p>
+<dd><p>The library’s version and build, and releasing its process-global
+state – the FFT state and the settings – which starts on first use.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_version">
+<span class="k"><span class="pre">const</span></span><span class="w"> </span><span class="kt"><span class="pre">char</span></span><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_version</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_version" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Version of the library: “major.minor.patch”, or that of the next</dt><dd><ul class="simple">
+<li><p>release with “.dev0” between releases.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_has_hdf5">
+<span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_has_hdf5</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_has_hdf5" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether the library was built with HDF5.</p>
+</dd></dl>
+
+<dl class="c function">
+<dt class="sig sig-object c" id="c.sif_has_fits">
+<span class="kt"><span class="pre">bool</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_has_fits</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_has_fits" title="Link to this definition">#</a><br /></dt>
+<dd><p>Whether the library was built with cfitsio, for FITS files.</p>
 </dd></dl>
 
 <dl class="c function">
@@ -275,7 +301,7 @@ stays up.</p>
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../../_static/documentation_options.js?v=ba145e45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>

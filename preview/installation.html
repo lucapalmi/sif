@@ -315,6 +315,8 @@ line. Here is a table with the most important <code class="docutils literal notr
 </span><span data-line="2">pip<span class="w"> </span>install<span class="w"> </span>.<span class="w"> </span>-C<span class="w"> </span>cmake.define.OpenMP_ROOT<span class="o">=</span><span class="k">$(</span>brew<span class="w"> </span>--prefix<span class="w"> </span>libomp<span class="k">)</span><span class="w">  </span><span class="c1"># any CMake option</span>
 </span></pre></div>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">pysif.__version__</span></code> is the installed version; <code class="docutils literal notranslate"><span class="pre">pysif.HAS_HDF5</span></code> and
+<code class="docutils literal notranslate"><span class="pre">pysif.HAS_FITS</span></code> say whether it was built with HDF5 and FITS.</p>
 <section id="in-a-conda-environment">
 <h4>In a conda environment<a class="headerlink" href="#in-a-conda-environment" title="Link to this heading">#</a></h4>
 <p>NumPy, SciPy and other libraries from conda share the environment’s OpenMP;
@@ -379,7 +381,7 @@ removed.</p>
     </div>
   </div>
 </footer>
-      <script src="_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="_static/documentation_options.js?v=ba145e45"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>

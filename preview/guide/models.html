@@ -365,6 +365,9 @@ cross only at large <span class="math notranslate nohighlight">\(R\)</span>, and
 <p>Any call outside the trained domain is flagged: <code class="docutils literal notranslate"><span class="pre">SizeFunction.domain</span></code> reports
 <code class="docutils literal notranslate"><span class="pre">in_domain</span></code>, <code class="docutils literal notranslate"><span class="pre">n_bins_outside</span></code> and the <code class="docutils literal notranslate"><span class="pre">expected_error</span></code>. It is <code class="docutils literal notranslate"><span class="pre">None</span></code> when the
 emulator was not used.</p>
+<p>The emulator has a version of its own, <code class="docutils literal notranslate"><span class="pre">pysif.model.EMULATOR_VERSION</span></code>. The
+report of a size function, <code class="docutils literal notranslate"><span class="pre">domain[&quot;emulator_version&quot;]</span></code>, keeps the one that made
+it, also in files.</p>
 </section>
 </section>
 <section id="repeated-evaluations-for-mcmc">
@@ -447,7 +450,7 @@ in C, <code class="docutils literal notranslate"><span class="pre">sif_size_func
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../_static/documentation_options.js?v=ba145e45"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../_static/clipboard.min.js?v=a7894cd8"></script>

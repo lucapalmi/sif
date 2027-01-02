@@ -73,6 +73,9 @@ pip install .
 pip install . -C cmake.define.OpenMP_ROOT=$(brew --prefix libomp)  # any CMake option
 ```
 
+`pysif.__version__` is the installed version; `pysif.HAS_HDF5` and
+`pysif.HAS_FITS` say whether it was built with HDF5 and FITS.
+
 #### In a conda environment
 
 NumPy, SciPy and other libraries from conda share the environment's OpenMP;

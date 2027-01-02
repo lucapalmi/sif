@@ -186,6 +186,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#c.sif_ep_first_crossing_joint_counts"><code class="docutils literal notranslate"><span class="pre">sif_ep_first_crossing_joint_counts()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_ep_multiplicity_function"><code class="docutils literal notranslate"><span class="pre">sif_ep_multiplicity_function()</span></code></a></li>
+<li><a class="reference internal" href="#c.sif_emulator_version"><code class="docutils literal notranslate"><span class="pre">sif_emulator_version()</span></code></a></li>
 <li><a class="reference internal" href="#c.sif_ep_multiplicity_function_emu"><code class="docutils literal notranslate"><span class="pre">sif_ep_multiplicity_function_emu()</span></code></a></li>
 </ul>
 </div><div id="ethical-ad-placement" data-ea-publisher="readthedocs"></div></div>
@@ -408,6 +409,17 @@ invalid input or a failed factorisation.</p>
 </dd></dl>
 
 <dl class="c function">
+<dt class="sig sig-object c" id="c.sif_emulator_version">
+<span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="sig-name descname"><span class="n"><span class="pre">sif_emulator_version</span></span></span><span class="sig-paren">(</span><span class="kt"><span class="pre">void</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_emulator_version" title="Link to this definition">#</a><br /></dt>
+<dd><dl class="simple">
+<dt>Version of the trained emulator; counted apart from the library’s</dt><dd><ul class="simple">
+<li><p>and raised with every new set of weights.</p></li>
+</ul>
+</dd>
+</dl>
+</dd></dl>
+
+<dl class="c function">
 <dt class="sig sig-object c" id="c.sif_ep_multiplicity_function_emu">
 <a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="sig-name descname"><span class="n"><span class="pre">sif_ep_multiplicity_function_emu</span></span></span><span class="sig-paren">(</span><span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="variance_kernel.html#c.sif_walk_t" title="sif_walk_t"><span class="n"><span class="pre">sif_walk_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">walk</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">barrier</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">collapse</span></span>, <span class="k"><span class="pre">const</span></span><span class="w"> </span><a class="reference internal" href="../core/macros.html#c.sif_real" title="sif_real"><span class="n"><span class="pre">sif_real</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">radii</span></span>, <span class="n"><span class="pre">uint32_t</span></span><span class="w"> </span><span class="n"><span class="pre">n_radii</span></span>, <a class="reference internal" href="../structures/size_function.html#c.sif_emu_domain_t" title="sif_emu_domain_t"><span class="n"><span class="pre">sif_emu_domain_t</span></span></a><span class="w"> </span><span class="p"><span class="pre">*</span></span><span class="n"><span class="pre">domain</span></span>, <a class="reference internal" href="../core/macros.html#c.sif_option" title="sif_option"><span class="n"><span class="pre">sif_option</span></span></a><span class="w"> </span><span class="n"><span class="pre">opt</span></span><span class="sig-paren">)</span><a class="headerlink" href="#c.sif_ep_multiplicity_function_emu" title="Link to this definition">#</a><br /></dt>
 <dd><p>Emulated excursion-peak multiplicity function.</p>
@@ -476,7 +488,7 @@ with sif_free_aligned, or NULL on invalid input.</p>
     </div>
   </div>
 </footer>
-      <script src="../../_static/documentation_options.js?v=fe7df9b0"></script>
+      <script src="../../_static/documentation_options.js?v=ba145e45"></script>
       <script src="../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../_static/clipboard.min.js?v=a7894cd8"></script>
